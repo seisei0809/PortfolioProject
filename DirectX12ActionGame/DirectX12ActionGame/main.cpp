@@ -6,9 +6,12 @@
 
 #include <array>
 #include <cstdint>
+#include <cstring>
+#include <filesystem>
+#include <fstream>
 #include <sstream>
 #include <stdexcept>
-#include <string>
+#include <vector>
 
 #pragma comment(lib, "d3d12.lib")
 #pragma comment(lib, "dxgi.lib")
@@ -30,9 +33,15 @@ constexpr std::array<D3D_FEATURE_LEVEL, 5> FeatureLevels = {
 
 };
 
+struct Vertex{
+
+	float position[3];
+	float color[4];
+
+};
+
 void CheckHResult(HRESULT result, const char* message){
 
-	// HRESULTが失敗を表していたら、例外にして初期化失敗をすぐ見つけられるようにする。
 	if (FAILED(result)){
 
 		std::stringstream stream;
@@ -42,6 +51,43 @@ void CheckHResult(HRESULT result, const char* message){
 		throw std::runtime_error(stream.str());
 
 	}
+
+}
+
+std::vector<uint8_t> LoadBinaryFile(const std::filesystem::path& path){
+
+	// CSOファイルは文字列ではなくバイナリなので、binary指定で開く。
+	// ateを付けると、開いた直後に末尾へ移動するため、ファイルサイズを取りやすい。
+	std::ifstream file(path, std::ios::binary | std::ios::ate);
+	if (!file){
+
+		throw std::runtime_error("Failed to open file: " + path.string());
+
+	}
+
+	// tellgで現在位置を取得する。
+	// ateで末尾にいるため、この値がそのままファイルサイズになる。
+	const std::streamsize fileSize = file.tellg();
+	if (fileSize <= 0){
+
+		throw std::runtime_error("File is empty: " + path.string());
+
+	}
+
+	// CSOを丸ごと保持するためのバッファを用意する。
+	// PipelineState作成時に、このバッファの先頭アドレスとサイズを渡す。
+	std::vector<uint8_t> buffer(static_cast<size_t>(fileSize));
+
+	// 読み込み位置を先頭へ戻してから、ファイル全体を読む。
+	file.seekg(0, std::ios::beg);
+
+	if (!file.read(reinterpret_cast<char*>(buffer.data()), fileSize)){
+
+		throw std::runtime_error("Failed to read file: " + path.string());
+
+	}
+
+	return buffer;
 
 }
 
@@ -56,11 +102,9 @@ LRESULT CALLBACK WindowProc(HWND hwnd, UINT message, WPARAM wparam, LPARAM lpara
 	switch (message){
 
 	case WM_DESTROY:
-		// ウィンドウが破棄されたら、メインループへ終了要求を送る。
 		PostQuitMessage(0);
 		return 0;
 	default:
-		// 今回処理しないメッセージは、Windows標準の処理に任せる。
 		return DefWindowProc(hwnd, message, wparam, lparam);
 
 	}
@@ -69,46 +113,24 @@ LRESULT CALLBACK WindowProc(HWND hwnd, UINT message, WPARAM wparam, LPARAM lpara
 
 HWND CreateMainWindow(){
 
-	// 現在実行中のexe自身を表すインスタンスハンドルを取得する。
 	HINSTANCE instance = GetModuleHandle(nullptr);
 
-	// ウィンドウクラスは、ウィンドウを作るための設計図。
 	WNDCLASSEX windowClass{};
-
-	// 構造体のサイズをWindowsへ伝える。
 	windowClass.cbSize = sizeof(WNDCLASSEX);
-
-	// 横幅や高さが変わったときに再描画する設定。
 	windowClass.style = CS_HREDRAW | CS_VREDRAW;
-
-	// このウィンドウに届いたメッセージを処理する関数を登録する。
 	windowClass.lpfnWndProc = WindowProc;
-
-	// このウィンドウクラスを登録するexeを指定する。
 	windowClass.hInstance = instance;
-
-	// ウィンドウ上に表示するマウスカーソルを指定する。
 	windowClass.hCursor = LoadCursor(nullptr, IDC_ARROW);
-
-	// ウィンドウクラスの名前を指定する。
 	windowClass.lpszClassName = WindowClassName;
 
-	// 作成したウィンドウクラスをWindowsに登録する。
 	RegisterClassEx(&windowClass);
 
-	// DirectX12で描画したいクライアント領域のサイズを指定する。
 	RECT windowRect{ 0, 0, ClientWidth, ClientHeight };
-
-	// タイトルバーや枠を含めた実際のウィンドウサイズを計算する。
 	AdjustWindowRect(&windowRect, WS_OVERLAPPEDWINDOW, FALSE);
 
-	// CreateWindowExに渡す実際のウィンドウ幅を計算する。
 	const int windowWidth = windowRect.right - windowRect.left;
-
-	// CreateWindowExに渡す実際のウィンドウ高さを計算する。
 	const int windowHeight = windowRect.bottom - windowRect.top;
 
-	// ウィンドウを作成し、DirectX12のSwapChain作成で使うHWNDを受け取る。
 	return CreateWindowEx(
 		0,
 		WindowClassName,
@@ -130,9 +152,101 @@ class D3D12Renderer{
 public:
 	void Initialize(HWND hwnd){
 
+		EnableDebugLayer();
+		CreateFactory();
+		CreateDevice();
+		CreateCommandQueue();
+		CreateSwapChain(hwnd);
+		CreateRenderTargetViews();
+		CreateCommandObjects();
+		CreateFence();
+		CreateTrianglePipeline();
+		CreateTriangleVertexBuffer();
+
+	}
+
+	void Render(){
+
+		ThrowIfFailed(m_commandAllocator->Reset(), "CommandAllocator Reset");
+		ThrowIfFailed(m_commandList->Reset(m_commandAllocator.Get(), m_pipelineState.Get()), "CommandList Reset");
+
+		D3D12_RESOURCE_BARRIER barrierToRenderTarget{};
+		barrierToRenderTarget.Type = D3D12_RESOURCE_BARRIER_TYPE_TRANSITION;
+		barrierToRenderTarget.Transition.pResource = m_renderTargets[m_frameIndex].Get();
+		barrierToRenderTarget.Transition.Subresource = D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES;
+		barrierToRenderTarget.Transition.StateBefore = D3D12_RESOURCE_STATE_PRESENT;
+		barrierToRenderTarget.Transition.StateAfter = D3D12_RESOURCE_STATE_RENDER_TARGET;
+		m_commandList->ResourceBarrier(1, &barrierToRenderTarget);
+
+		D3D12_CPU_DESCRIPTOR_HANDLE rtvHandle = m_rtvHeap->GetCPUDescriptorHandleForHeapStart();
+		rtvHandle.ptr += static_cast<SIZE_T>(m_frameIndex) * m_rtvDescriptorSize;
+
+		const float clearColor[] = { 0.05f, 0.08f, 0.14f, 1.0f };
+		m_commandList->OMSetRenderTargets(1, &rtvHandle, FALSE, nullptr);
+		m_commandList->ClearRenderTargetView(rtvHandle, clearColor, 0, nullptr);
+
+		// ここから今回追加した三角形描画の設定。
+		// PipelineStateはReset時に指定済みなので、ここではシェーダーが参照するRootSignatureを設定する。
+		m_commandList->SetGraphicsRootSignature(m_rootSignature.Get());
+
+		// 描画結果を画面のどの範囲へ出すかを指定する。
+		m_commandList->RSSetViewports(1, &m_viewport);
+
+		// 描画してよい範囲を指定する。
+		// 今回は画面全体を許可している。
+		m_commandList->RSSetScissorRects(1, &m_scissorRect);
+
+		// 頂点3つを1つの三角形として扱う。
+		m_commandList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
+
+		// InputAssemblerにVertexBufferを渡す。
+		// ここで渡したデータがInputLayoutに従って頂点シェーダーへ入る。
+		m_commandList->IASetVertexBuffers(0, 1, &m_vertexBufferView);
+
+		// 頂点3つ、インスタンス1つで描画する。
+		m_commandList->DrawInstanced(3, 1, 0, 0);
+
+		D3D12_RESOURCE_BARRIER barrierToPresent{};
+		barrierToPresent.Type = D3D12_RESOURCE_BARRIER_TYPE_TRANSITION;
+		barrierToPresent.Transition.pResource = m_renderTargets[m_frameIndex].Get();
+		barrierToPresent.Transition.Subresource = D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES;
+		barrierToPresent.Transition.StateBefore = D3D12_RESOURCE_STATE_RENDER_TARGET;
+		barrierToPresent.Transition.StateAfter = D3D12_RESOURCE_STATE_PRESENT;
+		m_commandList->ResourceBarrier(1, &barrierToPresent);
+
+		ThrowIfFailed(m_commandList->Close(), "CommandList Close");
+
+		ID3D12CommandList* commandLists[] = { m_commandList.Get() };
+		m_commandQueue->ExecuteCommandLists(1, commandLists);
+
+		ThrowIfFailed(m_swapChain->Present(1, 0), "SwapChain Present");
+
+		m_frameIndex = m_swapChain->GetCurrentBackBufferIndex();
+		WaitForGpu();
+
+	}
+
+	void Shutdown(){
+
+		if (m_commandQueue != nullptr && m_fence != nullptr && m_fenceEvent != nullptr){
+
+			WaitForGpu();
+
+		}
+
+		if (m_fenceEvent != nullptr){
+
+			CloseHandle(m_fenceEvent);
+			m_fenceEvent = nullptr;
+
+		}
+
+	}
+
+private:
+	void EnableDebugLayer(){
+
 #ifdef _DEBUG
-		// Debug構成ではDirectX12のDebugLayerを有効化する。
-		// リソースの使い方を間違えたときに、Visual Studioの出力へ警告を出してくれる。
 		ComPtr<ID3D12Debug> debugController;
 		if (SUCCEEDED(D3D12GetDebugInterface(IID_PPV_ARGS(&debugController)))){
 
@@ -141,23 +255,25 @@ public:
 		}
 #endif
 
-		// DebugLayerを使う場合は、DXGI FactoryにもDebugフラグを渡す。
+	}
+
+	void CreateFactory(){
+
 		UINT factoryFlags = 0;
 
 #ifdef _DEBUG
-		// Debug構成ではDXGI側のデバッグ情報も有効にする。
 		factoryFlags = DXGI_CREATE_FACTORY_DEBUG;
 #endif
 
-		// GPUアダプタやSwapChainを作るためのDXGI Factoryを作成する。
 		ThrowIfFailed(CreateDXGIFactory2(factoryFlags, IID_PPV_ARGS(&m_factory)), "CreateDXGIFactory2");
 
-		// 高性能GPUを優先してAdapterを列挙する。
+	}
+
+	void CreateDevice(){
+
 		for (UINT adapterIndex = 0; ; ++adapterIndex){
 
 			ComPtr<IDXGIAdapter4> adapter;
-
-			// 高性能順にAdapterを取得する。
 			if (FAILED(m_factory->EnumAdapterByGpuPreference(
 				adapterIndex,
 				DXGI_GPU_PREFERENCE_HIGH_PERFORMANCE,
@@ -168,11 +284,8 @@ public:
 			}
 
 			DXGI_ADAPTER_DESC3 adapterDesc{};
-
-			// Adapterの情報を取得する。
 			adapter->GetDesc3(&adapterDesc);
 
-			// ソフトウェアAdapterは通常GPU選択では使わない。
 			if ((adapterDesc.Flags & DXGI_ADAPTER_FLAG3_SOFTWARE) != 0){
 
 				continue;
@@ -181,7 +294,6 @@ public:
 
 			for (D3D_FEATURE_LEVEL featureLevel : FeatureLevels){
 
-				// FeatureLevelを高い順に試して、最初に成功したものを使う。
 				if (SUCCEEDED(D3D12CreateDevice(adapter.Get(), featureLevel, IID_PPV_ARGS(&m_device)))){
 
 					m_featureLevel = featureLevel;
@@ -191,7 +303,6 @@ public:
 
 			}
 
-			// Device作成に成功したらGPU選択を終了する。
 			if (m_device != nullptr){
 
 				break;
@@ -200,7 +311,6 @@ public:
 
 		}
 
-		// 通常GPUでDeviceを作れなかった場合は、WARPというソフトウェアGPUを試す。
 		if (m_device == nullptr){
 
 			ComPtr<IDXGIAdapter> warpAdapter;
@@ -208,7 +318,6 @@ public:
 
 			for (D3D_FEATURE_LEVEL featureLevel : FeatureLevels){
 
-				// WARPでもFeatureLevelを高い順に試す。
 				if (SUCCEEDED(D3D12CreateDevice(warpAdapter.Get(), featureLevel, IID_PPV_ARGS(&m_device)))){
 
 					m_featureLevel = featureLevel;
@@ -220,47 +329,34 @@ public:
 
 		}
 
-		// 通常GPUでもWARPでもDeviceを作れなければ初期化失敗にする。
 		if (m_device == nullptr){
 
 			throw std::runtime_error("D3D12CreateDevice failed.");
 
 		}
 
-		// CommandQueueは、GPUへコマンドリストを送るためのキュー。
-		D3D12_COMMAND_QUEUE_DESC commandQueueDesc{};
+	}
 
-		// まずは通常の描画用であるDirectキューを使う。
+	void CreateCommandQueue(){
+
+		D3D12_COMMAND_QUEUE_DESC commandQueueDesc{};
 		commandQueueDesc.Type = D3D12_COMMAND_LIST_TYPE_DIRECT;
 
-		// CommandQueueを作成する。
 		ThrowIfFailed(m_device->CreateCommandQueue(&commandQueueDesc, IID_PPV_ARGS(&m_commandQueue)), "CreateCommandQueue");
 
-		// SwapChainは、画面へ表示するバックバッファを管理する。
+	}
+
+	void CreateSwapChain(HWND hwnd){
+
 		DXGI_SWAP_CHAIN_DESC1 swapChainDesc{};
-
-		// バックバッファの幅をクライアント領域に合わせる。
 		swapChainDesc.Width = ClientWidth;
-
-		// バックバッファの高さをクライアント領域に合わせる。
 		swapChainDesc.Height = ClientHeight;
-
-		// 今回は一般的な8bit RGBAフォーマットを使う。
 		swapChainDesc.Format = DXGI_FORMAT_R8G8B8A8_UNORM;
-
-		// 1ピクセルにつき1サンプルの通常描画にする。
 		swapChainDesc.SampleDesc.Count = 1;
-
-		// バックバッファをRenderTargetとして使う。
 		swapChainDesc.BufferUsage = DXGI_USAGE_RENDER_TARGET_OUTPUT;
-
-		// ダブルバッファリングにする。
 		swapChainDesc.BufferCount = FrameBufferCount;
-
-		// 現代のDXGIで推奨されるFlipモデルを使う。
 		swapChainDesc.SwapEffect = DXGI_SWAP_EFFECT_FLIP_DISCARD;
 
-		// 指定したHWNDへ表示するSwapChainを作成する。
 		ComPtr<IDXGISwapChain1> swapChain;
 		ThrowIfFailed(m_factory->CreateSwapChainForHwnd(
 			m_commandQueue.Get(),
@@ -270,52 +366,42 @@ public:
 			nullptr,
 			&swapChain), "CreateSwapChainForHwnd");
 
-		// Alt+Enterによるフルスクリーン切り替えをDXGIに任せない。
 		ThrowIfFailed(m_factory->MakeWindowAssociation(hwnd, DXGI_MWA_NO_ALT_ENTER), "MakeWindowAssociation");
-
-		// IDXGISwapChain1からIDXGISwapChain3へ変換する。
 		ThrowIfFailed(swapChain.As(&m_swapChain), "SwapChain As IDXGISwapChain3");
 
-		// 現在表示対象になっているバックバッファ番号を取得する。
 		m_frameIndex = m_swapChain->GetCurrentBackBufferIndex();
 
-		// RTV用DescriptorHeapの設定を作る。
+	}
+
+	void CreateRenderTargetViews(){
+
 		D3D12_DESCRIPTOR_HEAP_DESC rtvHeapDesc{};
-
-		// RTVはRenderTargetViewのこと。
 		rtvHeapDesc.Type = D3D12_DESCRIPTOR_HEAP_TYPE_RTV;
-
-		// SwapChainのバックバッファ数ぶんRTVを作る。
 		rtvHeapDesc.NumDescriptors = FrameBufferCount;
 
-		// RTV DescriptorHeapを作成する。
 		ThrowIfFailed(m_device->CreateDescriptorHeap(&rtvHeapDesc, IID_PPV_ARGS(&m_rtvHeap)), "CreateDescriptorHeap RTV");
 
-		// RTV Descriptorの1個ぶんのサイズを取得する。
 		m_rtvDescriptorSize = m_device->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_RTV);
 
-		// DescriptorHeapの先頭CPUハンドルを取得する。
 		D3D12_CPU_DESCRIPTOR_HANDLE rtvHandle = m_rtvHeap->GetCPUDescriptorHandleForHeapStart();
 
 		for (uint32_t i = 0; i < FrameBufferCount; ++i){
 
-			// SwapChainからi番目のバックバッファを取得する。
 			ThrowIfFailed(m_swapChain->GetBuffer(i, IID_PPV_ARGS(&m_renderTargets[i])), "SwapChain GetBuffer");
 
-			// 取得したバックバッファに対応するRTVを作成する。
 			m_device->CreateRenderTargetView(m_renderTargets[i].Get(), nullptr, rtvHandle);
-
-			// 次のRTVを書き込む位置へCPUハンドルを進める。
 			rtvHandle.ptr += m_rtvDescriptorSize;
 
 		}
 
-		// CommandAllocatorは、CommandListが記録したコマンドのメモリを管理する。
+	}
+
+	void CreateCommandObjects(){
+
 		ThrowIfFailed(m_device->CreateCommandAllocator(
 			D3D12_COMMAND_LIST_TYPE_DIRECT,
 			IID_PPV_ARGS(&m_commandAllocator)), "CreateCommandAllocator");
 
-		// CommandListは、GPUに実行させる命令を記録する。
 		ThrowIfFailed(m_device->CreateCommandList(
 			0,
 			D3D12_COMMAND_LIST_TYPE_DIRECT,
@@ -323,19 +409,17 @@ public:
 			nullptr,
 			IID_PPV_ARGS(&m_commandList)), "CreateCommandList");
 
-		// 作成直後のCommandListは記録中なので、使う前に一度閉じる。
 		ThrowIfFailed(m_commandList->Close(), "CommandList Close");
 
-		// Fenceは、CPUとGPUの同期に使う。
+	}
+
+	void CreateFence(){
+
 		ThrowIfFailed(m_device->CreateFence(0, D3D12_FENCE_FLAG_NONE, IID_PPV_ARGS(&m_fence)), "CreateFence");
 
-		// 次にSignalするときのFence値を1から始める。
 		m_fenceValue = 1;
-
-		// GPU完了待ちで使うイベントを作成する。
 		m_fenceEvent = CreateEvent(nullptr, FALSE, FALSE, nullptr);
 
-		// イベント作成に失敗した場合は初期化失敗にする。
 		if (m_fenceEvent == nullptr){
 
 			throw std::runtime_error("CreateEvent failed.");
@@ -344,129 +428,194 @@ public:
 
 	}
 
-	void Render(){
+	void CreateTrianglePipeline(){
 
-		// 初回は分かりやすさ優先で、毎フレームGPU完了を待つ。
-		// そのためCommandAllocatorを1個だけ使い回せる。
-		ThrowIfFailed(m_commandAllocator->Reset(), "CommandAllocator Reset");
+		// ビルド時に作ったCSOを、相対パスでShadersフォルダから読む。
+		// Visual Studio実行時はプロジェクト側、exe直接実行時は出力先側のShadersを見る想定。
+		m_vertexShader = LoadBinaryFile(L"Shaders/VertexShader.cso");
+		m_pixelShader = LoadBinaryFile(L"Shaders/PixelShader.cso");
 
-		// CommandListへ新しい描画コマンドを記録できる状態にする。
-		ThrowIfFailed(m_commandList->Reset(m_commandAllocator.Get(), nullptr), "CommandList Reset");
+		// 今回は定数バッファやテクスチャをシェーダーへ渡さないので、空のRootSignatureにする。
+		// ただしVertexBufferから入力するため、InputLayoutの使用は許可する。
+		D3D12_ROOT_SIGNATURE_DESC rootSignatureDesc{};
+		rootSignatureDesc.Flags = D3D12_ROOT_SIGNATURE_FLAG_ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT;
 
-		// 現在のバックバッファをPresent状態からRenderTarget状態へ変更する。
-		D3D12_RESOURCE_BARRIER barrierToRenderTarget{};
+		// RootSignatureはDescから直接作れない。
+		// まずバイナリ形式へシリアライズしてからCreateRootSignatureへ渡す。
+		ComPtr<ID3DBlob> rootSignatureBlob;
+		ComPtr<ID3DBlob> errorBlob;
+		HRESULT serializeResult = D3D12SerializeRootSignature(
+			&rootSignatureDesc,
+			D3D_ROOT_SIGNATURE_VERSION_1,
+			&rootSignatureBlob,
+			&errorBlob);
 
-		// ResourceBarrierの種類として、状態遷移を指定する。
-		barrierToRenderTarget.Type = D3D12_RESOURCE_BARRIER_TYPE_TRANSITION;
+		if (FAILED(serializeResult)){
 
-		// 状態遷移する対象リソースを指定する。
-		barrierToRenderTarget.Transition.pResource = m_renderTargets[m_frameIndex].Get();
+			// シリアライズ失敗時は、DirectX側が出した説明文を優先して表示する。
+			if (errorBlob != nullptr){
 
-		// すべてのSubresourceをまとめて遷移する。
-		barrierToRenderTarget.Transition.Subresource = D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES;
+				throw std::runtime_error(static_cast<const char*>(errorBlob->GetBufferPointer()));
 
-		// 遷移前は画面表示用のPresent状態。
-		barrierToRenderTarget.Transition.StateBefore = D3D12_RESOURCE_STATE_PRESENT;
+			}
 
-		// 遷移後は描画先として使うRenderTarget状態。
-		barrierToRenderTarget.Transition.StateAfter = D3D12_RESOURCE_STATE_RENDER_TARGET;
-
-		// バックバッファの状態遷移をCommandListに記録する。
-		m_commandList->ResourceBarrier(1, &barrierToRenderTarget);
-
-		// 現在のバックバッファに対応するRTVハンドルを計算する。
-		D3D12_CPU_DESCRIPTOR_HANDLE rtvHandle = m_rtvHeap->GetCPUDescriptorHandleForHeapStart();
-
-		// m_frameIndex番目のRTVへ移動する。
-		rtvHandle.ptr += static_cast<SIZE_T>(m_frameIndex) * m_rtvDescriptorSize;
-
-		// 今から描画するRenderTargetをCommandListへ設定する。
-		m_commandList->OMSetRenderTargets(1, &rtvHandle, FALSE, nullptr);
-
-		// 画面を塗りつぶす色を指定する。
-		const float clearColor[] = { 0.05f, 0.08f, 0.14f, 1.0f };
-
-		// 指定した色でRenderTargetをクリアする。
-		m_commandList->ClearRenderTargetView(rtvHandle, clearColor, 0, nullptr);
-
-		// 描画が終わったので、バックバッファをRenderTarget状態からPresent状態へ戻す。
-		D3D12_RESOURCE_BARRIER barrierToPresent{};
-
-		// ResourceBarrierの種類として、状態遷移を指定する。
-		barrierToPresent.Type = D3D12_RESOURCE_BARRIER_TYPE_TRANSITION;
-
-		// 状態遷移する対象リソースを指定する。
-		barrierToPresent.Transition.pResource = m_renderTargets[m_frameIndex].Get();
-
-		// すべてのSubresourceをまとめて遷移する。
-		barrierToPresent.Transition.Subresource = D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES;
-
-		// 遷移前は描画先として使っていたRenderTarget状態。
-		barrierToPresent.Transition.StateBefore = D3D12_RESOURCE_STATE_RENDER_TARGET;
-
-		// 遷移後は画面表示用のPresent状態。
-		barrierToPresent.Transition.StateAfter = D3D12_RESOURCE_STATE_PRESENT;
-
-		// バックバッファの状態遷移をCommandListに記録する。
-		m_commandList->ResourceBarrier(1, &barrierToPresent);
-
-		// CommandListへの記録を終了する。
-		ThrowIfFailed(m_commandList->Close(), "CommandList Close");
-
-		// GPUへ送るCommandList配列を用意する。
-		ID3D12CommandList* commandLists[] = { m_commandList.Get() };
-
-		// CommandQueueへCommandListを送って、GPUに実行させる。
-		m_commandQueue->ExecuteCommandLists(1, commandLists);
-
-		// 描画したバックバッファを画面へ表示する。
-		ThrowIfFailed(m_swapChain->Present(1, 0), "SwapChain Present");
-
-		// 次のフレームで使うバックバッファ番号を更新する。
-		m_frameIndex = m_swapChain->GetCurrentBackBufferIndex();
-
-		// 初回実装では、毎フレームGPUの完了を待って安全に進める。
-		WaitForGpu();
-
-	}
-
-	void Shutdown(){
-
-		// 初期化途中で失敗した場合は、同期オブジェクトがまだ存在しない可能性がある。
-		if (m_commandQueue != nullptr && m_fence != nullptr && m_fenceEvent != nullptr){
-
-			// GPUが実行中のコマンドを完了するまで待つ。
-			WaitForGpu();
+			CheckHResult(serializeResult, "D3D12SerializeRootSignature");
 
 		}
 
-		// Fence待ち用イベントを閉じる。
-		if (m_fenceEvent != nullptr){
+		// シリアライズ済みRootSignatureから、実際にGPUで使うRootSignatureを作る。
+		ThrowIfFailed(m_device->CreateRootSignature(
+			0,
+			rootSignatureBlob->GetBufferPointer(),
+			rootSignatureBlob->GetBufferSize(),
+			IID_PPV_ARGS(&m_rootSignature)), "CreateRootSignature");
 
-			CloseHandle(m_fenceEvent);
-			m_fenceEvent = nullptr;
+		// Vertex構造体の中身を、頂点シェーダーの入力セマンティクスへ対応させる。
+		// POSITIONはfloat3なので12バイト、COLORはその直後から始まる。
+		D3D12_INPUT_ELEMENT_DESC inputElements[] = {
 
-		}
+			{ "POSITION", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, 0, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 },
+			{ "COLOR", 0, DXGI_FORMAT_R32G32B32A32_FLOAT, 0, 12, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 }
+
+		};
+
+		// Rasterizerは、三角形をどう画面上のピクセルへ変換するかの設定。
+		// 今回はまず見えることを優先して、裏面カリングは無効にしている。
+		D3D12_RASTERIZER_DESC rasterizerDesc{};
+		rasterizerDesc.FillMode = D3D12_FILL_MODE_SOLID;
+		rasterizerDesc.CullMode = D3D12_CULL_MODE_NONE;
+		rasterizerDesc.DepthClipEnable = TRUE;
+
+		// Blendは、描画先にすでにある色と今回描く色をどう混ぜるかの設定。
+		// 今回は透明表現を使わないので、ブレンドは無効にしてそのまま書き込む。
+		D3D12_BLEND_DESC blendDesc{};
+		blendDesc.AlphaToCoverageEnable = FALSE;
+		blendDesc.IndependentBlendEnable = FALSE;
+		blendDesc.RenderTarget[0].BlendEnable = FALSE;
+		blendDesc.RenderTarget[0].LogicOpEnable = FALSE;
+		blendDesc.RenderTarget[0].SrcBlend = D3D12_BLEND_ONE;
+		blendDesc.RenderTarget[0].DestBlend = D3D12_BLEND_ZERO;
+		blendDesc.RenderTarget[0].BlendOp = D3D12_BLEND_OP_ADD;
+		blendDesc.RenderTarget[0].SrcBlendAlpha = D3D12_BLEND_ONE;
+		blendDesc.RenderTarget[0].DestBlendAlpha = D3D12_BLEND_ZERO;
+		blendDesc.RenderTarget[0].BlendOpAlpha = D3D12_BLEND_OP_ADD;
+		blendDesc.RenderTarget[0].LogicOp = D3D12_LOGIC_OP_NOOP;
+		blendDesc.RenderTarget[0].RenderTargetWriteMask = D3D12_COLOR_WRITE_ENABLE_ALL;
+
+		// PipelineStateに、シェーダー、入力形式、描画状態、出力先形式をまとめる。
+		// DirectX12では描画中に細かく状態を組み替えるのではなく、この単位で状態を作る。
+		D3D12_GRAPHICS_PIPELINE_STATE_DESC pipelineStateDesc{};
+		pipelineStateDesc.pRootSignature = m_rootSignature.Get();
+
+		// 事前ビルド済みのCSOバイナリをシェーダーとして指定する。
+		pipelineStateDesc.VS = { m_vertexShader.data(), m_vertexShader.size() };
+		pipelineStateDesc.PS = { m_pixelShader.data(), m_pixelShader.size() };
+		pipelineStateDesc.BlendState = blendDesc;
+		pipelineStateDesc.SampleMask = UINT_MAX;
+		pipelineStateDesc.RasterizerState = rasterizerDesc;
+
+		// まだ奥行き判定をしないので、DepthとStencilは無効にする。
+		pipelineStateDesc.DepthStencilState.DepthEnable = FALSE;
+		pipelineStateDesc.DepthStencilState.StencilEnable = FALSE;
+		pipelineStateDesc.InputLayout = { inputElements, _countof(inputElements) };
+		pipelineStateDesc.PrimitiveTopologyType = D3D12_PRIMITIVE_TOPOLOGY_TYPE_TRIANGLE;
+		pipelineStateDesc.NumRenderTargets = 1;
+		pipelineStateDesc.RTVFormats[0] = DXGI_FORMAT_R8G8B8A8_UNORM;
+		pipelineStateDesc.SampleDesc.Count = 1;
+
+		// ここでRootSignatureとシェーダーの組み合わせが合っているかもチェックされる。
+		ThrowIfFailed(m_device->CreateGraphicsPipelineState(&pipelineStateDesc, IID_PPV_ARGS(&m_pipelineState)), "CreateGraphicsPipelineState");
+
+		// Viewportは、クリップ空間から変換された結果を画面のどこへ出すかを決める。
+		m_viewport.TopLeftX = 0.0f;
+		m_viewport.TopLeftY = 0.0f;
+		m_viewport.Width = static_cast<float>(ClientWidth);
+		m_viewport.Height = static_cast<float>(ClientHeight);
+		m_viewport.MinDepth = 0.0f;
+		m_viewport.MaxDepth = 1.0f;
+
+		// ScissorRectは、実際に描画してよい範囲を決める。
+		// Viewportが変換先、ScissorRectが切り抜き範囲というイメージ。
+		m_scissorRect.left = 0;
+		m_scissorRect.top = 0;
+		m_scissorRect.right = ClientWidth;
+		m_scissorRect.bottom = ClientHeight;
 
 	}
 
-private:
+	void CreateTriangleVertexBuffer(){
+
+		// 今回は行列変換をまだしないので、座標はクリップ空間に直接置く。
+		// xとyは-1.0から1.0の範囲が画面内になる。
+		const Vertex vertices[] = {
+
+			{ { 0.0f, 0.5f, 0.0f }, { 1.0f, 0.0f, 0.0f, 1.0f } },
+			{ { 0.5f, -0.5f, 0.0f }, { 0.0f, 1.0f, 0.0f, 1.0f } },
+			{ { -0.5f, -0.5f, 0.0f }, { 0.0f, 0.0f, 1.0f, 1.0f } }
+
+		};
+
+		const UINT vertexBufferSize = sizeof(vertices);
+
+		// Upload HeapはCPUから書き込みやすいメモリ。
+		// 最初の実装では簡単さを優先して、ここにVertexBufferを直接作る。
+		D3D12_HEAP_PROPERTIES heapProperties{};
+		heapProperties.Type = D3D12_HEAP_TYPE_UPLOAD;
+		heapProperties.CPUPageProperty = D3D12_CPU_PAGE_PROPERTY_UNKNOWN;
+		heapProperties.MemoryPoolPreference = D3D12_MEMORY_POOL_UNKNOWN;
+		heapProperties.CreationNodeMask = 1;
+		heapProperties.VisibleNodeMask = 1;
+
+		// VertexBufferは通常のバッファリソースとして作る。
+		// テクスチャではないので、DimensionはBUFFER、FormatはUNKNOWNにする。
+		D3D12_RESOURCE_DESC resourceDesc{};
+		resourceDesc.Dimension = D3D12_RESOURCE_DIMENSION_BUFFER;
+		resourceDesc.Alignment = 0;
+		resourceDesc.Width = vertexBufferSize;
+		resourceDesc.Height = 1;
+		resourceDesc.DepthOrArraySize = 1;
+		resourceDesc.MipLevels = 1;
+		resourceDesc.Format = DXGI_FORMAT_UNKNOWN;
+		resourceDesc.SampleDesc.Count = 1;
+		resourceDesc.SampleDesc.Quality = 0;
+		resourceDesc.Layout = D3D12_TEXTURE_LAYOUT_ROW_MAJOR;
+		resourceDesc.Flags = D3D12_RESOURCE_FLAG_NONE;
+
+		// Heapの設定とResourceの設定をまとめて渡し、VertexBuffer用のリソースを作る。
+		// Upload Heapなので、初期状態はCPUから読めるGENERIC_READにしている。
+		ThrowIfFailed(m_device->CreateCommittedResource(
+			&heapProperties,
+			D3D12_HEAP_FLAG_NONE,
+			&resourceDesc,
+			D3D12_RESOURCE_STATE_GENERIC_READ,
+			nullptr,
+			IID_PPV_ARGS(&m_vertexBuffer)), "CreateCommittedResource VertexBuffer");
+
+		// Mapすると、CPU側からGPUリソースの中身へ書き込める。
+		// 今回は頂点データを一度コピーしたら終わりなので、コピー後にUnmapする。
+		void* mappedData = nullptr;
+		ThrowIfFailed(m_vertexBuffer->Map(0, nullptr, &mappedData), "VertexBuffer Map");
+		std::memcpy(mappedData, vertices, vertexBufferSize);
+		m_vertexBuffer->Unmap(0, nullptr);
+
+		// 描画時にVertexBufferをCommandListへ渡すためのViewを作る。
+		// BufferLocationはGPUから見たバッファの先頭アドレス。
+		m_vertexBufferView.BufferLocation = m_vertexBuffer->GetGPUVirtualAddress();
+		m_vertexBufferView.SizeInBytes = vertexBufferSize;
+		m_vertexBufferView.StrideInBytes = sizeof(Vertex);
+
+	}
+
 	void WaitForGpu(){
 
-		// GPUに現在のFence値をSignalとして送る。
 		const uint64_t signalValue = m_fenceValue;
 		ThrowIfFailed(m_commandQueue->Signal(m_fence.Get(), signalValue), "CommandQueue Signal");
 
-		// 次回Signal用にFence値を進める。
 		++m_fenceValue;
 
-		// GPUがまだsignalValueまで処理していなければ待つ。
 		if (m_fence->GetCompletedValue() < signalValue){
 
-			// FenceがsignalValueへ到達したらイベントを発火するよう設定する。
 			ThrowIfFailed(m_fence->SetEventOnCompletion(signalValue, m_fenceEvent), "Fence SetEventOnCompletion");
-
-			// GPU完了イベントが来るまでCPUを待機させる。
 			WaitForSingleObject(m_fenceEvent, INFINITE);
 
 		}
@@ -482,6 +631,14 @@ private:
 	ComPtr<ID3D12CommandAllocator> m_commandAllocator;
 	ComPtr<ID3D12GraphicsCommandList> m_commandList;
 	ComPtr<ID3D12Fence> m_fence;
+	ComPtr<ID3D12RootSignature> m_rootSignature;
+	ComPtr<ID3D12PipelineState> m_pipelineState;
+	ComPtr<ID3D12Resource> m_vertexBuffer;
+	std::vector<uint8_t> m_vertexShader;
+	std::vector<uint8_t> m_pixelShader;
+	D3D12_VERTEX_BUFFER_VIEW m_vertexBufferView{};
+	D3D12_VIEWPORT m_viewport{};
+	D3D12_RECT m_scissorRect{};
 	HANDLE m_fenceEvent = nullptr;
 	D3D_FEATURE_LEVEL m_featureLevel = D3D_FEATURE_LEVEL_11_0;
 	UINT m_rtvDescriptorSize = 0;
@@ -492,21 +649,12 @@ private:
 
 int Run(int commandShow){
 
-	// Win32ウィンドウを作成する。
 	HWND hwnd = CreateMainWindow();
-
-	// ウィンドウ作成に失敗したらアプリを終了する。
 	if (hwnd == nullptr){
 
 		return -1;
 
 	}
-
-	// ウィンドウを表示する。
-	ShowWindow(hwnd, commandShow);
-
-	// ウィンドウへ初回描画要求を送る。
-	UpdateWindow(hwnd);
 
 	D3D12Renderer renderer;
 
@@ -514,48 +662,37 @@ int Run(int commandShow){
 	try{
 
 #endif
-		// DirectX12のDevice、SwapChain、RTVなどを初期化する。
 		renderer.Initialize(hwnd);
+
+		ShowWindow(hwnd, commandShow);
 
 		MSG message{};
 		while (message.message != WM_QUIT){
 
-			// Windowsメッセージがあれば処理する。
 			if (PeekMessage(&message, nullptr, 0, 0, PM_REMOVE)){
 
-				// キーボード入力などを通常の文字メッセージへ変換する。
 				TranslateMessage(&message);
-
-				// メッセージをWindowProcへ渡す。
 				DispatchMessage(&message);
 
 			}
 			else{
 
-				// メッセージがない間はゲームの更新と描画を進める。
 				renderer.Render();
 
 			}
 
 		}
 
-		// 終了前にGPU処理を完了させる。
 		renderer.Shutdown();
 
-		// WM_QUITに入っていた終了コードを返す。
 		return static_cast<int>(message.wParam);
 #ifdef _DEBUG
 
 	}
 	catch (const std::exception& exception){
 
-		// 例外が出た場合も、作成済みのGPU処理があれば完了を待つ。
 		renderer.Shutdown();
-
-		// Windows標準のエラーダイアログで、発生した例外内容を表示する。
 		MessageBoxA(nullptr, exception.what(), "Application Error", MB_OK | MB_ICONERROR);
-
-		// エラー終了として戻り値を返す。
 		return -1;
 
 	}
@@ -566,16 +703,18 @@ int Run(int commandShow){
 #ifdef _DEBUG
 int main(){
 
-	// Debug構成はコンソール付きなので、通常のmainから開始する。
 	return Run(SW_SHOWDEFAULT);
 
 }
 #else
 int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int commandShow){
 
-	// Release構成はコンソールなしなので、Windowsアプリ用のwWinMainから開始する。
 	return Run(commandShow);
 
 }
 #endif
+
+
+
+
 
