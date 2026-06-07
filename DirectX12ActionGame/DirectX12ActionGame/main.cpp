@@ -1,5 +1,6 @@
 ﻿#include <Windows.h>
 
+#include <DirectXMath.h>
 #include <d3d12.h>
 #include <dxgi1_6.h>
 #include <wrl/client.h>
@@ -23,6 +24,7 @@ constexpr wchar_t WindowTitle[] = L"DirectX12 Test";
 constexpr int ClientWidth = 1280;
 constexpr int ClientHeight = 720;
 constexpr uint32_t FrameBufferCount = 2;
+constexpr uint32_t CubeIndexCount = 36;
 constexpr std::array<D3D_FEATURE_LEVEL, 5> FeatureLevels = {
 
 	D3D_FEATURE_LEVEL_12_2,
@@ -37,6 +39,12 @@ struct Vertex{
 
 	float position[3];
 	float color[4];
+
+};
+
+struct SceneConstantBuffer{
+
+	DirectX::XMFLOAT4X4 worldViewProjection;
 
 };
 
@@ -158,14 +166,18 @@ public:
 		CreateCommandQueue();
 		CreateSwapChain(hwnd);
 		CreateRenderTargetViews();
+		CreateDepthBuffer();
 		CreateCommandObjects();
 		CreateFence();
-		CreateTrianglePipeline();
-		CreateTriangleVertexBuffer();
+		CreateMeshPipeline();
+		CreateMeshBuffers();
+		CreateConstantBuffer();
 
 	}
 
 	void Render(){
+
+		UpdateConstantBuffer();
 
 		ThrowIfFailed(m_commandAllocator->Reset(), "CommandAllocator Reset");
 		ThrowIfFailed(m_commandList->Reset(m_commandAllocator.Get(), m_pipelineState.Get()), "CommandList Reset");
@@ -182,12 +194,27 @@ public:
 		rtvHandle.ptr += static_cast<SIZE_T>(m_frameIndex) * m_rtvDescriptorSize;
 
 		const float clearColor[] = { 0.05f, 0.08f, 0.14f, 1.0f };
-		m_commandList->OMSetRenderTargets(1, &rtvHandle, FALSE, nullptr);
+		D3D12_CPU_DESCRIPTOR_HANDLE dsvHandle = m_dsvHeap->GetCPUDescriptorHandleForHeapStart();
+
+		m_commandList->OMSetRenderTargets(1, &rtvHandle, FALSE, &dsvHandle);
 		m_commandList->ClearRenderTargetView(rtvHandle, clearColor, 0, nullptr);
 
-		// ここから今回追加した三角形描画の設定。
+		// DepthBufferは前フレームの深度値が残るので、毎フレーム1.0でクリアする。
+		// DirectX12では、1.0が一番奥、0.0が一番手前として扱われる。
+		m_commandList->ClearDepthStencilView(
+			dsvHandle,
+			D3D12_CLEAR_FLAG_DEPTH,
+			1.0f,
+			0,
+			0,
+			nullptr);
+
+		// ここから今回追加したメッシュ描画の設定。
 		// PipelineStateはReset時に指定済みなので、ここではシェーダーが参照するRootSignatureを設定する。
 		m_commandList->SetGraphicsRootSignature(m_rootSignature.Get());
+
+		// 頂点シェーダーで使う行列用ConstantBufferをRootSignatureの0番に渡す。
+		m_commandList->SetGraphicsRootConstantBufferView(0, m_constantBuffer->GetGPUVirtualAddress());
 
 		// 描画結果を画面のどの範囲へ出すかを指定する。
 		m_commandList->RSSetViewports(1, &m_viewport);
@@ -203,8 +230,12 @@ public:
 		// ここで渡したデータがInputLayoutに従って頂点シェーダーへ入る。
 		m_commandList->IASetVertexBuffers(0, 1, &m_vertexBufferView);
 
-		// 頂点3つ、インスタンス1つで描画する。
-		m_commandList->DrawInstanced(3, 1, 0, 0);
+		// IndexBufferを渡す。
+		// DrawIndexedInstancedは、ここで指定したIndexBufferの順番で頂点を読む。
+		m_commandList->IASetIndexBuffer(&m_indexBufferView);
+
+		// Index36個、インスタンス1つでキューブを描画する。
+		m_commandList->DrawIndexedInstanced(CubeIndexCount, 1, 0, 0, 0);
 
 		D3D12_RESOURCE_BARRIER barrierToPresent{};
 		barrierToPresent.Type = D3D12_RESOURCE_BARRIER_TYPE_TRANSITION;
@@ -396,6 +427,66 @@ private:
 
 	}
 
+	void CreateDepthBuffer(){
+
+		// DSVはDepthStencilViewのこと。
+		// DepthBufferを描画時に使うためのViewを置くDescriptorHeapを作る。
+		D3D12_DESCRIPTOR_HEAP_DESC dsvHeapDesc{};
+		dsvHeapDesc.Type = D3D12_DESCRIPTOR_HEAP_TYPE_DSV;
+		dsvHeapDesc.NumDescriptors = 1;
+
+		ThrowIfFailed(m_device->CreateDescriptorHeap(&dsvHeapDesc, IID_PPV_ARGS(&m_dsvHeap)), "CreateDescriptorHeap DSV");
+
+		// DepthBufferはGPUが深度を書き込むので、Default Heapに作る。
+		D3D12_HEAP_PROPERTIES heapProperties{};
+		heapProperties.Type = D3D12_HEAP_TYPE_DEFAULT;
+		heapProperties.CPUPageProperty = D3D12_CPU_PAGE_PROPERTY_UNKNOWN;
+		heapProperties.MemoryPoolPreference = D3D12_MEMORY_POOL_UNKNOWN;
+		heapProperties.CreationNodeMask = 1;
+		heapProperties.VisibleNodeMask = 1;
+
+		// DepthBufferは画面サイズと同じ2Dテクスチャとして作る。
+		// RenderTargetではなくDepthStencilとして使うので、ALLOW_DEPTH_STENCILを指定する。
+		D3D12_RESOURCE_DESC resourceDesc{};
+		resourceDesc.Dimension = D3D12_RESOURCE_DIMENSION_TEXTURE2D;
+		resourceDesc.Alignment = 0;
+		resourceDesc.Width = ClientWidth;
+		resourceDesc.Height = ClientHeight;
+		resourceDesc.DepthOrArraySize = 1;
+		resourceDesc.MipLevels = 1;
+		resourceDesc.Format = DXGI_FORMAT_D32_FLOAT;
+		resourceDesc.SampleDesc.Count = 1;
+		resourceDesc.SampleDesc.Quality = 0;
+		resourceDesc.Layout = D3D12_TEXTURE_LAYOUT_UNKNOWN;
+		resourceDesc.Flags = D3D12_RESOURCE_FLAG_ALLOW_DEPTH_STENCIL;
+
+		// DepthBufferをクリアするときの値。
+		// 深度は1.0でクリアして、これから描くものが手前なら通るようにする。
+		D3D12_CLEAR_VALUE clearValue{};
+		clearValue.Format = DXGI_FORMAT_D32_FLOAT;
+		clearValue.DepthStencil.Depth = 1.0f;
+		clearValue.DepthStencil.Stencil = 0;
+
+		ThrowIfFailed(m_device->CreateCommittedResource(
+			&heapProperties,
+			D3D12_HEAP_FLAG_NONE,
+			&resourceDesc,
+			D3D12_RESOURCE_STATE_DEPTH_WRITE,
+			&clearValue,
+			IID_PPV_ARGS(&m_depthBuffer)), "CreateCommittedResource DepthBuffer");
+
+		// 作成したDepthBufferをDepthStencilとして見るためのViewを作る。
+		D3D12_DEPTH_STENCIL_VIEW_DESC dsvDesc{};
+		dsvDesc.Format = DXGI_FORMAT_D32_FLOAT;
+		dsvDesc.ViewDimension = D3D12_DSV_DIMENSION_TEXTURE2D;
+
+		m_device->CreateDepthStencilView(
+			m_depthBuffer.Get(),
+			&dsvDesc,
+			m_dsvHeap->GetCPUDescriptorHandleForHeapStart());
+
+	}
+
 	void CreateCommandObjects(){
 
 		ThrowIfFailed(m_device->CreateCommandAllocator(
@@ -428,16 +519,25 @@ private:
 
 	}
 
-	void CreateTrianglePipeline(){
+	void CreateMeshPipeline(){
 
 		// ビルド時に作ったCSOを、相対パスでShadersフォルダから読む。
 		// Visual Studio実行時はプロジェクト側、exe直接実行時は出力先側のShadersを見る想定。
 		m_vertexShader = LoadBinaryFile(L"Shaders/VertexShader.cso");
 		m_pixelShader = LoadBinaryFile(L"Shaders/PixelShader.cso");
 
-		// 今回は定数バッファやテクスチャをシェーダーへ渡さないので、空のRootSignatureにする。
-		// ただしVertexBufferから入力するため、InputLayoutの使用は許可する。
+		// 頂点シェーダーへ行列用ConstantBufferを渡すためのRootParameterを作る。
+		D3D12_ROOT_PARAMETER rootParameters[1]{};
+		rootParameters[0].ParameterType = D3D12_ROOT_PARAMETER_TYPE_CBV;
+		rootParameters[0].Descriptor.ShaderRegister = 0;
+		rootParameters[0].Descriptor.RegisterSpace = 0;
+		rootParameters[0].ShaderVisibility = D3D12_SHADER_VISIBILITY_VERTEX;
+
+		// RootSignatureには、シェーダーへ渡すリソースの受け口を登録する。
+		// 今回はb0のConstantBufferと、InputLayoutの使用を設定する。
 		D3D12_ROOT_SIGNATURE_DESC rootSignatureDesc{};
+		rootSignatureDesc.NumParameters = _countof(rootParameters);
+		rootSignatureDesc.pParameters = rootParameters;
 		rootSignatureDesc.Flags = D3D12_ROOT_SIGNATURE_FLAG_ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT;
 
 		// RootSignatureはDescから直接作れない。
@@ -514,13 +614,16 @@ private:
 		pipelineStateDesc.SampleMask = UINT_MAX;
 		pipelineStateDesc.RasterizerState = rasterizerDesc;
 
-		// まだ奥行き判定をしないので、DepthとStencilは無効にする。
-		pipelineStateDesc.DepthStencilState.DepthEnable = FALSE;
+		// DepthBufferを使うので、深度テストと深度書き込みを有効にする。
+		pipelineStateDesc.DepthStencilState.DepthEnable = TRUE;
+		pipelineStateDesc.DepthStencilState.DepthWriteMask = D3D12_DEPTH_WRITE_MASK_ALL;
+		pipelineStateDesc.DepthStencilState.DepthFunc = D3D12_COMPARISON_FUNC_LESS_EQUAL;
 		pipelineStateDesc.DepthStencilState.StencilEnable = FALSE;
 		pipelineStateDesc.InputLayout = { inputElements, _countof(inputElements) };
 		pipelineStateDesc.PrimitiveTopologyType = D3D12_PRIMITIVE_TOPOLOGY_TYPE_TRIANGLE;
 		pipelineStateDesc.NumRenderTargets = 1;
 		pipelineStateDesc.RTVFormats[0] = DXGI_FORMAT_R8G8B8A8_UNORM;
+		pipelineStateDesc.DSVFormat = DXGI_FORMAT_D32_FLOAT;
 		pipelineStateDesc.SampleDesc.Count = 1;
 
 		// ここでRootSignatureとシェーダーの組み合わせが合っているかもチェックされる。
@@ -543,22 +646,45 @@ private:
 
 	}
 
-	void CreateTriangleVertexBuffer(){
+	void CreateMeshBuffers(){
 
-		// 今回は行列変換をまだしないので、座標はクリップ空間に直接置く。
-		// xとyは-1.0から1.0の範囲が画面内になる。
+		// 今回はキューブを8頂点と36個のIndexで描画する。
+		// 同じ頂点をIndexBufferで再利用することで、頂点データの重複を減らす。
 		const Vertex vertices[] = {
 
-			{ { 0.0f, 0.5f, 0.0f }, { 1.0f, 0.0f, 0.0f, 1.0f } },
-			{ { 0.5f, -0.5f, 0.0f }, { 0.0f, 1.0f, 0.0f, 1.0f } },
-			{ { -0.5f, -0.5f, 0.0f }, { 0.0f, 0.0f, 1.0f, 1.0f } }
+			{ { -0.5f, 0.5f, -0.5f }, { 1.0f, 0.0f, 0.0f, 1.0f } },
+			{ { 0.5f, 0.5f, -0.5f }, { 0.0f, 1.0f, 0.0f, 1.0f } },
+			{ { 0.5f, -0.5f, -0.5f }, { 0.0f, 0.0f, 1.0f, 1.0f } },
+			{ { -0.5f, -0.5f, -0.5f }, { 1.0f, 1.0f, 0.0f, 1.0f } },
+			{ { -0.5f, 0.5f, 0.5f }, { 1.0f, 0.0f, 1.0f, 1.0f } },
+			{ { 0.5f, 0.5f, 0.5f }, { 0.0f, 1.0f, 1.0f, 1.0f } },
+			{ { 0.5f, -0.5f, 0.5f }, { 1.0f, 0.5f, 0.0f, 1.0f } },
+			{ { -0.5f, -0.5f, 0.5f }, { 0.5f, 0.5f, 1.0f, 1.0f } }
+
+		};
+
+		const uint16_t indices[] = {
+
+			0, 1, 2,
+			0, 2, 3,
+			4, 6, 5,
+			4, 7, 6,
+			4, 5, 1,
+			4, 1, 0,
+			3, 2, 6,
+			3, 6, 7,
+			1, 5, 6,
+			1, 6, 2,
+			4, 0, 3,
+			4, 3, 7
 
 		};
 
 		const UINT vertexBufferSize = sizeof(vertices);
+		const UINT indexBufferSize = sizeof(indices);
 
 		// Upload HeapはCPUから書き込みやすいメモリ。
-		// 最初の実装では簡単さを優先して、ここにVertexBufferを直接作る。
+		// 最初の実装では簡単さを優先して、VertexBufferとIndexBufferをここに直接作る。
 		D3D12_HEAP_PROPERTIES heapProperties{};
 		heapProperties.Type = D3D12_HEAP_TYPE_UPLOAD;
 		heapProperties.CPUPageProperty = D3D12_CPU_PAGE_PROPERTY_UNKNOWN;
@@ -568,25 +694,25 @@ private:
 
 		// VertexBufferは通常のバッファリソースとして作る。
 		// テクスチャではないので、DimensionはBUFFER、FormatはUNKNOWNにする。
-		D3D12_RESOURCE_DESC resourceDesc{};
-		resourceDesc.Dimension = D3D12_RESOURCE_DIMENSION_BUFFER;
-		resourceDesc.Alignment = 0;
-		resourceDesc.Width = vertexBufferSize;
-		resourceDesc.Height = 1;
-		resourceDesc.DepthOrArraySize = 1;
-		resourceDesc.MipLevels = 1;
-		resourceDesc.Format = DXGI_FORMAT_UNKNOWN;
-		resourceDesc.SampleDesc.Count = 1;
-		resourceDesc.SampleDesc.Quality = 0;
-		resourceDesc.Layout = D3D12_TEXTURE_LAYOUT_ROW_MAJOR;
-		resourceDesc.Flags = D3D12_RESOURCE_FLAG_NONE;
+		D3D12_RESOURCE_DESC vertexResourceDesc{};
+		vertexResourceDesc.Dimension = D3D12_RESOURCE_DIMENSION_BUFFER;
+		vertexResourceDesc.Alignment = 0;
+		vertexResourceDesc.Width = vertexBufferSize;
+		vertexResourceDesc.Height = 1;
+		vertexResourceDesc.DepthOrArraySize = 1;
+		vertexResourceDesc.MipLevels = 1;
+		vertexResourceDesc.Format = DXGI_FORMAT_UNKNOWN;
+		vertexResourceDesc.SampleDesc.Count = 1;
+		vertexResourceDesc.SampleDesc.Quality = 0;
+		vertexResourceDesc.Layout = D3D12_TEXTURE_LAYOUT_ROW_MAJOR;
+		vertexResourceDesc.Flags = D3D12_RESOURCE_FLAG_NONE;
 
 		// Heapの設定とResourceの設定をまとめて渡し、VertexBuffer用のリソースを作る。
 		// Upload Heapなので、初期状態はCPUから読めるGENERIC_READにしている。
 		ThrowIfFailed(m_device->CreateCommittedResource(
 			&heapProperties,
 			D3D12_HEAP_FLAG_NONE,
-			&resourceDesc,
+			&vertexResourceDesc,
 			D3D12_RESOURCE_STATE_GENERIC_READ,
 			nullptr,
 			IID_PPV_ARGS(&m_vertexBuffer)), "CreateCommittedResource VertexBuffer");
@@ -603,6 +729,111 @@ private:
 		m_vertexBufferView.BufferLocation = m_vertexBuffer->GetGPUVirtualAddress();
 		m_vertexBufferView.SizeInBytes = vertexBufferSize;
 		m_vertexBufferView.StrideInBytes = sizeof(Vertex);
+
+		// IndexBufferも通常のバッファリソースとして作る。
+		// uint16_tのIndexを使うので、描画時のFormatはR16_UINTにする。
+		D3D12_RESOURCE_DESC indexResourceDesc{};
+		indexResourceDesc.Dimension = D3D12_RESOURCE_DIMENSION_BUFFER;
+		indexResourceDesc.Alignment = 0;
+		indexResourceDesc.Width = indexBufferSize;
+		indexResourceDesc.Height = 1;
+		indexResourceDesc.DepthOrArraySize = 1;
+		indexResourceDesc.MipLevels = 1;
+		indexResourceDesc.Format = DXGI_FORMAT_UNKNOWN;
+		indexResourceDesc.SampleDesc.Count = 1;
+		indexResourceDesc.SampleDesc.Quality = 0;
+		indexResourceDesc.Layout = D3D12_TEXTURE_LAYOUT_ROW_MAJOR;
+		indexResourceDesc.Flags = D3D12_RESOURCE_FLAG_NONE;
+
+		ThrowIfFailed(m_device->CreateCommittedResource(
+			&heapProperties,
+			D3D12_HEAP_FLAG_NONE,
+			&indexResourceDesc,
+			D3D12_RESOURCE_STATE_GENERIC_READ,
+			nullptr,
+			IID_PPV_ARGS(&m_indexBuffer)), "CreateCommittedResource IndexBuffer");
+
+		mappedData = nullptr;
+		ThrowIfFailed(m_indexBuffer->Map(0, nullptr, &mappedData), "IndexBuffer Map");
+		std::memcpy(mappedData, indices, indexBufferSize);
+		m_indexBuffer->Unmap(0, nullptr);
+
+		// 描画時にIndexBufferをCommandListへ渡すためのViewを作る。
+		m_indexBufferView.BufferLocation = m_indexBuffer->GetGPUVirtualAddress();
+		m_indexBufferView.SizeInBytes = indexBufferSize;
+		m_indexBufferView.Format = DXGI_FORMAT_R16_UINT;
+
+	}
+
+	void CreateConstantBuffer(){
+
+		// ConstantBufferは256バイト境界に合わせる必要がある。
+		// 今回の行列データは64バイトだが、Resource自体は256バイトに切り上げて作る。
+		const UINT constantBufferSize = (sizeof(SceneConstantBuffer) + 255) & ~255;
+
+		// CPUから毎フレーム行列を書き込むので、Upload Heapに作る。
+		D3D12_HEAP_PROPERTIES heapProperties{};
+		heapProperties.Type = D3D12_HEAP_TYPE_UPLOAD;
+		heapProperties.CPUPageProperty = D3D12_CPU_PAGE_PROPERTY_UNKNOWN;
+		heapProperties.MemoryPoolPreference = D3D12_MEMORY_POOL_UNKNOWN;
+		heapProperties.CreationNodeMask = 1;
+		heapProperties.VisibleNodeMask = 1;
+
+		// ConstantBufferもBufferリソースとして作る。
+		D3D12_RESOURCE_DESC resourceDesc{};
+		resourceDesc.Dimension = D3D12_RESOURCE_DIMENSION_BUFFER;
+		resourceDesc.Alignment = 0;
+		resourceDesc.Width = constantBufferSize;
+		resourceDesc.Height = 1;
+		resourceDesc.DepthOrArraySize = 1;
+		resourceDesc.MipLevels = 1;
+		resourceDesc.Format = DXGI_FORMAT_UNKNOWN;
+		resourceDesc.SampleDesc.Count = 1;
+		resourceDesc.SampleDesc.Quality = 0;
+		resourceDesc.Layout = D3D12_TEXTURE_LAYOUT_ROW_MAJOR;
+		resourceDesc.Flags = D3D12_RESOURCE_FLAG_NONE;
+
+		ThrowIfFailed(m_device->CreateCommittedResource(
+			&heapProperties,
+			D3D12_HEAP_FLAG_NONE,
+			&resourceDesc,
+			D3D12_RESOURCE_STATE_GENERIC_READ,
+			nullptr,
+			IID_PPV_ARGS(&m_constantBuffer)), "CreateCommittedResource ConstantBuffer");
+
+	}
+
+	void UpdateConstantBuffer(){
+
+		// キューブ自体は回転させず、原点に置く。
+		// 立方体として正しい形か確認しやすくするため。
+		const DirectX::XMMATRIX world = DirectX::XMMatrixIdentity();
+
+		// カメラはワールド座標のxマイナス側、上、手前に置き、複数の面が見える位置から原点を見る。
+		const DirectX::XMVECTOR eye = DirectX::XMVectorSet(-1.2f, 1.0f, -3.2f, 0.0f);
+		const DirectX::XMVECTOR target = DirectX::XMVectorSet(0.0f, 0.0f, 0.0f, 0.0f);
+		const DirectX::XMVECTOR up = DirectX::XMVectorSet(0.0f, 1.0f, 0.0f, 0.0f);
+		const DirectX::XMMATRIX view = DirectX::XMMatrixLookAtLH(eye, target, up);
+
+		// 画面の縦横比に合わせて透視投影行列を作る。
+		const float aspectRatio = static_cast<float>(ClientWidth) / static_cast<float>(ClientHeight);
+		const DirectX::XMMATRIX projection = DirectX::XMMatrixPerspectiveFovLH(
+			DirectX::XMConvertToRadians(60.0f),
+			aspectRatio,
+			0.1f,
+			100.0f);
+
+		// HLSLへ渡す前に転置する。
+		// DirectXMathの行列とHLSLの行列の並び方を合わせるため。
+		SceneConstantBuffer constantBuffer{};
+		DirectX::XMStoreFloat4x4(
+			&constantBuffer.worldViewProjection,
+			DirectX::XMMatrixTranspose(world * view * projection));
+
+		void* mappedData = nullptr;
+		ThrowIfFailed(m_constantBuffer->Map(0, nullptr, &mappedData), "ConstantBuffer Map");
+		std::memcpy(mappedData, &constantBuffer, sizeof(constantBuffer));
+		m_constantBuffer->Unmap(0, nullptr);
 
 	}
 
@@ -627,16 +858,21 @@ private:
 	ComPtr<ID3D12CommandQueue> m_commandQueue;
 	ComPtr<IDXGISwapChain3> m_swapChain;
 	ComPtr<ID3D12DescriptorHeap> m_rtvHeap;
+	ComPtr<ID3D12DescriptorHeap> m_dsvHeap;
 	std::array<ComPtr<ID3D12Resource>, FrameBufferCount> m_renderTargets;
+	ComPtr<ID3D12Resource> m_depthBuffer;
 	ComPtr<ID3D12CommandAllocator> m_commandAllocator;
 	ComPtr<ID3D12GraphicsCommandList> m_commandList;
 	ComPtr<ID3D12Fence> m_fence;
 	ComPtr<ID3D12RootSignature> m_rootSignature;
 	ComPtr<ID3D12PipelineState> m_pipelineState;
 	ComPtr<ID3D12Resource> m_vertexBuffer;
+	ComPtr<ID3D12Resource> m_indexBuffer;
+	ComPtr<ID3D12Resource> m_constantBuffer;
 	std::vector<uint8_t> m_vertexShader;
 	std::vector<uint8_t> m_pixelShader;
 	D3D12_VERTEX_BUFFER_VIEW m_vertexBufferView{};
+	D3D12_INDEX_BUFFER_VIEW m_indexBufferView{};
 	D3D12_VIEWPORT m_viewport{};
 	D3D12_RECT m_scissorRect{};
 	HANDLE m_fenceEvent = nullptr;
@@ -713,6 +949,12 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int commandShow){
 
 }
 #endif
+
+
+
+
+
+
 
 
 
