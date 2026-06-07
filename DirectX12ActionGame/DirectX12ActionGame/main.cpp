@@ -6,6 +6,7 @@
 #include <wrl/client.h>
 
 #include <array>
+#include <chrono>
 #include <cstdint>
 #include <cstring>
 #include <filesystem>
@@ -45,6 +46,73 @@ struct Vertex{
 struct SceneConstantBuffer{
 
 	DirectX::XMFLOAT4X4 worldViewProjection;
+
+};
+
+struct Transform{
+
+	DirectX::XMFLOAT3 position = { 0.0f, 0.0f, 0.0f };
+	DirectX::XMFLOAT3 rotation = { 0.0f, 0.0f, 0.0f };
+	DirectX::XMFLOAT3 scale = { 1.0f, 1.0f, 1.0f };
+
+};
+
+struct Camera{
+
+	DirectX::XMFLOAT3 eye = { -1.2f, 1.0f, -3.2f };
+	DirectX::XMFLOAT3 target = { 0.0f, 0.0f, 0.0f };
+	DirectX::XMFLOAT3 up = { 0.0f, 1.0f, 0.0f };
+	float fovY = 60.0f;
+	float nearZ = 0.1f;
+	float farZ = 100.0f;
+
+};
+
+class TimeManager{
+
+public:
+	static double DeltaTime(){
+
+		return s_deltaTime;
+
+	}
+
+	static double FixedDeltaTime(){
+
+		return s_fixedDeltaTime;
+
+	}
+
+	static double Time(){
+
+		return s_elapsedTime;
+
+	}
+
+	static void Update(double deltaTime){
+
+		s_deltaTime = deltaTime;
+		s_elapsedTime += deltaTime;
+
+	}
+
+	static void SetFixedDeltaTime(double fixedDeltaTime){
+
+		s_fixedDeltaTime = fixedDeltaTime;
+
+	}
+
+	static void Reset(){
+
+		s_deltaTime = 0.0;
+		s_elapsedTime = 0.0;
+
+	}
+
+private:
+	inline static double s_deltaTime = 0.0;
+	inline static double s_elapsedTime = 0.0;
+	inline static double s_fixedDeltaTime = 1.0 / 60.0;
 
 };
 
@@ -175,9 +243,18 @@ public:
 
 	}
 
-	void Render(){
+	void Update(double deltaSeconds){
+
+		// フレーム時間を使って回転角を進める。
+		// FPSが変わっても、1秒あたりの回転量が大きく変わらないようにする。
+		const double rotationSpeed = DirectX::XMConvertToRadians(60.0f);
+		m_cubeTransform.rotation.y += static_cast<float>(rotationSpeed * deltaSeconds);
 
 		UpdateConstantBuffer();
+
+	}
+
+	void Render(){
 
 		ThrowIfFailed(m_commandAllocator->Reset(), "CommandAllocator Reset");
 		ThrowIfFailed(m_commandList->Reset(m_commandAllocator.Get(), m_pipelineState.Get()), "CommandList Reset");
@@ -803,25 +880,59 @@ private:
 
 	}
 
-	void UpdateConstantBuffer(){
+	DirectX::XMMATRIX CreateWorldMatrix() const{
 
-		// キューブ自体は回転させず、原点に置く。
-		// 立方体として正しい形か確認しやすくするため。
-		const DirectX::XMMATRIX world = DirectX::XMMatrixIdentity();
+		// Transformのscale、rotation、positionをWorld行列にまとめる。
+		// 今回はキューブ1つだけだが、今後モデルごとにTransformを持たせるための形にしておく。
+		const DirectX::XMMATRIX scale = DirectX::XMMatrixScaling(
+			m_cubeTransform.scale.x,
+			m_cubeTransform.scale.y,
+			m_cubeTransform.scale.z);
 
-		// カメラはワールド座標のxマイナス側、上、手前に置き、複数の面が見える位置から原点を見る。
-		const DirectX::XMVECTOR eye = DirectX::XMVectorSet(-1.2f, 1.0f, -3.2f, 0.0f);
-		const DirectX::XMVECTOR target = DirectX::XMVectorSet(0.0f, 0.0f, 0.0f, 0.0f);
-		const DirectX::XMVECTOR up = DirectX::XMVectorSet(0.0f, 1.0f, 0.0f, 0.0f);
-		const DirectX::XMMATRIX view = DirectX::XMMatrixLookAtLH(eye, target, up);
+		const DirectX::XMMATRIX rotation = DirectX::XMMatrixRotationRollPitchYaw(
+			m_cubeTransform.rotation.x,
+			m_cubeTransform.rotation.y,
+			m_cubeTransform.rotation.z);
+
+		const DirectX::XMMATRIX translation = DirectX::XMMatrixTranslation(
+			m_cubeTransform.position.x,
+			m_cubeTransform.position.y,
+			m_cubeTransform.position.z);
+
+		return scale * rotation * translation;
+
+	}
+
+	DirectX::XMMATRIX CreateViewMatrix() const{
+
+		// Cameraの位置、注視点、上方向からView行列を作る。
+		// LookAtなので、eyeを動かしてもtargetを見続ける。
+		const DirectX::XMVECTOR eye = DirectX::XMLoadFloat3(&m_camera.eye);
+		const DirectX::XMVECTOR target = DirectX::XMLoadFloat3(&m_camera.target);
+		const DirectX::XMVECTOR up = DirectX::XMLoadFloat3(&m_camera.up);
+
+		return DirectX::XMMatrixLookAtLH(eye, target, up);
+
+	}
+
+	DirectX::XMMATRIX CreateProjectionMatrix() const{
 
 		// 画面の縦横比に合わせて透視投影行列を作る。
 		const float aspectRatio = static_cast<float>(ClientWidth) / static_cast<float>(ClientHeight);
-		const DirectX::XMMATRIX projection = DirectX::XMMatrixPerspectiveFovLH(
-			DirectX::XMConvertToRadians(60.0f),
+
+		return DirectX::XMMatrixPerspectiveFovLH(
+			DirectX::XMConvertToRadians(m_camera.fovY),
 			aspectRatio,
-			0.1f,
-			100.0f);
+			m_camera.nearZ,
+			m_camera.farZ);
+
+	}
+
+	void UpdateConstantBuffer(){
+
+		const DirectX::XMMATRIX world = CreateWorldMatrix();
+		const DirectX::XMMATRIX view = CreateViewMatrix();
+		const DirectX::XMMATRIX projection = CreateProjectionMatrix();
 
 		// HLSLへ渡す前に転置する。
 		// DirectXMathの行列とHLSLの行列の並び方を合わせるため。
@@ -875,6 +986,8 @@ private:
 	D3D12_INDEX_BUFFER_VIEW m_indexBufferView{};
 	D3D12_VIEWPORT m_viewport{};
 	D3D12_RECT m_scissorRect{};
+	Transform m_cubeTransform;
+	Camera m_camera;
 	HANDLE m_fenceEvent = nullptr;
 	D3D_FEATURE_LEVEL m_featureLevel = D3D_FEATURE_LEVEL_11_0;
 	UINT m_rtvDescriptorSize = 0;
@@ -902,6 +1015,12 @@ int Run(int commandShow){
 
 		ShowWindow(hwnd, commandShow);
 
+		using Clock = std::chrono::steady_clock;
+		TimeManager::Reset();
+		TimeManager::SetFixedDeltaTime(1.0 / 60.0);
+
+		auto previousTime = Clock::now();
+
 		MSG message{};
 		while (message.message != WM_QUIT){
 
@@ -913,6 +1032,16 @@ int Run(int commandShow){
 			}
 			else{
 
+				const auto currentTime = Clock::now();
+				const auto deltaTime = currentTime - previousTime;
+				previousTime = currentTime;
+
+				const auto deltaTimeNs = std::chrono::duration_cast<std::chrono::nanoseconds>(deltaTime);
+				const double deltaSeconds = std::chrono::duration<double>(deltaTimeNs).count();
+
+				TimeManager::Update(deltaSeconds);
+
+				renderer.Update(TimeManager::DeltaTime());
 				renderer.Render();
 
 			}
@@ -949,6 +1078,8 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int commandShow){
 
 }
 #endif
+
+
 
 
 
