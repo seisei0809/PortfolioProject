@@ -5,6 +5,10 @@
 #include <dxgi1_6.h>
 #include <wrl/client.h>
 
+#include "FpsCounter.h"
+#include "InputManager.h"
+#include "TimeManager.h"
+
 #include <array>
 #include <chrono>
 #include <cstdint>
@@ -65,54 +69,6 @@ struct Camera{
 	float fovY = 60.0f;
 	float nearZ = 0.1f;
 	float farZ = 100.0f;
-
-};
-
-class TimeManager{
-
-public:
-	static double DeltaTime(){
-
-		return s_deltaTime;
-
-	}
-
-	static double FixedDeltaTime(){
-
-		return s_fixedDeltaTime;
-
-	}
-
-	static double Time(){
-
-		return s_elapsedTime;
-
-	}
-
-	static void Update(double deltaTime){
-
-		s_deltaTime = deltaTime;
-		s_elapsedTime += deltaTime;
-
-	}
-
-	static void SetFixedDeltaTime(double fixedDeltaTime){
-
-		s_fixedDeltaTime = fixedDeltaTime;
-
-	}
-
-	static void Reset(){
-
-		s_deltaTime = 0.0;
-		s_elapsedTime = 0.0;
-
-	}
-
-private:
-	inline static double s_deltaTime = 0.0;
-	inline static double s_elapsedTime = 0.0;
-	inline static double s_fixedDeltaTime = 1.0 / 60.0;
 
 };
 
@@ -250,6 +206,7 @@ public:
 		const double rotationSpeed = DirectX::XMConvertToRadians(60.0f);
 		m_cubeTransform.rotation.y += static_cast<float>(rotationSpeed * deltaSeconds);
 
+		UpdateCamera(deltaSeconds);
 		UpdateConstantBuffer();
 
 	}
@@ -928,6 +885,56 @@ private:
 
 	}
 
+	void UpdateCamera(double deltaSeconds){
+
+		const float moveSpeed = static_cast<float>(2.0 * deltaSeconds);
+		DirectX::XMFLOAT3 move{};
+
+		if (InputManager::IsKeyDown('W')){
+
+			move.z += moveSpeed;
+
+		}
+
+		if (InputManager::IsKeyDown('S')){
+
+			move.z -= moveSpeed;
+
+		}
+
+		if (InputManager::IsKeyDown('A')){
+
+			move.x -= moveSpeed;
+
+		}
+
+		if (InputManager::IsKeyDown('D')){
+
+			move.x += moveSpeed;
+
+		}
+
+		if (InputManager::IsKeyDown('Q')){
+
+			move.y += moveSpeed;
+
+		}
+
+		if (InputManager::IsKeyDown('E')){
+
+			move.y -= moveSpeed;
+
+		}
+
+		m_camera.eye.x += move.x;
+		m_camera.eye.y += move.y;
+		m_camera.eye.z += move.z;
+		m_camera.target.x += move.x;
+		m_camera.target.y += move.y;
+		m_camera.target.z += move.z;
+
+	}
+
 	void UpdateConstantBuffer(){
 
 		const DirectX::XMMATRIX world = CreateWorldMatrix();
@@ -1020,6 +1027,7 @@ int Run(int commandShow){
 		TimeManager::SetFixedDeltaTime(1.0 / 60.0);
 
 		auto previousTime = Clock::now();
+		FpsCounter fpsCounter;
 
 		MSG message{};
 		while (message.message != WM_QUIT){
@@ -1040,9 +1048,29 @@ int Run(int commandShow){
 				const double deltaSeconds = std::chrono::duration<double>(deltaTimeNs).count();
 
 				TimeManager::Update(deltaSeconds);
+				InputManager::Update();
+
+				if (InputManager::IsKeyPressed(VK_ESCAPE)){
+
+					PostQuitMessage(0);
+					continue;
+
+				}
 
 				renderer.Update(TimeManager::DeltaTime());
 				renderer.Render();
+
+				if (fpsCounter.Update(TimeManager::DeltaTime())){
+
+					std::wstringstream titleStream;
+					titleStream
+						<< WindowTitle
+						<< L" FPS: "
+						<< static_cast<int>(fpsCounter.Fps());
+
+					SetWindowTextW(hwnd, titleStream.str().c_str());
+
+				}
 
 			}
 
@@ -1078,6 +1106,7 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int commandShow){
 
 }
 #endif
+
 
 
 
