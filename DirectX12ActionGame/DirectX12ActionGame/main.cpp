@@ -1,6 +1,8 @@
 ﻿#include <Windows.h>
 
+
 #include <DirectXMath.h>
+#include <DirectXTex.h>
 #include <d3d12.h>
 #include <dxgi1_6.h>
 #include <wrl/client.h>
@@ -11,6 +13,7 @@
 
 #include <array>
 #include <chrono>
+#include <cstddef>
 #include <cstdint>
 #include <cstring>
 #include <filesystem>
@@ -18,9 +21,6 @@
 #include <sstream>
 #include <stdexcept>
 #include <vector>
-
-#pragma comment(lib, "d3d12.lib")
-#pragma comment(lib, "dxgi.lib")
 
 using Microsoft::WRL::ComPtr;
 
@@ -44,6 +44,28 @@ struct Vertex{
 
 	float position[3];
 	float color[4];
+	float texcoord[2];
+
+};
+
+struct TextureResource{
+
+	ComPtr<ID3D12Resource> resource;
+	D3D12_GPU_DESCRIPTOR_HANDLE srvGpuHandle{};
+
+};
+
+struct Material{
+
+	uint32_t textureIndex = 0;
+
+};
+
+struct ImageData{
+
+	UINT width = 0;
+	UINT height = 0;
+	std::vector<uint8_t> pixels;
 
 };
 
@@ -69,6 +91,13 @@ struct Camera{
 	float fovY = 60.0f;
 	float nearZ = 0.1f;
 	float farZ = 100.0f;
+
+};
+
+struct FrameContext{
+
+	ComPtr<ID3D12CommandAllocator> commandAllocator;
+	uint64_t fenceValue = 0;
 
 };
 
@@ -120,6 +149,68 @@ std::vector<uint8_t> LoadBinaryFile(const std::filesystem::path& path){
 	}
 
 	return buffer;
+
+}
+
+ImageData LoadImageFile(const std::filesystem::path& path){
+
+	DirectX::TexMetadata metadata{};
+	DirectX::ScratchImage loadedImage;
+	CheckHResult(DirectX::LoadFromWICFile(
+		path.c_str(),
+		DirectX::WIC_FLAGS_NONE,
+		&metadata,
+		loadedImage), "DirectXTex LoadFromWICFile");
+
+	const DirectX::Image* sourceImage = loadedImage.GetImage(0, 0, 0);
+	if (sourceImage == nullptr){
+
+		throw std::runtime_error("Failed to get texture image: " + path.string());
+
+	}
+
+	DirectX::ScratchImage convertedImage;
+	if (sourceImage->format != DXGI_FORMAT_R8G8B8A8_UNORM){
+
+		CheckHResult(DirectX::Convert(
+			*sourceImage,
+			DXGI_FORMAT_R8G8B8A8_UNORM,
+			DirectX::TEX_FILTER_DEFAULT,
+			DirectX::TEX_THRESHOLD_DEFAULT,
+			convertedImage), "DirectXTex Convert");
+
+		sourceImage = convertedImage.GetImage(0, 0, 0);
+		if (sourceImage == nullptr){
+
+			throw std::runtime_error("Failed to convert texture image: " + path.string());
+
+		}
+
+	}
+
+	const size_t bytesPerPixel = 4;
+	const size_t sourceRowPitch = sourceImage->width * bytesPerPixel;
+	const size_t imageSize = sourceRowPitch * sourceImage->height;
+	if (sourceImage->rowPitch < sourceRowPitch){
+
+		throw std::runtime_error("Texture row pitch is too small: " + path.string());
+
+	}
+
+	ImageData image;
+	image.width = static_cast<UINT>(sourceImage->width);
+	image.height = static_cast<UINT>(sourceImage->height);
+	image.pixels.resize(imageSize);
+
+	for (size_t y = 0; y < sourceImage->height; ++y){
+
+		const uint8_t* source = sourceImage->pixels + sourceImage->rowPitch * y;
+		uint8_t* destination = image.pixels.data() + sourceRowPitch * y;
+		std::memcpy(destination, source, sourceRowPitch);
+
+	}
+
+	return image;
 
 }
 
@@ -179,6 +270,26 @@ HWND CreateMainWindow(){
 
 }
 
+void UpdateWindowTitle(
+	HWND hwnd,
+	double fps,
+	bool vsyncEnabled,
+	bool tearingEnabled){
+
+	std::wstringstream titleStream;
+	titleStream
+		<< WindowTitle
+		<< L" FPS: "
+		<< static_cast<int>(fps)
+		<< L" VSync: "
+		<< (vsyncEnabled ? L"ON" : L"OFF")
+		<< L" Tearing: "
+		<< (tearingEnabled ? L"ON" : L"OFF");
+
+	SetWindowTextW(hwnd, titleStream.str().c_str());
+
+}
+
 class D3D12Renderer{
 
 public:
@@ -186,6 +297,7 @@ public:
 
 		EnableDebugLayer();
 		CreateFactory();
+		CheckTearingSupport();
 		CreateDevice();
 		CreateCommandQueue();
 		CreateSwapChain(hwnd);
@@ -193,6 +305,9 @@ public:
 		CreateDepthBuffer();
 		CreateCommandObjects();
 		CreateFence();
+		CreateTextureDescriptorHeap();
+		CreateTextureFromFile(L"asset/Icon.png");
+		CreateCubeMaterial();
 		CreateMeshPipeline();
 		CreateMeshBuffers();
 		CreateConstantBuffer();
@@ -201,8 +316,7 @@ public:
 
 	void Update(double deltaSeconds){
 
-		// フレーム時間を使って回転角を進める。
-		// FPSが変わっても、1秒あたりの回転量が大きく変わらないようにする。
+		// フレーム時間を使って、Cubeの回転角を進める。
 		const double rotationSpeed = DirectX::XMConvertToRadians(60.0f);
 		m_cubeTransform.rotation.y += static_cast<float>(rotationSpeed * deltaSeconds);
 
@@ -213,8 +327,13 @@ public:
 
 	void Render(){
 
-		ThrowIfFailed(m_commandAllocator->Reset(), "CommandAllocator Reset");
-		ThrowIfFailed(m_commandList->Reset(m_commandAllocator.Get(), m_pipelineState.Get()), "CommandList Reset");
+		// 現在のバックバッファに対応するフレーム情報を使う。
+		// GPUがまだこのFrameContextのCommandAllocatorを使っているなら、Reset前に待つ。
+		FrameContext& frameContext = m_frameContexts[m_frameIndex];
+		WaitForFrame(frameContext);
+
+		ThrowIfFailed(frameContext.commandAllocator->Reset(), "CommandAllocator Reset");
+		ThrowIfFailed(m_commandList->Reset(frameContext.commandAllocator.Get(), m_pipelineState.Get()), "CommandList Reset");
 
 		D3D12_RESOURCE_BARRIER barrierToRenderTarget{};
 		barrierToRenderTarget.Type = D3D12_RESOURCE_BARRIER_TYPE_TRANSITION;
@@ -245,10 +364,12 @@ public:
 
 		// ここから今回追加したメッシュ描画の設定。
 		// PipelineStateはReset時に指定済みなので、ここではシェーダーが参照するRootSignatureを設定する。
+		ID3D12DescriptorHeap* descriptorHeaps[] = { m_srvHeap.Get() };
+		m_commandList->SetDescriptorHeaps(1, descriptorHeaps);
 		m_commandList->SetGraphicsRootSignature(m_rootSignature.Get());
-
-		// 頂点シェーダーで使う行列用ConstantBufferをRootSignatureの0番に渡す。
-		m_commandList->SetGraphicsRootConstantBufferView(0, m_constantBuffer->GetGPUVirtualAddress());
+		m_commandList->SetGraphicsRootDescriptorTable(
+			1,
+			m_textures[m_cubeMaterial.textureIndex].srvGpuHandle);
 
 		// 描画結果を画面のどの範囲へ出すかを指定する。
 		m_commandList->RSSetViewports(1, &m_viewport);
@@ -268,7 +389,10 @@ public:
 		// DrawIndexedInstancedは、ここで指定したIndexBufferの順番で頂点を読む。
 		m_commandList->IASetIndexBuffer(&m_indexBufferView);
 
-		// Index36個、インスタンス1つでキューブを描画する。
+		// 頂点シェーダーで使う行列用ConstantBufferをRootSignatureの0番に渡す。
+		m_commandList->SetGraphicsRootConstantBufferView(0, m_constantBuffer->GetGPUVirtualAddress());
+
+		// Index36個、インスタンス1つでCubeを1つ描画する。
 		m_commandList->DrawIndexedInstanced(CubeIndexCount, 1, 0, 0, 0);
 
 		D3D12_RESOURCE_BARRIER barrierToPresent{};
@@ -284,10 +408,35 @@ public:
 		ID3D12CommandList* commandLists[] = { m_commandList.Get() };
 		m_commandQueue->ExecuteCommandLists(1, commandLists);
 
-		ThrowIfFailed(m_swapChain->Present(1, 0), "SwapChain Present");
+		// VSync OFFかつTearing対応環境なら、DXGI_PRESENT_ALLOW_TEARINGを付ける。
+		// これを付けないと、環境によってはPresent(0, 0)でもリフレッシュレート付近に制限される。
+		const UINT syncInterval = m_vsyncEnabled ? 1 : 0;
+		const UINT presentFlags = IsTearingEnabled() ? DXGI_PRESENT_ALLOW_TEARING : 0;
+
+		ThrowIfFailed(m_swapChain->Present(syncInterval, presentFlags), "SwapChain Present");
+
+		// このFrameContextのCommandAllocatorが、どのFence値までGPUに使われるかを記録する。
+		frameContext.fenceValue = Signal();
 
 		m_frameIndex = m_swapChain->GetCurrentBackBufferIndex();
-		WaitForGpu();
+
+	}
+
+	void ToggleVSync(){
+
+		m_vsyncEnabled = !m_vsyncEnabled;
+
+	}
+
+	bool IsVSyncEnabled() const{
+
+		return m_vsyncEnabled;
+
+	}
+
+	bool IsTearingEnabled() const{
+
+		return !m_vsyncEnabled && m_tearingSupported;
 
 	}
 
@@ -331,6 +480,21 @@ private:
 #endif
 
 		ThrowIfFailed(CreateDXGIFactory2(factoryFlags, IID_PPV_ARGS(&m_factory)), "CreateDXGIFactory2");
+
+	}
+
+	void CheckTearingSupport(){
+
+		BOOL allowTearing = FALSE;
+
+		if (SUCCEEDED(m_factory->CheckFeatureSupport(
+			DXGI_FEATURE_PRESENT_ALLOW_TEARING,
+			&allowTearing,
+			sizeof(allowTearing)))){
+
+			m_tearingSupported = allowTearing == TRUE;
+
+		}
 
 	}
 
@@ -421,6 +585,7 @@ private:
 		swapChainDesc.BufferUsage = DXGI_USAGE_RENDER_TARGET_OUTPUT;
 		swapChainDesc.BufferCount = FrameBufferCount;
 		swapChainDesc.SwapEffect = DXGI_SWAP_EFFECT_FLIP_DISCARD;
+		swapChainDesc.Flags = m_tearingSupported ? DXGI_SWAP_CHAIN_FLAG_ALLOW_TEARING : 0;
 
 		ComPtr<IDXGISwapChain1> swapChain;
 		ThrowIfFailed(m_factory->CreateSwapChainForHwnd(
@@ -523,14 +688,18 @@ private:
 
 	void CreateCommandObjects(){
 
-		ThrowIfFailed(m_device->CreateCommandAllocator(
-			D3D12_COMMAND_LIST_TYPE_DIRECT,
-			IID_PPV_ARGS(&m_commandAllocator)), "CreateCommandAllocator");
+		for (FrameContext& frameContext : m_frameContexts){
+
+			ThrowIfFailed(m_device->CreateCommandAllocator(
+				D3D12_COMMAND_LIST_TYPE_DIRECT,
+				IID_PPV_ARGS(&frameContext.commandAllocator)), "CreateCommandAllocator");
+
+		}
 
 		ThrowIfFailed(m_device->CreateCommandList(
 			0,
 			D3D12_COMMAND_LIST_TYPE_DIRECT,
-			m_commandAllocator.Get(),
+			m_frameContexts[m_frameIndex].commandAllocator.Get(),
 			nullptr,
 			IID_PPV_ARGS(&m_commandList)), "CreateCommandList");
 
@@ -542,7 +711,7 @@ private:
 
 		ThrowIfFailed(m_device->CreateFence(0, D3D12_FENCE_FLAG_NONE, IID_PPV_ARGS(&m_fence)), "CreateFence");
 
-		m_fenceValue = 1;
+		m_nextFenceValue = 1;
 		m_fenceEvent = CreateEvent(nullptr, FALSE, FALSE, nullptr);
 
 		if (m_fenceEvent == nullptr){
@@ -550,6 +719,162 @@ private:
 			throw std::runtime_error("CreateEvent failed.");
 
 		}
+
+	}
+
+	void CreateTextureDescriptorHeap(){
+
+		D3D12_DESCRIPTOR_HEAP_DESC srvHeapDesc{};
+		srvHeapDesc.Type = D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV;
+		srvHeapDesc.NumDescriptors = 1;
+		srvHeapDesc.Flags = D3D12_DESCRIPTOR_HEAP_FLAG_SHADER_VISIBLE;
+
+		ThrowIfFailed(m_device->CreateDescriptorHeap(&srvHeapDesc, IID_PPV_ARGS(&m_srvHeap)), "CreateDescriptorHeap SRV");
+
+	}
+
+	void CreateTextureFromFile(const std::filesystem::path& path){
+
+		const ImageData image = LoadImageFile(path);
+		const UINT bytesPerPixel = 4;
+		const UINT sourceRowPitch = image.width * bytesPerPixel;
+
+		TextureResource texture;
+		ComPtr<ID3D12Resource> uploadResource;
+
+		D3D12_HEAP_PROPERTIES defaultHeapProperties{};
+		defaultHeapProperties.Type = D3D12_HEAP_TYPE_DEFAULT;
+		defaultHeapProperties.CPUPageProperty = D3D12_CPU_PAGE_PROPERTY_UNKNOWN;
+		defaultHeapProperties.MemoryPoolPreference = D3D12_MEMORY_POOL_UNKNOWN;
+		defaultHeapProperties.CreationNodeMask = 1;
+		defaultHeapProperties.VisibleNodeMask = 1;
+
+		D3D12_RESOURCE_DESC textureDesc{};
+		textureDesc.Dimension = D3D12_RESOURCE_DIMENSION_TEXTURE2D;
+		textureDesc.Alignment = 0;
+		textureDesc.Width = image.width;
+		textureDesc.Height = image.height;
+		textureDesc.DepthOrArraySize = 1;
+		textureDesc.MipLevels = 1;
+		textureDesc.Format = DXGI_FORMAT_R8G8B8A8_UNORM;
+		textureDesc.SampleDesc.Count = 1;
+		textureDesc.SampleDesc.Quality = 0;
+		textureDesc.Layout = D3D12_TEXTURE_LAYOUT_UNKNOWN;
+		textureDesc.Flags = D3D12_RESOURCE_FLAG_NONE;
+
+		ThrowIfFailed(m_device->CreateCommittedResource(
+			&defaultHeapProperties,
+			D3D12_HEAP_FLAG_NONE,
+			&textureDesc,
+			D3D12_RESOURCE_STATE_COPY_DEST,
+			nullptr,
+			IID_PPV_ARGS(&texture.resource)), "CreateCommittedResource Texture");
+
+		D3D12_PLACED_SUBRESOURCE_FOOTPRINT textureLayout{};
+		UINT numRows = 0;
+		UINT64 rowSizeInBytes = 0;
+		UINT64 uploadBufferSize = 0;
+		m_device->GetCopyableFootprints(
+			&textureDesc,
+			0,
+			1,
+			0,
+			&textureLayout,
+			&numRows,
+			&rowSizeInBytes,
+			&uploadBufferSize);
+
+		D3D12_HEAP_PROPERTIES uploadHeapProperties{};
+		uploadHeapProperties.Type = D3D12_HEAP_TYPE_UPLOAD;
+		uploadHeapProperties.CPUPageProperty = D3D12_CPU_PAGE_PROPERTY_UNKNOWN;
+		uploadHeapProperties.MemoryPoolPreference = D3D12_MEMORY_POOL_UNKNOWN;
+		uploadHeapProperties.CreationNodeMask = 1;
+		uploadHeapProperties.VisibleNodeMask = 1;
+
+		D3D12_RESOURCE_DESC uploadDesc{};
+		uploadDesc.Dimension = D3D12_RESOURCE_DIMENSION_BUFFER;
+		uploadDesc.Alignment = 0;
+		uploadDesc.Width = uploadBufferSize;
+		uploadDesc.Height = 1;
+		uploadDesc.DepthOrArraySize = 1;
+		uploadDesc.MipLevels = 1;
+		uploadDesc.Format = DXGI_FORMAT_UNKNOWN;
+		uploadDesc.SampleDesc.Count = 1;
+		uploadDesc.SampleDesc.Quality = 0;
+		uploadDesc.Layout = D3D12_TEXTURE_LAYOUT_ROW_MAJOR;
+		uploadDesc.Flags = D3D12_RESOURCE_FLAG_NONE;
+
+		ThrowIfFailed(m_device->CreateCommittedResource(
+			&uploadHeapProperties,
+			D3D12_HEAP_FLAG_NONE,
+			&uploadDesc,
+			D3D12_RESOURCE_STATE_GENERIC_READ,
+			nullptr,
+			IID_PPV_ARGS(&uploadResource)), "CreateCommittedResource TextureUpload");
+
+		void* mappedData = nullptr;
+		ThrowIfFailed(uploadResource->Map(0, nullptr, &mappedData), "TextureUpload Map");
+
+		uint8_t* destination = static_cast<uint8_t*>(mappedData);
+		for (UINT y = 0; y < numRows; ++y){
+
+			const uint8_t* source = image.pixels.data() + static_cast<size_t>(sourceRowPitch) * y;
+			std::memcpy(
+				destination + textureLayout.Footprint.RowPitch * y,
+				source,
+				sourceRowPitch);
+
+		}
+
+		uploadResource->Unmap(0, nullptr);
+
+		FrameContext& frameContext = m_frameContexts[m_frameIndex];
+		ThrowIfFailed(frameContext.commandAllocator->Reset(), "TextureUpload CommandAllocator Reset");
+		ThrowIfFailed(m_commandList->Reset(frameContext.commandAllocator.Get(), nullptr), "TextureUpload CommandList Reset");
+
+		D3D12_TEXTURE_COPY_LOCATION sourceLocation{};
+		sourceLocation.pResource = uploadResource.Get();
+		sourceLocation.Type = D3D12_TEXTURE_COPY_TYPE_PLACED_FOOTPRINT;
+		sourceLocation.PlacedFootprint = textureLayout;
+
+		D3D12_TEXTURE_COPY_LOCATION destinationLocation{};
+		destinationLocation.pResource = texture.resource.Get();
+		destinationLocation.Type = D3D12_TEXTURE_COPY_TYPE_SUBRESOURCE_INDEX;
+		destinationLocation.SubresourceIndex = 0;
+
+		m_commandList->CopyTextureRegion(&destinationLocation, 0, 0, 0, &sourceLocation, nullptr);
+
+		D3D12_RESOURCE_BARRIER barrier{};
+		barrier.Type = D3D12_RESOURCE_BARRIER_TYPE_TRANSITION;
+		barrier.Transition.pResource = texture.resource.Get();
+		barrier.Transition.Subresource = D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES;
+		barrier.Transition.StateBefore = D3D12_RESOURCE_STATE_COPY_DEST;
+		barrier.Transition.StateAfter = D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE;
+		m_commandList->ResourceBarrier(1, &barrier);
+
+		ThrowIfFailed(m_commandList->Close(), "TextureUpload CommandList Close");
+
+		ID3D12CommandList* commandLists[] = { m_commandList.Get() };
+		m_commandQueue->ExecuteCommandLists(1, commandLists);
+		WaitForGpu();
+
+		D3D12_SHADER_RESOURCE_VIEW_DESC srvDesc{};
+		srvDesc.Shader4ComponentMapping = D3D12_DEFAULT_SHADER_4_COMPONENT_MAPPING;
+		srvDesc.Format = DXGI_FORMAT_R8G8B8A8_UNORM;
+		srvDesc.ViewDimension = D3D12_SRV_DIMENSION_TEXTURE2D;
+		srvDesc.Texture2D.MipLevels = 1;
+
+		D3D12_CPU_DESCRIPTOR_HANDLE srvCpuHandle = m_srvHeap->GetCPUDescriptorHandleForHeapStart();
+		texture.srvGpuHandle = m_srvHeap->GetGPUDescriptorHandleForHeapStart();
+
+		m_device->CreateShaderResourceView(texture.resource.Get(), &srvDesc, srvCpuHandle);
+		m_textures.push_back(texture);
+
+	}
+
+	void CreateCubeMaterial(){
+
+		m_cubeMaterial.textureIndex = 0;
 
 	}
 
@@ -561,17 +886,47 @@ private:
 		m_pixelShader = LoadBinaryFile(L"Shaders/PixelShader.cso");
 
 		// 頂点シェーダーへ行列用ConstantBufferを渡すためのRootParameterを作る。
-		D3D12_ROOT_PARAMETER rootParameters[1]{};
+		D3D12_DESCRIPTOR_RANGE srvRange{};
+		srvRange.RangeType = D3D12_DESCRIPTOR_RANGE_TYPE_SRV;
+		srvRange.NumDescriptors = 1;
+		srvRange.BaseShaderRegister = 0;
+		srvRange.RegisterSpace = 0;
+		srvRange.OffsetInDescriptorsFromTableStart = D3D12_DESCRIPTOR_RANGE_OFFSET_APPEND;
+
+		D3D12_ROOT_PARAMETER rootParameters[2]{};
 		rootParameters[0].ParameterType = D3D12_ROOT_PARAMETER_TYPE_CBV;
 		rootParameters[0].Descriptor.ShaderRegister = 0;
 		rootParameters[0].Descriptor.RegisterSpace = 0;
 		rootParameters[0].ShaderVisibility = D3D12_SHADER_VISIBILITY_VERTEX;
 
+		// PixelShaderへTexture用のSRVを渡すためのDescriptorTableを作る。
+		rootParameters[1].ParameterType = D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE;
+		rootParameters[1].DescriptorTable.NumDescriptorRanges = 1;
+		rootParameters[1].DescriptorTable.pDescriptorRanges = &srvRange;
+		rootParameters[1].ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
+
+		D3D12_STATIC_SAMPLER_DESC samplerDesc{};
+		samplerDesc.Filter = D3D12_FILTER_MIN_MAG_MIP_POINT;
+		samplerDesc.AddressU = D3D12_TEXTURE_ADDRESS_MODE_WRAP;
+		samplerDesc.AddressV = D3D12_TEXTURE_ADDRESS_MODE_WRAP;
+		samplerDesc.AddressW = D3D12_TEXTURE_ADDRESS_MODE_WRAP;
+		samplerDesc.MipLODBias = 0.0f;
+		samplerDesc.MaxAnisotropy = 1;
+		samplerDesc.ComparisonFunc = D3D12_COMPARISON_FUNC_ALWAYS;
+		samplerDesc.BorderColor = D3D12_STATIC_BORDER_COLOR_OPAQUE_WHITE;
+		samplerDesc.MinLOD = 0.0f;
+		samplerDesc.MaxLOD = D3D12_FLOAT32_MAX;
+		samplerDesc.ShaderRegister = 0;
+		samplerDesc.RegisterSpace = 0;
+		samplerDesc.ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
+
 		// RootSignatureには、シェーダーへ渡すリソースの受け口を登録する。
-		// 今回はb0のConstantBufferと、InputLayoutの使用を設定する。
+		// 今回はb0のConstantBuffer、t0のTexture、s0のSampler、InputLayoutの使用を設定する。
 		D3D12_ROOT_SIGNATURE_DESC rootSignatureDesc{};
 		rootSignatureDesc.NumParameters = _countof(rootParameters);
 		rootSignatureDesc.pParameters = rootParameters;
+		rootSignatureDesc.NumStaticSamplers = 1;
+		rootSignatureDesc.pStaticSamplers = &samplerDesc;
 		rootSignatureDesc.Flags = D3D12_ROOT_SIGNATURE_FLAG_ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT;
 
 		// RootSignatureはDescから直接作れない。
@@ -605,11 +960,11 @@ private:
 			IID_PPV_ARGS(&m_rootSignature)), "CreateRootSignature");
 
 		// Vertex構造体の中身を、頂点シェーダーの入力セマンティクスへ対応させる。
-		// POSITIONはfloat3なので12バイト、COLORはその直後から始まる。
 		D3D12_INPUT_ELEMENT_DESC inputElements[] = {
 
-			{ "POSITION", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, 0, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 },
-			{ "COLOR", 0, DXGI_FORMAT_R32G32B32A32_FLOAT, 0, 12, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 }
+			{ "POSITION", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, static_cast<UINT>(offsetof(Vertex, position)), D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 },
+			{ "COLOR", 0, DXGI_FORMAT_R32G32B32A32_FLOAT, 0, static_cast<UINT>(offsetof(Vertex, color)), D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 },
+			{ "TEXCOORD", 0, DXGI_FORMAT_R32G32_FLOAT, 0, static_cast<UINT>(offsetof(Vertex, texcoord)), D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 }
 
 		};
 
@@ -682,18 +1037,40 @@ private:
 
 	void CreateMeshBuffers(){
 
-		// 今回はキューブを8頂点と36個のIndexで描画する。
-		// 同じ頂点をIndexBufferで再利用することで、頂点データの重複を減らす。
+		// Textureを各面に貼るため、同じ位置でも面ごとに頂点を分ける。
+		// 1つの頂点にはUVを1つしか持てないため、Cubeは6面 * 4頂点にする。
+		const float white[] = { 1.0f, 1.0f, 1.0f, 1.0f };
 		const Vertex vertices[] = {
 
-			{ { -0.5f, 0.5f, -0.5f }, { 1.0f, 0.0f, 0.0f, 1.0f } },
-			{ { 0.5f, 0.5f, -0.5f }, { 0.0f, 1.0f, 0.0f, 1.0f } },
-			{ { 0.5f, -0.5f, -0.5f }, { 0.0f, 0.0f, 1.0f, 1.0f } },
-			{ { -0.5f, -0.5f, -0.5f }, { 1.0f, 1.0f, 0.0f, 1.0f } },
-			{ { -0.5f, 0.5f, 0.5f }, { 1.0f, 0.0f, 1.0f, 1.0f } },
-			{ { 0.5f, 0.5f, 0.5f }, { 0.0f, 1.0f, 1.0f, 1.0f } },
-			{ { 0.5f, -0.5f, 0.5f }, { 1.0f, 0.5f, 0.0f, 1.0f } },
-			{ { -0.5f, -0.5f, 0.5f }, { 0.5f, 0.5f, 1.0f, 1.0f } }
+			{ { -0.5f, 0.5f, -0.5f }, { white[0], white[1], white[2], white[3] }, { 0.0f, 0.0f } },
+			{ { 0.5f, 0.5f, -0.5f }, { white[0], white[1], white[2], white[3] }, { 1.0f, 0.0f } },
+			{ { 0.5f, -0.5f, -0.5f }, { white[0], white[1], white[2], white[3] }, { 1.0f, 1.0f } },
+			{ { -0.5f, -0.5f, -0.5f }, { white[0], white[1], white[2], white[3] }, { 0.0f, 1.0f } },
+
+			{ { 0.5f, 0.5f, 0.5f }, { white[0], white[1], white[2], white[3] }, { 0.0f, 0.0f } },
+			{ { -0.5f, 0.5f, 0.5f }, { white[0], white[1], white[2], white[3] }, { 1.0f, 0.0f } },
+			{ { -0.5f, -0.5f, 0.5f }, { white[0], white[1], white[2], white[3] }, { 1.0f, 1.0f } },
+			{ { 0.5f, -0.5f, 0.5f }, { white[0], white[1], white[2], white[3] }, { 0.0f, 1.0f } },
+
+			{ { -0.5f, 0.5f, 0.5f }, { white[0], white[1], white[2], white[3] }, { 0.0f, 0.0f } },
+			{ { -0.5f, 0.5f, -0.5f }, { white[0], white[1], white[2], white[3] }, { 1.0f, 0.0f } },
+			{ { -0.5f, -0.5f, -0.5f }, { white[0], white[1], white[2], white[3] }, { 1.0f, 1.0f } },
+			{ { -0.5f, -0.5f, 0.5f }, { white[0], white[1], white[2], white[3] }, { 0.0f, 1.0f } },
+
+			{ { 0.5f, 0.5f, -0.5f }, { white[0], white[1], white[2], white[3] }, { 0.0f, 0.0f } },
+			{ { 0.5f, 0.5f, 0.5f }, { white[0], white[1], white[2], white[3] }, { 1.0f, 0.0f } },
+			{ { 0.5f, -0.5f, 0.5f }, { white[0], white[1], white[2], white[3] }, { 1.0f, 1.0f } },
+			{ { 0.5f, -0.5f, -0.5f }, { white[0], white[1], white[2], white[3] }, { 0.0f, 1.0f } },
+
+			{ { -0.5f, 0.5f, 0.5f }, { white[0], white[1], white[2], white[3] }, { 0.0f, 0.0f } },
+			{ { 0.5f, 0.5f, 0.5f }, { white[0], white[1], white[2], white[3] }, { 1.0f, 0.0f } },
+			{ { 0.5f, 0.5f, -0.5f }, { white[0], white[1], white[2], white[3] }, { 1.0f, 1.0f } },
+			{ { -0.5f, 0.5f, -0.5f }, { white[0], white[1], white[2], white[3] }, { 0.0f, 1.0f } },
+
+			{ { -0.5f, -0.5f, -0.5f }, { white[0], white[1], white[2], white[3] }, { 0.0f, 0.0f } },
+			{ { 0.5f, -0.5f, -0.5f }, { white[0], white[1], white[2], white[3] }, { 1.0f, 0.0f } },
+			{ { 0.5f, -0.5f, 0.5f }, { white[0], white[1], white[2], white[3] }, { 1.0f, 1.0f } },
+			{ { -0.5f, -0.5f, 0.5f }, { white[0], white[1], white[2], white[3] }, { 0.0f, 1.0f } }
 
 		};
 
@@ -701,16 +1078,16 @@ private:
 
 			0, 1, 2,
 			0, 2, 3,
-			4, 6, 5,
-			4, 7, 6,
-			4, 5, 1,
-			4, 1, 0,
-			3, 2, 6,
-			3, 6, 7,
-			1, 5, 6,
-			1, 6, 2,
-			4, 0, 3,
-			4, 3, 7
+			4, 5, 6,
+			4, 6, 7,
+			8, 9, 10,
+			8, 10, 11,
+			12, 13, 14,
+			12, 14, 15,
+			16, 17, 18,
+			16, 18, 19,
+			20, 21, 22,
+			20, 22, 23
 
 		};
 
@@ -802,7 +1179,6 @@ private:
 	void CreateConstantBuffer(){
 
 		// ConstantBufferは256バイト境界に合わせる必要がある。
-		// 今回の行列データは64バイトだが、Resource自体は256バイトに切り上げて作る。
 		const UINT constantBufferSize = (sizeof(SceneConstantBuffer) + 255) & ~255;
 
 		// CPUから毎フレーム行列を書き込むので、Upload Heapに作る。
@@ -840,7 +1216,6 @@ private:
 	DirectX::XMMATRIX CreateWorldMatrix() const{
 
 		// Transformのscale、rotation、positionをWorld行列にまとめる。
-		// 今回はキューブ1つだけだが、今後モデルごとにTransformを持たせるための形にしておく。
 		const DirectX::XMMATRIX scale = DirectX::XMMatrixScaling(
 			m_cubeTransform.scale.x,
 			m_cubeTransform.scale.y,
@@ -951,20 +1326,46 @@ private:
 		void* mappedData = nullptr;
 		ThrowIfFailed(m_constantBuffer->Map(0, nullptr, &mappedData), "ConstantBuffer Map");
 		std::memcpy(mappedData, &constantBuffer, sizeof(constantBuffer));
+
 		m_constantBuffer->Unmap(0, nullptr);
 
 	}
 
 	void WaitForGpu(){
 
-		const uint64_t signalValue = m_fenceValue;
-		ThrowIfFailed(m_commandQueue->Signal(m_fence.Get(), signalValue), "CommandQueue Signal");
+		const uint64_t fenceValue = Signal();
+		WaitForFenceValue(fenceValue);
 
-		++m_fenceValue;
+	}
 
-		if (m_fence->GetCompletedValue() < signalValue){
+	uint64_t Signal(){
 
-			ThrowIfFailed(m_fence->SetEventOnCompletion(signalValue, m_fenceEvent), "Fence SetEventOnCompletion");
+		const uint64_t fenceValue = m_nextFenceValue;
+		ThrowIfFailed(m_commandQueue->Signal(m_fence.Get(), fenceValue), "CommandQueue Signal");
+
+		++m_nextFenceValue;
+
+		return fenceValue;
+
+	}
+
+	void WaitForFrame(const FrameContext& frameContext){
+
+		if (frameContext.fenceValue == 0){
+
+			return;
+
+		}
+
+		WaitForFenceValue(frameContext.fenceValue);
+
+	}
+
+	void WaitForFenceValue(uint64_t fenceValue){
+
+		if (m_fence->GetCompletedValue() < fenceValue){
+
+			ThrowIfFailed(m_fence->SetEventOnCompletion(fenceValue, m_fenceEvent), "Fence SetEventOnCompletion");
 			WaitForSingleObject(m_fenceEvent, INFINITE);
 
 		}
@@ -977,9 +1378,10 @@ private:
 	ComPtr<IDXGISwapChain3> m_swapChain;
 	ComPtr<ID3D12DescriptorHeap> m_rtvHeap;
 	ComPtr<ID3D12DescriptorHeap> m_dsvHeap;
+	ComPtr<ID3D12DescriptorHeap> m_srvHeap;
 	std::array<ComPtr<ID3D12Resource>, FrameBufferCount> m_renderTargets;
+	std::array<FrameContext, FrameBufferCount> m_frameContexts;
 	ComPtr<ID3D12Resource> m_depthBuffer;
-	ComPtr<ID3D12CommandAllocator> m_commandAllocator;
 	ComPtr<ID3D12GraphicsCommandList> m_commandList;
 	ComPtr<ID3D12Fence> m_fence;
 	ComPtr<ID3D12RootSignature> m_rootSignature;
@@ -993,13 +1395,17 @@ private:
 	D3D12_INDEX_BUFFER_VIEW m_indexBufferView{};
 	D3D12_VIEWPORT m_viewport{};
 	D3D12_RECT m_scissorRect{};
+	std::vector<TextureResource> m_textures;
+	Material m_cubeMaterial;
 	Transform m_cubeTransform;
 	Camera m_camera;
 	HANDLE m_fenceEvent = nullptr;
 	D3D_FEATURE_LEVEL m_featureLevel = D3D_FEATURE_LEVEL_11_0;
 	UINT m_rtvDescriptorSize = 0;
 	UINT m_frameIndex = 0;
-	uint64_t m_fenceValue = 0;
+	uint64_t m_nextFenceValue = 0;
+	bool m_vsyncEnabled = true;
+	bool m_tearingSupported = false;
 
 };
 
@@ -1013,11 +1419,24 @@ int Run(int commandShow){
 	}
 
 	D3D12Renderer renderer;
+	bool comInitialized = false;
 
 #ifdef _DEBUG
 	try{
 
 #endif
+		const HRESULT coInitializeResult = CoInitializeEx(nullptr, COINIT_MULTITHREADED);
+		if (SUCCEEDED(coInitializeResult)){
+
+			comInitialized = true;
+
+		}
+		else if (coInitializeResult != RPC_E_CHANGED_MODE){
+
+			CheckHResult(coInitializeResult, "CoInitializeEx");
+
+		}
+
 		renderer.Initialize(hwnd);
 
 		ShowWindow(hwnd, commandShow);
@@ -1028,6 +1447,7 @@ int Run(int commandShow){
 
 		auto previousTime = Clock::now();
 		FpsCounter fpsCounter;
+		bool shouldUpdateTitle = true;
 
 		MSG message{};
 		while (message.message != WM_QUIT){
@@ -1057,18 +1477,24 @@ int Run(int commandShow){
 
 				}
 
+				if (InputManager::IsKeyPressed('V')){
+
+					renderer.ToggleVSync();
+					shouldUpdateTitle = true;
+
+				}
+
 				renderer.Update(TimeManager::DeltaTime());
 				renderer.Render();
 
-				if (fpsCounter.Update(TimeManager::DeltaTime())){
+				if (fpsCounter.Update(TimeManager::DeltaTime()) || shouldUpdateTitle){
 
-					std::wstringstream titleStream;
-					titleStream
-						<< WindowTitle
-						<< L" FPS: "
-						<< static_cast<int>(fpsCounter.Fps());
-
-					SetWindowTextW(hwnd, titleStream.str().c_str());
+					UpdateWindowTitle(
+						hwnd,
+						fpsCounter.Fps(),
+						renderer.IsVSyncEnabled(),
+						renderer.IsTearingEnabled());
+					shouldUpdateTitle = false;
 
 				}
 
@@ -1077,6 +1503,11 @@ int Run(int commandShow){
 		}
 
 		renderer.Shutdown();
+		if (comInitialized){
+
+			CoUninitialize();
+
+		}
 
 		return static_cast<int>(message.wParam);
 #ifdef _DEBUG
@@ -1085,6 +1516,12 @@ int Run(int commandShow){
 	catch (const std::exception& exception){
 
 		renderer.Shutdown();
+		if (comInitialized){
+
+			CoUninitialize();
+
+		}
+
 		MessageBoxA(nullptr, exception.what(), "Application Error", MB_OK | MB_ICONERROR);
 		return -1;
 

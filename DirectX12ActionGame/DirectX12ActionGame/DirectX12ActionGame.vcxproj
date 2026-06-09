@@ -72,10 +72,13 @@
   <PropertyGroup Label="UserMacros" />
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">
     <PreBuildEvent>
-      <Command>if not exist "$(OutDir)Shaders" mkdir "$(OutDir)Shaders"</Command>
+      <Command>if not exist "$(OutDir)Shaders" mkdir "$(OutDir)Shaders"
+if not exist "$(OutDir)asset" mkdir "$(OutDir)asset"
+if exist "$(ProjectDir)ThirdParty\DirectXTex\lib\$(Platform)\$(Configuration)\DirectXTex.pdb" copy /Y "$(ProjectDir)ThirdParty\DirectXTex\lib\$(Platform)\$(Configuration)\DirectXTex.pdb" "$(OutDir)"</Command>
     </PreBuildEvent>
     <PostBuildEvent>
-      <Command>copy /Y "$(OutDir)Shaders\*.cso" "$(ProjectDir)Shaders\"</Command>
+      <Command>copy /Y "$(OutDir)Shaders\*.cso" "$(ProjectDir)Shaders\"
+copy /Y "$(ProjectDir)asset\*.png" "$(OutDir)asset\"</Command>
     </PostBuildEvent>
     <ClCompile>
       <WarningLevel>Level3</WarningLevel>
@@ -84,19 +87,24 @@
       <ConformanceMode>true</ConformanceMode>
       <LanguageStandard>stdcpp20</LanguageStandard>
       <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
+      <AdditionalIncludeDirectories>ThirdParty\DirectXTex\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
     </ClCompile>
     <Link>
       <SubSystem>Console</SubSystem>
       <GenerateDebugInformation>true</GenerateDebugInformation>
-      <AdditionalDependencies>d3d12.lib;dxgi.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies>d3d12.lib;dxgi.lib;DirectXTex.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalLibraryDirectories>ThirdParty\DirectXTex\lib\$(Platform)\$(Configuration);%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
     </Link>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">
     <PreBuildEvent>
-      <Command>if not exist "$(OutDir)Shaders" mkdir "$(OutDir)Shaders"</Command>
+      <Command>if not exist "$(OutDir)Shaders" mkdir "$(OutDir)Shaders"
+if not exist "$(OutDir)asset" mkdir "$(OutDir)asset"
+if exist "$(ProjectDir)ThirdParty\DirectXTex\lib\$(Platform)\$(Configuration)\DirectXTex.pdb" copy /Y "$(ProjectDir)ThirdParty\DirectXTex\lib\$(Platform)\$(Configuration)\DirectXTex.pdb" "$(OutDir)"</Command>
     </PreBuildEvent>
     <PostBuildEvent>
-      <Command>copy /Y "$(OutDir)Shaders\*.cso" "$(ProjectDir)Shaders\"</Command>
+      <Command>copy /Y "$(OutDir)Shaders\*.cso" "$(ProjectDir)Shaders\"
+copy /Y "$(ProjectDir)asset\*.png" "$(OutDir)asset\"</Command>
     </PostBuildEvent>
     <ClCompile>
       <WarningLevel>Level3</WarningLevel>
@@ -107,19 +115,24 @@
       <ConformanceMode>true</ConformanceMode>
       <LanguageStandard>stdcpp20</LanguageStandard>
       <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
+      <AdditionalIncludeDirectories>ThirdParty\DirectXTex\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
     </ClCompile>
     <Link>
       <SubSystem>Windows</SubSystem>
       <GenerateDebugInformation>true</GenerateDebugInformation>
-      <AdditionalDependencies>d3d12.lib;dxgi.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies>d3d12.lib;dxgi.lib;DirectXTex.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalLibraryDirectories>ThirdParty\DirectXTex\lib\$(Platform)\$(Configuration);%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
     </Link>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
     <PreBuildEvent>
-      <Command>if not exist "$(OutDir)Shaders" mkdir "$(OutDir)Shaders"</Command>
+      <Command>if not exist "$(OutDir)Shaders" mkdir "$(OutDir)Shaders"
+if not exist "$(OutDir)asset" mkdir "$(OutDir)asset"
+if exist "$(ProjectDir)ThirdParty\DirectXTex\lib\$(Platform)\$(Configuration)\DirectXTex.pdb" copy /Y "$(ProjectDir)ThirdParty\DirectXTex\lib\$(Platform)\$(Configuration)\DirectXTex.pdb" "$(OutDir)"</Command>
     </PreBuildEvent>
     <PostBuildEvent>
-      <Command>copy /Y "$(OutDir)Shaders\*.cso" "$(ProjectDir)Shaders\"</Command>
+      <Command>copy /Y "$(OutDir)Shaders\*.cso" "$(ProjectDir)Shaders\"
+copy /Y "$(ProjectDir)asset\*.png" "$(OutDir)asset\"</Command>
     </PostBuildEvent>
     <ClCompile>
       <WarningLevel>Level3</WarningLevel>
@@ -128,19 +141,24 @@
       <ConformanceMode>true</ConformanceMode>
       <LanguageStandard>stdcpp20</LanguageStandard>
       <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
+      <AdditionalIncludeDirectories>ThirdParty\DirectXTex\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
     </ClCompile>
     <Link>
       <SubSystem>Console</SubSystem>
       <GenerateDebugInformation>true</GenerateDebugInformation>
-      <AdditionalDependencies>d3d12.lib;dxgi.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies>d3d12.lib;dxgi.lib;DirectXTex.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalLibraryDirectories>ThirdParty\DirectXTex\lib\$(Platform)\$(Configuration);%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
     </Link>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
     <PreBuildEvent>
-      <Command>if not exist "$(OutDir)Shaders" mkdir "$(OutDir)Shaders"</Command>
+      <Command>if not exist "$(OutDir)Shaders" mkdir "$(OutDir)Shaders"
+if not exist "$(OutDir)asset" mkdir "$(OutDir)asset"
+if exist "$(ProjectDir)ThirdParty\DirectXTex\lib\$(Platform)\$(Configuration)\DirectXTex.pdb" copy /Y "$(ProjectDir)ThirdParty\DirectXTex\lib\$(Platform)\$(Configuration)\DirectXTex.pdb" "$(OutDir)"</Command>
     </PreBuildEvent>
     <PostBuildEvent>
-      <Command>copy /Y "$(OutDir)Shaders\*.cso" "$(ProjectDir)Shaders\"</Command>
+      <Command>copy /Y "$(OutDir)Shaders\*.cso" "$(ProjectDir)Shaders\"
+copy /Y "$(ProjectDir)asset\*.png" "$(OutDir)asset\"</Command>
     </PostBuildEvent>
     <ClCompile>
       <WarningLevel>Level3</WarningLevel>
@@ -151,11 +169,13 @@
       <ConformanceMode>true</ConformanceMode>
       <LanguageStandard>stdcpp20</LanguageStandard>
       <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
+      <AdditionalIncludeDirectories>ThirdParty\DirectXTex\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
     </ClCompile>
     <Link>
       <SubSystem>Windows</SubSystem>
       <GenerateDebugInformation>true</GenerateDebugInformation>
-      <AdditionalDependencies>d3d12.lib;dxgi.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies>d3d12.lib;dxgi.lib;DirectXTex.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalLibraryDirectories>ThirdParty\DirectXTex\lib\$(Platform)\$(Configuration);%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
@@ -180,6 +200,9 @@
     <ClInclude Include="FpsCounter.h" />
     <ClInclude Include="InputManager.h" />
     <ClInclude Include="TimeManager.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="asset\Icon.png" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">
