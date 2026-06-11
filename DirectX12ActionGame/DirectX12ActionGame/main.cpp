@@ -1,8 +1,13 @@
-﻿#include <Windows.h>
+﻿#define NOMINMAX
 
+#include <Windows.h>
 
 #include <DirectXMath.h>
 #include <DirectXTex.h>
+#include <assimp/Importer.hpp>
+#include <assimp/material.h>
+#include <assimp/postprocess.h>
+#include <assimp/scene.h>
 #include <d3d12.h>
 #include <dxgi1_6.h>
 #include <wrl/client.h>
@@ -11,6 +16,7 @@
 #include "InputManager.h"
 #include "TimeManager.h"
 
+#include <algorithm>
 #include <array>
 #include <chrono>
 #include <cstddef>
@@ -18,6 +24,7 @@
 #include <cstring>
 #include <filesystem>
 #include <fstream>
+#include <limits>
 #include <sstream>
 #include <stdexcept>
 #include <vector>
@@ -28,8 +35,7 @@ constexpr wchar_t WindowClassName[] = L"DirectX12ActionGameWindowClass";
 constexpr wchar_t WindowTitle[] = L"DirectX12 Test";
 constexpr int ClientWidth = 1280;
 constexpr int ClientHeight = 720;
-constexpr uint32_t FrameBufferCount = 2;
-constexpr uint32_t CubeIndexCount = 36;
+constexpr UINT FrameBufferCount = 2;
 constexpr std::array<D3D_FEATURE_LEVEL, 5> FeatureLevels = {
 
 	D3D_FEATURE_LEVEL_12_2,
@@ -58,6 +64,13 @@ struct TextureResource{
 struct Material{
 
 	uint32_t textureIndex = 0;
+
+};
+
+struct MeshData{
+
+	std::vector<Vertex> vertices;
+	std::vector<uint32_t> indices;
 
 };
 
@@ -149,6 +162,166 @@ std::vector<uint8_t> LoadBinaryFile(const std::filesystem::path& path){
 	}
 
 	return buffer;
+
+}
+
+MeshData LoadModelFile(const std::filesystem::path& path){
+
+	Assimp::Importer importer;
+	const unsigned int importFlags =
+		aiProcess_Triangulate |
+		aiProcess_JoinIdenticalVertices |
+		aiProcess_PreTransformVertices |
+		aiProcess_ConvertToLeftHanded;
+
+	const std::u8string utf8Path = path.u8string();
+	const std::string pathString(utf8Path.begin(), utf8Path.end());
+
+	const aiScene* scene = importer.ReadFile(pathString, importFlags);
+	if (scene == nullptr || scene->mNumMeshes == 0){
+
+		std::stringstream stream;
+		stream << "Assimp LoadModelFile failed: " << pathString
+			<< " : " << importer.GetErrorString();
+
+		throw std::runtime_error(stream.str());
+
+	}
+
+	MeshData meshData;
+	size_t totalVertexCount = 0;
+	size_t totalFaceCount = 0;
+
+	for (unsigned int meshIndex = 0; meshIndex < scene->mNumMeshes; ++meshIndex){
+
+		const aiMesh* mesh = scene->mMeshes[meshIndex];
+		totalVertexCount += mesh->mNumVertices;
+		totalFaceCount += mesh->mNumFaces;
+
+	}
+
+	meshData.vertices.reserve(totalVertexCount);
+	meshData.indices.reserve(totalFaceCount * 3);
+
+	for (unsigned int meshIndex = 0; meshIndex < scene->mNumMeshes; ++meshIndex){
+
+		const aiMesh* mesh = scene->mMeshes[meshIndex];
+		const uint32_t baseVertex = static_cast<uint32_t>(meshData.vertices.size());
+		aiColor4D meshColor(1.0f, 1.0f, 1.0f, 1.0f);
+
+		if (mesh->mMaterialIndex < scene->mNumMaterials){
+
+			const aiMaterial* material = scene->mMaterials[mesh->mMaterialIndex];
+			aiColor4D diffuseColor{};
+			if (AI_SUCCESS == aiGetMaterialColor(material, AI_MATKEY_COLOR_DIFFUSE, &diffuseColor)){
+
+				meshColor = diffuseColor;
+
+			}
+
+		}
+
+		for (unsigned int i = 0; i < mesh->mNumVertices; ++i){
+
+			const aiVector3D& position = mesh->mVertices[i];
+			Vertex vertex{};
+			vertex.position[0] = position.x;
+			vertex.position[1] = position.y;
+			vertex.position[2] = position.z;
+			vertex.color[0] = meshColor.r;
+			vertex.color[1] = meshColor.g;
+			vertex.color[2] = meshColor.b;
+			vertex.color[3] = meshColor.a;
+
+			if (mesh->HasVertexColors(0)){
+
+				const aiColor4D& vertexColor = mesh->mColors[0][i];
+				vertex.color[0] = vertexColor.r;
+				vertex.color[1] = vertexColor.g;
+				vertex.color[2] = vertexColor.b;
+				vertex.color[3] = vertexColor.a;
+
+			}
+
+			if (mesh->HasTextureCoords(0)){
+
+				const aiVector3D& texcoord = mesh->mTextureCoords[0][i];
+				vertex.texcoord[0] = texcoord.x;
+				vertex.texcoord[1] = texcoord.y;
+
+			}
+
+			meshData.vertices.push_back(vertex);
+
+		}
+
+		for (unsigned int faceIndex = 0; faceIndex < mesh->mNumFaces; ++faceIndex){
+
+			const aiFace& face = mesh->mFaces[faceIndex];
+			if (face.mNumIndices != 3){
+
+				throw std::runtime_error("Assimp imported a non-triangle face.");
+
+			}
+
+			for (unsigned int index = 0; index < face.mNumIndices; ++index){
+
+				meshData.indices.push_back(baseVertex + static_cast<uint32_t>(face.mIndices[index]));
+
+			}
+
+		}
+
+	}
+
+	if (meshData.vertices.empty() || meshData.indices.empty()){
+
+		throw std::runtime_error("Assimp loaded an empty mesh.");
+
+	}
+
+	DirectX::XMFLOAT3 minPosition = {
+		std::numeric_limits<float>::max(),
+		std::numeric_limits<float>::max(),
+		std::numeric_limits<float>::max()
+	};
+	DirectX::XMFLOAT3 maxPosition = {
+		std::numeric_limits<float>::lowest(),
+		std::numeric_limits<float>::lowest(),
+		std::numeric_limits<float>::lowest()
+	};
+
+	for (const Vertex& vertex : meshData.vertices){
+
+		minPosition.x = std::min(minPosition.x, vertex.position[0]);
+		minPosition.y = std::min(minPosition.y, vertex.position[1]);
+		minPosition.z = std::min(minPosition.z, vertex.position[2]);
+		maxPosition.x = std::max(maxPosition.x, vertex.position[0]);
+		maxPosition.y = std::max(maxPosition.y, vertex.position[1]);
+		maxPosition.z = std::max(maxPosition.z, vertex.position[2]);
+
+	}
+
+	const DirectX::XMFLOAT3 center = {
+		(minPosition.x + maxPosition.x) * 0.5f,
+		(minPosition.y + maxPosition.y) * 0.5f,
+		(minPosition.z + maxPosition.z) * 0.5f
+	};
+	const float extentX = maxPosition.x - minPosition.x;
+	const float extentY = maxPosition.y - minPosition.y;
+	const float extentZ = maxPosition.z - minPosition.z;
+	const float maxExtent = std::max({ extentX, extentY, extentZ });
+	const float scale = maxExtent > 0.0f ? 1.5f / maxExtent : 1.0f;
+
+	for (Vertex& vertex : meshData.vertices){
+
+		vertex.position[0] = (vertex.position[0] - center.x) * scale;
+		vertex.position[1] = (vertex.position[1] - center.y) * scale;
+		vertex.position[2] = (vertex.position[2] - center.z) * scale;
+
+	}
+
+	return meshData;
 
 }
 
@@ -362,7 +535,7 @@ public:
 			0,
 			nullptr);
 
-		// ここから今回追加したメッシュ描画の設定。
+		// ここからメッシュ描画の設定。
 		// PipelineStateはReset時に指定済みなので、ここではシェーダーが参照するRootSignatureを設定する。
 		ID3D12DescriptorHeap* descriptorHeaps[] = { m_srvHeap.Get() };
 		m_commandList->SetDescriptorHeaps(1, descriptorHeaps);
@@ -392,8 +565,8 @@ public:
 		// 頂点シェーダーで使う行列用ConstantBufferをRootSignatureの0番に渡す。
 		m_commandList->SetGraphicsRootConstantBufferView(0, m_constantBuffer->GetGPUVirtualAddress());
 
-		// Index36個、インスタンス1つでCubeを1つ描画する。
-		m_commandList->DrawIndexedInstanced(CubeIndexCount, 1, 0, 0, 0);
+		// 読み込んだモデルのIndex数、インスタンス1つで描画する。
+		m_commandList->DrawIndexedInstanced(m_indexCount, 1, 0, 0, 0);
 
 		D3D12_RESOURCE_BARRIER barrierToPresent{};
 		barrierToPresent.Type = D3D12_RESOURCE_BARRIER_TYPE_TRANSITION;
@@ -615,7 +788,7 @@ private:
 
 		D3D12_CPU_DESCRIPTOR_HANDLE rtvHandle = m_rtvHeap->GetCPUDescriptorHandleForHeapStart();
 
-		for (uint32_t i = 0; i < FrameBufferCount; ++i){
+		for (UINT i = 0; i < FrameBufferCount; ++i){
 
 			ThrowIfFailed(m_swapChain->GetBuffer(i, IID_PPV_ARGS(&m_renderTargets[i])), "SwapChain GetBuffer");
 
@@ -1037,62 +1210,11 @@ private:
 
 	void CreateMeshBuffers(){
 
-		// Textureを各面に貼るため、同じ位置でも面ごとに頂点を分ける。
-		// 1つの頂点にはUVを1つしか持てないため、Cubeは6面 * 4頂点にする。
-		const float white[] = { 1.0f, 1.0f, 1.0f, 1.0f };
-		const Vertex vertices[] = {
+		const MeshData meshData = LoadModelFile(L"asset/みゃくみゃく.fbx");
+		m_indexCount = static_cast<UINT>(meshData.indices.size());
 
-			{ { -0.5f, 0.5f, -0.5f }, { white[0], white[1], white[2], white[3] }, { 0.0f, 0.0f } },
-			{ { 0.5f, 0.5f, -0.5f }, { white[0], white[1], white[2], white[3] }, { 1.0f, 0.0f } },
-			{ { 0.5f, -0.5f, -0.5f }, { white[0], white[1], white[2], white[3] }, { 1.0f, 1.0f } },
-			{ { -0.5f, -0.5f, -0.5f }, { white[0], white[1], white[2], white[3] }, { 0.0f, 1.0f } },
-
-			{ { 0.5f, 0.5f, 0.5f }, { white[0], white[1], white[2], white[3] }, { 0.0f, 0.0f } },
-			{ { -0.5f, 0.5f, 0.5f }, { white[0], white[1], white[2], white[3] }, { 1.0f, 0.0f } },
-			{ { -0.5f, -0.5f, 0.5f }, { white[0], white[1], white[2], white[3] }, { 1.0f, 1.0f } },
-			{ { 0.5f, -0.5f, 0.5f }, { white[0], white[1], white[2], white[3] }, { 0.0f, 1.0f } },
-
-			{ { -0.5f, 0.5f, 0.5f }, { white[0], white[1], white[2], white[3] }, { 0.0f, 0.0f } },
-			{ { -0.5f, 0.5f, -0.5f }, { white[0], white[1], white[2], white[3] }, { 1.0f, 0.0f } },
-			{ { -0.5f, -0.5f, -0.5f }, { white[0], white[1], white[2], white[3] }, { 1.0f, 1.0f } },
-			{ { -0.5f, -0.5f, 0.5f }, { white[0], white[1], white[2], white[3] }, { 0.0f, 1.0f } },
-
-			{ { 0.5f, 0.5f, -0.5f }, { white[0], white[1], white[2], white[3] }, { 0.0f, 0.0f } },
-			{ { 0.5f, 0.5f, 0.5f }, { white[0], white[1], white[2], white[3] }, { 1.0f, 0.0f } },
-			{ { 0.5f, -0.5f, 0.5f }, { white[0], white[1], white[2], white[3] }, { 1.0f, 1.0f } },
-			{ { 0.5f, -0.5f, -0.5f }, { white[0], white[1], white[2], white[3] }, { 0.0f, 1.0f } },
-
-			{ { -0.5f, 0.5f, 0.5f }, { white[0], white[1], white[2], white[3] }, { 0.0f, 0.0f } },
-			{ { 0.5f, 0.5f, 0.5f }, { white[0], white[1], white[2], white[3] }, { 1.0f, 0.0f } },
-			{ { 0.5f, 0.5f, -0.5f }, { white[0], white[1], white[2], white[3] }, { 1.0f, 1.0f } },
-			{ { -0.5f, 0.5f, -0.5f }, { white[0], white[1], white[2], white[3] }, { 0.0f, 1.0f } },
-
-			{ { -0.5f, -0.5f, -0.5f }, { white[0], white[1], white[2], white[3] }, { 0.0f, 0.0f } },
-			{ { 0.5f, -0.5f, -0.5f }, { white[0], white[1], white[2], white[3] }, { 1.0f, 0.0f } },
-			{ { 0.5f, -0.5f, 0.5f }, { white[0], white[1], white[2], white[3] }, { 1.0f, 1.0f } },
-			{ { -0.5f, -0.5f, 0.5f }, { white[0], white[1], white[2], white[3] }, { 0.0f, 1.0f } }
-
-		};
-
-		const uint16_t indices[] = {
-
-			0, 1, 2,
-			0, 2, 3,
-			4, 5, 6,
-			4, 6, 7,
-			8, 9, 10,
-			8, 10, 11,
-			12, 13, 14,
-			12, 14, 15,
-			16, 17, 18,
-			16, 18, 19,
-			20, 21, 22,
-			20, 22, 23
-
-		};
-
-		const UINT vertexBufferSize = sizeof(vertices);
-		const UINT indexBufferSize = sizeof(indices);
+		const UINT vertexBufferSize = static_cast<UINT>(meshData.vertices.size() * sizeof(Vertex));
+		const UINT indexBufferSize = static_cast<UINT>(meshData.indices.size() * sizeof(uint32_t));
 
 		// Upload HeapはCPUから書き込みやすいメモリ。
 		// 最初の実装では簡単さを優先して、VertexBufferとIndexBufferをここに直接作る。
@@ -1132,7 +1254,7 @@ private:
 		// 今回は頂点データを一度コピーしたら終わりなので、コピー後にUnmapする。
 		void* mappedData = nullptr;
 		ThrowIfFailed(m_vertexBuffer->Map(0, nullptr, &mappedData), "VertexBuffer Map");
-		std::memcpy(mappedData, vertices, vertexBufferSize);
+		std::memcpy(mappedData, meshData.vertices.data(), vertexBufferSize);
 		m_vertexBuffer->Unmap(0, nullptr);
 
 		// 描画時にVertexBufferをCommandListへ渡すためのViewを作る。
@@ -1142,7 +1264,7 @@ private:
 		m_vertexBufferView.StrideInBytes = sizeof(Vertex);
 
 		// IndexBufferも通常のバッファリソースとして作る。
-		// uint16_tのIndexを使うので、描画時のFormatはR16_UINTにする。
+		// Assimpから読み込むIndexに合わせて、uint32_tのIndexBufferにする。
 		D3D12_RESOURCE_DESC indexResourceDesc{};
 		indexResourceDesc.Dimension = D3D12_RESOURCE_DIMENSION_BUFFER;
 		indexResourceDesc.Alignment = 0;
@@ -1166,13 +1288,13 @@ private:
 
 		mappedData = nullptr;
 		ThrowIfFailed(m_indexBuffer->Map(0, nullptr, &mappedData), "IndexBuffer Map");
-		std::memcpy(mappedData, indices, indexBufferSize);
+		std::memcpy(mappedData, meshData.indices.data(), indexBufferSize);
 		m_indexBuffer->Unmap(0, nullptr);
 
 		// 描画時にIndexBufferをCommandListへ渡すためのViewを作る。
 		m_indexBufferView.BufferLocation = m_indexBuffer->GetGPUVirtualAddress();
 		m_indexBufferView.SizeInBytes = indexBufferSize;
-		m_indexBufferView.Format = DXGI_FORMAT_R16_UINT;
+		m_indexBufferView.Format = DXGI_FORMAT_R32_UINT;
 
 	}
 
@@ -1393,6 +1515,7 @@ private:
 	std::vector<uint8_t> m_pixelShader;
 	D3D12_VERTEX_BUFFER_VIEW m_vertexBufferView{};
 	D3D12_INDEX_BUFFER_VIEW m_indexBufferView{};
+	UINT m_indexCount = 0;
 	D3D12_VIEWPORT m_viewport{};
 	D3D12_RECT m_scissorRect{};
 	std::vector<TextureResource> m_textures;

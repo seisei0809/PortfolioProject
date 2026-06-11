@@ -74,11 +74,13 @@
     <PreBuildEvent>
       <Command>if not exist "$(OutDir)Shaders" mkdir "$(OutDir)Shaders"
 if not exist "$(OutDir)asset" mkdir "$(OutDir)asset"
-if exist "$(ProjectDir)ThirdParty\DirectXTex\lib\$(Platform)\$(Configuration)\DirectXTex.pdb" copy /Y "$(ProjectDir)ThirdParty\DirectXTex\lib\$(Platform)\$(Configuration)\DirectXTex.pdb" "$(OutDir)"</Command>
+if exist "$(ProjectDir)ThirdParty\DirectXTex\lib\$(Platform)\$(Configuration)\DirectXTex.pdb" copy /Y "$(ProjectDir)ThirdParty\DirectXTex\lib\$(Platform)\$(Configuration)\DirectXTex.pdb" "$(OutDir)"
+if exist "$(ProjectDir)ThirdParty\Assimp\bin\$(Configuration)\assimp-vc143-mtd.dll" copy /Y "$(ProjectDir)ThirdParty\Assimp\bin\$(Configuration)\assimp-vc143-mtd.dll" "$(OutDir)"
+if exist "$(ProjectDir)ThirdParty\Assimp\bin\$(Configuration)\assimp-vc143-mtd.pdb" copy /Y "$(ProjectDir)ThirdParty\Assimp\bin\$(Configuration)\assimp-vc143-mtd.pdb" "$(OutDir)"</Command>
     </PreBuildEvent>
     <PostBuildEvent>
       <Command>copy /Y "$(OutDir)Shaders\*.cso" "$(ProjectDir)Shaders\"
-copy /Y "$(ProjectDir)asset\*.png" "$(OutDir)asset\"</Command>
+copy /Y "$(ProjectDir)asset\*.*" "$(OutDir)asset\"</Command>
     </PostBuildEvent>
     <ClCompile>
       <WarningLevel>Level3</WarningLevel>
@@ -87,24 +89,26 @@ copy /Y "$(ProjectDir)asset\*.png" "$(OutDir)asset\"</Command>
       <ConformanceMode>true</ConformanceMode>
       <LanguageStandard>stdcpp20</LanguageStandard>
       <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
-      <AdditionalIncludeDirectories>ThirdParty\DirectXTex\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>ThirdParty\DirectXTex\include;ThirdParty\Assimp\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
     </ClCompile>
     <Link>
       <SubSystem>Console</SubSystem>
       <GenerateDebugInformation>true</GenerateDebugInformation>
-      <AdditionalDependencies>d3d12.lib;dxgi.lib;DirectXTex.lib;%(AdditionalDependencies)</AdditionalDependencies>
-      <AdditionalLibraryDirectories>ThirdParty\DirectXTex\lib\$(Platform)\$(Configuration);%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+      <AdditionalDependencies>d3d12.lib;dxgi.lib;DirectXTex.lib;assimp-vc143-mtd.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalLibraryDirectories>ThirdParty\DirectXTex\lib\$(Platform)\$(Configuration);ThirdParty\Assimp\lib\$(Configuration);%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
     </Link>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">
     <PreBuildEvent>
       <Command>if not exist "$(OutDir)Shaders" mkdir "$(OutDir)Shaders"
 if not exist "$(OutDir)asset" mkdir "$(OutDir)asset"
-if exist "$(ProjectDir)ThirdParty\DirectXTex\lib\$(Platform)\$(Configuration)\DirectXTex.pdb" copy /Y "$(ProjectDir)ThirdParty\DirectXTex\lib\$(Platform)\$(Configuration)\DirectXTex.pdb" "$(OutDir)"</Command>
+if exist "$(ProjectDir)ThirdParty\DirectXTex\lib\$(Platform)\$(Configuration)\DirectXTex.pdb" copy /Y "$(ProjectDir)ThirdParty\DirectXTex\lib\$(Platform)\$(Configuration)\DirectXTex.pdb" "$(OutDir)"
+if exist "$(ProjectDir)ThirdParty\Assimp\bin\$(Configuration)\assimp-vc143-mt.dll" copy /Y "$(ProjectDir)ThirdParty\Assimp\bin\$(Configuration)\assimp-vc143-mt.dll" "$(OutDir)"
+if exist "$(ProjectDir)ThirdParty\Assimp\bin\$(Configuration)\assimp-vc143-mt.pdb" copy /Y "$(ProjectDir)ThirdParty\Assimp\bin\$(Configuration)\assimp-vc143-mt.pdb" "$(OutDir)"</Command>
     </PreBuildEvent>
     <PostBuildEvent>
       <Command>copy /Y "$(OutDir)Shaders\*.cso" "$(ProjectDir)Shaders\"
-copy /Y "$(ProjectDir)asset\*.png" "$(OutDir)asset\"</Command>
+copy /Y "$(ProjectDir)asset\*.*" "$(OutDir)asset\"</Command>
     </PostBuildEvent>
     <ClCompile>
       <WarningLevel>Level3</WarningLevel>
@@ -115,24 +119,26 @@ copy /Y "$(ProjectDir)asset\*.png" "$(OutDir)asset\"</Command>
       <ConformanceMode>true</ConformanceMode>
       <LanguageStandard>stdcpp20</LanguageStandard>
       <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
-      <AdditionalIncludeDirectories>ThirdParty\DirectXTex\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>ThirdParty\DirectXTex\include;ThirdParty\Assimp\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
     </ClCompile>
     <Link>
       <SubSystem>Windows</SubSystem>
       <GenerateDebugInformation>true</GenerateDebugInformation>
-      <AdditionalDependencies>d3d12.lib;dxgi.lib;DirectXTex.lib;%(AdditionalDependencies)</AdditionalDependencies>
-      <AdditionalLibraryDirectories>ThirdParty\DirectXTex\lib\$(Platform)\$(Configuration);%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+      <AdditionalDependencies>d3d12.lib;dxgi.lib;DirectXTex.lib;assimp-vc143-mt.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalLibraryDirectories>ThirdParty\DirectXTex\lib\$(Platform)\$(Configuration);ThirdParty\Assimp\lib\$(Configuration);%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
     </Link>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
     <PreBuildEvent>
       <Command>if not exist "$(OutDir)Shaders" mkdir "$(OutDir)Shaders"
 if not exist "$(OutDir)asset" mkdir "$(OutDir)asset"
-if exist "$(ProjectDir)ThirdParty\DirectXTex\lib\$(Platform)\$(Configuration)\DirectXTex.pdb" copy /Y "$(ProjectDir)ThirdParty\DirectXTex\lib\$(Platform)\$(Configuration)\DirectXTex.pdb" "$(OutDir)"</Command>
+if exist "$(ProjectDir)ThirdParty\DirectXTex\lib\$(Platform)\$(Configuration)\DirectXTex.pdb" copy /Y "$(ProjectDir)ThirdParty\DirectXTex\lib\$(Platform)\$(Configuration)\DirectXTex.pdb" "$(OutDir)"
+if exist "$(ProjectDir)ThirdParty\Assimp\bin\$(Configuration)\assimp-vc143-mtd.dll" copy /Y "$(ProjectDir)ThirdParty\Assimp\bin\$(Configuration)\assimp-vc143-mtd.dll" "$(OutDir)"
+if exist "$(ProjectDir)ThirdParty\Assimp\bin\$(Configuration)\assimp-vc143-mtd.pdb" copy /Y "$(ProjectDir)ThirdParty\Assimp\bin\$(Configuration)\assimp-vc143-mtd.pdb" "$(OutDir)"</Command>
     </PreBuildEvent>
     <PostBuildEvent>
       <Command>copy /Y "$(OutDir)Shaders\*.cso" "$(ProjectDir)Shaders\"
-copy /Y "$(ProjectDir)asset\*.png" "$(OutDir)asset\"</Command>
+copy /Y "$(ProjectDir)asset\*.*" "$(OutDir)asset\"</Command>
     </PostBuildEvent>
     <ClCompile>
       <WarningLevel>Level3</WarningLevel>
@@ -141,24 +147,26 @@ copy /Y "$(ProjectDir)asset\*.png" "$(OutDir)asset\"</Command>
       <ConformanceMode>true</ConformanceMode>
       <LanguageStandard>stdcpp20</LanguageStandard>
       <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
-      <AdditionalIncludeDirectories>ThirdParty\DirectXTex\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>ThirdParty\DirectXTex\include;ThirdParty\Assimp\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
     </ClCompile>
     <Link>
       <SubSystem>Console</SubSystem>
       <GenerateDebugInformation>true</GenerateDebugInformation>
-      <AdditionalDependencies>d3d12.lib;dxgi.lib;DirectXTex.lib;%(AdditionalDependencies)</AdditionalDependencies>
-      <AdditionalLibraryDirectories>ThirdParty\DirectXTex\lib\$(Platform)\$(Configuration);%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+      <AdditionalDependencies>d3d12.lib;dxgi.lib;DirectXTex.lib;assimp-vc143-mtd.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalLibraryDirectories>ThirdParty\DirectXTex\lib\$(Platform)\$(Configuration);ThirdParty\Assimp\lib\$(Configuration);%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
     </Link>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
     <PreBuildEvent>
       <Command>if not exist "$(OutDir)Shaders" mkdir "$(OutDir)Shaders"
 if not exist "$(OutDir)asset" mkdir "$(OutDir)asset"
-if exist "$(ProjectDir)ThirdParty\DirectXTex\lib\$(Platform)\$(Configuration)\DirectXTex.pdb" copy /Y "$(ProjectDir)ThirdParty\DirectXTex\lib\$(Platform)\$(Configuration)\DirectXTex.pdb" "$(OutDir)"</Command>
+if exist "$(ProjectDir)ThirdParty\DirectXTex\lib\$(Platform)\$(Configuration)\DirectXTex.pdb" copy /Y "$(ProjectDir)ThirdParty\DirectXTex\lib\$(Platform)\$(Configuration)\DirectXTex.pdb" "$(OutDir)"
+if exist "$(ProjectDir)ThirdParty\Assimp\bin\$(Configuration)\assimp-vc143-mt.dll" copy /Y "$(ProjectDir)ThirdParty\Assimp\bin\$(Configuration)\assimp-vc143-mt.dll" "$(OutDir)"
+if exist "$(ProjectDir)ThirdParty\Assimp\bin\$(Configuration)\assimp-vc143-mt.pdb" copy /Y "$(ProjectDir)ThirdParty\Assimp\bin\$(Configuration)\assimp-vc143-mt.pdb" "$(OutDir)"</Command>
     </PreBuildEvent>
     <PostBuildEvent>
       <Command>copy /Y "$(OutDir)Shaders\*.cso" "$(ProjectDir)Shaders\"
-copy /Y "$(ProjectDir)asset\*.png" "$(OutDir)asset\"</Command>
+copy /Y "$(ProjectDir)asset\*.*" "$(OutDir)asset\"</Command>
     </PostBuildEvent>
     <ClCompile>
       <WarningLevel>Level3</WarningLevel>
@@ -169,13 +177,13 @@ copy /Y "$(ProjectDir)asset\*.png" "$(OutDir)asset\"</Command>
       <ConformanceMode>true</ConformanceMode>
       <LanguageStandard>stdcpp20</LanguageStandard>
       <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
-      <AdditionalIncludeDirectories>ThirdParty\DirectXTex\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>ThirdParty\DirectXTex\include;ThirdParty\Assimp\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
     </ClCompile>
     <Link>
       <SubSystem>Windows</SubSystem>
       <GenerateDebugInformation>true</GenerateDebugInformation>
-      <AdditionalDependencies>d3d12.lib;dxgi.lib;DirectXTex.lib;%(AdditionalDependencies)</AdditionalDependencies>
-      <AdditionalLibraryDirectories>ThirdParty\DirectXTex\lib\$(Platform)\$(Configuration);%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+      <AdditionalDependencies>d3d12.lib;dxgi.lib;DirectXTex.lib;assimp-vc143-mt.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalLibraryDirectories>ThirdParty\DirectXTex\lib\$(Platform)\$(Configuration);ThirdParty\Assimp\lib\$(Configuration);%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
@@ -203,6 +211,7 @@ copy /Y "$(ProjectDir)asset\*.png" "$(OutDir)asset\"</Command>
   </ItemGroup>
   <ItemGroup>
     <None Include="asset\Icon.png" />
+    <None Include="asset\みゃくみゃく.fbx" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">

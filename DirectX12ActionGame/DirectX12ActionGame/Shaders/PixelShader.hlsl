@@ -11,6 +11,7 @@ struct PSInput{
 
 float4 PSMain(PSInput input) : SV_TARGET{
 
-	return baseTexture.Sample(baseSampler, input.texcoord) * input.color;
+    return baseTexture.Sample(baseSampler, input.texcoord);
+    //return input.color;
 
 }
