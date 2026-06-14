@@ -18,24 +18,36 @@
 
 #include <algorithm>
 #include <array>
+#include <cctype>
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
 #include <filesystem>
 #include <fstream>
+#include <initializer_list>
 #include <limits>
 #include <sstream>
 #include <stdexcept>
+#include <string>
+#include <unordered_map>
 #include <vector>
 
 using Microsoft::WRL::ComPtr;
 
 constexpr wchar_t WindowClassName[] = L"DirectX12ActionGameWindowClass";
 constexpr wchar_t WindowTitle[] = L"DirectX12 Test";
+constexpr wchar_t ModelPath[] = L"asset/UnityChanKAGURA/UnityCHanKAGURA.fbx";
 constexpr int ClientWidth = 1280;
 constexpr int ClientHeight = 720;
 constexpr UINT FrameBufferCount = 2;
+constexpr UINT MaxTextureCount = 64;
+constexpr UINT InvalidTextureIndex = UINT_MAX;
+constexpr DXGI_FORMAT ColorBufferFormat = DXGI_FORMAT_R8G8B8A8_UNORM;
+constexpr float DefaultShininess = 32.0f;
+constexpr float DefaultShadowThreshold = 0.45f;
+constexpr float DefaultShadowSmoothness = 0.08f;
+constexpr float DefaultSpecularStrength = 0.35f;
 constexpr std::array<D3D_FEATURE_LEVEL, 5> FeatureLevels = {
 
 	D3D_FEATURE_LEVEL_12_2,
@@ -50,6 +62,7 @@ struct Vertex{
 
 	float position[3];
 	float color[4];
+	float normal[3];
 	float texcoord[2];
 
 };
@@ -61,9 +74,36 @@ struct TextureResource{
 
 };
 
+struct MaterialConstants{
+
+	float diffuseColor[4] = { 1.0f, 1.0f, 1.0f, 1.0f };
+	float ambientColor[4] = { 0.25f, 0.25f, 0.25f, 1.0f };
+	float specularColor[4] = { 0.0f, 0.0f, 0.0f, 1.0f };
+	float emissiveColor[4] = { 0.0f, 0.0f, 0.0f, 1.0f };
+	float shadeColor[4] = { 1.0f, 1.0f, 1.0f, 1.0f };
+	float options[4] = { DefaultShininess, DefaultShadowThreshold, DefaultShadowSmoothness, DefaultSpecularStrength };
+
+};
+
 struct Material{
 
-	uint32_t textureIndex = 0;
+	MaterialConstants constants;
+	std::filesystem::path baseTexturePath;
+	std::filesystem::path shadowTexturePath;
+	std::filesystem::path specularTexturePath;
+	std::filesystem::path emissionTexturePath;
+	UINT baseTextureIndex = InvalidTextureIndex;
+	UINT shadowTextureIndex = InvalidTextureIndex;
+	UINT specularTextureIndex = InvalidTextureIndex;
+	UINT emissionTextureIndex = InvalidTextureIndex;
+
+};
+
+struct SubMesh{
+
+	UINT startIndex = 0;
+	UINT indexCount = 0;
+	UINT materialIndex = 0;
 
 };
 
@@ -71,6 +111,8 @@ struct MeshData{
 
 	std::vector<Vertex> vertices;
 	std::vector<uint32_t> indices;
+	std::vector<SubMesh> subMeshes;
+	std::vector<Material> materials;
 
 };
 
@@ -85,6 +127,11 @@ struct ImageData{
 struct SceneConstantBuffer{
 
 	DirectX::XMFLOAT4X4 worldViewProjection;
+	DirectX::XMFLOAT4X4 world;
+	DirectX::XMFLOAT4 lightDirection;
+	DirectX::XMFLOAT4 cameraPosition;
+	DirectX::XMFLOAT4 lightColor;
+	DirectX::XMFLOAT4 ambientLight;
 
 };
 
@@ -165,12 +212,332 @@ std::vector<uint8_t> LoadBinaryFile(const std::filesystem::path& path){
 
 }
 
+std::string ToLowerString(std::string text){
+
+	for (char& character : text){
+
+		character = static_cast<char>(std::tolower(static_cast<unsigned char>(character)));
+
+	}
+
+	return text;
+
+}
+
+std::filesystem::path FindTextureFile(
+	const std::filesystem::path& modelDirectory,
+	const std::filesystem::path& texturePath){
+
+	if (texturePath.empty()){
+
+		return {};
+
+	}
+
+	const std::filesystem::path directPath = texturePath.is_absolute()
+		? texturePath
+		: modelDirectory / texturePath;
+	if (std::filesystem::exists(directPath)){
+
+		return directPath;
+
+	}
+
+	const std::string targetName = ToLowerString(texturePath.filename().string());
+	for (const std::filesystem::directory_entry& entry : std::filesystem::recursive_directory_iterator(modelDirectory)){
+
+		if (!entry.is_regular_file()){
+
+			continue;
+
+		}
+
+		const std::string entryName = ToLowerString(entry.path().filename().string());
+		if (entryName == targetName){
+
+			return entry.path();
+
+		}
+
+	}
+
+	return {};
+
+}
+
+std::filesystem::path FindTextureByFilename(
+	const std::filesystem::path& modelDirectory,
+	const std::wstring& filename){
+
+	if (filename.empty()){
+
+		return {};
+
+	}
+
+	const std::filesystem::path texturesDirectory = modelDirectory / L"Textures";
+	const std::filesystem::path directPath = texturesDirectory / filename;
+	if (std::filesystem::exists(directPath)){
+
+		return directPath;
+
+	}
+
+	const std::string targetName = ToLowerString(std::filesystem::path(filename).string());
+	for (const std::filesystem::directory_entry& entry : std::filesystem::recursive_directory_iterator(modelDirectory)){
+
+		if (!entry.is_regular_file()){
+
+			continue;
+
+		}
+
+		const std::string entryName = ToLowerString(entry.path().filename().string());
+		if (entryName == targetName){
+
+			return entry.path();
+
+		}
+
+	}
+
+	return {};
+
+}
+
+std::filesystem::path FindFirstExistingTexture(
+	const std::filesystem::path& modelDirectory,
+	const std::initializer_list<std::wstring>& filenames){
+
+	for (const std::wstring& filename : filenames){
+
+		const std::filesystem::path texturePath = FindTextureByFilename(modelDirectory, filename);
+		if (!texturePath.empty()){
+
+			return texturePath;
+
+		}
+
+	}
+
+	return {};
+
+}
+
+void SetColor(float destination[4], float r, float g, float b, float a = 1.0f){
+
+	destination[0] = r;
+	destination[1] = g;
+	destination[2] = b;
+	destination[3] = a;
+
+}
+
+void StoreColor(float destination[4], const aiColor4D& color){
+
+	destination[0] = color.r;
+	destination[1] = color.g;
+	destination[2] = color.b;
+	destination[3] = color.a;
+
+}
+
+std::string GetAssimpMaterialName(const aiMaterial* material){
+
+	aiString name;
+	if (AI_SUCCESS == material->Get(AI_MATKEY_NAME, name)){
+
+		return name.C_Str();
+
+	}
+
+	return {};
+
+}
+
+void ApplyUnityChanMaterialSettings(const std::string& materialName, Material& material){
+
+	const std::string lowerName = ToLowerString(materialName);
+	if (lowerName == "skin" || lowerName == "face"){
+
+		SetColor(material.constants.diffuseColor, 0.9433962f, 0.9137382f, 0.7698469f);
+		SetColor(material.constants.shadeColor, 0.49264705f, 0.304282f, 0.304282f);
+		SetColor(material.constants.emissiveColor, 0.21323532f, 0.0f, 0.0f);
+		material.constants.options[1] = 0.39f;
+		material.constants.options[2] = 0.54f;
+
+	}
+	else if (lowerName == "hair"){
+
+		SetColor(material.constants.diffuseColor, 0.8962264f, 0.83836275f, 0.58762014f);
+		SetColor(material.constants.shadeColor, 0.745283f, 0.58061665f, 0.46755964f);
+		SetColor(material.constants.emissiveColor, 0.0f, 0.0f, 0.0f);
+		material.constants.options[1] = 0.67f;
+		material.constants.options[2] = 0.307f;
+
+	}
+	else if (lowerName == "headgear"){
+
+		SetColor(material.constants.diffuseColor, 1.0f, 1.0f, 1.0f);
+		SetColor(material.constants.shadeColor, 0.5580278f, 0.6476488f, 0.7169812f);
+		SetColor(material.constants.emissiveColor, 0.0f, 0.0f, 0.0f);
+		material.constants.options[1] = 0.56f;
+		material.constants.options[2] = 0.316f;
+
+	}
+	else if (lowerName == "eyes"){
+
+		SetColor(material.constants.diffuseColor, 1.0f, 1.0f, 1.0f);
+		SetColor(material.constants.shadeColor, 1.0f, 1.0f, 1.0f);
+		SetColor(material.constants.emissiveColor, 0.21323532f, 0.0f, 0.0f);
+		material.constants.options[1] = 0.254f;
+		material.constants.options[2] = 0.0001f;
+
+	}
+	else if (lowerName == "eyes_hl"){
+
+		SetColor(material.constants.diffuseColor, 1.0f, 1.0f, 1.0f);
+		SetColor(material.constants.shadeColor, 1.0f, 1.0f, 1.0f);
+		SetColor(material.constants.emissiveColor, 2.0f, 2.0f, 2.0f);
+		material.constants.options[1] = 0.5f;
+		material.constants.options[2] = 0.0001f;
+
+	}
+	else if (lowerName == "fsd"){
+
+		SetColor(material.constants.diffuseColor, 1.0f, 1.0f, 1.0f);
+		SetColor(material.constants.shadeColor, 1.0f, 1.0f, 1.0f);
+		SetColor(material.constants.emissiveColor, 5.2780313f, 5.2780313f, 5.2780313f);
+		material.constants.options[1] = 0.677f;
+		material.constants.options[2] = 0.335f;
+
+	}
+	else if (lowerName == "cloth"){
+
+		SetColor(material.constants.diffuseColor, 1.0f, 1.0f, 1.0f);
+		SetColor(material.constants.shadeColor, 1.0f, 1.0f, 1.0f);
+		SetColor(material.constants.emissiveColor, 1.319508f, 1.319508f, 1.319508f);
+		material.constants.options[1] = 0.677f;
+		material.constants.options[2] = 0.335f;
+
+	}
+
+}
+
+std::filesystem::path FindUnityChanTextureFile(
+	const std::filesystem::path& modelDirectory,
+	const std::filesystem::path& texturePath,
+	const std::wstring& textureType){
+
+	const std::unordered_map<std::string, std::wstring> unityChanTexturePrefixes = {
+
+		{ "skin", L"Skin" },
+		{ "albedo", L"Body" },
+		{ "headext", L"Headfgear" },
+		{ "face3_main", L"Face" }
+
+	};
+
+	const std::string textureStem = ToLowerString(texturePath.stem().string());
+	const auto mappedTexture = unityChanTexturePrefixes.find(textureStem);
+	if (mappedTexture == unityChanTexturePrefixes.end()){
+
+		return {};
+
+	}
+
+	const std::wstring& prefix = mappedTexture->second;
+	if (textureType == L"Base"){
+
+		return FindTextureByFilename(modelDirectory, prefix + L"_Base.png");
+
+	}
+
+	if (textureType == L"Shadow"){
+
+		return FindFirstExistingTexture(modelDirectory, {
+			prefix + L"_Shd1.png",
+			prefix + L"_Shd2.png"
+			});
+
+	}
+
+	if (textureType == L"Specular"){
+
+		return FindFirstExistingTexture(modelDirectory, {
+			prefix + L"_Spc.png",
+			prefix + L"_SpcCol.png",
+			prefix + L"_SGM.png"
+			});
+
+	}
+
+	if (textureType == L"Emission"){
+
+		return FindTextureByFilename(modelDirectory, prefix + L"_Emi.png");
+
+	}
+
+	return {};
+
+}
+
+std::filesystem::path FindRelatedUnityChanTextureFile(
+	const std::filesystem::path& modelDirectory,
+	const std::filesystem::path& baseTexturePath,
+	const std::wstring& textureType){
+
+	if (baseTexturePath.empty()){
+
+		return {};
+
+	}
+
+	const std::wstring stem = baseTexturePath.stem().wstring();
+	const size_t basePosition = stem.rfind(L"_Base");
+	if (basePosition == std::wstring::npos){
+
+		return {};
+
+	}
+
+	const std::wstring prefix = stem.substr(0, basePosition);
+	if (textureType == L"Shadow"){
+
+		return FindFirstExistingTexture(modelDirectory, {
+			prefix + L"_Shd1.png",
+			prefix + L"_Shd2.png"
+			});
+
+	}
+
+	if (textureType == L"Specular"){
+
+		return FindFirstExistingTexture(modelDirectory, {
+			prefix + L"_Spc.png",
+			prefix + L"_SpcCol.png",
+			prefix + L"_SGM.png"
+			});
+
+	}
+
+	if (textureType == L"Emission"){
+
+		return FindTextureByFilename(modelDirectory, prefix + L"_Emi.png");
+
+	}
+
+	return {};
+
+}
+
 MeshData LoadModelFile(const std::filesystem::path& path){
 
 	Assimp::Importer importer;
 	const unsigned int importFlags =
 		aiProcess_Triangulate |
 		aiProcess_JoinIdenticalVertices |
+		aiProcess_GenSmoothNormals |
 		aiProcess_PreTransformVertices |
 		aiProcess_ConvertToLeftHanded;
 
@@ -191,6 +558,103 @@ MeshData LoadModelFile(const std::filesystem::path& path){
 	MeshData meshData;
 	size_t totalVertexCount = 0;
 	size_t totalFaceCount = 0;
+	const std::filesystem::path modelDirectory = path.parent_path();
+
+	meshData.materials.resize(scene->mNumMaterials);
+	for (unsigned int materialIndex = 0; materialIndex < scene->mNumMaterials; ++materialIndex){
+
+		const aiMaterial* assimpMaterial = scene->mMaterials[materialIndex];
+		Material material;
+		const std::string materialName = GetAssimpMaterialName(assimpMaterial);
+
+		aiColor4D diffuseColor(1.0f, 1.0f, 1.0f, 1.0f);
+		if (AI_SUCCESS == aiGetMaterialColor(assimpMaterial, AI_MATKEY_COLOR_DIFFUSE, &diffuseColor)){
+
+			StoreColor(material.constants.diffuseColor, diffuseColor);
+
+		}
+
+		aiColor4D ambientColor(0.25f, 0.25f, 0.25f, 1.0f);
+		if (AI_SUCCESS == aiGetMaterialColor(assimpMaterial, AI_MATKEY_COLOR_AMBIENT, &ambientColor)){
+
+			StoreColor(material.constants.ambientColor, ambientColor);
+
+		}
+
+		aiColor4D specularColor(0.0f, 0.0f, 0.0f, 1.0f);
+		if (AI_SUCCESS == aiGetMaterialColor(assimpMaterial, AI_MATKEY_COLOR_SPECULAR, &specularColor)){
+
+			StoreColor(material.constants.specularColor, specularColor);
+
+		}
+
+		aiColor4D emissiveColor(0.0f, 0.0f, 0.0f, 1.0f);
+		if (AI_SUCCESS == aiGetMaterialColor(assimpMaterial, AI_MATKEY_COLOR_EMISSIVE, &emissiveColor)){
+
+			StoreColor(material.constants.emissiveColor, emissiveColor);
+
+		}
+
+		float shininess = DefaultShininess;
+		if (AI_SUCCESS == aiGetMaterialFloat(assimpMaterial, AI_MATKEY_SHININESS, &shininess) &&
+			shininess > 0.0f){
+
+			material.constants.options[0] = shininess;
+
+		}
+
+		aiString texturePath;
+		assimpMaterial->GetTexture(aiTextureType_DIFFUSE, 0, &texturePath);
+
+		if (texturePath.length > 0){
+
+			const std::filesystem::path materialTexturePath = texturePath.C_Str();
+
+			material.baseTexturePath = FindTextureFile(modelDirectory, materialTexturePath);
+			if (material.baseTexturePath.empty()){
+
+				material.baseTexturePath = FindUnityChanTextureFile(modelDirectory, materialTexturePath, L"Base");
+
+			}
+
+			material.shadowTexturePath = FindUnityChanTextureFile(modelDirectory, materialTexturePath, L"Shadow");
+			material.specularTexturePath = FindUnityChanTextureFile(modelDirectory, materialTexturePath, L"Specular");
+			material.emissionTexturePath = FindUnityChanTextureFile(modelDirectory, materialTexturePath, L"Emission");
+
+		}
+
+		if (!material.baseTexturePath.empty()){
+
+			if (material.shadowTexturePath.empty()){
+
+				material.shadowTexturePath = FindRelatedUnityChanTextureFile(modelDirectory, material.baseTexturePath, L"Shadow");
+
+			}
+
+			if (material.specularTexturePath.empty()){
+
+				material.specularTexturePath = FindRelatedUnityChanTextureFile(modelDirectory, material.baseTexturePath, L"Specular");
+
+			}
+
+			if (material.emissionTexturePath.empty()){
+
+				material.emissionTexturePath = FindRelatedUnityChanTextureFile(modelDirectory, material.baseTexturePath, L"Emission");
+
+			}
+		}
+
+		ApplyUnityChanMaterialSettings(materialName, material);
+
+		meshData.materials[materialIndex] = material;
+
+	}
+
+	if (meshData.materials.empty()){
+
+		meshData.materials.push_back(Material{});
+
+	}
 
 	for (unsigned int meshIndex = 0; meshIndex < scene->mNumMeshes; ++meshIndex){
 
@@ -207,20 +671,9 @@ MeshData LoadModelFile(const std::filesystem::path& path){
 
 		const aiMesh* mesh = scene->mMeshes[meshIndex];
 		const uint32_t baseVertex = static_cast<uint32_t>(meshData.vertices.size());
-		aiColor4D meshColor(1.0f, 1.0f, 1.0f, 1.0f);
-
-		if (mesh->mMaterialIndex < scene->mNumMaterials){
-
-			const aiMaterial* material = scene->mMaterials[mesh->mMaterialIndex];
-			aiColor4D diffuseColor{};
-			if (AI_SUCCESS == aiGetMaterialColor(material, AI_MATKEY_COLOR_DIFFUSE, &diffuseColor)){
-
-				meshColor = diffuseColor;
-
-			}
-
-		}
-
+		const UINT materialIndex = mesh->mMaterialIndex < meshData.materials.size()
+			? mesh->mMaterialIndex
+			: 0;
 		for (unsigned int i = 0; i < mesh->mNumVertices; ++i){
 
 			const aiVector3D& position = mesh->mVertices[i];
@@ -228,10 +681,22 @@ MeshData LoadModelFile(const std::filesystem::path& path){
 			vertex.position[0] = position.x;
 			vertex.position[1] = position.y;
 			vertex.position[2] = position.z;
-			vertex.color[0] = meshColor.r;
-			vertex.color[1] = meshColor.g;
-			vertex.color[2] = meshColor.b;
-			vertex.color[3] = meshColor.a;
+			vertex.normal[0] = 0.0f;
+			vertex.normal[1] = 1.0f;
+			vertex.normal[2] = 0.0f;
+			vertex.color[0] = 1.0f;
+			vertex.color[1] = 1.0f;
+			vertex.color[2] = 1.0f;
+			vertex.color[3] = 1.0f;
+
+			if (mesh->HasNormals()){
+
+				const aiVector3D& normal = mesh->mNormals[i];
+				vertex.normal[0] = normal.x;
+				vertex.normal[1] = normal.y;
+				vertex.normal[2] = normal.z;
+
+			}
 
 			if (mesh->HasVertexColors(0)){
 
@@ -255,6 +720,10 @@ MeshData LoadModelFile(const std::filesystem::path& path){
 
 		}
 
+		SubMesh subMesh;
+		subMesh.startIndex = static_cast<UINT>(meshData.indices.size());
+		subMesh.materialIndex = materialIndex;
+
 		for (unsigned int faceIndex = 0; faceIndex < mesh->mNumFaces; ++faceIndex){
 
 			const aiFace& face = mesh->mFaces[faceIndex];
@@ -269,6 +738,13 @@ MeshData LoadModelFile(const std::filesystem::path& path){
 				meshData.indices.push_back(baseVertex + static_cast<uint32_t>(face.mIndices[index]));
 
 			}
+
+		}
+
+		subMesh.indexCount = static_cast<UINT>(meshData.indices.size()) - subMesh.startIndex;
+		if (subMesh.indexCount > 0){
+
+			meshData.subMeshes.push_back(subMesh);
 
 		}
 
@@ -479,8 +955,6 @@ public:
 		CreateCommandObjects();
 		CreateFence();
 		CreateTextureDescriptorHeap();
-		CreateTextureFromFile(L"asset/Icon.png");
-		CreateCubeMaterial();
 		CreateMeshPipeline();
 		CreateMeshBuffers();
 		CreateConstantBuffer();
@@ -491,7 +965,7 @@ public:
 
 		// フレーム時間を使って、Cubeの回転角を進める。
 		const double rotationSpeed = DirectX::XMConvertToRadians(60.0f);
-		m_cubeTransform.rotation.y += static_cast<float>(rotationSpeed * deltaSeconds);
+		m_modelTransform.rotation.y += static_cast<float>(rotationSpeed * deltaSeconds);
 
 		UpdateCamera(deltaSeconds);
 		UpdateConstantBuffer();
@@ -540,9 +1014,6 @@ public:
 		ID3D12DescriptorHeap* descriptorHeaps[] = { m_srvHeap.Get() };
 		m_commandList->SetDescriptorHeaps(1, descriptorHeaps);
 		m_commandList->SetGraphicsRootSignature(m_rootSignature.Get());
-		m_commandList->SetGraphicsRootDescriptorTable(
-			1,
-			m_textures[m_cubeMaterial.textureIndex].srvGpuHandle);
 
 		// 描画結果を画面のどの範囲へ出すかを指定する。
 		m_commandList->RSSetViewports(1, &m_viewport);
@@ -565,8 +1036,30 @@ public:
 		// 頂点シェーダーで使う行列用ConstantBufferをRootSignatureの0番に渡す。
 		m_commandList->SetGraphicsRootConstantBufferView(0, m_constantBuffer->GetGPUVirtualAddress());
 
-		// 読み込んだモデルのIndex数、インスタンス1つで描画する。
-		m_commandList->DrawIndexedInstanced(m_indexCount, 1, 0, 0, 0);
+		for (const SubMesh& subMesh : m_subMeshes){
+
+			const Material& material = m_materials[subMesh.materialIndex];
+			m_commandList->SetGraphicsRootDescriptorTable(
+				1,
+				m_textures[material.baseTextureIndex].srvGpuHandle);
+			m_commandList->SetGraphicsRootDescriptorTable(
+				2,
+				m_textures[material.shadowTextureIndex].srvGpuHandle);
+			m_commandList->SetGraphicsRootDescriptorTable(
+				3,
+				m_textures[material.specularTextureIndex].srvGpuHandle);
+			m_commandList->SetGraphicsRootDescriptorTable(
+				4,
+				m_textures[material.emissionTextureIndex].srvGpuHandle);
+			m_commandList->SetGraphicsRoot32BitConstants(
+				5,
+				static_cast<UINT>(sizeof(MaterialConstants) / sizeof(float)),
+				&material.constants,
+				0);
+
+			m_commandList->DrawIndexedInstanced(subMesh.indexCount, 1, subMesh.startIndex, 0, 0);
+
+		}
 
 		D3D12_RESOURCE_BARRIER barrierToPresent{};
 		barrierToPresent.Type = D3D12_RESOURCE_BARRIER_TYPE_TRANSITION;
@@ -753,7 +1246,7 @@ private:
 		DXGI_SWAP_CHAIN_DESC1 swapChainDesc{};
 		swapChainDesc.Width = ClientWidth;
 		swapChainDesc.Height = ClientHeight;
-		swapChainDesc.Format = DXGI_FORMAT_R8G8B8A8_UNORM;
+		swapChainDesc.Format = ColorBufferFormat;
 		swapChainDesc.SampleDesc.Count = 1;
 		swapChainDesc.BufferUsage = DXGI_USAGE_RENDER_TARGET_OUTPUT;
 		swapChainDesc.BufferCount = FrameBufferCount;
@@ -899,16 +1392,53 @@ private:
 
 		D3D12_DESCRIPTOR_HEAP_DESC srvHeapDesc{};
 		srvHeapDesc.Type = D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV;
-		srvHeapDesc.NumDescriptors = 1;
+		srvHeapDesc.NumDescriptors = MaxTextureCount;
 		srvHeapDesc.Flags = D3D12_DESCRIPTOR_HEAP_FLAG_SHADER_VISIBLE;
 
 		ThrowIfFailed(m_device->CreateDescriptorHeap(&srvHeapDesc, IID_PPV_ARGS(&m_srvHeap)), "CreateDescriptorHeap SRV");
 
+		m_srvDescriptorSize = m_device->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV);
+
 	}
 
-	void CreateTextureFromFile(const std::filesystem::path& path){
+	UINT CreateTextureFromFile(const std::filesystem::path& path){
 
 		const ImageData image = LoadImageFile(path);
+		return CreateTextureFromImage(image);
+
+	}
+
+	UINT CreateWhiteTexture(){
+
+		ImageData image;
+		image.width = 1;
+		image.height = 1;
+		image.pixels = { 255, 255, 255, 255 };
+
+		return CreateTextureFromImage(image);
+
+	}
+
+	UINT CreateBlackTexture(){
+
+		ImageData image;
+		image.width = 1;
+		image.height = 1;
+		image.pixels = { 0, 0, 0, 255 };
+
+		return CreateTextureFromImage(image);
+
+	}
+
+	UINT CreateTextureFromImage(const ImageData& image){
+
+		if (m_textures.size() >= MaxTextureCount){
+
+			throw std::runtime_error("Texture count exceeded MaxTextureCount.");
+
+		}
+
+		const UINT textureIndex = static_cast<UINT>(m_textures.size());
 		const UINT bytesPerPixel = 4;
 		const UINT sourceRowPitch = image.width * bytesPerPixel;
 
@@ -929,7 +1459,7 @@ private:
 		textureDesc.Height = image.height;
 		textureDesc.DepthOrArraySize = 1;
 		textureDesc.MipLevels = 1;
-		textureDesc.Format = DXGI_FORMAT_R8G8B8A8_UNORM;
+		textureDesc.Format = ColorBufferFormat;
 		textureDesc.SampleDesc.Count = 1;
 		textureDesc.SampleDesc.Quality = 0;
 		textureDesc.Layout = D3D12_TEXTURE_LAYOUT_UNKNOWN;
@@ -1033,21 +1563,20 @@ private:
 
 		D3D12_SHADER_RESOURCE_VIEW_DESC srvDesc{};
 		srvDesc.Shader4ComponentMapping = D3D12_DEFAULT_SHADER_4_COMPONENT_MAPPING;
-		srvDesc.Format = DXGI_FORMAT_R8G8B8A8_UNORM;
+		srvDesc.Format = ColorBufferFormat;
 		srvDesc.ViewDimension = D3D12_SRV_DIMENSION_TEXTURE2D;
 		srvDesc.Texture2D.MipLevels = 1;
 
 		D3D12_CPU_DESCRIPTOR_HANDLE srvCpuHandle = m_srvHeap->GetCPUDescriptorHandleForHeapStart();
+		srvCpuHandle.ptr += static_cast<SIZE_T>(textureIndex) * m_srvDescriptorSize;
+
 		texture.srvGpuHandle = m_srvHeap->GetGPUDescriptorHandleForHeapStart();
+		texture.srvGpuHandle.ptr += static_cast<UINT64>(textureIndex) * m_srvDescriptorSize;
 
 		m_device->CreateShaderResourceView(texture.resource.Get(), &srvDesc, srvCpuHandle);
 		m_textures.push_back(texture);
 
-	}
-
-	void CreateCubeMaterial(){
-
-		m_cubeMaterial.textureIndex = 0;
+		return textureIndex;
 
 	}
 
@@ -1058,25 +1587,53 @@ private:
 		m_vertexShader = LoadBinaryFile(L"Shaders/VertexShader.cso");
 		m_pixelShader = LoadBinaryFile(L"Shaders/PixelShader.cso");
 
-		// 頂点シェーダーへ行列用ConstantBufferを渡すためのRootParameterを作る。
-		D3D12_DESCRIPTOR_RANGE srvRange{};
-		srvRange.RangeType = D3D12_DESCRIPTOR_RANGE_TYPE_SRV;
-		srvRange.NumDescriptors = 1;
-		srvRange.BaseShaderRegister = 0;
-		srvRange.RegisterSpace = 0;
-		srvRange.OffsetInDescriptorsFromTableStart = D3D12_DESCRIPTOR_RANGE_OFFSET_APPEND;
+		D3D12_DESCRIPTOR_RANGE srvRanges[4]{};
+		for (UINT rangeIndex = 0; rangeIndex < _countof(srvRanges); ++rangeIndex){
 
-		D3D12_ROOT_PARAMETER rootParameters[2]{};
+			srvRanges[rangeIndex].RangeType = D3D12_DESCRIPTOR_RANGE_TYPE_SRV;
+			srvRanges[rangeIndex].NumDescriptors = 1;
+			srvRanges[rangeIndex].BaseShaderRegister = rangeIndex;
+			srvRanges[rangeIndex].RegisterSpace = 0;
+			srvRanges[rangeIndex].OffsetInDescriptorsFromTableStart = D3D12_DESCRIPTOR_RANGE_OFFSET_APPEND;
+
+		}
+
+		D3D12_ROOT_PARAMETER rootParameters[6]{};
 		rootParameters[0].ParameterType = D3D12_ROOT_PARAMETER_TYPE_CBV;
 		rootParameters[0].Descriptor.ShaderRegister = 0;
 		rootParameters[0].Descriptor.RegisterSpace = 0;
-		rootParameters[0].ShaderVisibility = D3D12_SHADER_VISIBILITY_VERTEX;
+		rootParameters[0].ShaderVisibility = D3D12_SHADER_VISIBILITY_ALL;
 
-		// PixelShaderへTexture用のSRVを渡すためのDescriptorTableを作る。
+		// PixelShaderへBase Texture用のSRVを渡す。
 		rootParameters[1].ParameterType = D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE;
 		rootParameters[1].DescriptorTable.NumDescriptorRanges = 1;
-		rootParameters[1].DescriptorTable.pDescriptorRanges = &srvRange;
+		rootParameters[1].DescriptorTable.pDescriptorRanges = &srvRanges[0];
 		rootParameters[1].ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
+
+		// PixelShaderへShadow Texture用のSRVを渡す。
+		rootParameters[2].ParameterType = D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE;
+		rootParameters[2].DescriptorTable.NumDescriptorRanges = 1;
+		rootParameters[2].DescriptorTable.pDescriptorRanges = &srvRanges[1];
+		rootParameters[2].ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
+
+		// PixelShaderへSpecular Texture用のSRVを渡す。
+		rootParameters[3].ParameterType = D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE;
+		rootParameters[3].DescriptorTable.NumDescriptorRanges = 1;
+		rootParameters[3].DescriptorTable.pDescriptorRanges = &srvRanges[2];
+		rootParameters[3].ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
+
+		// PixelShaderへEmission Texture用のSRVを渡す。
+		rootParameters[4].ParameterType = D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE;
+		rootParameters[4].DescriptorTable.NumDescriptorRanges = 1;
+		rootParameters[4].DescriptorTable.pDescriptorRanges = &srvRanges[3];
+		rootParameters[4].ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
+
+		// PixelShaderへMaterialの色や光沢パラメータを渡す。
+		rootParameters[5].ParameterType = D3D12_ROOT_PARAMETER_TYPE_32BIT_CONSTANTS;
+		rootParameters[5].Constants.ShaderRegister = 1;
+		rootParameters[5].Constants.RegisterSpace = 0;
+		rootParameters[5].Constants.Num32BitValues = static_cast<UINT>(sizeof(MaterialConstants) / sizeof(float));
+		rootParameters[5].ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
 
 		D3D12_STATIC_SAMPLER_DESC samplerDesc{};
 		samplerDesc.Filter = D3D12_FILTER_MIN_MAG_MIP_POINT;
@@ -1094,7 +1651,7 @@ private:
 		samplerDesc.ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
 
 		// RootSignatureには、シェーダーへ渡すリソースの受け口を登録する。
-		// 今回はb0のConstantBuffer、t0のTexture、s0のSampler、InputLayoutの使用を設定する。
+		// 今回はb0のシーン用ConstantBuffer、b1のMaterial、t0からt3のTexture、s0のSamplerを設定する。
 		D3D12_ROOT_SIGNATURE_DESC rootSignatureDesc{};
 		rootSignatureDesc.NumParameters = _countof(rootParameters);
 		rootSignatureDesc.pParameters = rootParameters;
@@ -1137,6 +1694,7 @@ private:
 
 			{ "POSITION", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, static_cast<UINT>(offsetof(Vertex, position)), D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 },
 			{ "COLOR", 0, DXGI_FORMAT_R32G32B32A32_FLOAT, 0, static_cast<UINT>(offsetof(Vertex, color)), D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 },
+			{ "NORMAL", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, static_cast<UINT>(offsetof(Vertex, normal)), D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 },
 			{ "TEXCOORD", 0, DXGI_FORMAT_R32G32_FLOAT, 0, static_cast<UINT>(offsetof(Vertex, texcoord)), D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 }
 
 		};
@@ -1184,7 +1742,7 @@ private:
 		pipelineStateDesc.InputLayout = { inputElements, _countof(inputElements) };
 		pipelineStateDesc.PrimitiveTopologyType = D3D12_PRIMITIVE_TOPOLOGY_TYPE_TRIANGLE;
 		pipelineStateDesc.NumRenderTargets = 1;
-		pipelineStateDesc.RTVFormats[0] = DXGI_FORMAT_R8G8B8A8_UNORM;
+		pipelineStateDesc.RTVFormats[0] = ColorBufferFormat;
 		pipelineStateDesc.DSVFormat = DXGI_FORMAT_D32_FLOAT;
 		pipelineStateDesc.SampleDesc.Count = 1;
 
@@ -1210,8 +1768,46 @@ private:
 
 	void CreateMeshBuffers(){
 
-		const MeshData meshData = LoadModelFile(L"asset/みゃくみゃく.fbx");
+		const MeshData meshData = LoadModelFile(ModelPath);
 		m_indexCount = static_cast<UINT>(meshData.indices.size());
+		m_subMeshes = meshData.subMeshes;
+		m_materials = meshData.materials;
+
+		const UINT whiteTextureIndex = CreateWhiteTexture();
+		const UINT blackTextureIndex = CreateBlackTexture();
+		std::unordered_map<std::wstring, UINT> textureCache;
+
+		const auto loadTexture = [&](const std::filesystem::path& texturePath, UINT fallbackTextureIndex){
+
+			if (texturePath.empty()){
+
+				return fallbackTextureIndex;
+
+			}
+
+			const std::wstring cacheKey = texturePath.lexically_normal().wstring();
+			const auto iterator = textureCache.find(cacheKey);
+			if (iterator != textureCache.end()){
+
+				return iterator->second;
+
+			}
+
+			const UINT textureIndex = CreateTextureFromFile(texturePath);
+			textureCache.emplace(cacheKey, textureIndex);
+
+			return textureIndex;
+
+		};
+
+		for (Material& material : m_materials){
+
+			material.baseTextureIndex = loadTexture(material.baseTexturePath, whiteTextureIndex);
+			material.shadowTextureIndex = loadTexture(material.shadowTexturePath, material.baseTextureIndex);
+			material.specularTextureIndex = loadTexture(material.specularTexturePath, blackTextureIndex);
+			material.emissionTextureIndex = loadTexture(material.emissionTexturePath, blackTextureIndex);
+
+		}
 
 		const UINT vertexBufferSize = static_cast<UINT>(meshData.vertices.size() * sizeof(Vertex));
 		const UINT indexBufferSize = static_cast<UINT>(meshData.indices.size() * sizeof(uint32_t));
@@ -1339,19 +1935,19 @@ private:
 
 		// Transformのscale、rotation、positionをWorld行列にまとめる。
 		const DirectX::XMMATRIX scale = DirectX::XMMatrixScaling(
-			m_cubeTransform.scale.x,
-			m_cubeTransform.scale.y,
-			m_cubeTransform.scale.z);
+			m_modelTransform.scale.x,
+			m_modelTransform.scale.y,
+			m_modelTransform.scale.z);
 
 		const DirectX::XMMATRIX rotation = DirectX::XMMatrixRotationRollPitchYaw(
-			m_cubeTransform.rotation.x,
-			m_cubeTransform.rotation.y,
-			m_cubeTransform.rotation.z);
+			m_modelTransform.rotation.x,
+			m_modelTransform.rotation.y,
+			m_modelTransform.rotation.z);
 
 		const DirectX::XMMATRIX translation = DirectX::XMMatrixTranslation(
-			m_cubeTransform.position.x,
-			m_cubeTransform.position.y,
-			m_cubeTransform.position.z);
+			m_modelTransform.position.x,
+			m_modelTransform.position.y,
+			m_modelTransform.position.z);
 
 		return scale * rotation * translation;
 
@@ -1444,6 +2040,13 @@ private:
 		DirectX::XMStoreFloat4x4(
 			&constantBuffer.worldViewProjection,
 			DirectX::XMMatrixTranspose(world * view * projection));
+		DirectX::XMStoreFloat4x4(
+			&constantBuffer.world,
+			DirectX::XMMatrixTranspose(world));
+		constantBuffer.lightDirection = { 0.35f, -0.3f, 0.9f, 0.0f };
+		constantBuffer.cameraPosition = { m_camera.eye.x, m_camera.eye.y, m_camera.eye.z, 1.0f };
+		constantBuffer.lightColor = { 1.0f, 0.96f, 0.9f, 1.0f };
+		constantBuffer.ambientLight = { 0.55f, 0.55f, 0.58f, 1.0f };
 
 		void* mappedData = nullptr;
 		ThrowIfFailed(m_constantBuffer->Map(0, nullptr, &mappedData), "ConstantBuffer Map");
@@ -1519,12 +2122,14 @@ private:
 	D3D12_VIEWPORT m_viewport{};
 	D3D12_RECT m_scissorRect{};
 	std::vector<TextureResource> m_textures;
-	Material m_cubeMaterial;
-	Transform m_cubeTransform;
+	std::vector<Material> m_materials;
+	std::vector<SubMesh> m_subMeshes;
+	Transform m_modelTransform;
 	Camera m_camera;
 	HANDLE m_fenceEvent = nullptr;
 	D3D_FEATURE_LEVEL m_featureLevel = D3D_FEATURE_LEVEL_11_0;
 	UINT m_rtvDescriptorSize = 0;
+	UINT m_srvDescriptorSize = 0;
 	UINT m_frameIndex = 0;
 	uint64_t m_nextFenceValue = 0;
 	bool m_vsyncEnabled = true;
@@ -1666,17 +2271,3 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int commandShow){
 
 }
 #endif
-
-
-
-
-
-
-
-
-
-
-
-
-
-
