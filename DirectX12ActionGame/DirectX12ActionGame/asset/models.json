@@ -1,0 +1,7 @@
+{
+  "models": [
+    { "config": "models/miyakumyaku.json" },
+    { "config": "models/unitychan_kagura.json" },
+    { "config": "models/unitychan_ssu.json" }
+  ]
+}

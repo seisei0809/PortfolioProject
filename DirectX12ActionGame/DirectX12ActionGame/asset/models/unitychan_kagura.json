@@ -1,0 +1,113 @@
+{
+  "path": "asset/UnityChanKAGURA/UnityCHanKAGURA.fbx",
+  "position": [0.0, 0.0, 0.0],
+  "rotation": [0.0, 0.0, 0.0],
+  "scale": [1.0, 1.0, 1.0],
+  "materials": {
+    "Skin": {
+      "diffuseColor": [0.9433962, 0.9137382, 0.7698469, 1.0],
+      "shadeColor": [0.49264705, 0.304282, 0.304282, 1.0],
+      "emissiveColor": [0.21323532, 0.0, 0.0, 1.0],
+      "shadowThreshold": 0.39,
+      "shadowSmoothness": 0.54,
+      "textures": {
+        "base": "Textures/Skin_Base.png",
+        "specular": "Textures/Skin_Spc.png",
+        "emission": "Textures/Skin_Emi.png"
+      }
+    },
+    "Face": {
+      "diffuseColor": [0.9433962, 0.9137382, 0.7698469, 1.0],
+      "shadeColor": [0.49264705, 0.304282, 0.304282, 1.0],
+      "emissiveColor": [0.21323532, 0.0, 0.0, 1.0],
+      "shadowThreshold": 0.39,
+      "shadowSmoothness": 0.54,
+      "textures": {
+        "base": "Textures/Face_Base.png",
+        "shadow": "Textures/Face_Shd1.png",
+        "specular": "Textures/Face_SGM.png",
+        "emission": "Textures/Face_Emi.png"
+      }
+    },
+    "Eyes": {
+      "diffuseColor": [1.0, 1.0, 1.0, 1.0],
+      "shadeColor": [1.0, 1.0, 1.0, 1.0],
+      "emissiveColor": [0.21323532, 0.0, 0.0, 1.0],
+      "shadowThreshold": 0.254,
+      "shadowSmoothness": 0.0001,
+      "textures": {
+        "base": "Textures/Face_Base.png",
+        "shadow": "Textures/Face_Shd1.png",
+        "specular": "Textures/Face_SGM.png",
+        "emission": "Textures/Face_Emi.png"
+      }
+    },
+    "Eye": {
+      "diffuseColor": [1.0, 1.0, 1.0, 1.0],
+      "shadeColor": [1.0, 1.0, 1.0, 1.0],
+      "emissiveColor": [0.21323532, 0.0, 0.0, 1.0],
+      "shadowThreshold": 0.254,
+      "shadowSmoothness": 0.0001,
+      "textures": {
+        "base": "Textures/Face_Base.png",
+        "shadow": "Textures/Face_Shd1.png",
+        "specular": "Textures/Face_SGM.png",
+        "emission": "Textures/Face_Emi.png"
+      }
+    },
+    "Eyes_HL": {
+      "diffuseColor": [1.0, 1.0, 1.0, 1.0],
+      "shadeColor": [1.0, 1.0, 1.0, 1.0],
+      "emissiveColor": [2.0, 2.0, 2.0, 1.0],
+      "shadowThreshold": 0.5,
+      "shadowSmoothness": 0.0001,
+      "textures": {
+        "base": "Textures/Face_Emi.png",
+        "emission": "Textures/Face_Emi.png"
+      }
+    },
+    "Hair": {
+      "diffuseColor": [0.8962264, 0.83836275, 0.58762014, 1.0],
+      "shadeColor": [0.745283, 0.58061665, 0.46755964, 1.0],
+      "emissiveColor": [0.0, 0.0, 0.0, 1.0],
+      "shadowThreshold": 0.67,
+      "shadowSmoothness": 0.307
+    },
+    "Headgear": {
+      "diffuseColor": [1.0, 1.0, 1.0, 1.0],
+      "shadeColor": [0.5580278, 0.6476488, 0.7169812, 1.0],
+      "emissiveColor": [0.0, 0.0, 0.0, 1.0],
+      "shadowThreshold": 0.56,
+      "shadowSmoothness": 0.316,
+      "textures": {
+        "base": "Textures/Headfgear_Base.png"
+      }
+    },
+    "FSD": {
+      "diffuseColor": [1.0, 1.0, 1.0, 1.0],
+      "shadeColor": [1.0, 1.0, 1.0, 1.0],
+      "emissiveColor": [5.2780313, 5.2780313, 5.2780313, 1.0],
+      "shadowThreshold": 0.677,
+      "shadowSmoothness": 0.335,
+      "textures": {
+        "base": "Textures/Body_Base.png",
+        "shadow": "Textures/Body_Shd1.png",
+        "specular": "Textures/Body_Spc.png",
+        "emission": "Textures/Body_Emi.png"
+      }
+    },
+    "Cloth": {
+      "diffuseColor": [1.0, 1.0, 1.0, 1.0],
+      "shadeColor": [1.0, 1.0, 1.0, 1.0],
+      "emissiveColor": [1.319508, 1.319508, 1.319508, 1.0],
+      "shadowThreshold": 0.677,
+      "shadowSmoothness": 0.335,
+      "textures": {
+        "base": "Textures/Body_Base.png",
+        "shadow": "Textures/Body_Shd1.png",
+        "specular": "Textures/Body_Spc.png",
+        "emission": "Textures/Body_Emi.png"
+      }
+    }
+  }
+}

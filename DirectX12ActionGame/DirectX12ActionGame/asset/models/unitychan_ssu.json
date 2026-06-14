@@ -1,0 +1,129 @@
+{
+  "path": "asset/UnityChanSSU/UnityChanSSU.fbx",
+  "position": [1.55, 0.0, 0.0],
+  "rotation": [0.0, 0.0, 0.0],
+  "scale": [1.0, 1.0, 1.0],
+  "materials": {
+    "Boots": {
+      "diffuseColor": [1.0, 1.0, 1.0, 1.0],
+      "shadeColor": [0.65, 0.65, 0.7, 1.0],
+      "emissiveColor": [0.5188679, 0.26188144, 0.3569664, 1.0],
+      "shadowThreshold": 0.5,
+      "shadowSmoothness": 0.12,
+      "textures": {
+        "base": "Textures/UCSSU_Boots.png",
+        "specular": "Textures/UCSSU_Boots_Thickness.png",
+        "emission": "Textures/UCSSU_Boots_Thickness.png"
+      }
+    },
+    "Eyes": {
+      "diffuseColor": [1.0, 1.0, 1.0, 1.0],
+      "shadeColor": [1.0, 1.0, 1.0, 1.0],
+      "emissiveColor": [0.026320752, 0.01055313, 0.01055313, 1.0],
+      "shadowThreshold": 0.254,
+      "shadowSmoothness": 0.0001,
+      "textures": {
+        "base": "Textures/UCSSU_Eyes.png",
+        "specular": "Textures/UCSSU_Eys_Spec.png"
+      }
+    },
+    "EyesHL": {
+      "visible": false,
+      "diffuseColor": [0.0, 0.0, 0.0, 0.5019608],
+      "shadeColor": [1.0, 1.0, 1.0, 1.0],
+      "emissiveColor": [0.0, 0.0, 0.0, 1.0],
+      "shadowThreshold": 0.5,
+      "shadowSmoothness": 0.0001
+    },
+    "Hair": {
+      "diffuseColor": [1.0, 1.0, 1.0, 1.0],
+      "shadeColor": [0.72, 0.62, 0.58, 1.0],
+      "emissiveColor": [0.4339623, 0.34184766, 0.34184766, 1.0],
+      "shadowThreshold": 0.55,
+      "shadowSmoothness": 0.12,
+      "textures": {
+        "base": "Textures/UCSSU_Hair.png"
+      }
+    },
+    "Head": {
+      "diffuseColor": [1.0, 1.0, 1.0, 1.0],
+      "shadeColor": [0.75, 0.58, 0.58, 1.0],
+      "emissiveColor": [0.6132076, 0.3442061, 0.3442061, 1.0],
+      "shadowThreshold": 0.45,
+      "shadowSmoothness": 0.1,
+      "textures": {
+        "base": "Textures/UCSSU_Head.png",
+        "specular": "Textures/UCSSU_Head_Coat.png",
+        "emission": "Textures/UCSSU_Head_Thickness.png"
+      }
+    },
+    "Headphone": {
+      "diffuseColor": [1.0, 1.0, 1.0, 1.0],
+      "shadeColor": [0.7, 0.7, 0.72, 1.0],
+      "emissiveColor": [0.42452827, 0.42452827, 0.42452827, 1.0],
+      "shadowThreshold": 0.52,
+      "shadowSmoothness": 0.12,
+      "textures": {
+        "base": "Textures/UCSSU_Headphone.png",
+        "specular": "Textures/UCSSU_Headphone_Roughness.png",
+        "emission": "Textures/UCSSU_Headphone.png"
+      }
+    },
+    "Hoodie": {
+      "diffuseColor": [1.0, 1.0, 1.0, 1.0],
+      "shadeColor": [0.7, 0.7, 0.72, 1.0],
+      "emissiveColor": [0.4245283, 0.4245283, 0.4245283, 1.0],
+      "shadowThreshold": 0.52,
+      "shadowSmoothness": 0.12,
+      "textures": {
+        "base": "Textures/UCSSU_Hoodie.png",
+        "emission": "Textures/UCSSU_Hoodie.png"
+      }
+    },
+    "HoodieBackLED": {
+      "diffuseColor": [0.0, 0.98021173, 1.0, 1.0],
+      "shadeColor": [1.0, 1.0, 1.0, 1.0],
+      "emissiveColor": [0.0, 1.2937435, 4.3790584, 1.0],
+      "shadowThreshold": 0.364,
+      "shadowSmoothness": 0.05,
+      "textures": {
+        "base": "Textures/UCSSU_Hoodie_BackLED.png",
+        "emission": "Textures/UCSSU_Hoodie_BackLED.png"
+      }
+    },
+    "Shirt": {
+      "diffuseColor": [1.0, 1.0, 1.0, 1.0],
+      "shadeColor": [0.75, 0.75, 0.78, 1.0],
+      "emissiveColor": [6.860691, 3.7216015, 4.874141, 1.0],
+      "shadowThreshold": 0.5,
+      "shadowSmoothness": 0.12,
+      "textures": {
+        "base": "Textures/UCSSU_Shirt.png",
+        "emission": "Textures/UCSSU_Shirt2a.png"
+      }
+    },
+    "Skin": {
+      "diffuseColor": [1.0, 1.0, 1.0, 1.0],
+      "shadeColor": [0.72, 0.52, 0.52, 1.0],
+      "emissiveColor": [0.6132076, 0.34420612, 0.34420612, 1.0],
+      "shadowThreshold": 0.45,
+      "shadowSmoothness": 0.1,
+      "textures": {
+        "base": "Textures/UCSSU_Body.png",
+        "specular": "Textures/UCSSU_Body_Spec.png",
+        "emission": "Textures/UCSSU_Body_AO.png"
+      }
+    },
+    "Zipper": {
+      "diffuseColor": [1.0, 1.0, 1.0, 1.0],
+      "shadeColor": [0.7, 0.7, 0.72, 1.0],
+      "emissiveColor": [0.0, 0.0, 0.0, 1.0],
+      "shadowThreshold": 0.52,
+      "shadowSmoothness": 0.12,
+      "textures": {
+        "base": "Textures/UCSSU_Hoodie.png",
+        "specular": "Textures/UCSSU_Hoodie_Metalic.png"
+      }
+    }
+  }
+}
