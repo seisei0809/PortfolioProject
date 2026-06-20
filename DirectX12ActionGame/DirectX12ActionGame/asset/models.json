@@ -1,5 +1,82 @@
 {
   "models": [
+    {
+      "defaultModel": "Cube",
+      "position": [0.0, -0.1, 0.0],
+      "rotation": [0.0, 0.0, 0.0],
+      "scale": [12.0, 0.2, 12.0],
+      "materials": {
+        "Default": {
+          "diffuseColor": [0.4, 0.4, 0.4, 1.0]
+        }
+      }
+    },
+    {
+      "defaultModel": "Cube",
+      "position": [-2.4, 0.175, -1.6],
+      "rotation": [0.0, 0.6, 0.0],
+      "scale": [0.35, 0.35, 0.35],
+      "materials": {
+        "Default": {
+          "diffuseColor": [1.0, 0.0, 0.0, 1.0]
+        }
+      }
+    },
+    {
+      "defaultModel": "Cube",
+      "position": [2.1, 0.25, -2.0],
+      "rotation": [0.0, -0.4, 0.0],
+      "scale": [0.5, 0.5, 0.5],
+      "materials": {
+        "Default": {
+          "diffuseColor": [0.0, 0.0, 1.0, 1.0]
+        }
+      }
+    },
+    {
+      "defaultModel": "Cube",
+      "position": [0.6, 0.15, 2.0],
+      "rotation": [0.0, 0.2, 0.0],
+      "scale": [0.3, 0.3, 0.3],
+      "materials": {
+        "Default": {
+          "diffuseColor": [0.0, 1.0, 0.0, 1.0]
+        }
+      }
+    },
+    {
+      "defaultModel": "Cube",
+      "position": [-1.2, 0.2, 2.4],
+      "rotation": [0.0, 0.9, 0.0],
+      "scale": [0.4, 0.4, 0.4],
+      "materials": {
+        "Default": {
+          "diffuseColor": [1.0, 1.0, 0.0, 1.0]
+        }
+      }
+    },
+    {
+      "defaultModel": "Cube",
+      "position": [2.6, 0.3, 1.2],
+      "rotation": [0.0, -0.8, 0.0],
+      "scale": [0.6, 0.6, 0.6],
+      "materials": {
+        "Default": {
+          "diffuseColor": [1.0, 0.0, 1.0, 1.0]
+        }
+      }
+    },
+    {
+      "defaultModel": "Cube",
+      "position": [-2.0, 0.225, 0.4],
+      "rotation": [0.0, 0.3, 0.0],
+      "scale": [0.45, 0.45, 0.45],
+      "materials": {
+        "Default": {
+          "diffuseColor": [1.0, 1.0, 1.0, 1.0]
+        }
+      }
+    },
     { "config": "models/miyakumyaku.json" },
     { "config": "models/unitychan_kagura.json" },
     { "config": "models/unitychan_ssu.json" }

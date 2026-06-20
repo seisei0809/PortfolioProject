@@ -2,10 +2,12 @@ cbuffer SceneConstantBuffer : register(b0){
 
 	float4x4 worldViewProjection;
 	float4x4 world;
-	float4 lightDirection;
 	float4 cameraPosition;
+	float4 lightPosition;
+	float4 lightDirection;
 	float4 lightColor;
 	float4 ambientLight;
+	float4 lightParams;
 
 };
 

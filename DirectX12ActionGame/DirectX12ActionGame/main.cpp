@@ -1,41 +1,14 @@
-﻿#define NOMINMAX
+﻿#include "pch.h"
 
-#include <Windows.h>
-
-#include <DirectXMath.h>
-#include <DirectXTex.h>
-#include <assimp/Importer.hpp>
-#include <assimp/material.h>
-#include <assimp/postprocess.h>
-#include <assimp/scene.h>
-#include <d3d12.h>
-#include <dxgi1_6.h>
-#include <nlohmann/json.hpp>
-#include <wrl/client.h>
-
+#include "FileLoader.h"
 #include "FpsCounter.h"
+#include "GameTypes.h"
+#include "ImageLoader.h"
 #include "InputManager.h"
+#include "ModelLoader.h"
+#include "PipelineStateManager.h"
+#include "SceneLightManager.h"
 #include "TimeManager.h"
-
-#include <algorithm>
-#include <array>
-#include <cctype>
-#include <chrono>
-#include <cstddef>
-#include <cstdint>
-#include <cstring>
-#include <filesystem>
-#include <fstream>
-#include <initializer_list>
-#include <limits>
-#include <sstream>
-#include <stdexcept>
-#include <string>
-#include <unordered_map>
-#include <vector>
-
-using Microsoft::WRL::ComPtr;
-using Json = nlohmann::json;
 
 constexpr wchar_t WindowClassName[] = L"DirectX12ActionGameWindowClass";
 constexpr wchar_t WindowTitle[] = L"DirectX12 Test";
@@ -44,12 +17,7 @@ constexpr int ClientWidth = 1280;
 constexpr int ClientHeight = 720;
 constexpr UINT FrameBufferCount = 2;
 constexpr UINT MaxTextureCount = 256;
-constexpr UINT InvalidTextureIndex = UINT_MAX;
 constexpr DXGI_FORMAT ColorBufferFormat = DXGI_FORMAT_R8G8B8A8_UNORM;
-constexpr float DefaultShininess = 32.0f;
-constexpr float DefaultShadowThreshold = 0.45f;
-constexpr float DefaultShadowSmoothness = 0.08f;
-constexpr float DefaultSpecularStrength = 0.35f;
 constexpr std::array<D3D_FEATURE_LEVEL, 5> FeatureLevels = {
 
 	D3D_FEATURE_LEVEL_12_2,
@@ -57,149 +25,6 @@ constexpr std::array<D3D_FEATURE_LEVEL, 5> FeatureLevels = {
 	D3D_FEATURE_LEVEL_12_0,
 	D3D_FEATURE_LEVEL_11_1,
 	D3D_FEATURE_LEVEL_11_0
-
-};
-
-struct Vertex{
-
-	float position[3];
-	float color[4];
-	float normal[3];
-	float texcoord[2];
-
-};
-
-struct TextureResource{
-
-	ComPtr<ID3D12Resource> resource;
-	D3D12_GPU_DESCRIPTOR_HANDLE srvGpuHandle{};
-
-};
-
-struct MaterialConstants{
-
-	float diffuseColor[4] = { 1.0f, 1.0f, 1.0f, 1.0f };
-	float ambientColor[4] = { 0.25f, 0.25f, 0.25f, 1.0f };
-	float specularColor[4] = { 0.0f, 0.0f, 0.0f, 1.0f };
-	float emissiveColor[4] = { 0.0f, 0.0f, 0.0f, 1.0f };
-	float shadeColor[4] = { 1.0f, 1.0f, 1.0f, 1.0f };
-	float options[4] = { DefaultShininess, DefaultShadowThreshold, DefaultShadowSmoothness, DefaultSpecularStrength };
-
-};
-
-struct Material{
-
-	MaterialConstants constants;
-	std::filesystem::path baseTexturePath;
-	std::filesystem::path shadowTexturePath;
-	std::filesystem::path specularTexturePath;
-	std::filesystem::path emissionTexturePath;
-	UINT baseTextureIndex = InvalidTextureIndex;
-	UINT shadowTextureIndex = InvalidTextureIndex;
-	UINT specularTextureIndex = InvalidTextureIndex;
-	UINT emissionTextureIndex = InvalidTextureIndex;
-	bool visible = true;
-
-};
-
-struct SubMesh{
-
-	UINT startIndex = 0;
-	UINT indexCount = 0;
-	UINT materialIndex = 0;
-
-};
-
-struct MeshData{
-
-	std::vector<Vertex> vertices;
-	std::vector<uint32_t> indices;
-	std::vector<SubMesh> subMeshes;
-	std::vector<Material> materials;
-
-};
-
-struct ImageData{
-
-	UINT width = 0;
-	UINT height = 0;
-	std::vector<uint8_t> pixels;
-
-};
-
-struct SceneConstantBuffer{
-
-	DirectX::XMFLOAT4X4 worldViewProjection;
-	DirectX::XMFLOAT4X4 world;
-	DirectX::XMFLOAT4 lightDirection;
-	DirectX::XMFLOAT4 cameraPosition;
-	DirectX::XMFLOAT4 lightColor;
-	DirectX::XMFLOAT4 ambientLight;
-
-};
-
-struct Transform{
-
-	DirectX::XMFLOAT3 position = { 0.0f, 0.0f, 0.0f };
-	DirectX::XMFLOAT3 rotation = { 0.0f, 0.0f, 0.0f };
-	DirectX::XMFLOAT3 scale = { 1.0f, 1.0f, 1.0f };
-
-};
-
-struct Camera{
-
-	DirectX::XMFLOAT3 eye = { 0.0f, 1.0f, -2.3f };
-	DirectX::XMFLOAT3 target = { 0.0f, 0.2f, 0.0f };
-	DirectX::XMFLOAT3 up = { 0.0f, 1.0f, 0.0f };
-	float fovY = 60.0f;
-	float nearZ = 0.1f;
-	float farZ = 100.0f;
-
-};
-
-struct MaterialOverride{
-
-	bool hasDiffuseColor = false;
-	bool hasAmbientColor = false;
-	bool hasSpecularColor = false;
-	bool hasEmissiveColor = false;
-	bool hasShadeColor = false;
-	bool hasShininess = false;
-	bool hasShadowThreshold = false;
-	bool hasShadowSmoothness = false;
-	bool hasSpecularStrength = false;
-	bool hasVisible = false;
-	float diffuseColor[4]{};
-	float ambientColor[4]{};
-	float specularColor[4]{};
-	float emissiveColor[4]{};
-	float shadeColor[4]{};
-	float shininess = DefaultShininess;
-	float shadowThreshold = DefaultShadowThreshold;
-	float shadowSmoothness = DefaultShadowSmoothness;
-	float specularStrength = DefaultSpecularStrength;
-	bool visible = true;
-	std::filesystem::path baseTexturePath;
-	std::filesystem::path shadowTexturePath;
-	std::filesystem::path specularTexturePath;
-	std::filesystem::path emissionTexturePath;
-
-};
-
-struct ModelLoadSettings{
-
-	std::filesystem::path modelPath;
-	Transform transform;
-	std::unordered_map<std::string, MaterialOverride> materialOverrides;
-
-};
-
-struct ModelInstance{
-
-	Transform transform;
-	UINT subMeshStart = 0;
-	UINT subMeshCount = 0;
-	ComPtr<ID3D12Resource> constantBuffer;
 
 };
 
@@ -221,751 +46,6 @@ void CheckHResult(HRESULT result, const char* message){
 		throw std::runtime_error(stream.str());
 
 	}
-
-}
-
-std::vector<uint8_t> LoadBinaryFile(const std::filesystem::path& path){
-
-	// CSOファイルは文字列ではなくバイナリなので、binary指定で開く。
-	// ateを付けると、開いた直後に末尾へ移動するため、ファイルサイズを取りやすい。
-	std::ifstream file(path, std::ios::binary | std::ios::ate);
-	if (!file){
-
-		throw std::runtime_error("Failed to open file: " + path.string());
-
-	}
-
-	// tellgで現在位置を取得する。
-	// ateで末尾にいるため、この値がそのままファイルサイズになる。
-	const std::streamsize fileSize = file.tellg();
-	if (fileSize <= 0){
-
-		throw std::runtime_error("File is empty: " + path.string());
-
-	}
-
-	// CSOを丸ごと保持するためのバッファを用意する。
-	// PipelineState作成時に、このバッファの先頭アドレスとサイズを渡す。
-	std::vector<uint8_t> buffer(static_cast<size_t>(fileSize));
-
-	// 読み込み位置を先頭へ戻してから、ファイル全体を読む。
-	file.seekg(0, std::ios::beg);
-
-	if (!file.read(reinterpret_cast<char*>(buffer.data()), fileSize)){
-
-		throw std::runtime_error("Failed to read file: " + path.string());
-
-	}
-
-	return buffer;
-
-}
-
-std::string ToLowerString(std::string text){
-
-	for (char& character : text){
-
-		character = static_cast<char>(std::tolower(static_cast<unsigned char>(character)));
-
-	}
-
-	return text;
-
-}
-
-std::filesystem::path PathFromUtf8(const std::string& text){
-
-	std::u8string utf8Text;
-	utf8Text.reserve(text.size());
-	for (const unsigned char character : text){
-
-		utf8Text.push_back(static_cast<char8_t>(character));
-
-	}
-
-	return std::filesystem::path(utf8Text);
-
-}
-
-std::filesystem::path FindTextureFile(
-	const std::filesystem::path& modelDirectory,
-	const std::filesystem::path& texturePath){
-
-	if (texturePath.empty()){
-
-		return {};
-
-	}
-
-	const std::filesystem::path directPath = texturePath.is_absolute()
-		? texturePath
-		: modelDirectory / texturePath;
-	if (std::filesystem::exists(directPath)){
-
-		return directPath;
-
-	}
-
-	const std::string targetName = ToLowerString(texturePath.filename().string());
-	for (const std::filesystem::directory_entry& entry : std::filesystem::recursive_directory_iterator(modelDirectory)){
-
-		if (!entry.is_regular_file()){
-
-			continue;
-
-		}
-
-		const std::string entryName = ToLowerString(entry.path().filename().string());
-		if (entryName == targetName){
-
-			return entry.path();
-
-		}
-
-	}
-
-	return {};
-
-}
-
-void StoreColor(float destination[4], const aiColor4D& color){
-
-	destination[0] = color.r;
-	destination[1] = color.g;
-	destination[2] = color.b;
-	destination[3] = color.a;
-
-}
-
-std::string GetAssimpMaterialName(const aiMaterial* material){
-
-	aiString name;
-	if (AI_SUCCESS == material->Get(AI_MATKEY_NAME, name)){
-
-		return name.C_Str();
-
-	}
-
-	return {};
-
-}
-
-bool TryReadFloatArray(const Json& json, const char* key, float destination[4]){
-
-	const auto iterator = json.find(key);
-	if (iterator == json.end() || !iterator->is_array()){
-
-		return false;
-
-	}
-
-	const size_t count = std::min<size_t>(iterator->size(), 4);
-	for (size_t i = 0; i < count; ++i){
-
-		destination[i] = iterator->at(i).get<float>();
-
-	}
-
-	if (count == 3){
-
-		destination[3] = 1.0f;
-
-	}
-
-	return count == 3 || count == 4;
-
-}
-
-bool TryReadFloat(const Json& json, const char* key, float& destination){
-
-	const auto iterator = json.find(key);
-	if (iterator == json.end() || !iterator->is_number()){
-
-		return false;
-
-	}
-
-	destination = iterator->get<float>();
-	return true;
-
-}
-
-bool TryReadBool(const Json& json, const char* key, bool& destination){
-
-	const auto iterator = json.find(key);
-	if (iterator == json.end() || !iterator->is_boolean()){
-
-		return false;
-
-	}
-
-	destination = iterator->get<bool>();
-	return true;
-
-}
-
-std::filesystem::path ResolveModelRelativePath(
-	const std::filesystem::path& modelDirectory,
-	const std::filesystem::path& configuredPath){
-
-	if (configuredPath.empty()){
-
-		return {};
-
-	}
-
-	if (configuredPath.is_absolute()){
-
-		return configuredPath;
-
-	}
-
-	if (std::filesystem::exists(configuredPath)){
-
-		return configuredPath;
-
-	}
-
-	return modelDirectory / configuredPath;
-
-}
-
-MaterialOverride ReadMaterialOverride(
-	const std::filesystem::path& modelDirectory,
-	const Json& json){
-
-	MaterialOverride materialOverride;
-	materialOverride.hasDiffuseColor = TryReadFloatArray(json, "diffuseColor", materialOverride.diffuseColor);
-	materialOverride.hasAmbientColor = TryReadFloatArray(json, "ambientColor", materialOverride.ambientColor);
-	materialOverride.hasSpecularColor = TryReadFloatArray(json, "specularColor", materialOverride.specularColor);
-	materialOverride.hasEmissiveColor = TryReadFloatArray(json, "emissiveColor", materialOverride.emissiveColor);
-	materialOverride.hasShadeColor = TryReadFloatArray(json, "shadeColor", materialOverride.shadeColor);
-	materialOverride.hasShininess = TryReadFloat(json, "shininess", materialOverride.shininess);
-	materialOverride.hasShadowThreshold = TryReadFloat(json, "shadowThreshold", materialOverride.shadowThreshold);
-	materialOverride.hasShadowSmoothness = TryReadFloat(json, "shadowSmoothness", materialOverride.shadowSmoothness);
-	materialOverride.hasSpecularStrength = TryReadFloat(json, "specularStrength", materialOverride.specularStrength);
-	materialOverride.hasVisible = TryReadBool(json, "visible", materialOverride.visible);
-
-	const auto textures = json.find("textures");
-	if (textures != json.end() && textures->is_object()){
-
-		const auto readTexturePath = [&](const char* key){
-
-			const auto iterator = textures->find(key);
-			if (iterator == textures->end() || !iterator->is_string()){
-
-				return std::filesystem::path{};
-
-			}
-
-			return ResolveModelRelativePath(modelDirectory, PathFromUtf8(iterator->get<std::string>()));
-
-		};
-
-		materialOverride.baseTexturePath = readTexturePath("base");
-		materialOverride.shadowTexturePath = readTexturePath("shadow");
-		materialOverride.specularTexturePath = readTexturePath("specular");
-		materialOverride.emissionTexturePath = readTexturePath("emission");
-
-	}
-
-	return materialOverride;
-
-}
-
-void ApplyMaterialOverride(const MaterialOverride& materialOverride, Material& material){
-
-	if (materialOverride.hasDiffuseColor){
-
-		std::memcpy(material.constants.diffuseColor, materialOverride.diffuseColor, sizeof(material.constants.diffuseColor));
-
-	}
-
-	if (materialOverride.hasAmbientColor){
-
-		std::memcpy(material.constants.ambientColor, materialOverride.ambientColor, sizeof(material.constants.ambientColor));
-
-	}
-
-	if (materialOverride.hasSpecularColor){
-
-		std::memcpy(material.constants.specularColor, materialOverride.specularColor, sizeof(material.constants.specularColor));
-
-	}
-
-	if (materialOverride.hasEmissiveColor){
-
-		std::memcpy(material.constants.emissiveColor, materialOverride.emissiveColor, sizeof(material.constants.emissiveColor));
-
-	}
-
-	if (materialOverride.hasShadeColor){
-
-		std::memcpy(material.constants.shadeColor, materialOverride.shadeColor, sizeof(material.constants.shadeColor));
-
-	}
-
-	if (materialOverride.hasShininess){
-
-		material.constants.options[0] = materialOverride.shininess;
-
-	}
-
-	if (materialOverride.hasShadowThreshold){
-
-		material.constants.options[1] = materialOverride.shadowThreshold;
-
-	}
-
-	if (materialOverride.hasShadowSmoothness){
-
-		material.constants.options[2] = materialOverride.shadowSmoothness;
-
-	}
-
-	if (materialOverride.hasSpecularStrength){
-
-		material.constants.options[3] = materialOverride.specularStrength;
-
-	}
-
-	if (materialOverride.hasVisible){
-
-		material.visible = materialOverride.visible;
-
-	}
-
-	if (!materialOverride.baseTexturePath.empty()){
-
-		material.baseTexturePath = materialOverride.baseTexturePath;
-
-	}
-
-	if (!materialOverride.shadowTexturePath.empty()){
-
-		material.shadowTexturePath = materialOverride.shadowTexturePath;
-
-	}
-
-	if (!materialOverride.specularTexturePath.empty()){
-
-		material.specularTexturePath = materialOverride.specularTexturePath;
-
-	}
-
-	if (!materialOverride.emissionTexturePath.empty()){
-
-		material.emissionTexturePath = materialOverride.emissionTexturePath;
-
-	}
-
-}
-
-Transform ReadTransform(const Json& json){
-
-	Transform transform;
-	const auto readFloat3 = [&](const char* key, DirectX::XMFLOAT3& destination){
-
-		const auto iterator = json.find(key);
-		if (iterator == json.end() || !iterator->is_array() || iterator->size() < 3){
-
-			return;
-
-		}
-
-		destination.x = iterator->at(0).get<float>();
-		destination.y = iterator->at(1).get<float>();
-		destination.z = iterator->at(2).get<float>();
-
-	};
-
-	readFloat3("position", transform.position);
-	readFloat3("rotation", transform.rotation);
-	readFloat3("scale", transform.scale);
-
-	return transform;
-
-}
-
-ModelLoadSettings ReadModelLoadSettings(
-	const Json& modelJson,
-	const std::filesystem::path& configDirectory){
-
-	const auto config = modelJson.find("config");
-	if (config != modelJson.end() && config->is_string()){
-
-		const std::filesystem::path configPath = ResolveModelRelativePath(
-			configDirectory,
-			PathFromUtf8(config->get<std::string>()));
-		std::ifstream file(configPath);
-		if (!file){
-
-			throw std::runtime_error("Failed to open model config: " + configPath.string());
-
-		}
-
-		const Json root = Json::parse(file);
-		return ReadModelLoadSettings(root, configPath.parent_path());
-
-	}
-
-	ModelLoadSettings setting;
-	setting.modelPath = PathFromUtf8(modelJson.at("path").get<std::string>());
-	setting.transform = ReadTransform(modelJson);
-
-	const std::filesystem::path modelDirectory = setting.modelPath.parent_path();
-	const auto materials = modelJson.find("materials");
-	if (materials != modelJson.end() && materials->is_object()){
-
-		for (const auto& materialItem : materials->items()){
-
-			setting.materialOverrides.emplace(
-				ToLowerString(materialItem.key()),
-				ReadMaterialOverride(modelDirectory, materialItem.value()));
-
-		}
-
-	}
-
-	return setting;
-
-}
-
-std::vector<ModelLoadSettings> LoadSceneConfig(const std::filesystem::path& path){
-
-	std::ifstream file(path);
-	if (!file){
-
-		throw std::runtime_error("Failed to open scene config: " + path.string());
-
-	}
-
-	const Json root = Json::parse(file);
-	const auto models = root.find("models");
-	if (models == root.end() || !models->is_array()){
-
-		throw std::runtime_error("Scene config needs models array: " + path.string());
-
-	}
-
-	const std::filesystem::path configDirectory = path.parent_path();
-	std::vector<ModelLoadSettings> settings;
-	for (const Json& modelJson : *models){
-
-		settings.push_back(ReadModelLoadSettings(modelJson, configDirectory));
-
-	}
-
-	return settings;
-
-}
-
-MeshData LoadModelFile(
-	const std::filesystem::path& path,
-	const std::unordered_map<std::string, MaterialOverride>& materialOverrides){
-
-	Assimp::Importer importer;
-	const unsigned int importFlags =
-		aiProcess_Triangulate |
-		aiProcess_JoinIdenticalVertices |
-		aiProcess_GenSmoothNormals |
-		aiProcess_PreTransformVertices |
-		aiProcess_ConvertToLeftHanded;
-
-	const std::u8string utf8Path = path.u8string();
-	const std::string pathString(utf8Path.begin(), utf8Path.end());
-
-	const aiScene* scene = importer.ReadFile(pathString, importFlags);
-	if (scene == nullptr || scene->mNumMeshes == 0){
-
-		std::stringstream stream;
-		stream << "Assimp LoadModelFile failed: " << pathString
-			<< " : " << importer.GetErrorString();
-
-		throw std::runtime_error(stream.str());
-
-	}
-
-	MeshData meshData;
-	size_t totalVertexCount = 0;
-	size_t totalFaceCount = 0;
-	const std::filesystem::path modelDirectory = path.parent_path();
-
-	meshData.materials.resize(scene->mNumMaterials);
-	for (unsigned int materialIndex = 0; materialIndex < scene->mNumMaterials; ++materialIndex){
-
-		const aiMaterial* assimpMaterial = scene->mMaterials[materialIndex];
-		Material material;
-		const std::string materialName = GetAssimpMaterialName(assimpMaterial);
-
-		aiColor4D diffuseColor(1.0f, 1.0f, 1.0f, 1.0f);
-		if (AI_SUCCESS == aiGetMaterialColor(assimpMaterial, AI_MATKEY_COLOR_DIFFUSE, &diffuseColor)){
-
-			StoreColor(material.constants.diffuseColor, diffuseColor);
-
-		}
-
-		aiColor4D ambientColor(0.25f, 0.25f, 0.25f, 1.0f);
-		if (AI_SUCCESS == aiGetMaterialColor(assimpMaterial, AI_MATKEY_COLOR_AMBIENT, &ambientColor)){
-
-			StoreColor(material.constants.ambientColor, ambientColor);
-
-		}
-
-		aiColor4D specularColor(0.0f, 0.0f, 0.0f, 1.0f);
-		if (AI_SUCCESS == aiGetMaterialColor(assimpMaterial, AI_MATKEY_COLOR_SPECULAR, &specularColor)){
-
-			StoreColor(material.constants.specularColor, specularColor);
-
-		}
-
-		aiColor4D emissiveColor(0.0f, 0.0f, 0.0f, 1.0f);
-		if (AI_SUCCESS == aiGetMaterialColor(assimpMaterial, AI_MATKEY_COLOR_EMISSIVE, &emissiveColor)){
-
-			StoreColor(material.constants.emissiveColor, emissiveColor);
-
-		}
-
-		float shininess = DefaultShininess;
-		if (AI_SUCCESS == aiGetMaterialFloat(assimpMaterial, AI_MATKEY_SHININESS, &shininess) &&
-			shininess > 0.0f){
-
-			material.constants.options[0] = shininess;
-
-		}
-
-		aiString texturePath;
-		assimpMaterial->GetTexture(aiTextureType_DIFFUSE, 0, &texturePath);
-
-		if (texturePath.length > 0){
-
-			const std::filesystem::path materialTexturePath = texturePath.C_Str();
-
-			material.baseTexturePath = FindTextureFile(modelDirectory, materialTexturePath);
-
-		}
-
-		const auto materialOverride = materialOverrides.find(ToLowerString(materialName));
-		if (materialOverride != materialOverrides.end()){
-
-			ApplyMaterialOverride(materialOverride->second, material);
-
-		}
-
-		meshData.materials[materialIndex] = material;
-
-	}
-
-	if (meshData.materials.empty()){
-
-		meshData.materials.push_back(Material{});
-
-	}
-
-	for (unsigned int meshIndex = 0; meshIndex < scene->mNumMeshes; ++meshIndex){
-
-		const aiMesh* mesh = scene->mMeshes[meshIndex];
-		totalVertexCount += mesh->mNumVertices;
-		totalFaceCount += mesh->mNumFaces;
-
-	}
-
-	meshData.vertices.reserve(totalVertexCount);
-	meshData.indices.reserve(totalFaceCount * 3);
-
-	for (unsigned int meshIndex = 0; meshIndex < scene->mNumMeshes; ++meshIndex){
-
-		const aiMesh* mesh = scene->mMeshes[meshIndex];
-		const uint32_t baseVertex = static_cast<uint32_t>(meshData.vertices.size());
-		const UINT materialIndex = mesh->mMaterialIndex < meshData.materials.size()
-			? mesh->mMaterialIndex
-			: 0;
-		for (unsigned int i = 0; i < mesh->mNumVertices; ++i){
-
-			const aiVector3D& position = mesh->mVertices[i];
-			Vertex vertex{};
-			vertex.position[0] = position.x;
-			vertex.position[1] = position.y;
-			vertex.position[2] = position.z;
-			vertex.normal[0] = 0.0f;
-			vertex.normal[1] = 1.0f;
-			vertex.normal[2] = 0.0f;
-			vertex.color[0] = 1.0f;
-			vertex.color[1] = 1.0f;
-			vertex.color[2] = 1.0f;
-			vertex.color[3] = 1.0f;
-
-			if (mesh->HasNormals()){
-
-				const aiVector3D& normal = mesh->mNormals[i];
-				vertex.normal[0] = normal.x;
-				vertex.normal[1] = normal.y;
-				vertex.normal[2] = normal.z;
-
-			}
-
-			if (mesh->HasVertexColors(0)){
-
-				const aiColor4D& vertexColor = mesh->mColors[0][i];
-				vertex.color[0] = vertexColor.r;
-				vertex.color[1] = vertexColor.g;
-				vertex.color[2] = vertexColor.b;
-				vertex.color[3] = vertexColor.a;
-
-			}
-
-			if (mesh->HasTextureCoords(0)){
-
-				const aiVector3D& texcoord = mesh->mTextureCoords[0][i];
-				vertex.texcoord[0] = texcoord.x;
-				vertex.texcoord[1] = texcoord.y;
-
-			}
-
-			meshData.vertices.push_back(vertex);
-
-		}
-
-		SubMesh subMesh;
-		subMesh.startIndex = static_cast<UINT>(meshData.indices.size());
-		subMesh.materialIndex = materialIndex;
-
-		for (unsigned int faceIndex = 0; faceIndex < mesh->mNumFaces; ++faceIndex){
-
-			const aiFace& face = mesh->mFaces[faceIndex];
-			if (face.mNumIndices != 3){
-
-				throw std::runtime_error("Assimp imported a non-triangle face.");
-
-			}
-
-			for (unsigned int index = 0; index < face.mNumIndices; ++index){
-
-				meshData.indices.push_back(baseVertex + static_cast<uint32_t>(face.mIndices[index]));
-
-			}
-
-		}
-
-		subMesh.indexCount = static_cast<UINT>(meshData.indices.size()) - subMesh.startIndex;
-		if (subMesh.indexCount > 0){
-
-			meshData.subMeshes.push_back(subMesh);
-
-		}
-
-	}
-
-	if (meshData.vertices.empty() || meshData.indices.empty()){
-
-		throw std::runtime_error("Assimp loaded an empty mesh.");
-
-	}
-
-	DirectX::XMFLOAT3 minPosition = {
-		std::numeric_limits<float>::max(),
-		std::numeric_limits<float>::max(),
-		std::numeric_limits<float>::max()
-	};
-	DirectX::XMFLOAT3 maxPosition = {
-		std::numeric_limits<float>::lowest(),
-		std::numeric_limits<float>::lowest(),
-		std::numeric_limits<float>::lowest()
-	};
-
-	for (const Vertex& vertex : meshData.vertices){
-
-		minPosition.x = std::min(minPosition.x, vertex.position[0]);
-		minPosition.y = std::min(minPosition.y, vertex.position[1]);
-		minPosition.z = std::min(minPosition.z, vertex.position[2]);
-		maxPosition.x = std::max(maxPosition.x, vertex.position[0]);
-		maxPosition.y = std::max(maxPosition.y, vertex.position[1]);
-		maxPosition.z = std::max(maxPosition.z, vertex.position[2]);
-
-	}
-
-	const DirectX::XMFLOAT3 center = {
-		(minPosition.x + maxPosition.x) * 0.5f,
-		(minPosition.y + maxPosition.y) * 0.5f,
-		(minPosition.z + maxPosition.z) * 0.5f
-	};
-	const float extentX = maxPosition.x - minPosition.x;
-	const float extentY = maxPosition.y - minPosition.y;
-	const float extentZ = maxPosition.z - minPosition.z;
-	const float maxExtent = std::max({ extentX, extentY, extentZ });
-	const float scale = maxExtent > 0.0f ? 1.5f / maxExtent : 1.0f;
-
-	for (Vertex& vertex : meshData.vertices){
-
-		vertex.position[0] = (vertex.position[0] - center.x) * scale;
-		vertex.position[1] = (vertex.position[1] - center.y) * scale;
-		vertex.position[2] = (vertex.position[2] - center.z) * scale;
-
-	}
-
-	return meshData;
-
-}
-
-ImageData LoadImageFile(const std::filesystem::path& path){
-
-	DirectX::TexMetadata metadata{};
-	DirectX::ScratchImage loadedImage;
-	CheckHResult(DirectX::LoadFromWICFile(
-		path.c_str(),
-		DirectX::WIC_FLAGS_NONE,
-		&metadata,
-		loadedImage), "DirectXTex LoadFromWICFile");
-
-	const DirectX::Image* sourceImage = loadedImage.GetImage(0, 0, 0);
-	if (sourceImage == nullptr){
-
-		throw std::runtime_error("Failed to get texture image: " + path.string());
-
-	}
-
-	DirectX::ScratchImage convertedImage;
-	if (sourceImage->format != DXGI_FORMAT_R8G8B8A8_UNORM){
-
-		CheckHResult(DirectX::Convert(
-			*sourceImage,
-			DXGI_FORMAT_R8G8B8A8_UNORM,
-			DirectX::TEX_FILTER_DEFAULT,
-			DirectX::TEX_THRESHOLD_DEFAULT,
-			convertedImage), "DirectXTex Convert");
-
-		sourceImage = convertedImage.GetImage(0, 0, 0);
-		if (sourceImage == nullptr){
-
-			throw std::runtime_error("Failed to convert texture image: " + path.string());
-
-		}
-
-	}
-
-	const size_t bytesPerPixel = 4;
-	const size_t sourceRowPitch = sourceImage->width * bytesPerPixel;
-	const size_t imageSize = sourceRowPitch * sourceImage->height;
-	if (sourceImage->rowPitch < sourceRowPitch){
-
-		throw std::runtime_error("Texture row pitch is too small: " + path.string());
-
-	}
-
-	ImageData image;
-	image.width = static_cast<UINT>(sourceImage->width);
-	image.height = static_cast<UINT>(sourceImage->height);
-	image.pixels.resize(imageSize);
-
-	for (size_t y = 0; y < sourceImage->height; ++y){
-
-		const uint8_t* source = sourceImage->pixels + sourceImage->rowPitch * y;
-		uint8_t* destination = image.pixels.data() + sourceRowPitch * y;
-		std::memcpy(destination, source, sourceRowPitch);
-
-	}
-
-	return image;
 
 }
 
@@ -1029,11 +109,31 @@ void UpdateWindowTitle(
 	HWND hwnd,
 	double fps,
 	bool vsyncEnabled,
-	bool tearingEnabled){
+	bool tearingEnabled,
+	LightType lightType){
+
+	std::wstring lightTypeLabel = L"Directional";
+	if (lightType == LightType::Point){
+
+		lightTypeLabel = L"Point";
+
+	}
+	else if (lightType == LightType::Spot){
+
+		lightTypeLabel = L"Spot";
+
+	}
+	else if (lightType == LightType::None){
+
+		lightTypeLabel = L"None";
+
+	}
 
 	std::wstringstream titleStream;
 	titleStream
 		<< WindowTitle
+		<< L" Light: "
+		<< lightTypeLabel
 		<< L" FPS: "
 		<< static_cast<int>(fps)
 		<< L" VSync: "
@@ -1064,12 +164,14 @@ public:
 		CreateMeshPipeline();
 		CreateMeshBuffers();
 		CreateConstantBuffer();
+		m_sceneLightManager.Initialize();
 
 	}
 
 	void Update(double deltaSeconds){
 
 		UpdateCamera(deltaSeconds);
+		m_sceneLightManager.UpdateInput();
 		UpdateConstantBuffer();
 
 	}
@@ -1082,7 +184,11 @@ public:
 		WaitForFrame(frameContext);
 
 		ThrowIfFailed(frameContext.commandAllocator->Reset(), "CommandAllocator Reset");
-		ThrowIfFailed(m_commandList->Reset(frameContext.commandAllocator.Get(), m_pipelineState.Get()), "CommandList Reset");
+		ThrowIfFailed(
+			m_commandList->Reset(
+				frameContext.commandAllocator.Get(),
+				m_pipelineStateManager.GetPipelineState(BlendMode::Opaque)),
+			"CommandList Reset");
 
 		D3D12_RESOURCE_BARRIER barrierToRenderTarget{};
 		barrierToRenderTarget.Type = D3D12_RESOURCE_BARRIER_TYPE_TRANSITION;
@@ -1095,7 +201,7 @@ public:
 		D3D12_CPU_DESCRIPTOR_HANDLE rtvHandle = m_rtvHeap->GetCPUDescriptorHandleForHeapStart();
 		rtvHandle.ptr += static_cast<SIZE_T>(m_frameIndex) * m_rtvDescriptorSize;
 
-		const float clearColor[] = { 0.05f, 0.08f, 0.14f, 1.0f };
+		const float clearColor[] = { 0.0f, 0.0f, 0.1f, 1.0f };
 		D3D12_CPU_DESCRIPTOR_HANDLE dsvHandle = m_dsvHeap->GetCPUDescriptorHandleForHeapStart();
 
 		m_commandList->OMSetRenderTargets(1, &rtvHandle, FALSE, &dsvHandle);
@@ -1135,44 +241,8 @@ public:
 		// DrawIndexedInstancedは、ここで指定したIndexBufferの順番で頂点を読む。
 		m_commandList->IASetIndexBuffer(&m_indexBufferView);
 
-		for (const ModelInstance& model : m_modelInstances){
-
-			// 頂点シェーダーで使う行列用ConstantBufferをモデルごとに切り替える。
-			m_commandList->SetGraphicsRootConstantBufferView(0, model.constantBuffer->GetGPUVirtualAddress());
-
-			for (UINT subMeshOffset = 0; subMeshOffset < model.subMeshCount; ++subMeshOffset){
-
-				const SubMesh& subMesh = m_subMeshes[model.subMeshStart + subMeshOffset];
-				const Material& material = m_materials[subMesh.materialIndex];
-				if (!material.visible){
-
-					continue;
-
-				}
-
-				m_commandList->SetGraphicsRootDescriptorTable(
-					1,
-					m_textures[material.baseTextureIndex].srvGpuHandle);
-				m_commandList->SetGraphicsRootDescriptorTable(
-					2,
-					m_textures[material.shadowTextureIndex].srvGpuHandle);
-				m_commandList->SetGraphicsRootDescriptorTable(
-					3,
-					m_textures[material.specularTextureIndex].srvGpuHandle);
-				m_commandList->SetGraphicsRootDescriptorTable(
-					4,
-					m_textures[material.emissionTextureIndex].srvGpuHandle);
-				m_commandList->SetGraphicsRoot32BitConstants(
-					5,
-					static_cast<UINT>(sizeof(MaterialConstants) / sizeof(float)),
-					&material.constants,
-					0);
-
-				m_commandList->DrawIndexedInstanced(subMesh.indexCount, 1, subMesh.startIndex, 0, 0);
-
-			}
-
-		}
+		DrawModelPass(BlendMode::Opaque);
+		DrawModelPass(BlendMode::Transparent);
 
 		D3D12_RESOURCE_BARRIER barrierToPresent{};
 		barrierToPresent.Type = D3D12_RESOURCE_BARRIER_TYPE_TRANSITION;
@@ -1201,6 +271,118 @@ public:
 
 	}
 
+	void DrawModelPass(BlendMode blendMode){
+
+		if (blendMode == BlendMode::Transparent){
+
+			DrawTransparentModelPass();
+			return;
+
+		}
+
+		for (const ModelInstance& model : m_modelInstances){
+
+			// 頂点シェーダーで使う行列用ConstantBufferをモデルごとに切り替える。
+			m_commandList->SetGraphicsRootConstantBufferView(0, model.constantBuffer->GetGPUVirtualAddress());
+
+			for (UINT subMeshOffset = 0; subMeshOffset < model.subMeshCount; ++subMeshOffset){
+
+				const SubMesh& subMesh = m_subMeshes[model.subMeshStart + subMeshOffset];
+				const Material& material = m_materials[subMesh.materialIndex];
+				if (!material.visible || material.blendMode != blendMode){
+
+					continue;
+
+				}
+
+				DrawSubMesh(subMesh);
+
+			}
+
+		}
+
+	}
+
+	void DrawTransparentModelPass(){
+
+		struct TransparentDrawItem{
+
+			const ModelInstance* model = nullptr;
+			const SubMesh* subMesh = nullptr;
+			float distanceSquared = 0.0f;
+
+		};
+
+		std::vector<TransparentDrawItem> drawItems;
+		const DirectX::XMVECTOR cameraPosition = DirectX::XMLoadFloat3(&m_camera.eye);
+
+		for (const ModelInstance& model : m_modelInstances){
+
+			const DirectX::XMVECTOR modelPosition = DirectX::XMLoadFloat3(&model.transform.position);
+			const DirectX::XMVECTOR offset = DirectX::XMVectorSubtract(modelPosition, cameraPosition);
+			float distanceSquared = 0.0f;
+			DirectX::XMStoreFloat(&distanceSquared, DirectX::XMVector3LengthSq(offset));
+
+			for (UINT subMeshOffset = 0; subMeshOffset < model.subMeshCount; ++subMeshOffset){
+
+				const SubMesh& subMesh = m_subMeshes[model.subMeshStart + subMeshOffset];
+				const Material& material = m_materials[subMesh.materialIndex];
+				if (!material.visible || material.blendMode != BlendMode::Transparent){
+
+					continue;
+
+				}
+
+				drawItems.push_back({ &model, &subMesh, distanceSquared });
+
+			}
+
+		}
+
+		std::sort(
+			drawItems.begin(),
+			drawItems.end(),
+			[](const TransparentDrawItem& left, const TransparentDrawItem& right){
+
+				return left.distanceSquared > right.distanceSquared;
+
+			});
+
+		for (const TransparentDrawItem& drawItem : drawItems){
+
+			m_commandList->SetGraphicsRootConstantBufferView(0, drawItem.model->constantBuffer->GetGPUVirtualAddress());
+			DrawSubMesh(*drawItem.subMesh);
+
+		}
+
+	}
+
+	void DrawSubMesh(const SubMesh& subMesh){
+
+		const Material& material = m_materials[subMesh.materialIndex];
+		m_commandList->SetPipelineState(m_pipelineStateManager.GetPipelineState(material.blendMode));
+		m_commandList->SetGraphicsRootDescriptorTable(
+			1,
+			m_textures[material.baseTextureIndex].srvGpuHandle);
+		m_commandList->SetGraphicsRootDescriptorTable(
+			2,
+			m_textures[material.shadowTextureIndex].srvGpuHandle);
+		m_commandList->SetGraphicsRootDescriptorTable(
+			3,
+			m_textures[material.specularTextureIndex].srvGpuHandle);
+		m_commandList->SetGraphicsRootDescriptorTable(
+			4,
+			m_textures[material.emissionTextureIndex].srvGpuHandle);
+		m_commandList->SetGraphicsRoot32BitConstants(
+			5,
+			static_cast<UINT>(sizeof(MaterialConstants) / sizeof(float)),
+			&material.constants,
+			0);
+
+		m_commandList->DrawIndexedInstanced(subMesh.indexCount, 1, subMesh.startIndex, 0, 0);
+
+	}
+
 	void ToggleVSync(){
 
 		m_vsyncEnabled = !m_vsyncEnabled;
@@ -1216,6 +398,12 @@ public:
 	bool IsTearingEnabled() const{
 
 		return !m_vsyncEnabled && m_tearingSupported;
+
+	}
+
+	LightType GetLightType() const{
+
+		return m_sceneLightManager.GetLightType();
 
 	}
 
@@ -1516,7 +704,7 @@ private:
 
 	UINT CreateTextureFromFile(const std::filesystem::path& path){
 
-		const ImageData image = LoadImageFile(path);
+		const ImageData image = ImageLoader::LoadImageFile(path);
 		return CreateTextureFromImage(image);
 
 	}
@@ -1697,8 +885,8 @@ private:
 
 		// ビルド時に作ったCSOを、相対パスでShadersフォルダから読む。
 		// Visual Studio実行時はプロジェクト側、exe直接実行時は出力先側のShadersを見る想定。
-		m_vertexShader = LoadBinaryFile(L"Shaders/VertexShader.cso");
-		m_pixelShader = LoadBinaryFile(L"Shaders/PixelShader.cso");
+		m_vertexShader = FileLoader::LoadBinaryFile(L"Shaders/VertexShader.cso");
+		m_pixelShader = FileLoader::LoadBinaryFile(L"Shaders/PixelShader.cso");
 
 		D3D12_DESCRIPTOR_RANGE srvRanges[4]{};
 		for (UINT rangeIndex = 0; rangeIndex < _countof(srvRanges); ++rangeIndex){
@@ -1812,55 +1000,17 @@ private:
 
 		};
 
-		// Rasterizerは、三角形をどう画面上のピクセルへ変換するかの設定。
-		// 今回はまず見えることを優先して、裏面カリングは無効にしている。
-		D3D12_RASTERIZER_DESC rasterizerDesc{};
-		rasterizerDesc.FillMode = D3D12_FILL_MODE_SOLID;
-		rasterizerDesc.CullMode = D3D12_CULL_MODE_NONE;
-		rasterizerDesc.DepthClipEnable = TRUE;
-
-		// Blendは、描画先にすでにある色と今回描く色をどう混ぜるかの設定。
-		// 今回は透明表現を使わないので、ブレンドは無効にしてそのまま書き込む。
-		D3D12_BLEND_DESC blendDesc{};
-		blendDesc.AlphaToCoverageEnable = FALSE;
-		blendDesc.IndependentBlendEnable = FALSE;
-		blendDesc.RenderTarget[0].BlendEnable = FALSE;
-		blendDesc.RenderTarget[0].LogicOpEnable = FALSE;
-		blendDesc.RenderTarget[0].SrcBlend = D3D12_BLEND_ONE;
-		blendDesc.RenderTarget[0].DestBlend = D3D12_BLEND_ZERO;
-		blendDesc.RenderTarget[0].BlendOp = D3D12_BLEND_OP_ADD;
-		blendDesc.RenderTarget[0].SrcBlendAlpha = D3D12_BLEND_ONE;
-		blendDesc.RenderTarget[0].DestBlendAlpha = D3D12_BLEND_ZERO;
-		blendDesc.RenderTarget[0].BlendOpAlpha = D3D12_BLEND_OP_ADD;
-		blendDesc.RenderTarget[0].LogicOp = D3D12_LOGIC_OP_NOOP;
-		blendDesc.RenderTarget[0].RenderTargetWriteMask = D3D12_COLOR_WRITE_ENABLE_ALL;
-
-		// PipelineStateに、シェーダー、入力形式、描画状態、出力先形式をまとめる。
-		// DirectX12では描画中に細かく状態を組み替えるのではなく、この単位で状態を作る。
-		D3D12_GRAPHICS_PIPELINE_STATE_DESC pipelineStateDesc{};
-		pipelineStateDesc.pRootSignature = m_rootSignature.Get();
-
-		// 事前ビルド済みのCSOバイナリをシェーダーとして指定する。
-		pipelineStateDesc.VS = { m_vertexShader.data(), m_vertexShader.size() };
-		pipelineStateDesc.PS = { m_pixelShader.data(), m_pixelShader.size() };
-		pipelineStateDesc.BlendState = blendDesc;
-		pipelineStateDesc.SampleMask = UINT_MAX;
-		pipelineStateDesc.RasterizerState = rasterizerDesc;
-
-		// DepthBufferを使うので、深度テストと深度書き込みを有効にする。
-		pipelineStateDesc.DepthStencilState.DepthEnable = TRUE;
-		pipelineStateDesc.DepthStencilState.DepthWriteMask = D3D12_DEPTH_WRITE_MASK_ALL;
-		pipelineStateDesc.DepthStencilState.DepthFunc = D3D12_COMPARISON_FUNC_LESS_EQUAL;
-		pipelineStateDesc.DepthStencilState.StencilEnable = FALSE;
-		pipelineStateDesc.InputLayout = { inputElements, _countof(inputElements) };
-		pipelineStateDesc.PrimitiveTopologyType = D3D12_PRIMITIVE_TOPOLOGY_TYPE_TRIANGLE;
-		pipelineStateDesc.NumRenderTargets = 1;
-		pipelineStateDesc.RTVFormats[0] = ColorBufferFormat;
-		pipelineStateDesc.DSVFormat = DXGI_FORMAT_D32_FLOAT;
-		pipelineStateDesc.SampleDesc.Count = 1;
-
-		// ここでRootSignatureとシェーダーの組み合わせが合っているかもチェックされる。
-		ThrowIfFailed(m_device->CreateGraphicsPipelineState(&pipelineStateDesc, IID_PPV_ARGS(&m_pipelineState)), "CreateGraphicsPipelineState");
+		PipelineStateManager::BuildSettings pipelineSettings{};
+		pipelineSettings.rootSignature = m_rootSignature.Get();
+		pipelineSettings.vertexShaderData = m_vertexShader.data();
+		pipelineSettings.vertexShaderSize = m_vertexShader.size();
+		pipelineSettings.pixelShaderData = m_pixelShader.data();
+		pipelineSettings.pixelShaderSize = m_pixelShader.size();
+		pipelineSettings.colorBufferFormat = ColorBufferFormat;
+		pipelineSettings.depthBufferFormat = DXGI_FORMAT_D32_FLOAT;
+		pipelineSettings.inputElements = inputElements;
+		pipelineSettings.inputElementCount = _countof(inputElements);
+		m_pipelineStateManager.Initialize(m_device.Get(), pipelineSettings);
 
 		// Viewportは、クリップ空間から変換された結果を画面のどこへ出すかを決める。
 		m_viewport.TopLeftX = 0.0f;
@@ -1881,7 +1031,7 @@ private:
 
 	void CreateMeshBuffers(){
 
-		const std::vector<ModelLoadSettings> modelSettings = LoadSceneConfig(SceneConfigPath);
+		const std::vector<ModelLoadSettings> modelSettings = ModelLoader::LoadSceneConfig(SceneConfigPath);
 		if (modelSettings.empty()){
 
 			throw std::runtime_error("Scene config has no models.");
@@ -1922,7 +1072,7 @@ private:
 
 		for (const ModelLoadSettings& setting : modelSettings){
 
-			MeshData meshData = LoadModelFile(setting.modelPath, setting.materialOverrides);
+			MeshData meshData = ModelLoader::LoadModel(setting);
 
 			const uint32_t baseVertex = static_cast<uint32_t>(vertices.size());
 			const UINT baseIndex = static_cast<UINT>(indices.size());
@@ -1956,6 +1106,12 @@ private:
 
 			ModelInstance model;
 			model.transform = setting.transform;
+			if (setting.defaultModel == DefaultModelType::None){
+
+				model.transform.position.y -= meshData.boundsMinY * setting.transform.scale.y;
+
+			}
+
 			model.subMeshStart = subMeshStart;
 			model.subMeshCount = static_cast<UINT>(m_subMeshes.size()) - subMeshStart;
 			m_modelInstances.push_back(model);
@@ -2204,10 +1360,7 @@ private:
 			DirectX::XMStoreFloat4x4(
 				&constantBuffer.world,
 				DirectX::XMMatrixTranspose(world));
-			constantBuffer.lightDirection = { 0.35f, -0.3f, 0.9f, 0.0f };
-			constantBuffer.cameraPosition = { m_camera.eye.x, m_camera.eye.y, m_camera.eye.z, 1.0f };
-			constantBuffer.lightColor = { 1.0f, 0.96f, 0.9f, 1.0f };
-			constantBuffer.ambientLight = { 0.55f, 0.55f, 0.58f, 1.0f };
+			m_sceneLightManager.FillSceneConstants(constantBuffer, m_camera.eye);
 
 			void* mappedData = nullptr;
 			ThrowIfFailed(model.constantBuffer->Map(0, nullptr, &mappedData), "ConstantBuffer Map");
@@ -2273,7 +1426,7 @@ private:
 	ComPtr<ID3D12GraphicsCommandList> m_commandList;
 	ComPtr<ID3D12Fence> m_fence;
 	ComPtr<ID3D12RootSignature> m_rootSignature;
-	ComPtr<ID3D12PipelineState> m_pipelineState;
+	PipelineStateManager m_pipelineStateManager;
 	ComPtr<ID3D12Resource> m_vertexBuffer;
 	ComPtr<ID3D12Resource> m_indexBuffer;
 	std::vector<uint8_t> m_vertexShader;
@@ -2288,6 +1441,7 @@ private:
 	std::vector<SubMesh> m_subMeshes;
 	std::vector<ModelInstance> m_modelInstances;
 	Camera m_camera;
+	SceneLightManager m_sceneLightManager;
 	HANDLE m_fenceEvent = nullptr;
 	D3D_FEATURE_LEVEL m_featureLevel = D3D_FEATURE_LEVEL_11_0;
 	UINT m_rtvDescriptorSize = 0;
@@ -2383,7 +1537,8 @@ int Run(int commandShow){
 						hwnd,
 						fpsCounter.Fps(),
 						renderer.IsVSyncEnabled(),
-						renderer.IsTearingEnabled());
+						renderer.IsTearingEnabled(),
+						renderer.GetLightType());
 					shouldUpdateTitle = false;
 
 				}

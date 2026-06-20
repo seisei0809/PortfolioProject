@@ -1,6 +1,6 @@
-﻿#include "InputManager.h"
+﻿#include "pch.h"
 
-#include <Windows.h>
+#include "InputManager.h"
 
 std::array<bool, 256> InputManager::s_currentKeys{};
 std::array<bool, 256> InputManager::s_previousKeys{};

@@ -1,4 +1,6 @@
-﻿#include "TimeManager.h"
+﻿#include "pch.h"
+
+#include "TimeManager.h"
 
 double TimeManager::s_deltaTime = 0.0;
 double TimeManager::s_elapsedTime = 0.0;

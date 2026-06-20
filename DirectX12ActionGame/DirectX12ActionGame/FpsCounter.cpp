@@ -1,4 +1,6 @@
-﻿#include "FpsCounter.h"
+﻿#include "pch.h"
+
+#include "FpsCounter.h"
 
 bool FpsCounter::Update(double deltaSeconds){
 

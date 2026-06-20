@@ -29,10 +29,11 @@
     },
     "EyesHL": {
       "visible": false,
-      "diffuseColor": [0.0, 0.0, 0.0, 0.5019608],
-      "shadeColor": [1.0, 1.0, 1.0, 1.0],
-      "emissiveColor": [0.0, 0.0, 0.0, 1.0],
-      "shadowThreshold": 0.5,
+      "blendMode": "transparent",
+      "diffuseColor": [ 0.0, 0.0, 0.0, 0.5019608],
+      "shadeColor": [ 1.0, 1.0, 1.0, 1.0 ],
+      "emissiveColor": [ 0.0, 0.0, 0.0, 1.0 ],
+      "shadowThreshold": 0.2,
       "shadowSmoothness": 0.0001
     },
     "Hair": {

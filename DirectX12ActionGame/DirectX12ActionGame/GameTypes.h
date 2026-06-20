@@ -1,0 +1,235 @@
+﻿#pragma once
+
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+
+#include <Windows.h>
+
+#include <DirectXMath.h>
+#include <d3d12.h>
+#include <wrl/client.h>
+
+#include <cstdint>
+#include <filesystem>
+#include <unordered_map>
+#include <vector>
+
+using Microsoft::WRL::ComPtr;
+
+inline constexpr float DefaultShininess = 32.0f;
+inline constexpr float DefaultShadowThreshold = 0.45f;
+inline constexpr float DefaultShadowSmoothness = 0.08f;
+inline constexpr float DefaultSpecularStrength = 0.35f;
+inline constexpr UINT InvalidTextureIndex = UINT_MAX;
+inline constexpr UINT SceneLightCount = 9;
+inline constexpr UINT DemoGridLightCount = 6;
+inline constexpr UINT DemoCenterLightCount = 3;
+inline constexpr UINT DemoPointLightCount = SceneLightCount;
+inline constexpr UINT DemoSpotLightCount = 1;
+
+enum class BlendMode{
+
+	Opaque,
+	Transparent
+
+};
+
+enum class LightType : UINT{
+
+	Directional,
+	Point,
+	Spot,
+	None
+
+};
+
+enum class DefaultModelType{
+
+	None,
+	Cube
+
+};
+
+struct Light{
+
+	LightType type = LightType::Directional;
+	DirectX::XMFLOAT3 direction = { 0.0f, -1.0f, 0.0f };
+	DirectX::XMFLOAT3 position = { 0.0f, 4.0f, 0.0f };
+	DirectX::XMFLOAT4 color = { 1.0f, 1.0f, 1.0f, 1.0f };
+	DirectX::XMFLOAT4 ambientColor = { 0.3f, 0.3f, 0.3f, 1.0f };
+	float range = 10.0f;
+	float innerConeAngleDegrees = 20.0f;
+	float outerConeAngleDegrees = 35.0f;
+
+};
+
+struct Vertex{
+
+	float position[3];
+	float color[4];
+	float normal[3];
+	float texcoord[2];
+
+};
+
+struct TextureResource{
+
+	ComPtr<ID3D12Resource> resource;
+	D3D12_GPU_DESCRIPTOR_HANDLE srvGpuHandle{};
+
+};
+
+struct MaterialConstants{
+
+	float diffuseColor[4] = { 1.0f, 1.0f, 1.0f, 1.0f };
+	float ambientColor[4] = { 0.25f, 0.25f, 0.25f, 1.0f };
+	float specularColor[4] = { 0.0f, 0.0f, 0.0f, 1.0f };
+	float emissiveColor[4] = { 0.0f, 0.0f, 0.0f, 1.0f };
+	float shadeColor[4] = { 1.0f, 1.0f, 1.0f, 1.0f };
+	float options[4] = { DefaultShininess, DefaultShadowThreshold, DefaultShadowSmoothness, DefaultSpecularStrength };
+
+};
+
+struct Material{
+
+	MaterialConstants constants;
+	std::filesystem::path baseTexturePath;
+	std::filesystem::path shadowTexturePath;
+	std::filesystem::path specularTexturePath;
+	std::filesystem::path emissionTexturePath;
+	UINT baseTextureIndex = InvalidTextureIndex;
+	UINT shadowTextureIndex = InvalidTextureIndex;
+	UINT specularTextureIndex = InvalidTextureIndex;
+	UINT emissionTextureIndex = InvalidTextureIndex;
+	bool visible = true;
+	BlendMode blendMode = BlendMode::Opaque;
+
+};
+
+struct SubMesh{
+
+	UINT startIndex = 0;
+	UINT indexCount = 0;
+	UINT materialIndex = 0;
+
+};
+
+struct MeshData{
+
+	std::vector<Vertex> vertices;
+	std::vector<std::uint32_t> indices;
+	std::vector<SubMesh> subMeshes;
+	std::vector<Material> materials;
+	float boundsMinY = 0.0f;
+
+};
+
+struct ImageData{
+
+	UINT width = 0;
+	UINT height = 0;
+	std::vector<std::uint8_t> pixels;
+
+};
+
+struct SceneLightSetup{
+
+	DirectX::XMFLOAT3 position = { 0.0f, 6.0f, 0.0f };
+	float range = 10.0f;
+	DirectX::XMFLOAT3 direction = { 0.0f, -1.0f, 0.0f };
+	float innerConeAngleDegrees = 20.0f;
+	DirectX::XMFLOAT4 color = { 1.0f, 1.0f, 1.0f, 1.0f };
+	float outerConeAngleDegrees = 35.0f;
+
+};
+
+struct GpuSceneLight{
+
+	DirectX::XMFLOAT4 positionRange;
+	DirectX::XMFLOAT4 directionInner;
+	DirectX::XMFLOAT4 colorOuter;
+
+};
+
+struct SceneConstantBuffer{
+
+	DirectX::XMFLOAT4X4 worldViewProjection;
+	DirectX::XMFLOAT4X4 world;
+	DirectX::XMFLOAT4 cameraPosition;
+	DirectX::XMFLOAT4 lightPosition;
+	DirectX::XMFLOAT4 lightDirection;
+	DirectX::XMFLOAT4 lightColor;
+	DirectX::XMFLOAT4 ambientLight;
+	DirectX::XMFLOAT4 lightParams;
+	GpuSceneLight sceneLights[SceneLightCount];
+
+};
+
+struct Transform{
+
+	DirectX::XMFLOAT3 position = { 0.0f, 0.0f, 0.0f };
+	DirectX::XMFLOAT3 rotation = { 0.0f, 0.0f, 0.0f };
+	DirectX::XMFLOAT3 scale = { 1.0f, 1.0f, 1.0f };
+
+};
+
+struct Camera{
+
+	DirectX::XMFLOAT3 eye = { 0.0f, 3.0f, -6.0f };
+	DirectX::XMFLOAT3 target = { 0.0f, 0.5f, 0.0f };
+	DirectX::XMFLOAT3 up = { 0.0f, 1.0f, 0.0f };
+	float fovY = 60.0f;
+	float nearZ = 0.1f;
+	float farZ = 100.0f;
+
+};
+
+struct MaterialOverride{
+
+	bool hasDiffuseColor = false;
+	bool hasAmbientColor = false;
+	bool hasSpecularColor = false;
+	bool hasEmissiveColor = false;
+	bool hasShadeColor = false;
+	bool hasShininess = false;
+	bool hasShadowThreshold = false;
+	bool hasShadowSmoothness = false;
+	bool hasSpecularStrength = false;
+	bool hasVisible = false;
+	bool hasBlendMode = false;
+	float diffuseColor[4]{};
+	float ambientColor[4]{};
+	float specularColor[4]{};
+	float emissiveColor[4]{};
+	float shadeColor[4]{};
+	float shininess = DefaultShininess;
+	float shadowThreshold = DefaultShadowThreshold;
+	float shadowSmoothness = DefaultShadowSmoothness;
+	float specularStrength = DefaultSpecularStrength;
+	bool visible = true;
+	BlendMode blendMode = BlendMode::Opaque;
+	std::filesystem::path baseTexturePath;
+	std::filesystem::path shadowTexturePath;
+	std::filesystem::path specularTexturePath;
+	std::filesystem::path emissionTexturePath;
+
+};
+
+struct ModelLoadSettings{
+
+	DefaultModelType defaultModel = DefaultModelType::None;
+	std::filesystem::path modelPath;
+	Transform transform;
+	std::unordered_map<std::string, MaterialOverride> materialOverrides;
+
+};
+
+struct ModelInstance{
+
+	Transform transform;
+	UINT subMeshStart = 0;
+	UINT subMeshCount = 0;
+	ComPtr<ID3D12Resource> constantBuffer;
+
+};
