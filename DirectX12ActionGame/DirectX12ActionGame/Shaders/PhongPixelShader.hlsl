@@ -2,6 +2,7 @@ Texture2D baseTexture : register(t0);
 Texture2D shadowTexture : register(t1);
 Texture2D specularTexture : register(t2);
 Texture2D emissionTexture : register(t3);
+Texture2D normalTexture : register(t4);
 SamplerState baseSampler : register(s0);
 
 static const uint SceneLightCount = 9;
@@ -45,6 +46,7 @@ struct PSInput{
 	float3 worldPosition : TEXCOORD1;
 	float4 color : COLOR;
 	float3 normal : NORMAL;
+	float3 tangent : TANGENT;
 	float2 texcoord : TEXCOORD;
 
 };
@@ -75,7 +77,7 @@ LightContribution EvaluateDirectionalLight(){
 
 }
 
-LightContribution EvaluateLocalLight(GpuSceneLight sceneLight, float3 worldPosition, float spotMask){
+LightContribution EvaluateLocalLight(GpuSceneLight sceneLight, float3 worldPosition){
 
 	LightContribution contribution;
 	float3 toLight = sceneLight.positionRange.xyz - worldPosition;
@@ -86,6 +88,7 @@ LightContribution EvaluateLocalLight(GpuSceneLight sceneLight, float3 worldPosit
 	float3 spotDirection = normalize(sceneLight.directionInner.xyz);
 	float cosAngle = dot(spotDirection, normalize(worldPosition - sceneLight.positionRange.xyz));
 	float spotFactor = smoothstep(sceneLight.colorOuter.w, sceneLight.directionInner.w, cosAngle);
+	float spotMask = step(0.001f, sceneLight.directionInner.w);
 	contribution.attenuation = pointAttenuation * lerp(1.0f, spotFactor, spotMask);
 	contribution.lightColor = sceneLight.colorOuter.rgb;
 	return contribution;
@@ -95,11 +98,17 @@ LightContribution EvaluateLocalLight(GpuSceneLight sceneLight, float3 worldPosit
 float4 PSMain(PSInput input) : SV_TARGET{
 
 	float3 normal = normalize(input.normal);
+	float3 tangent = normalize(input.tangent - normal * dot(input.tangent, normal));
+	float3 bitangent = normalize(cross(normal, tangent));
+	float3 normalTextureColor = normalTexture.Sample(baseSampler, input.texcoord).rgb;
+	float3 tangentSpaceNormal = normalize(normalTextureColor * 2.0f - 1.0f);
+	float3x3 tangentToWorld = float3x3(tangent, bitangent, normal);
+	float3 textureNormal = normalize(mul(tangentSpaceNormal, tangentToWorld));
+	float normalTextureStrength = lightParams.z;
+	normal = normalize(lerp(normal, textureNormal, normalTextureStrength));
+
 	float3 viewVector = normalize(cameraPosition.xyz - input.worldPosition);
 	uint lightCount = min((uint)lightParams.y, SceneLightCount);
-	float lightTypeValue = lightParams.x;
-	float directionalMask = 1.0f - saturate(abs(lightTypeValue - 0.0f));
-	float spotMask = 1.0f - saturate(abs(lightTypeValue - 2.0f));
 
 	float4 baseSample = baseTexture.Sample(baseSampler, input.texcoord);
 	float4 shadowSample = shadowTexture.Sample(baseSampler, input.texcoord);
@@ -133,19 +142,16 @@ float4 PSMain(PSInput input) : SV_TARGET{
 	float3 shadowColor = shadowTextureColor * shadeColor.rgb;
 	float3 directionalTextureColor = lerp(shadowColor, baseColor, directionalToonFactor);
 	float directionalDiffuseLight = 0.35f + directionalLambert * 0.65f;
-	diffuseTerm += directionalTextureColor * materialDiffuse * directionalContribution.lightColor * directionalDiffuseLight * directionalContribution.attenuation * directionalMask;
+	diffuseTerm += directionalTextureColor * materialDiffuse * directionalContribution.lightColor * directionalDiffuseLight * directionalContribution.attenuation;
 
 	float3 directionalHalfVector = normalize(directionalContribution.lightVector + viewVector);
 	float directionalSpecularPower = pow(saturate(dot(normal, directionalHalfVector)), shininess);
-	specularTerm += directionalSpecularPower * specularColor.rgb * specularTextureColor * specularStrength * directionalContribution.attenuation * directionalMask;
+	specularTerm += directionalSpecularPower * specularColor.rgb * specularTextureColor * specularStrength * directionalContribution.attenuation;
 
-	const float pointLightIntensity = 0.75f;
-	const float spotLightIntensity = 3.2f;
-	float localLightIntensity = lerp(pointLightIntensity, spotLightIntensity, spotMask);
-
+	const float localLightIntensity = 1.4f;
 	for (uint lightIndex = 0; lightIndex < lightCount; ++lightIndex){
 
-		LightContribution contribution = EvaluateLocalLight(sceneLights[lightIndex], input.worldPosition, spotMask);
+		LightContribution contribution = EvaluateLocalLight(sceneLights[lightIndex], input.worldPosition);
 
 		float lambert = saturate(dot(normal, contribution.lightVector));
 		float toonFactor = smoothstep(

@@ -110,12 +110,26 @@ void UpdateWindowTitle(
 	double fps,
 	bool vsyncEnabled,
 	bool tearingEnabled,
+	RenderMode renderMode,
+	bool normalTextureEnabled,
 	LightType lightType){
+
+	std::wstring renderModeLabel = L"Phong";
+	if (renderMode == RenderMode::Normal){
+
+		renderModeLabel = L"Normal";
+
+	}
 
 	std::wstring lightTypeLabel = L"Directional";
 	if (lightType == LightType::Point){
 
 		lightTypeLabel = L"Point";
+
+	}
+	else if (lightType == LightType::Directional){
+
+		lightTypeLabel = L"Directional + Point + Spot";
 
 	}
 	else if (lightType == LightType::Spot){
@@ -132,6 +146,10 @@ void UpdateWindowTitle(
 	std::wstringstream titleStream;
 	titleStream
 		<< WindowTitle
+		<< L" Render: "
+		<< renderModeLabel
+		<< L" NormalTex: "
+		<< (normalTextureEnabled ? L"ON" : L"OFF")
 		<< L" Light: "
 		<< lightTypeLabel
 		<< L" FPS: "
@@ -171,6 +189,7 @@ public:
 	void Update(double deltaSeconds){
 
 		UpdateCamera(deltaSeconds);
+		UpdateRenderModeInput();
 		m_sceneLightManager.UpdateInput();
 		UpdateConstantBuffer();
 
@@ -187,7 +206,7 @@ public:
 		ThrowIfFailed(
 			m_commandList->Reset(
 				frameContext.commandAllocator.Get(),
-				m_pipelineStateManager.GetPipelineState(BlendMode::Opaque)),
+				m_pipelineStateManager.GetPipelineState(m_renderMode, BlendMode::Opaque)),
 			"CommandList Reset");
 
 		D3D12_RESOURCE_BARRIER barrierToRenderTarget{};
@@ -360,7 +379,8 @@ public:
 	void DrawSubMesh(const SubMesh& subMesh){
 
 		const Material& material = m_materials[subMesh.materialIndex];
-		m_commandList->SetPipelineState(m_pipelineStateManager.GetPipelineState(material.blendMode));
+		const BlendMode drawBlendMode = m_renderMode == RenderMode::Normal ? BlendMode::Opaque : material.blendMode;
+		m_commandList->SetPipelineState(m_pipelineStateManager.GetPipelineState(m_renderMode, drawBlendMode));
 		m_commandList->SetGraphicsRootDescriptorTable(
 			1,
 			m_textures[material.baseTextureIndex].srvGpuHandle);
@@ -373,13 +393,38 @@ public:
 		m_commandList->SetGraphicsRootDescriptorTable(
 			4,
 			m_textures[material.emissionTextureIndex].srvGpuHandle);
-		m_commandList->SetGraphicsRoot32BitConstants(
+		m_commandList->SetGraphicsRootDescriptorTable(
 			5,
+			m_textures[material.normalTextureIndex].srvGpuHandle);
+		m_commandList->SetGraphicsRoot32BitConstants(
+			6,
 			static_cast<UINT>(sizeof(MaterialConstants) / sizeof(float)),
 			&material.constants,
 			0);
 
 		m_commandList->DrawIndexedInstanced(subMesh.indexCount, 1, subMesh.startIndex, 0, 0);
+
+	}
+
+	void UpdateRenderModeInput(){
+
+		if (InputManager::IsKeyPressed('1')){
+
+			m_renderMode = RenderMode::Phong;
+
+		}
+
+		if (InputManager::IsKeyPressed('2')){
+
+			m_renderMode = RenderMode::Normal;
+
+		}
+
+		if (InputManager::IsKeyPressed('3')){
+
+			m_normalTextureEnabled = !m_normalTextureEnabled;
+
+		}
 
 	}
 
@@ -404,6 +449,18 @@ public:
 	LightType GetLightType() const{
 
 		return m_sceneLightManager.GetLightType();
+
+	}
+
+	RenderMode GetRenderMode() const{
+
+		return m_renderMode;
+
+	}
+
+	bool IsNormalTextureEnabled() const{
+
+		return m_normalTextureEnabled;
 
 	}
 
@@ -731,6 +788,17 @@ private:
 
 	}
 
+	UINT CreateFlatNormalTexture(){
+
+		ImageData image;
+		image.width = 1;
+		image.height = 1;
+		image.pixels = { 128, 128, 255, 255 };
+
+		return CreateTextureFromImage(image);
+
+	}
+
 	UINT CreateTextureFromImage(const ImageData& image){
 
 		if (m_textures.size() >= MaxTextureCount){
@@ -886,9 +954,10 @@ private:
 		// ビルド時に作ったCSOを、相対パスでShadersフォルダから読む。
 		// Visual Studio実行時はプロジェクト側、exe直接実行時は出力先側のShadersを見る想定。
 		m_vertexShader = FileLoader::LoadBinaryFile(L"Shaders/VertexShader.cso");
-		m_pixelShader = FileLoader::LoadBinaryFile(L"Shaders/PixelShader.cso");
+		m_phongPixelShader = FileLoader::LoadBinaryFile(L"Shaders/PhongPixelShader.cso");
+		m_normalPixelShader = FileLoader::LoadBinaryFile(L"Shaders/NormalPixelShader.cso");
 
-		D3D12_DESCRIPTOR_RANGE srvRanges[4]{};
+		D3D12_DESCRIPTOR_RANGE srvRanges[5]{};
 		for (UINT rangeIndex = 0; rangeIndex < _countof(srvRanges); ++rangeIndex){
 
 			srvRanges[rangeIndex].RangeType = D3D12_DESCRIPTOR_RANGE_TYPE_SRV;
@@ -899,7 +968,7 @@ private:
 
 		}
 
-		D3D12_ROOT_PARAMETER rootParameters[6]{};
+		D3D12_ROOT_PARAMETER rootParameters[7]{};
 		rootParameters[0].ParameterType = D3D12_ROOT_PARAMETER_TYPE_CBV;
 		rootParameters[0].Descriptor.ShaderRegister = 0;
 		rootParameters[0].Descriptor.RegisterSpace = 0;
@@ -929,12 +998,18 @@ private:
 		rootParameters[4].DescriptorTable.pDescriptorRanges = &srvRanges[3];
 		rootParameters[4].ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
 
-		// PixelShaderへMaterialの色や光沢パラメータを渡す。
-		rootParameters[5].ParameterType = D3D12_ROOT_PARAMETER_TYPE_32BIT_CONSTANTS;
-		rootParameters[5].Constants.ShaderRegister = 1;
-		rootParameters[5].Constants.RegisterSpace = 0;
-		rootParameters[5].Constants.Num32BitValues = static_cast<UINT>(sizeof(MaterialConstants) / sizeof(float));
+		// PixelShaderへNormal Texture用のSRVを渡す。
+		rootParameters[5].ParameterType = D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE;
+		rootParameters[5].DescriptorTable.NumDescriptorRanges = 1;
+		rootParameters[5].DescriptorTable.pDescriptorRanges = &srvRanges[4];
 		rootParameters[5].ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
+
+		// PixelShaderへMaterialの色や光沢パラメータを渡す。
+		rootParameters[6].ParameterType = D3D12_ROOT_PARAMETER_TYPE_32BIT_CONSTANTS;
+		rootParameters[6].Constants.ShaderRegister = 1;
+		rootParameters[6].Constants.RegisterSpace = 0;
+		rootParameters[6].Constants.Num32BitValues = static_cast<UINT>(sizeof(MaterialConstants) / sizeof(float));
+		rootParameters[6].ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
 
 		D3D12_STATIC_SAMPLER_DESC samplerDesc{};
 		samplerDesc.Filter = D3D12_FILTER_MIN_MAG_MIP_POINT;
@@ -952,7 +1027,7 @@ private:
 		samplerDesc.ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
 
 		// RootSignatureには、シェーダーへ渡すリソースの受け口を登録する。
-		// 今回はb0のシーン用ConstantBuffer、b1のMaterial、t0からt3のTexture、s0のSamplerを設定する。
+		// 今回はb0のシーン用ConstantBuffer、b1のMaterial、t0からt4のTexture、s0のSamplerを設定する。
 		D3D12_ROOT_SIGNATURE_DESC rootSignatureDesc{};
 		rootSignatureDesc.NumParameters = _countof(rootParameters);
 		rootSignatureDesc.pParameters = rootParameters;
@@ -996,6 +1071,7 @@ private:
 			{ "POSITION", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, static_cast<UINT>(offsetof(Vertex, position)), D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 },
 			{ "COLOR", 0, DXGI_FORMAT_R32G32B32A32_FLOAT, 0, static_cast<UINT>(offsetof(Vertex, color)), D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 },
 			{ "NORMAL", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, static_cast<UINT>(offsetof(Vertex, normal)), D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 },
+			{ "TANGENT", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, static_cast<UINT>(offsetof(Vertex, tangent)), D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 },
 			{ "TEXCOORD", 0, DXGI_FORMAT_R32G32_FLOAT, 0, static_cast<UINT>(offsetof(Vertex, texcoord)), D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 }
 
 		};
@@ -1004,8 +1080,10 @@ private:
 		pipelineSettings.rootSignature = m_rootSignature.Get();
 		pipelineSettings.vertexShaderData = m_vertexShader.data();
 		pipelineSettings.vertexShaderSize = m_vertexShader.size();
-		pipelineSettings.pixelShaderData = m_pixelShader.data();
-		pipelineSettings.pixelShaderSize = m_pixelShader.size();
+		pipelineSettings.pixelShaderData = m_phongPixelShader.data();
+		pipelineSettings.pixelShaderSize = m_phongPixelShader.size();
+		pipelineSettings.normalPixelShaderData = m_normalPixelShader.data();
+		pipelineSettings.normalPixelShaderSize = m_normalPixelShader.size();
 		pipelineSettings.colorBufferFormat = ColorBufferFormat;
 		pipelineSettings.depthBufferFormat = DXGI_FORMAT_D32_FLOAT;
 		pipelineSettings.inputElements = inputElements;
@@ -1040,6 +1118,7 @@ private:
 
 		const UINT whiteTextureIndex = CreateWhiteTexture();
 		const UINT blackTextureIndex = CreateBlackTexture();
+		const UINT flatNormalTextureIndex = CreateFlatNormalTexture();
 		std::unordered_map<std::wstring, UINT> textureCache;
 		std::vector<Vertex> vertices;
 		std::vector<uint32_t> indices;
@@ -1092,6 +1171,7 @@ private:
 				material.shadowTextureIndex = loadTexture(material.shadowTexturePath, material.baseTextureIndex);
 				material.specularTextureIndex = loadTexture(material.specularTexturePath, blackTextureIndex);
 				material.emissionTextureIndex = loadTexture(material.emissionTexturePath, blackTextureIndex);
+				material.normalTextureIndex = loadTexture(material.normalTexturePath, flatNormalTextureIndex);
 				m_materials.push_back(material);
 
 			}
@@ -1295,6 +1375,7 @@ private:
 	void UpdateCamera(double deltaSeconds){
 
 		const float moveSpeed = static_cast<float>(2.0 * deltaSeconds);
+		const float rotateSpeed = static_cast<float>(1.6 * deltaSeconds);
 		DirectX::XMFLOAT3 move{};
 
 		if (InputManager::IsKeyDown('W')){
@@ -1340,6 +1421,81 @@ private:
 		m_camera.target.y += move.y;
 		m_camera.target.z += move.z;
 
+		float yaw = 0.0f;
+		float pitch = 0.0f;
+
+		if (InputManager::IsKeyDown(VK_LEFT)){
+
+			yaw -= rotateSpeed;
+
+		}
+
+		if (InputManager::IsKeyDown(VK_RIGHT)){
+
+			yaw += rotateSpeed;
+
+		}
+
+		if (InputManager::IsKeyDown(VK_UP)){
+
+			pitch += rotateSpeed;
+
+		}
+
+		if (InputManager::IsKeyDown(VK_DOWN)){
+
+			pitch -= rotateSpeed;
+
+		}
+
+		if (yaw != 0.0f || pitch != 0.0f){
+
+			RotateCameraAroundTarget(yaw, pitch);
+
+		}
+
+	}
+
+	void RotateCameraAroundTarget(float yaw, float pitch){
+
+		const DirectX::XMVECTOR target = DirectX::XMLoadFloat3(&m_camera.target);
+		const DirectX::XMVECTOR eye = DirectX::XMLoadFloat3(&m_camera.eye);
+		const DirectX::XMVECTOR up = DirectX::XMLoadFloat3(&m_camera.up);
+		DirectX::XMVECTOR offset = DirectX::XMVectorSubtract(eye, target);
+
+		if (DirectX::XMVectorGetX(DirectX::XMVector3LengthSq(offset)) < 0.0001f){
+
+			return;
+
+		}
+
+		if (yaw != 0.0f){
+
+			const DirectX::XMMATRIX yawMatrix = DirectX::XMMatrixRotationY(yaw);
+			offset = DirectX::XMVector3TransformNormal(offset, yawMatrix);
+
+		}
+
+		if (pitch != 0.0f){
+
+			const DirectX::XMVECTOR forward = DirectX::XMVector3Normalize(DirectX::XMVectorNegate(offset));
+			const DirectX::XMVECTOR right = DirectX::XMVector3Normalize(DirectX::XMVector3Cross(up, forward));
+			const DirectX::XMMATRIX pitchMatrix = DirectX::XMMatrixRotationAxis(right, pitch);
+			const DirectX::XMVECTOR rotatedOffset = DirectX::XMVector3TransformNormal(offset, pitchMatrix);
+			const DirectX::XMVECTOR rotatedForward = DirectX::XMVector3Normalize(DirectX::XMVectorNegate(rotatedOffset));
+			const float upDot = DirectX::XMVectorGetX(DirectX::XMVector3Dot(rotatedForward, up));
+
+			if (fabsf(upDot) < 0.96f){
+
+				offset = rotatedOffset;
+
+			}
+
+		}
+
+		const DirectX::XMVECTOR rotatedEye = DirectX::XMVectorAdd(target, offset);
+		DirectX::XMStoreFloat3(&m_camera.eye, rotatedEye);
+
 	}
 
 	void UpdateConstantBuffer(){
@@ -1361,6 +1517,7 @@ private:
 				&constantBuffer.world,
 				DirectX::XMMatrixTranspose(world));
 			m_sceneLightManager.FillSceneConstants(constantBuffer, m_camera.eye);
+			constantBuffer.lightParams.z = m_normalTextureEnabled ? 1.0f : 0.0f;
 
 			void* mappedData = nullptr;
 			ThrowIfFailed(model.constantBuffer->Map(0, nullptr, &mappedData), "ConstantBuffer Map");
@@ -1430,7 +1587,8 @@ private:
 	ComPtr<ID3D12Resource> m_vertexBuffer;
 	ComPtr<ID3D12Resource> m_indexBuffer;
 	std::vector<uint8_t> m_vertexShader;
-	std::vector<uint8_t> m_pixelShader;
+	std::vector<uint8_t> m_phongPixelShader;
+	std::vector<uint8_t> m_normalPixelShader;
 	D3D12_VERTEX_BUFFER_VIEW m_vertexBufferView{};
 	D3D12_INDEX_BUFFER_VIEW m_indexBufferView{};
 	UINT m_indexCount = 0;
@@ -1448,6 +1606,8 @@ private:
 	UINT m_srvDescriptorSize = 0;
 	UINT m_frameIndex = 0;
 	uint64_t m_nextFenceValue = 0;
+	RenderMode m_renderMode = RenderMode::Phong;
+	bool m_normalTextureEnabled = true;
 	bool m_vsyncEnabled = true;
 	bool m_tearingSupported = false;
 
@@ -1538,6 +1698,8 @@ int Run(int commandShow){
 						fpsCounter.Fps(),
 						renderer.IsVSyncEnabled(),
 						renderer.IsTearingEnabled(),
+						renderer.GetRenderMode(),
+						renderer.IsNormalTextureEnabled(),
 						renderer.GetLightType());
 					shouldUpdateTitle = false;
 
@@ -1588,3 +1750,5 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int commandShow){
 
 }
 #endif
+
+

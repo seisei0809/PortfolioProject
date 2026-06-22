@@ -1,6 +1,5 @@
 ﻿#include "pch.h"
 
-#include "InputManager.h"
 #include "SceneLightManager.h"
 
 void SceneLightManager::Initialize(){
@@ -10,30 +9,6 @@ void SceneLightManager::Initialize(){
 }
 
 void SceneLightManager::UpdateInput(){
-
-	if (InputManager::IsKeyPressed('1')){
-
-		m_light.type = LightType::Directional;
-
-	}
-
-	if (InputManager::IsKeyPressed('2')){
-
-		m_light.type = LightType::Point;
-
-	}
-
-	if (InputManager::IsKeyPressed('3')){
-
-		m_light.type = LightType::Spot;
-
-	}
-
-	if (InputManager::IsKeyPressed('4')){
-
-		m_light.type = LightType::None;
-
-	}
 
 }
 
@@ -45,80 +20,54 @@ void SceneLightManager::FillSceneConstants(
 	constantBuffer.lightPosition = { m_light.position.x, m_light.position.y, m_light.position.z, 1.0f };
 	constantBuffer.lightDirection = { m_light.direction.x, m_light.direction.y, m_light.direction.z, 0.0f };
 	constantBuffer.lightColor = m_light.color;
-
-	if (m_light.type == LightType::Directional){
-
-		constantBuffer.ambientLight = m_light.ambientColor;
-
-	}
-	else if (m_light.type == LightType::None){
-
-		constantBuffer.ambientLight = { DemoNoneLightAmbient, DemoNoneLightAmbient, DemoNoneLightAmbient, 1.0f };
-
-	}
-	else{
-
-		constantBuffer.ambientLight = { DemoLocalLightAmbient, DemoLocalLightAmbient, DemoLocalLightAmbient, 1.0f };
-
-	}
-
-	const float innerConeCos = cosf(DirectX::XMConvertToRadians(m_light.innerConeAngleDegrees));
-	const float outerConeCos = cosf(DirectX::XMConvertToRadians(m_light.outerConeAngleDegrees));
-	UINT activeLightCount = 0;
-	if (m_light.type == LightType::Point){
-
-		activeLightCount = DemoPointLightCount;
-
-	}
-	else if (m_light.type == LightType::Spot){
-
-		activeLightCount = DemoSpotLightCount;
-
-	}
+	constantBuffer.ambientLight = { DemoAmbientLight, DemoAmbientLight, DemoAmbientLight, 1.0f };
 
 	constantBuffer.lightParams = {
 		static_cast<float>(static_cast<UINT>(m_light.type)),
-		static_cast<float>(activeLightCount),
-		innerConeCos,
-		outerConeCos
+		static_cast<float>(DemoNormalSceneLightCount),
+		0.0f,
+		0.0f
 	};
 
-	if (m_light.type == LightType::Directional || m_light.type == LightType::None){
+	const SceneLightSetup& pointLight = m_pointLights[0];
+	GpuSceneLight& gpuPointLight = constantBuffer.sceneLights[0];
+	gpuPointLight.positionRange = {
+		pointLight.position.x,
+		pointLight.position.y,
+		pointLight.position.z,
+		pointLight.range
+	};
+	gpuPointLight.directionInner = { 0.0f, -1.0f, 0.0f, 0.0f };
+	gpuPointLight.colorOuter = {
+		pointLight.color.x,
+		pointLight.color.y,
+		pointLight.color.z,
+		0.0f
+	};
 
-		return;
+	const SceneLightSetup& spotLight = m_spotLights[0];
+	const float spotInnerConeCos = cosf(DirectX::XMConvertToRadians(spotLight.innerConeAngleDegrees));
+	const float spotOuterConeCos = cosf(DirectX::XMConvertToRadians(spotLight.outerConeAngleDegrees));
 
-	}
-
-	const std::array<SceneLightSetup, SceneLightCount>& sceneLights =
-		m_light.type == LightType::Point ? m_pointLights : m_spotLights;
-
-	for (size_t lightIndex = 0; lightIndex < activeLightCount; ++lightIndex){
-
-		const SceneLightSetup& sceneLight = sceneLights[lightIndex];
-		const float sceneInnerConeCos = cosf(DirectX::XMConvertToRadians(sceneLight.innerConeAngleDegrees));
-		const float sceneOuterConeCos = cosf(DirectX::XMConvertToRadians(sceneLight.outerConeAngleDegrees));
-
-		GpuSceneLight& gpuLight = constantBuffer.sceneLights[lightIndex];
-		gpuLight.positionRange = {
-			sceneLight.position.x,
-			sceneLight.position.y,
-			sceneLight.position.z,
-			sceneLight.range
-		};
-		gpuLight.directionInner = {
-			sceneLight.direction.x,
-			sceneLight.direction.y,
-			sceneLight.direction.z,
-			sceneInnerConeCos
-		};
-		gpuLight.colorOuter = {
-			sceneLight.color.x,
-			sceneLight.color.y,
-			sceneLight.color.z,
-			sceneOuterConeCos
-		};
-
-	}
+	GpuSceneLight& gpuSpotLight = constantBuffer.sceneLights[1];
+	gpuSpotLight.positionRange = {
+		spotLight.position.x,
+		spotLight.position.y,
+		spotLight.position.z,
+		spotLight.range
+	};
+	gpuSpotLight.directionInner = {
+		spotLight.direction.x,
+		spotLight.direction.y,
+		spotLight.direction.z,
+		spotInnerConeCos
+	};
+	gpuSpotLight.colorOuter = {
+		spotLight.color.x,
+		spotLight.color.y,
+		spotLight.color.z,
+		spotOuterConeCos
+	};
 
 }
 
@@ -141,102 +90,32 @@ DirectX::XMFLOAT4 SceneLightManager::MakeDemoColor(float red, float green, float
 
 DirectX::XMFLOAT4 SceneLightManager::MakeSpotColor() const{
 
-	return MakeDemoColor(
-		DemoSpotDeepRedR,
-		DemoSpotDeepRedG,
-		DemoSpotDeepRedB,
-		DemoSpotLightColorScale);
+	return MakeDemoColor(1.0f, 1.0f, 1.0f, DemoSpotLightColorScale);
 
 }
 
 void SceneLightManager::SetupDemoLights(){
 
-	// 外側 6 灯: 3列 x 2行の等間隔グリッド。
-	// 中央 3 灯: キャラクター付近を追加で照らす（Point だけ明るさ控えめ）。
-	constexpr std::array<float, 3> gridX = {
-		-DemoGroundHalfExtentX,
-		0.0f,
-		DemoGroundHalfExtentX
+	m_light.type = LightType::Directional;
+	m_light.direction = { 0.0f, -0.5f, 1.0f };
+	m_light.color = { 1.0f, 1.0f, 1.0f, 1.0f };
+	m_light.ambientColor = { DemoAmbientLight, DemoAmbientLight, DemoAmbientLight, 1.0f };
+
+	m_pointLights[0] = SceneLightSetup{
+		{ DemoPointLightPositionX, DemoPointLightHeight, DemoPointLightPositionZ },
+		DemoPointLightRange,
+		{},
+		{},
+		MakeDemoColor(1.0f, 1.0f, 1.0f, DemoPointLightColorScale),
+		{}
 	};
-	constexpr std::array<float, 2> gridZ = {
-		-DemoGroundHalfExtentZ,
-		DemoGroundHalfExtentZ
-	};
-
-	constexpr std::array<DirectX::XMFLOAT3, DemoGridLightCount> gridBaseColors = {
-		DirectX::XMFLOAT3{ 1.0f, 0.0f, 0.0f },
-		DirectX::XMFLOAT3{ 0.0f, 0.0f, 1.0f },
-		DirectX::XMFLOAT3{ 1.0f, 1.0f, 0.0f },
-		DirectX::XMFLOAT3{ 0.0f, 1.0f, 0.0f },
-		DirectX::XMFLOAT3{ 1.0f, 1.0f, 1.0f },
-		DirectX::XMFLOAT3{ 1.0f, 0.0f, 1.0f }
-	};
-
-	constexpr std::array<DirectX::XMFLOAT3, DemoCenterLightCount> centerBaseColors = {
-		DirectX::XMFLOAT3{ 1.0f, 1.0f, 0.0f },
-		DirectX::XMFLOAT3{ 1.0f, 1.0f, 0.0f },
-		DirectX::XMFLOAT3{ 1.0f, 1.0f, 0.0f }
-	};
-
-	constexpr std::array<DirectX::XMFLOAT3, DemoCenterLightCount> centerPositions = {
-		DirectX::XMFLOAT3{ 0.0f, 0.0f, 0.0f },
-		DirectX::XMFLOAT3{ -1.5f, 0.0f, 0.0f },
-		DirectX::XMFLOAT3{ 1.5f, 0.0f, 0.0f }
-	};
-
-	const DirectX::XMFLOAT4 spotColor = MakeSpotColor();
-
-	auto assignPointLight = [this](
-		size_t lightIndex,
-		float positionX,
-		float positionZ,
-		const DirectX::XMFLOAT4& lightColor){
-
-		m_pointLights[lightIndex] = SceneLightSetup{
-			{ positionX, DemoPointLightHeight, positionZ },
-			DemoPointLightRange,
-			{},
-			{},
-			lightColor,
-			{}
-		};
-
-	};
-
-	size_t lightIndex = 0;
-	for (float gridZPosition : gridZ){
-
-		for (float gridXPosition : gridX){
-
-			const DirectX::XMFLOAT3& baseColor = gridBaseColors[lightIndex];
-			const DirectX::XMFLOAT4 pointColor = MakeDemoColor(baseColor.x, baseColor.y, baseColor.z);
-			assignPointLight(lightIndex, gridXPosition, gridZPosition, pointColor);
-			++lightIndex;
-
-		}
-
-	}
-
-	for (size_t centerLightIndex = 0; centerLightIndex < DemoCenterLightCount; ++centerLightIndex){
-
-		const DirectX::XMFLOAT3& baseColor = centerBaseColors[centerLightIndex];
-		const DirectX::XMFLOAT3& centerPosition = centerPositions[centerLightIndex];
-		const DirectX::XMFLOAT4 pointColor = MakeDemoColor(
-			baseColor.x,
-			baseColor.y,
-			baseColor.z,
-			DemoCenterLightColorScale);
-		assignPointLight(lightIndex, centerPosition.x, centerPosition.z, pointColor);
-		++lightIndex;
-
-	}
 
 	m_spotLights[0] = SceneLightSetup{
-		{ DemoSpotPositionX, DemoSpotLightHeight, DemoSpotPositionZ },
+		{ DemoSpotLightPositionX, DemoSpotLightHeight, DemoSpotPositionZ },
 		DemoSpotLightRange,
 		{},
 		DemoSpotInnerConeDegrees,
-		spotColor,
+		MakeSpotColor(),
 		DemoSpotOuterConeDegrees
 	};
 
@@ -246,22 +125,20 @@ void SceneLightManager::SetupDemoLights(){
 
 void SceneLightManager::SetupSpotLightDirections(){
 
-	for (size_t lightIndex = 0; lightIndex < DemoSpotLightCount; ++lightIndex){
+	SceneLightSetup& lightSetup = m_spotLights[0];
 
-		SceneLightSetup& lightSetup = m_spotLights[lightIndex];
+	const DirectX::XMFLOAT3 lookTarget = {
+		DemoSpotTargetX,
+		DemoSpotTargetY,
+		DemoSpotTargetZ
+	};
 
-		const DirectX::XMFLOAT3 lookTarget = {
-			DemoSpotTargetX,
-			DemoSpotTargetY,
-			DemoSpotTargetZ
-		};
-
-		const DirectX::XMVECTOR lightPosition = DirectX::XMLoadFloat3(&lightSetup.position);
-		const DirectX::XMVECTOR targetPosition = DirectX::XMLoadFloat3(&lookTarget);
-		DirectX::XMVECTOR direction = DirectX::XMVectorSubtract(targetPosition, lightPosition);
-		direction = DirectX::XMVector3Normalize(direction);
-		DirectX::XMStoreFloat3(&lightSetup.direction, direction);
-
-	}
+	const DirectX::XMVECTOR lightPosition = DirectX::XMLoadFloat3(&lightSetup.position);
+	const DirectX::XMVECTOR targetPosition = DirectX::XMLoadFloat3(&lookTarget);
+	DirectX::XMVECTOR direction = DirectX::XMVectorSubtract(targetPosition, lightPosition);
+	direction = DirectX::XMVector3Normalize(direction);
+	DirectX::XMStoreFloat3(&lightSetup.direction, direction);
 
 }
+
+

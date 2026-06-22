@@ -1,4 +1,4 @@
-#include "pch.h"
+﻿#include "pch.h"
 
 #include "PipelineStateManager.h"
 
@@ -39,9 +39,9 @@ void PipelineStateManager::Initialize(ID3D12Device* device, const BuildSettings&
 
 }
 
-ID3D12PipelineState* PipelineStateManager::GetPipelineState(BlendMode blendMode) const{
+ID3D12PipelineState* PipelineStateManager::GetPipelineState(RenderMode renderMode, BlendMode blendMode) const{
 
-	return m_pipelineStates[static_cast<size_t>(blendMode)].Get();
+	return m_pipelineStates[static_cast<size_t>(renderMode)][static_cast<size_t>(blendMode)].Get();
 
 }
 
@@ -80,7 +80,7 @@ D3D12_BLEND_DESC PipelineStateManager::CreateTransparentBlendDesc() const{
 
 }
 
-D3D12_GRAPHICS_PIPELINE_STATE_DESC PipelineStateManager::CreateBasePipelineStateDesc() const{
+D3D12_GRAPHICS_PIPELINE_STATE_DESC PipelineStateManager::CreateBasePipelineStateDesc(RenderMode renderMode) const{
 
 	D3D12_RASTERIZER_DESC rasterizerDesc{};
 	rasterizerDesc.FillMode = D3D12_FILL_MODE_SOLID;
@@ -90,7 +90,16 @@ D3D12_GRAPHICS_PIPELINE_STATE_DESC PipelineStateManager::CreateBasePipelineState
 	D3D12_GRAPHICS_PIPELINE_STATE_DESC pipelineStateDesc{};
 	pipelineStateDesc.pRootSignature = m_settings.rootSignature;
 	pipelineStateDesc.VS = { m_settings.vertexShaderData, m_settings.vertexShaderSize };
-	pipelineStateDesc.PS = { m_settings.pixelShaderData, m_settings.pixelShaderSize };
+	if (renderMode == RenderMode::Normal){
+
+		pipelineStateDesc.PS = { m_settings.normalPixelShaderData, m_settings.normalPixelShaderSize };
+
+	}
+	else{
+
+		pipelineStateDesc.PS = { m_settings.pixelShaderData, m_settings.pixelShaderSize };
+
+	}
 	pipelineStateDesc.SampleMask = UINT_MAX;
 	pipelineStateDesc.RasterizerState = rasterizerDesc;
 	pipelineStateDesc.DepthStencilState.DepthEnable = TRUE;
@@ -109,26 +118,33 @@ D3D12_GRAPHICS_PIPELINE_STATE_DESC PipelineStateManager::CreateBasePipelineState
 
 void PipelineStateManager::CreatePipelineStates(){
 
-	D3D12_GRAPHICS_PIPELINE_STATE_DESC pipelineStateDesc = CreateBasePipelineStateDesc();
+	for (size_t renderModeIndex = 0; renderModeIndex < m_pipelineStates.size(); ++renderModeIndex){
 
-	// 不透明Material用。
-	// Blendは無効、DepthWriteは有効。
-	pipelineStateDesc.BlendState = CreateOpaqueBlendDesc();
-	pipelineStateDesc.DepthStencilState.DepthWriteMask = D3D12_DEPTH_WRITE_MASK_ALL;
-	CheckHResult(
-		m_device->CreateGraphicsPipelineState(
-			&pipelineStateDesc,
-			IID_PPV_ARGS(&m_pipelineStates[static_cast<size_t>(BlendMode::Opaque)])),
-		"CreateGraphicsPipelineState Opaque");
+		const RenderMode renderMode = static_cast<RenderMode>(renderModeIndex);
+		D3D12_GRAPHICS_PIPELINE_STATE_DESC pipelineStateDesc = CreateBasePipelineStateDesc(renderMode);
 
-	// 半透明Material用。
-	// Alpha Blendを有効にし、DepthWriteだけ無効にする。
-	pipelineStateDesc.BlendState = CreateTransparentBlendDesc();
-	pipelineStateDesc.DepthStencilState.DepthWriteMask = D3D12_DEPTH_WRITE_MASK_ZERO;
-	CheckHResult(
-		m_device->CreateGraphicsPipelineState(
-			&pipelineStateDesc,
-			IID_PPV_ARGS(&m_pipelineStates[static_cast<size_t>(BlendMode::Transparent)])),
-		"CreateGraphicsPipelineState Transparent");
+		// 不透明Material用。
+		// Blendは無効、DepthWriteは有効にする。
+		pipelineStateDesc.BlendState = CreateOpaqueBlendDesc();
+		pipelineStateDesc.DepthStencilState.DepthWriteMask = D3D12_DEPTH_WRITE_MASK_ALL;
+		CheckHResult(
+			m_device->CreateGraphicsPipelineState(
+				&pipelineStateDesc,
+				IID_PPV_ARGS(&m_pipelineStates[renderModeIndex][static_cast<size_t>(BlendMode::Opaque)])),
+			"CreateGraphicsPipelineState Opaque");
+
+		// 半透明Material用。
+		// Alpha Blendを有効にし、DepthWriteは無効にする。
+		pipelineStateDesc.BlendState = CreateTransparentBlendDesc();
+		pipelineStateDesc.DepthStencilState.DepthWriteMask = D3D12_DEPTH_WRITE_MASK_ZERO;
+		CheckHResult(
+			m_device->CreateGraphicsPipelineState(
+				&pipelineStateDesc,
+				IID_PPV_ARGS(&m_pipelineStates[renderModeIndex][static_cast<size_t>(BlendMode::Transparent)])),
+			"CreateGraphicsPipelineState Transparent");
+
+	}
 
 }
+
+

@@ -13,7 +13,8 @@
       "textures": {
         "base": "Textures/Skin_Base.png",
         "specular": "Textures/Skin_Spc.png",
-        "emission": "Textures/Skin_Emi.png"
+        "emission": "Textures/Skin_Emi.png",
+        "normal": "Textures/Skin_Nrm.png"
       }
     },
     "Face": {

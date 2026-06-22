@@ -7,7 +7,10 @@
       "scale": [12.0, 0.2, 12.0],
       "materials": {
         "Default": {
-          "diffuseColor": [0.4, 0.4, 0.4, 1.0]
+          "diffuseColor": [0.4, 0.4, 0.4, 1.0],
+          "textures": {
+            "normal": "Textures/DebugNormalWave.png"
+          }
         }
       }
     },

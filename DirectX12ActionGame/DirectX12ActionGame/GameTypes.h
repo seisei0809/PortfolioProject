@@ -35,6 +35,13 @@ enum class BlendMode{
 
 };
 
+enum class RenderMode{
+
+	Phong,
+	Normal
+
+};
+
 enum class LightType : UINT{
 
 	Directional,
@@ -69,6 +76,7 @@ struct Vertex{
 	float position[3];
 	float color[4];
 	float normal[3];
+	float tangent[3];
 	float texcoord[2];
 
 };
@@ -98,10 +106,12 @@ struct Material{
 	std::filesystem::path shadowTexturePath;
 	std::filesystem::path specularTexturePath;
 	std::filesystem::path emissionTexturePath;
+	std::filesystem::path normalTexturePath;
 	UINT baseTextureIndex = InvalidTextureIndex;
 	UINT shadowTextureIndex = InvalidTextureIndex;
 	UINT specularTextureIndex = InvalidTextureIndex;
 	UINT emissionTextureIndex = InvalidTextureIndex;
+	UINT normalTextureIndex = InvalidTextureIndex;
 	bool visible = true;
 	BlendMode blendMode = BlendMode::Opaque;
 
@@ -213,6 +223,7 @@ struct MaterialOverride{
 	std::filesystem::path shadowTexturePath;
 	std::filesystem::path specularTexturePath;
 	std::filesystem::path emissionTexturePath;
+	std::filesystem::path normalTexturePath;
 
 };
 
@@ -233,3 +244,5 @@ struct ModelInstance{
 	ComPtr<ID3D12Resource> constantBuffer;
 
 };
+
+

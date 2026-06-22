@@ -24,11 +24,12 @@
       "shadowSmoothness": 0.0001,
       "textures": {
         "base": "Textures/UCSSU_Eyes.png",
-        "specular": "Textures/UCSSU_Eys_Spec.png"
+        "specular": "Textures/UCSSU_Eys_Spec.png",
+        "normal": "Textures/UCSSU_Eyes_NRM.png"
       }
     },
     "EyesHL": {
-      "visible": false,
+      "visible": true,
       "blendMode": "transparent",
       "diffuseColor": [ 0.0, 0.0, 0.0, 0.5019608],
       "shadeColor": [ 1.0, 1.0, 1.0, 1.0 ],
@@ -67,7 +68,8 @@
       "textures": {
         "base": "Textures/UCSSU_Headphone.png",
         "specular": "Textures/UCSSU_Headphone_Roughness.png",
-        "emission": "Textures/UCSSU_Headphone.png"
+        "emission": "Textures/UCSSU_Headphone.png",
+        "normal": "Textures/UCSSU_Headphone_NRM.png"
       }
     },
     "Hoodie": {
@@ -78,7 +80,8 @@
       "shadowSmoothness": 0.12,
       "textures": {
         "base": "Textures/UCSSU_Hoodie.png",
-        "emission": "Textures/UCSSU_Hoodie.png"
+        "emission": "Textures/UCSSU_Hoodie.png",
+        "normal": "Textures/UCSSU_Hoodie_NRM.png"
       }
     },
     "HoodieBackLED": {

@@ -213,11 +213,17 @@ xcopy /Y /I /E "$(ProjectDir)asset" "$(OutDir)asset\"</Command>
       <ShaderModel>5.0</ShaderModel>
       <ObjectFileOutput>$(OutDir)Shaders\VertexShader.cso</ObjectFileOutput>
     </FxCompile>
-    <FxCompile Include="Shaders\PixelShader.hlsl">
+    <FxCompile Include="Shaders\PhongPixelShader.hlsl">
       <ShaderType>Pixel</ShaderType>
       <EntryPointName>PSMain</EntryPointName>
       <ShaderModel>5.0</ShaderModel>
-      <ObjectFileOutput>$(OutDir)Shaders\PixelShader.cso</ObjectFileOutput>
+      <ObjectFileOutput>$(OutDir)Shaders\PhongPixelShader.cso</ObjectFileOutput>
+    </FxCompile>
+    <FxCompile Include="Shaders\NormalPixelShader.hlsl">
+      <ShaderType>Pixel</ShaderType>
+      <EntryPointName>PSMain</EntryPointName>
+      <ShaderModel>5.0</ShaderModel>
+      <ObjectFileOutput>$(OutDir)Shaders\NormalPixelShader.cso</ObjectFileOutput>
     </FxCompile>
   </ItemGroup>
   <ItemGroup>

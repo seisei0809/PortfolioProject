@@ -16,6 +16,7 @@ struct VSInput{
 	float3 position : POSITION;
 	float4 color : COLOR;
 	float3 normal : NORMAL;
+	float3 tangent : TANGENT;
 	float2 texcoord : TEXCOORD;
 
 };
@@ -26,6 +27,7 @@ struct PSInput{
 	float3 worldPosition : TEXCOORD1;
 	float4 color : COLOR;
 	float3 normal : NORMAL;
+	float3 tangent : TANGENT;
 	float2 texcoord : TEXCOORD;
 
 };
@@ -38,6 +40,7 @@ PSInput VSMain(VSInput input){
 	output.worldPosition = worldPosition.xyz;
 	output.color = input.color;
 	output.normal = normalize(mul(float4(input.normal, 0.0f), world).xyz);
+	output.tangent = normalize(mul(float4(input.tangent, 0.0f), world).xyz);
 	output.texcoord = input.texcoord;
 	return output;
 

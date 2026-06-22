@@ -197,6 +197,9 @@ Vertex CreateCubeVertex(
 	float normalX,
 	float normalY,
 	float normalZ,
+	float tangentX,
+	float tangentY,
+	float tangentZ,
 	float u,
 	float v){
 
@@ -211,6 +214,9 @@ Vertex CreateCubeVertex(
 	vertex.normal[0] = normalX;
 	vertex.normal[1] = normalY;
 	vertex.normal[2] = normalZ;
+	vertex.tangent[0] = tangentX;
+	vertex.tangent[1] = tangentY;
+	vertex.tangent[2] = tangentZ;
 	vertex.texcoord[0] = u;
 	vertex.texcoord[1] = v;
 
@@ -222,35 +228,35 @@ MeshData CreateCubeMeshData(){
 
 	MeshData meshData;
 	meshData.vertices = {
-		CreateCubeVertex(-0.5f, 0.5f, -0.5f, 0.0f, 0.0f, -1.0f, 0.0f, 0.0f),
-		CreateCubeVertex(0.5f, 0.5f, -0.5f, 0.0f, 0.0f, -1.0f, 1.0f, 0.0f),
-		CreateCubeVertex(0.5f, -0.5f, -0.5f, 0.0f, 0.0f, -1.0f, 1.0f, 1.0f),
-		CreateCubeVertex(-0.5f, -0.5f, -0.5f, 0.0f, 0.0f, -1.0f, 0.0f, 1.0f),
+		CreateCubeVertex(-0.5f, 0.5f, -0.5f, 0.0f, 0.0f, -1.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f),
+		CreateCubeVertex(0.5f, 0.5f, -0.5f, 0.0f, 0.0f, -1.0f, 1.0f, 0.0f, 0.0f, 1.0f, 0.0f),
+		CreateCubeVertex(0.5f, -0.5f, -0.5f, 0.0f, 0.0f, -1.0f, 1.0f, 0.0f, 0.0f, 1.0f, 1.0f),
+		CreateCubeVertex(-0.5f, -0.5f, -0.5f, 0.0f, 0.0f, -1.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f),
 
-		CreateCubeVertex(0.5f, 0.5f, 0.5f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f),
-		CreateCubeVertex(-0.5f, 0.5f, 0.5f, 0.0f, 0.0f, 1.0f, 1.0f, 0.0f),
-		CreateCubeVertex(-0.5f, -0.5f, 0.5f, 0.0f, 0.0f, 1.0f, 1.0f, 1.0f),
-		CreateCubeVertex(0.5f, -0.5f, 0.5f, 0.0f, 0.0f, 1.0f, 0.0f, 1.0f),
+		CreateCubeVertex(0.5f, 0.5f, 0.5f, 0.0f, 0.0f, 1.0f, -1.0f, 0.0f, 0.0f, 0.0f, 0.0f),
+		CreateCubeVertex(-0.5f, 0.5f, 0.5f, 0.0f, 0.0f, 1.0f, -1.0f, 0.0f, 0.0f, 1.0f, 0.0f),
+		CreateCubeVertex(-0.5f, -0.5f, 0.5f, 0.0f, 0.0f, 1.0f, -1.0f, 0.0f, 0.0f, 1.0f, 1.0f),
+		CreateCubeVertex(0.5f, -0.5f, 0.5f, 0.0f, 0.0f, 1.0f, -1.0f, 0.0f, 0.0f, 0.0f, 1.0f),
 
-		CreateCubeVertex(-0.5f, 0.5f, 0.5f, -1.0f, 0.0f, 0.0f, 0.0f, 0.0f),
-		CreateCubeVertex(-0.5f, 0.5f, -0.5f, -1.0f, 0.0f, 0.0f, 1.0f, 0.0f),
-		CreateCubeVertex(-0.5f, -0.5f, -0.5f, -1.0f, 0.0f, 0.0f, 1.0f, 1.0f),
-		CreateCubeVertex(-0.5f, -0.5f, 0.5f, -1.0f, 0.0f, 0.0f, 0.0f, 1.0f),
+		CreateCubeVertex(-0.5f, 0.5f, 0.5f, -1.0f, 0.0f, 0.0f, 0.0f, 0.0f, -1.0f, 0.0f, 0.0f),
+		CreateCubeVertex(-0.5f, 0.5f, -0.5f, -1.0f, 0.0f, 0.0f, 0.0f, 0.0f, -1.0f, 1.0f, 0.0f),
+		CreateCubeVertex(-0.5f, -0.5f, -0.5f, -1.0f, 0.0f, 0.0f, 0.0f, 0.0f, -1.0f, 1.0f, 1.0f),
+		CreateCubeVertex(-0.5f, -0.5f, 0.5f, -1.0f, 0.0f, 0.0f, 0.0f, 0.0f, -1.0f, 0.0f, 1.0f),
 
-		CreateCubeVertex(0.5f, 0.5f, -0.5f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f),
-		CreateCubeVertex(0.5f, 0.5f, 0.5f, 1.0f, 0.0f, 0.0f, 1.0f, 0.0f),
-		CreateCubeVertex(0.5f, -0.5f, 0.5f, 1.0f, 0.0f, 0.0f, 1.0f, 1.0f),
-		CreateCubeVertex(0.5f, -0.5f, -0.5f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f),
+		CreateCubeVertex(0.5f, 0.5f, -0.5f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f),
+		CreateCubeVertex(0.5f, 0.5f, 0.5f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 1.0f, 0.0f),
+		CreateCubeVertex(0.5f, -0.5f, 0.5f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 1.0f, 1.0f),
+		CreateCubeVertex(0.5f, -0.5f, -0.5f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 1.0f),
 
-		CreateCubeVertex(-0.5f, 0.5f, 0.5f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f),
-		CreateCubeVertex(0.5f, 0.5f, 0.5f, 0.0f, 1.0f, 0.0f, 1.0f, 0.0f),
-		CreateCubeVertex(0.5f, 0.5f, -0.5f, 0.0f, 1.0f, 0.0f, 1.0f, 1.0f),
-		CreateCubeVertex(-0.5f, 0.5f, -0.5f, 0.0f, 1.0f, 0.0f, 0.0f, 1.0f),
+		CreateCubeVertex(-0.5f, 0.5f, 0.5f, 0.0f, 1.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f),
+		CreateCubeVertex(0.5f, 0.5f, 0.5f, 0.0f, 1.0f, 0.0f, 1.0f, 0.0f, 0.0f, 1.0f, 0.0f),
+		CreateCubeVertex(0.5f, 0.5f, -0.5f, 0.0f, 1.0f, 0.0f, 1.0f, 0.0f, 0.0f, 1.0f, 1.0f),
+		CreateCubeVertex(-0.5f, 0.5f, -0.5f, 0.0f, 1.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f),
 
-		CreateCubeVertex(-0.5f, -0.5f, -0.5f, 0.0f, -1.0f, 0.0f, 0.0f, 0.0f),
-		CreateCubeVertex(0.5f, -0.5f, -0.5f, 0.0f, -1.0f, 0.0f, 1.0f, 0.0f),
-		CreateCubeVertex(0.5f, -0.5f, 0.5f, 0.0f, -1.0f, 0.0f, 1.0f, 1.0f),
-		CreateCubeVertex(-0.5f, -0.5f, 0.5f, 0.0f, -1.0f, 0.0f, 0.0f, 1.0f)
+		CreateCubeVertex(-0.5f, -0.5f, -0.5f, 0.0f, -1.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f),
+		CreateCubeVertex(0.5f, -0.5f, -0.5f, 0.0f, -1.0f, 0.0f, 1.0f, 0.0f, 0.0f, 1.0f, 0.0f),
+		CreateCubeVertex(0.5f, -0.5f, 0.5f, 0.0f, -1.0f, 0.0f, 1.0f, 0.0f, 0.0f, 1.0f, 1.0f),
+		CreateCubeVertex(-0.5f, -0.5f, 0.5f, 0.0f, -1.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f)
 	};
 	meshData.indices = {
 		0, 1, 2,
@@ -352,6 +358,7 @@ MaterialOverride ReadMaterialOverride(
 		materialOverride.shadowTexturePath = readTexturePath("shadow");
 		materialOverride.specularTexturePath = readTexturePath("specular");
 		materialOverride.emissionTexturePath = readTexturePath("emission");
+		materialOverride.normalTexturePath = readTexturePath("normal");
 
 	}
 
@@ -448,6 +455,12 @@ void ApplyMaterialOverride(const MaterialOverride& materialOverride, Material& m
 	if (!materialOverride.emissionTexturePath.empty()){
 
 		material.emissionTexturePath = materialOverride.emissionTexturePath;
+
+	}
+
+	if (!materialOverride.normalTexturePath.empty()){
+
+		material.normalTexturePath = materialOverride.normalTexturePath;
 
 	}
 
@@ -630,6 +643,7 @@ MeshData ModelLoader::LoadModelFile(
 		aiProcess_Triangulate |
 		aiProcess_JoinIdenticalVertices |
 		aiProcess_GenSmoothNormals |
+		aiProcess_CalcTangentSpace |
 		aiProcess_PreTransformVertices |
 		aiProcess_ConvertToLeftHanded;
 
@@ -706,6 +720,21 @@ MeshData ModelLoader::LoadModelFile(
 
 		}
 
+		aiString normalTexturePath;
+		assimpMaterial->GetTexture(aiTextureType_NORMALS, 0, &normalTexturePath);
+		if (normalTexturePath.length == 0){
+
+			assimpMaterial->GetTexture(aiTextureType_HEIGHT, 0, &normalTexturePath);
+
+		}
+
+		if (normalTexturePath.length > 0){
+
+			const std::filesystem::path materialNormalTexturePath = normalTexturePath.C_Str();
+			material.normalTexturePath = FindTextureFile(modelDirectory, materialNormalTexturePath);
+
+		}
+
 		const auto materialOverride = materialOverrides.find(ToLowerString(materialName));
 		if (materialOverride != materialOverrides.end()){
 
@@ -751,6 +780,9 @@ MeshData ModelLoader::LoadModelFile(
 			vertex.normal[0] = 0.0f;
 			vertex.normal[1] = 1.0f;
 			vertex.normal[2] = 0.0f;
+			vertex.tangent[0] = 1.0f;
+			vertex.tangent[1] = 0.0f;
+			vertex.tangent[2] = 0.0f;
 			vertex.color[0] = 1.0f;
 			vertex.color[1] = 1.0f;
 			vertex.color[2] = 1.0f;
@@ -762,6 +794,15 @@ MeshData ModelLoader::LoadModelFile(
 				vertex.normal[0] = normal.x;
 				vertex.normal[1] = normal.y;
 				vertex.normal[2] = normal.z;
+
+			}
+
+			if (mesh->HasTangentsAndBitangents()){
+
+				const aiVector3D& tangent = mesh->mTangents[i];
+				vertex.tangent[0] = tangent.x;
+				vertex.tangent[1] = tangent.y;
+				vertex.tangent[2] = tangent.z;
 
 			}
 
