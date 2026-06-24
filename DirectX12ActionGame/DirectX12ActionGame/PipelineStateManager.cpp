@@ -36,12 +36,19 @@ void PipelineStateManager::Initialize(ID3D12Device* device, const BuildSettings&
 	}
 
 	CreatePipelineStates();
+	CreateShadowPipelineState();
 
 }
 
 ID3D12PipelineState* PipelineStateManager::GetPipelineState(RenderMode renderMode, BlendMode blendMode) const{
 
 	return m_pipelineStates[static_cast<size_t>(renderMode)][static_cast<size_t>(blendMode)].Get();
+
+}
+
+ID3D12PipelineState* PipelineStateManager::GetShadowPipelineState() const{
+
+	return m_shadowPipelineState.Get();
 
 }
 
@@ -113,6 +120,39 @@ D3D12_GRAPHICS_PIPELINE_STATE_DESC PipelineStateManager::CreateBasePipelineState
 	pipelineStateDesc.SampleDesc.Count = 1;
 
 	return pipelineStateDesc;
+
+}
+
+void PipelineStateManager::CreateShadowPipelineState(){
+
+	D3D12_RASTERIZER_DESC rasterizerDesc{};
+	rasterizerDesc.FillMode = D3D12_FILL_MODE_SOLID;
+	rasterizerDesc.CullMode = D3D12_CULL_MODE_NONE;
+	rasterizerDesc.DepthBias = 1000;
+	rasterizerDesc.SlopeScaledDepthBias = 1.0f;
+	rasterizerDesc.DepthClipEnable = TRUE;
+
+	D3D12_GRAPHICS_PIPELINE_STATE_DESC pipelineStateDesc{};
+	pipelineStateDesc.pRootSignature = m_settings.rootSignature;
+	pipelineStateDesc.VS = { m_settings.shadowVertexShaderData, m_settings.shadowVertexShaderSize };
+	pipelineStateDesc.SampleMask = UINT_MAX;
+	pipelineStateDesc.RasterizerState = rasterizerDesc;
+	pipelineStateDesc.DepthStencilState.DepthEnable = TRUE;
+	pipelineStateDesc.DepthStencilState.DepthWriteMask = D3D12_DEPTH_WRITE_MASK_ALL;
+	pipelineStateDesc.DepthStencilState.DepthFunc = D3D12_COMPARISON_FUNC_LESS_EQUAL;
+	pipelineStateDesc.DepthStencilState.StencilEnable = FALSE;
+	pipelineStateDesc.BlendState = CreateOpaqueBlendDesc();
+	pipelineStateDesc.InputLayout = { m_settings.inputElements, m_settings.inputElementCount };
+	pipelineStateDesc.PrimitiveTopologyType = D3D12_PRIMITIVE_TOPOLOGY_TYPE_TRIANGLE;
+	pipelineStateDesc.NumRenderTargets = 0;
+	pipelineStateDesc.DSVFormat = m_settings.depthBufferFormat;
+	pipelineStateDesc.SampleDesc.Count = 1;
+
+	CheckHResult(
+		m_device->CreateGraphicsPipelineState(
+			&pipelineStateDesc,
+			IID_PPV_ARGS(&m_shadowPipelineState)),
+		"CreateGraphicsPipelineState Shadow");
 
 }
 

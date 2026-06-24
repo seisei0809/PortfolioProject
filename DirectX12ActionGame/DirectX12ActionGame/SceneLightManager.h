@@ -4,13 +4,8 @@
 
 #include <array>
 
-// ライト調整の主な場所:
-// 1. DemoNormalSceneLightCount … Point と Spot を合わせた使用灯数
-// 2. このファイル … Point/Spot の色・射程・角度・配置オフセット
-// 3. SceneLightManager.cpp … SetupDemoLights() の配置
-// 4. Shaders/PhongPixelShader.hlsl … localLightIntensity
-
-inline constexpr UINT DemoNormalSceneLightCount = 2;
+// 第16回ではShadowMapの見え方を優先するため、補助用のPoint/Spotは使わない。
+inline constexpr UINT DemoNormalSceneLightCount = 0;
 inline constexpr float DemoPointLightColorScale = 2.0f;
 inline constexpr float DemoSpotLightColorScale = 1.0f;
 inline constexpr float DemoPointLightPositionX = -1.55f;
@@ -26,7 +21,7 @@ inline constexpr float DemoPointLightRange = 5.5f;
 inline constexpr float DemoSpotLightRange = 5.0f;
 inline constexpr float DemoSpotInnerConeDegrees = 12.0f;
 inline constexpr float DemoSpotOuterConeDegrees = 28.0f;
-inline constexpr float DemoAmbientLight = 0.12f;
+inline constexpr float DemoAmbientLight = 0.05f;
 
 class SceneLightManager{
 
@@ -41,6 +36,8 @@ public:
 		const DirectX::XMFLOAT3& cameraPosition) const;
 
 	LightType GetLightType() const;
+
+	DirectX::XMFLOAT3 GetDirectionalLightDirection() const;
 
 private:
 

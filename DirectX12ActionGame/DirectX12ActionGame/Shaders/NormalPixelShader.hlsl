@@ -4,6 +4,7 @@ SamplerState baseSampler : register(s0);
 cbuffer SceneConstantBuffer : register(b0){
 
 	float4x4 worldViewProjection;
+	float4x4 lightWorldViewProjection;
 	float4x4 world;
 	float4 cameraPosition;
 	float4 lightPosition;
@@ -18,6 +19,7 @@ struct PSInput{
 
 	float4 position : SV_POSITION;
 	float3 worldPosition : TEXCOORD1;
+	float4 lightClipPosition : TEXCOORD2;
 	float4 color : COLOR;
 	float3 normal : NORMAL;
 	float3 tangent : TANGENT;

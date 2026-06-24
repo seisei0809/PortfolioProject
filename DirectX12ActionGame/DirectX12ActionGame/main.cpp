@@ -17,7 +17,18 @@ constexpr int ClientWidth = 1280;
 constexpr int ClientHeight = 720;
 constexpr UINT FrameBufferCount = 2;
 constexpr UINT MaxTextureCount = 256;
+constexpr UINT ShadowMapSrvIndex = MaxTextureCount - 1;
+constexpr UINT ShadowMapSize = 2048;
 constexpr DXGI_FORMAT ColorBufferFormat = DXGI_FORMAT_R8G8B8A8_UNORM;
+constexpr DXGI_FORMAT DepthBufferFormat = DXGI_FORMAT_D32_FLOAT;
+constexpr DXGI_FORMAT ShadowMapResourceFormat = DXGI_FORMAT_R32_TYPELESS;
+constexpr DXGI_FORMAT ShadowMapDepthFormat = DXGI_FORMAT_D32_FLOAT;
+constexpr DXGI_FORMAT ShadowMapSrvFormat = DXGI_FORMAT_R32_FLOAT;
+constexpr float ShadowCameraDistance = 8.0f;
+constexpr float ShadowCameraSize = 9.0f;
+constexpr float ShadowCameraNearZ = 0.1f;
+constexpr float ShadowCameraFarZ = 20.0f;
+constexpr float DirectionalShadowStrength = 0.9f;
 constexpr std::array<D3D_FEATURE_LEVEL, 5> FeatureLevels = {
 
 	D3D_FEATURE_LEVEL_12_2,
@@ -111,7 +122,8 @@ void UpdateWindowTitle(
 	bool vsyncEnabled,
 	bool tearingEnabled,
 	RenderMode renderMode,
-	bool normalTextureEnabled,
+	bool shadowEnabled,
+	bool shadowFollowsCamera,
 	LightType lightType){
 
 	std::wstring renderModeLabel = L"Phong";
@@ -129,7 +141,7 @@ void UpdateWindowTitle(
 	}
 	else if (lightType == LightType::Directional){
 
-		lightTypeLabel = L"Directional + Point + Spot";
+		lightTypeLabel = L"Directional";
 
 	}
 	else if (lightType == LightType::Spot){
@@ -148,8 +160,10 @@ void UpdateWindowTitle(
 		<< WindowTitle
 		<< L" Render: "
 		<< renderModeLabel
-		<< L" NormalTex: "
-		<< (normalTextureEnabled ? L"ON" : L"OFF")
+		<< L" Shadow: "
+		<< (shadowEnabled ? L"ON" : L"OFF")
+		<< L" ShadowTarget: "
+		<< (shadowFollowsCamera ? L"Camera" : L"World")
 		<< L" Light: "
 		<< lightTypeLabel
 		<< L" FPS: "
@@ -179,6 +193,7 @@ public:
 		CreateCommandObjects();
 		CreateFence();
 		CreateTextureDescriptorHeap();
+		CreateShadowMap();
 		CreateMeshPipeline();
 		CreateMeshBuffers();
 		CreateConstantBuffer();
@@ -209,6 +224,15 @@ public:
 				m_pipelineStateManager.GetPipelineState(m_renderMode, BlendMode::Opaque)),
 			"CommandList Reset");
 
+		ID3D12DescriptorHeap* descriptorHeaps[] = { m_srvHeap.Get() };
+		m_commandList->SetDescriptorHeaps(1, descriptorHeaps);
+		m_commandList->SetGraphicsRootSignature(m_rootSignature.Get());
+		m_commandList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
+		m_commandList->IASetVertexBuffers(0, 1, &m_vertexBufferView);
+		m_commandList->IASetIndexBuffer(&m_indexBufferView);
+
+		DrawShadowMapPass();
+
 		D3D12_RESOURCE_BARRIER barrierToRenderTarget{};
 		barrierToRenderTarget.Type = D3D12_RESOURCE_BARRIER_TYPE_TRANSITION;
 		barrierToRenderTarget.Transition.pResource = m_renderTargets[m_frameIndex].Get();
@@ -238,7 +262,6 @@ public:
 
 		// ここからメッシュ描画の設定。
 		// PipelineStateはReset時に指定済みなので、ここではシェーダーが参照するRootSignatureを設定する。
-		ID3D12DescriptorHeap* descriptorHeaps[] = { m_srvHeap.Get() };
 		m_commandList->SetDescriptorHeaps(1, descriptorHeaps);
 		m_commandList->SetGraphicsRootSignature(m_rootSignature.Get());
 
@@ -287,6 +310,58 @@ public:
 		frameContext.fenceValue = Signal();
 
 		m_frameIndex = m_swapChain->GetCurrentBackBufferIndex();
+
+	}
+
+	void DrawShadowMapPass(){
+
+		D3D12_RESOURCE_BARRIER barrierToDepthWrite{};
+		barrierToDepthWrite.Type = D3D12_RESOURCE_BARRIER_TYPE_TRANSITION;
+		barrierToDepthWrite.Transition.pResource = m_shadowMap.Get();
+		barrierToDepthWrite.Transition.Subresource = D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES;
+		barrierToDepthWrite.Transition.StateBefore = D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE;
+		barrierToDepthWrite.Transition.StateAfter = D3D12_RESOURCE_STATE_DEPTH_WRITE;
+		m_commandList->ResourceBarrier(1, &barrierToDepthWrite);
+
+		m_commandList->RSSetViewports(1, &m_shadowViewport);
+		m_commandList->RSSetScissorRects(1, &m_shadowScissorRect);
+		m_commandList->OMSetRenderTargets(0, nullptr, FALSE, &m_shadowDsvHandle);
+		m_commandList->ClearDepthStencilView(
+			m_shadowDsvHandle,
+			D3D12_CLEAR_FLAG_DEPTH,
+			1.0f,
+			0,
+			0,
+			nullptr);
+		m_commandList->SetPipelineState(m_pipelineStateManager.GetShadowPipelineState());
+
+		for (const ModelInstance& model : m_modelInstances){
+
+			m_commandList->SetGraphicsRootConstantBufferView(0, model.constantBuffer->GetGPUVirtualAddress());
+
+			for (UINT subMeshOffset = 0; subMeshOffset < model.subMeshCount; ++subMeshOffset){
+
+				const SubMesh& subMesh = m_subMeshes[model.subMeshStart + subMeshOffset];
+				const Material& material = m_materials[subMesh.materialIndex];
+				if (!material.visible || material.blendMode != BlendMode::Opaque){
+
+					continue;
+
+				}
+
+				m_commandList->DrawIndexedInstanced(subMesh.indexCount, 1, subMesh.startIndex, 0, 0);
+
+			}
+
+		}
+
+		D3D12_RESOURCE_BARRIER barrierToShaderResource{};
+		barrierToShaderResource.Type = D3D12_RESOURCE_BARRIER_TYPE_TRANSITION;
+		barrierToShaderResource.Transition.pResource = m_shadowMap.Get();
+		barrierToShaderResource.Transition.Subresource = D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES;
+		barrierToShaderResource.Transition.StateBefore = D3D12_RESOURCE_STATE_DEPTH_WRITE;
+		barrierToShaderResource.Transition.StateAfter = D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE;
+		m_commandList->ResourceBarrier(1, &barrierToShaderResource);
 
 	}
 
@@ -396,8 +471,11 @@ public:
 		m_commandList->SetGraphicsRootDescriptorTable(
 			5,
 			m_textures[material.normalTextureIndex].srvGpuHandle);
-		m_commandList->SetGraphicsRoot32BitConstants(
+		m_commandList->SetGraphicsRootDescriptorTable(
 			6,
+			m_shadowMapSrvGpuHandle);
+		m_commandList->SetGraphicsRoot32BitConstants(
+			7,
 			static_cast<UINT>(sizeof(MaterialConstants) / sizeof(float)),
 			&material.constants,
 			0);
@@ -410,19 +488,13 @@ public:
 
 		if (InputManager::IsKeyPressed('1')){
 
-			m_renderMode = RenderMode::Phong;
+			m_shadowEnabled = !m_shadowEnabled;
 
 		}
 
 		if (InputManager::IsKeyPressed('2')){
 
-			m_renderMode = RenderMode::Normal;
-
-		}
-
-		if (InputManager::IsKeyPressed('3')){
-
-			m_normalTextureEnabled = !m_normalTextureEnabled;
+			m_shadowFollowsCamera = !m_shadowFollowsCamera;
 
 		}
 
@@ -461,6 +533,18 @@ public:
 	bool IsNormalTextureEnabled() const{
 
 		return m_normalTextureEnabled;
+
+	}
+
+	bool IsShadowEnabled() const{
+
+		return m_shadowEnabled;
+
+	}
+
+	bool IsShadowFollowingCamera() const{
+
+		return m_shadowFollowsCamera;
 
 	}
 
@@ -656,7 +740,7 @@ private:
 		// DepthBufferを描画時に使うためのViewを置くDescriptorHeapを作る。
 		D3D12_DESCRIPTOR_HEAP_DESC dsvHeapDesc{};
 		dsvHeapDesc.Type = D3D12_DESCRIPTOR_HEAP_TYPE_DSV;
-		dsvHeapDesc.NumDescriptors = 1;
+		dsvHeapDesc.NumDescriptors = 2;
 
 		ThrowIfFailed(m_device->CreateDescriptorHeap(&dsvHeapDesc, IID_PPV_ARGS(&m_dsvHeap)), "CreateDescriptorHeap DSV");
 
@@ -677,7 +761,7 @@ private:
 		resourceDesc.Height = ClientHeight;
 		resourceDesc.DepthOrArraySize = 1;
 		resourceDesc.MipLevels = 1;
-		resourceDesc.Format = DXGI_FORMAT_D32_FLOAT;
+		resourceDesc.Format = DepthBufferFormat;
 		resourceDesc.SampleDesc.Count = 1;
 		resourceDesc.SampleDesc.Quality = 0;
 		resourceDesc.Layout = D3D12_TEXTURE_LAYOUT_UNKNOWN;
@@ -686,7 +770,7 @@ private:
 		// DepthBufferをクリアするときの値。
 		// 深度は1.0でクリアして、これから描くものが手前なら通るようにする。
 		D3D12_CLEAR_VALUE clearValue{};
-		clearValue.Format = DXGI_FORMAT_D32_FLOAT;
+		clearValue.Format = DepthBufferFormat;
 		clearValue.DepthStencil.Depth = 1.0f;
 		clearValue.DepthStencil.Stencil = 0;
 
@@ -700,7 +784,7 @@ private:
 
 		// 作成したDepthBufferをDepthStencilとして見るためのViewを作る。
 		D3D12_DEPTH_STENCIL_VIEW_DESC dsvDesc{};
-		dsvDesc.Format = DXGI_FORMAT_D32_FLOAT;
+		dsvDesc.Format = DepthBufferFormat;
 		dsvDesc.ViewDimension = D3D12_DSV_DIMENSION_TEXTURE2D;
 
 		m_device->CreateDepthStencilView(
@@ -759,6 +843,77 @@ private:
 
 	}
 
+	void CreateShadowMap(){
+
+		D3D12_HEAP_PROPERTIES heapProperties{};
+		heapProperties.Type = D3D12_HEAP_TYPE_DEFAULT;
+		heapProperties.CPUPageProperty = D3D12_CPU_PAGE_PROPERTY_UNKNOWN;
+		heapProperties.MemoryPoolPreference = D3D12_MEMORY_POOL_UNKNOWN;
+		heapProperties.CreationNodeMask = 1;
+		heapProperties.VisibleNodeMask = 1;
+
+		D3D12_RESOURCE_DESC resourceDesc{};
+		resourceDesc.Dimension = D3D12_RESOURCE_DIMENSION_TEXTURE2D;
+		resourceDesc.Alignment = 0;
+		resourceDesc.Width = ShadowMapSize;
+		resourceDesc.Height = ShadowMapSize;
+		resourceDesc.DepthOrArraySize = 1;
+		resourceDesc.MipLevels = 1;
+		resourceDesc.Format = ShadowMapResourceFormat;
+		resourceDesc.SampleDesc.Count = 1;
+		resourceDesc.SampleDesc.Quality = 0;
+		resourceDesc.Layout = D3D12_TEXTURE_LAYOUT_UNKNOWN;
+		resourceDesc.Flags = D3D12_RESOURCE_FLAG_ALLOW_DEPTH_STENCIL;
+
+		D3D12_CLEAR_VALUE clearValue{};
+		clearValue.Format = ShadowMapDepthFormat;
+		clearValue.DepthStencil.Depth = 1.0f;
+		clearValue.DepthStencil.Stencil = 0;
+
+		ThrowIfFailed(m_device->CreateCommittedResource(
+			&heapProperties,
+			D3D12_HEAP_FLAG_NONE,
+			&resourceDesc,
+			D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE,
+			&clearValue,
+			IID_PPV_ARGS(&m_shadowMap)), "CreateCommittedResource ShadowMap");
+
+		D3D12_DEPTH_STENCIL_VIEW_DESC dsvDesc{};
+		dsvDesc.Format = ShadowMapDepthFormat;
+		dsvDesc.ViewDimension = D3D12_DSV_DIMENSION_TEXTURE2D;
+
+		m_shadowDsvHandle = m_dsvHeap->GetCPUDescriptorHandleForHeapStart();
+		m_shadowDsvHandle.ptr += m_device->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_DSV);
+		m_device->CreateDepthStencilView(m_shadowMap.Get(), &dsvDesc, m_shadowDsvHandle);
+
+		D3D12_SHADER_RESOURCE_VIEW_DESC srvDesc{};
+		srvDesc.Shader4ComponentMapping = D3D12_DEFAULT_SHADER_4_COMPONENT_MAPPING;
+		srvDesc.Format = ShadowMapSrvFormat;
+		srvDesc.ViewDimension = D3D12_SRV_DIMENSION_TEXTURE2D;
+		srvDesc.Texture2D.MipLevels = 1;
+
+		D3D12_CPU_DESCRIPTOR_HANDLE srvCpuHandle = m_srvHeap->GetCPUDescriptorHandleForHeapStart();
+		srvCpuHandle.ptr += static_cast<SIZE_T>(ShadowMapSrvIndex) * m_srvDescriptorSize;
+
+		m_shadowMapSrvGpuHandle = m_srvHeap->GetGPUDescriptorHandleForHeapStart();
+		m_shadowMapSrvGpuHandle.ptr += static_cast<UINT64>(ShadowMapSrvIndex) * m_srvDescriptorSize;
+
+		m_device->CreateShaderResourceView(m_shadowMap.Get(), &srvDesc, srvCpuHandle);
+
+		m_shadowViewport.TopLeftX = 0.0f;
+		m_shadowViewport.TopLeftY = 0.0f;
+		m_shadowViewport.Width = static_cast<float>(ShadowMapSize);
+		m_shadowViewport.Height = static_cast<float>(ShadowMapSize);
+		m_shadowViewport.MinDepth = 0.0f;
+		m_shadowViewport.MaxDepth = 1.0f;
+
+		m_shadowScissorRect.left = 0;
+		m_shadowScissorRect.top = 0;
+		m_shadowScissorRect.right = ShadowMapSize;
+		m_shadowScissorRect.bottom = ShadowMapSize;
+
+	}
+
 	UINT CreateTextureFromFile(const std::filesystem::path& path){
 
 		const ImageData image = ImageLoader::LoadImageFile(path);
@@ -801,7 +956,7 @@ private:
 
 	UINT CreateTextureFromImage(const ImageData& image){
 
-		if (m_textures.size() >= MaxTextureCount){
+		if (m_textures.size() >= ShadowMapSrvIndex){
 
 			throw std::runtime_error("Texture count exceeded MaxTextureCount.");
 
@@ -954,10 +1109,11 @@ private:
 		// ビルド時に作ったCSOを、相対パスでShadersフォルダから読む。
 		// Visual Studio実行時はプロジェクト側、exe直接実行時は出力先側のShadersを見る想定。
 		m_vertexShader = FileLoader::LoadBinaryFile(L"Shaders/VertexShader.cso");
+		m_shadowVertexShader = FileLoader::LoadBinaryFile(L"Shaders/ShadowVertexShader.cso");
 		m_phongPixelShader = FileLoader::LoadBinaryFile(L"Shaders/PhongPixelShader.cso");
 		m_normalPixelShader = FileLoader::LoadBinaryFile(L"Shaders/NormalPixelShader.cso");
 
-		D3D12_DESCRIPTOR_RANGE srvRanges[5]{};
+		D3D12_DESCRIPTOR_RANGE srvRanges[6]{};
 		for (UINT rangeIndex = 0; rangeIndex < _countof(srvRanges); ++rangeIndex){
 
 			srvRanges[rangeIndex].RangeType = D3D12_DESCRIPTOR_RANGE_TYPE_SRV;
@@ -968,7 +1124,7 @@ private:
 
 		}
 
-		D3D12_ROOT_PARAMETER rootParameters[7]{};
+		D3D12_ROOT_PARAMETER rootParameters[8]{};
 		rootParameters[0].ParameterType = D3D12_ROOT_PARAMETER_TYPE_CBV;
 		rootParameters[0].Descriptor.ShaderRegister = 0;
 		rootParameters[0].Descriptor.RegisterSpace = 0;
@@ -1004,35 +1160,47 @@ private:
 		rootParameters[5].DescriptorTable.pDescriptorRanges = &srvRanges[4];
 		rootParameters[5].ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
 
-		// PixelShaderへMaterialの色や光沢パラメータを渡す。
-		rootParameters[6].ParameterType = D3D12_ROOT_PARAMETER_TYPE_32BIT_CONSTANTS;
-		rootParameters[6].Constants.ShaderRegister = 1;
-		rootParameters[6].Constants.RegisterSpace = 0;
-		rootParameters[6].Constants.Num32BitValues = static_cast<UINT>(sizeof(MaterialConstants) / sizeof(float));
+		// PixelShaderへShadowMap用のSRVを渡す。
+		rootParameters[6].ParameterType = D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE;
+		rootParameters[6].DescriptorTable.NumDescriptorRanges = 1;
+		rootParameters[6].DescriptorTable.pDescriptorRanges = &srvRanges[5];
 		rootParameters[6].ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
 
-		D3D12_STATIC_SAMPLER_DESC samplerDesc{};
-		samplerDesc.Filter = D3D12_FILTER_MIN_MAG_MIP_POINT;
-		samplerDesc.AddressU = D3D12_TEXTURE_ADDRESS_MODE_WRAP;
-		samplerDesc.AddressV = D3D12_TEXTURE_ADDRESS_MODE_WRAP;
-		samplerDesc.AddressW = D3D12_TEXTURE_ADDRESS_MODE_WRAP;
-		samplerDesc.MipLODBias = 0.0f;
-		samplerDesc.MaxAnisotropy = 1;
-		samplerDesc.ComparisonFunc = D3D12_COMPARISON_FUNC_ALWAYS;
-		samplerDesc.BorderColor = D3D12_STATIC_BORDER_COLOR_OPAQUE_WHITE;
-		samplerDesc.MinLOD = 0.0f;
-		samplerDesc.MaxLOD = D3D12_FLOAT32_MAX;
-		samplerDesc.ShaderRegister = 0;
-		samplerDesc.RegisterSpace = 0;
-		samplerDesc.ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
+		// PixelShaderへMaterialの色や光沢パラメータを渡す。
+		rootParameters[7].ParameterType = D3D12_ROOT_PARAMETER_TYPE_32BIT_CONSTANTS;
+		rootParameters[7].Constants.ShaderRegister = 1;
+		rootParameters[7].Constants.RegisterSpace = 0;
+		rootParameters[7].Constants.Num32BitValues = static_cast<UINT>(sizeof(MaterialConstants) / sizeof(float));
+		rootParameters[7].ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
+
+		D3D12_STATIC_SAMPLER_DESC samplerDescs[2]{};
+		samplerDescs[0].Filter = D3D12_FILTER_MIN_MAG_MIP_POINT;
+		samplerDescs[0].AddressU = D3D12_TEXTURE_ADDRESS_MODE_WRAP;
+		samplerDescs[0].AddressV = D3D12_TEXTURE_ADDRESS_MODE_WRAP;
+		samplerDescs[0].AddressW = D3D12_TEXTURE_ADDRESS_MODE_WRAP;
+		samplerDescs[0].MipLODBias = 0.0f;
+		samplerDescs[0].MaxAnisotropy = 1;
+		samplerDescs[0].ComparisonFunc = D3D12_COMPARISON_FUNC_ALWAYS;
+		samplerDescs[0].BorderColor = D3D12_STATIC_BORDER_COLOR_OPAQUE_WHITE;
+		samplerDescs[0].MinLOD = 0.0f;
+		samplerDescs[0].MaxLOD = D3D12_FLOAT32_MAX;
+		samplerDescs[0].ShaderRegister = 0;
+		samplerDescs[0].RegisterSpace = 0;
+		samplerDescs[0].ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
+
+		samplerDescs[1] = samplerDescs[0];
+		samplerDescs[1].AddressU = D3D12_TEXTURE_ADDRESS_MODE_CLAMP;
+		samplerDescs[1].AddressV = D3D12_TEXTURE_ADDRESS_MODE_CLAMP;
+		samplerDescs[1].AddressW = D3D12_TEXTURE_ADDRESS_MODE_CLAMP;
+		samplerDescs[1].ShaderRegister = 1;
 
 		// RootSignatureには、シェーダーへ渡すリソースの受け口を登録する。
-		// 今回はb0のシーン用ConstantBuffer、b1のMaterial、t0からt4のTexture、s0のSamplerを設定する。
+		// 今回はb0のシーン用ConstantBuffer、b1のMaterial、t0からt5のTexture、s0からs1のSamplerを設定する。
 		D3D12_ROOT_SIGNATURE_DESC rootSignatureDesc{};
 		rootSignatureDesc.NumParameters = _countof(rootParameters);
 		rootSignatureDesc.pParameters = rootParameters;
-		rootSignatureDesc.NumStaticSamplers = 1;
-		rootSignatureDesc.pStaticSamplers = &samplerDesc;
+		rootSignatureDesc.NumStaticSamplers = _countof(samplerDescs);
+		rootSignatureDesc.pStaticSamplers = samplerDescs;
 		rootSignatureDesc.Flags = D3D12_ROOT_SIGNATURE_FLAG_ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT;
 
 		// RootSignatureはDescから直接作れない。
@@ -1080,12 +1248,14 @@ private:
 		pipelineSettings.rootSignature = m_rootSignature.Get();
 		pipelineSettings.vertexShaderData = m_vertexShader.data();
 		pipelineSettings.vertexShaderSize = m_vertexShader.size();
+		pipelineSettings.shadowVertexShaderData = m_shadowVertexShader.data();
+		pipelineSettings.shadowVertexShaderSize = m_shadowVertexShader.size();
 		pipelineSettings.pixelShaderData = m_phongPixelShader.data();
 		pipelineSettings.pixelShaderSize = m_phongPixelShader.size();
 		pipelineSettings.normalPixelShaderData = m_normalPixelShader.data();
 		pipelineSettings.normalPixelShaderSize = m_normalPixelShader.size();
 		pipelineSettings.colorBufferFormat = ColorBufferFormat;
-		pipelineSettings.depthBufferFormat = DXGI_FORMAT_D32_FLOAT;
+		pipelineSettings.depthBufferFormat = DepthBufferFormat;
 		pipelineSettings.inputElements = inputElements;
 		pipelineSettings.inputElementCount = _countof(inputElements);
 		m_pipelineStateManager.Initialize(m_device.Get(), pipelineSettings);
@@ -1372,6 +1542,35 @@ private:
 
 	}
 
+	DirectX::XMMATRIX CreateDirectionalLightViewProjectionMatrix() const{
+
+		const DirectX::XMFLOAT3 lightDirectionFloat = m_sceneLightManager.GetDirectionalLightDirection();
+		DirectX::XMVECTOR lightDirection = DirectX::XMLoadFloat3(&lightDirectionFloat);
+		lightDirection = DirectX::XMVector3Normalize(lightDirection);
+
+		DirectX::XMVECTOR target = DirectX::XMVectorSet(0.0f, 0.6f, 0.0f, 1.0f);
+		if (m_shadowFollowsCamera){
+
+			target = DirectX::XMLoadFloat3(&m_camera.target);
+
+		}
+
+		const DirectX::XMVECTOR eye = DirectX::XMVectorSubtract(
+			target,
+			DirectX::XMVectorScale(lightDirection, ShadowCameraDistance));
+		const DirectX::XMVECTOR up = DirectX::XMVectorSet(0.0f, 1.0f, 0.0f, 0.0f);
+
+		const DirectX::XMMATRIX lightView = DirectX::XMMatrixLookAtLH(eye, target, up);
+		const DirectX::XMMATRIX lightProjection = DirectX::XMMatrixOrthographicLH(
+			ShadowCameraSize,
+			ShadowCameraSize,
+			ShadowCameraNearZ,
+			ShadowCameraFarZ);
+
+		return lightView * lightProjection;
+
+	}
+
 	void UpdateCamera(double deltaSeconds){
 
 		const float moveSpeed = static_cast<float>(2.0 * deltaSeconds);
@@ -1502,6 +1701,7 @@ private:
 
 		const DirectX::XMMATRIX view = CreateViewMatrix();
 		const DirectX::XMMATRIX projection = CreateProjectionMatrix();
+		const DirectX::XMMATRIX lightViewProjection = CreateDirectionalLightViewProjectionMatrix();
 
 		for (ModelInstance& model : m_modelInstances){
 
@@ -1514,10 +1714,14 @@ private:
 				&constantBuffer.worldViewProjection,
 				DirectX::XMMatrixTranspose(world * view * projection));
 			DirectX::XMStoreFloat4x4(
+				&constantBuffer.lightWorldViewProjection,
+				DirectX::XMMatrixTranspose(world * lightViewProjection));
+			DirectX::XMStoreFloat4x4(
 				&constantBuffer.world,
 				DirectX::XMMatrixTranspose(world));
 			m_sceneLightManager.FillSceneConstants(constantBuffer, m_camera.eye);
 			constantBuffer.lightParams.z = m_normalTextureEnabled ? 1.0f : 0.0f;
+			constantBuffer.lightParams.w = m_shadowEnabled ? DirectionalShadowStrength : 0.0f;
 
 			void* mappedData = nullptr;
 			ThrowIfFailed(model.constantBuffer->Map(0, nullptr, &mappedData), "ConstantBuffer Map");
@@ -1586,14 +1790,20 @@ private:
 	PipelineStateManager m_pipelineStateManager;
 	ComPtr<ID3D12Resource> m_vertexBuffer;
 	ComPtr<ID3D12Resource> m_indexBuffer;
+	ComPtr<ID3D12Resource> m_shadowMap;
 	std::vector<uint8_t> m_vertexShader;
+	std::vector<uint8_t> m_shadowVertexShader;
 	std::vector<uint8_t> m_phongPixelShader;
 	std::vector<uint8_t> m_normalPixelShader;
 	D3D12_VERTEX_BUFFER_VIEW m_vertexBufferView{};
 	D3D12_INDEX_BUFFER_VIEW m_indexBufferView{};
 	UINT m_indexCount = 0;
 	D3D12_VIEWPORT m_viewport{};
+	D3D12_VIEWPORT m_shadowViewport{};
 	D3D12_RECT m_scissorRect{};
+	D3D12_RECT m_shadowScissorRect{};
+	D3D12_CPU_DESCRIPTOR_HANDLE m_shadowDsvHandle{};
+	D3D12_GPU_DESCRIPTOR_HANDLE m_shadowMapSrvGpuHandle{};
 	std::vector<TextureResource> m_textures;
 	std::vector<Material> m_materials;
 	std::vector<SubMesh> m_subMeshes;
@@ -1607,7 +1817,9 @@ private:
 	UINT m_frameIndex = 0;
 	uint64_t m_nextFenceValue = 0;
 	RenderMode m_renderMode = RenderMode::Phong;
-	bool m_normalTextureEnabled = true;
+	bool m_normalTextureEnabled = false;
+	bool m_shadowEnabled = true;
+	bool m_shadowFollowsCamera = false;
 	bool m_vsyncEnabled = true;
 	bool m_tearingSupported = false;
 
@@ -1699,7 +1911,8 @@ int Run(int commandShow){
 						renderer.IsVSyncEnabled(),
 						renderer.IsTearingEnabled(),
 						renderer.GetRenderMode(),
-						renderer.IsNormalTextureEnabled(),
+						renderer.IsShadowEnabled(),
+						renderer.IsShadowFollowingCamera(),
 						renderer.GetLightType());
 					shouldUpdateTitle = false;
 

@@ -165,6 +165,7 @@ struct GpuSceneLight{
 struct SceneConstantBuffer{
 
 	DirectX::XMFLOAT4X4 worldViewProjection;
+	DirectX::XMFLOAT4X4 lightWorldViewProjection;
 	DirectX::XMFLOAT4X4 world;
 	DirectX::XMFLOAT4 cameraPosition;
 	DirectX::XMFLOAT4 lightPosition;

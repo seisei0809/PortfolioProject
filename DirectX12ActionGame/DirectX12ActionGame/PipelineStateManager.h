@@ -18,6 +18,8 @@ public:
 		ID3D12RootSignature* rootSignature = nullptr;
 		const std::uint8_t* vertexShaderData = nullptr;
 		size_t vertexShaderSize = 0;
+		const std::uint8_t* shadowVertexShaderData = nullptr;
+		size_t shadowVertexShaderSize = 0;
 		const std::uint8_t* pixelShaderData = nullptr;
 		size_t pixelShaderSize = 0;
 		const std::uint8_t* normalPixelShaderData = nullptr;
@@ -33,8 +35,12 @@ public:
 
 	ID3D12PipelineState* GetPipelineState(RenderMode renderMode, BlendMode blendMode) const;
 
+	ID3D12PipelineState* GetShadowPipelineState() const;
+
 private:
 	void CreatePipelineStates();
+
+	void CreateShadowPipelineState();
 
 	D3D12_GRAPHICS_PIPELINE_STATE_DESC CreateBasePipelineStateDesc(RenderMode renderMode) const;
 
@@ -48,6 +54,7 @@ private:
 	std::array<
 		std::array<Microsoft::WRL::ComPtr<ID3D12PipelineState>, 2>,
 		2> m_pipelineStates{};
+	Microsoft::WRL::ComPtr<ID3D12PipelineState> m_shadowPipelineState;
 
 };
 

@@ -3,7 +3,9 @@ Texture2D shadowTexture : register(t1);
 Texture2D specularTexture : register(t2);
 Texture2D emissionTexture : register(t3);
 Texture2D normalTexture : register(t4);
+Texture2D shadowMapTexture : register(t5);
 SamplerState baseSampler : register(s0);
+SamplerState shadowSampler : register(s1);
 
 static const uint SceneLightCount = 9;
 
@@ -18,6 +20,7 @@ struct GpuSceneLight{
 cbuffer SceneConstantBuffer : register(b0){
 
 	float4x4 worldViewProjection;
+	float4x4 lightWorldViewProjection;
 	float4x4 world;
 	float4 cameraPosition;
 	float4 lightPosition;
@@ -44,6 +47,7 @@ struct PSInput{
 
 	float4 position : SV_POSITION;
 	float3 worldPosition : TEXCOORD1;
+	float4 lightClipPosition : TEXCOORD2;
 	float4 color : COLOR;
 	float3 normal : NORMAL;
 	float3 tangent : TANGENT;
@@ -95,6 +99,27 @@ LightContribution EvaluateLocalLight(GpuSceneLight sceneLight, float3 worldPosit
 
 }
 
+float CalculateShadowFactor(float4 lightClipPosition){
+
+	float3 projectedPosition = lightClipPosition.xyz / lightClipPosition.w;
+	float2 shadowTexcoord = projectedPosition.xy * float2(0.5f, -0.5f) + 0.5f;
+	float currentDepth = projectedPosition.z;
+
+	float insideShadowMap =
+		step(0.0f, shadowTexcoord.x) *
+		step(shadowTexcoord.x, 1.0f) *
+		step(0.0f, shadowTexcoord.y) *
+		step(shadowTexcoord.y, 1.0f) *
+		step(0.0f, currentDepth) *
+		step(currentDepth, 1.0f);
+
+	float shadowMapDepth = shadowMapTexture.Sample(shadowSampler, shadowTexcoord).r;
+	float depthBias = 0.003f;
+	float lit = step(currentDepth - depthBias, shadowMapDepth);
+	return lerp(1.0f, lit, insideShadowMap);
+
+}
+
 float4 PSMain(PSInput input) : SV_TARGET{
 
 	float3 normal = normalize(input.normal);
@@ -135,6 +160,9 @@ float4 PSMain(PSInput input) : SV_TARGET{
 
 	LightContribution directionalContribution = EvaluateDirectionalLight();
 	float directionalLambert = saturate(dot(normal, directionalContribution.lightVector));
+	float directionalShadowFactor = CalculateShadowFactor(input.lightClipPosition);
+	float shadowStrength = lightParams.w;
+	directionalShadowFactor = lerp(1.0f, directionalShadowFactor, shadowStrength);
 	float directionalToonFactor = smoothstep(
 		shadowThreshold - shadowSmoothness,
 		shadowThreshold + shadowSmoothness,
@@ -142,11 +170,11 @@ float4 PSMain(PSInput input) : SV_TARGET{
 	float3 shadowColor = shadowTextureColor * shadeColor.rgb;
 	float3 directionalTextureColor = lerp(shadowColor, baseColor, directionalToonFactor);
 	float directionalDiffuseLight = 0.35f + directionalLambert * 0.65f;
-	diffuseTerm += directionalTextureColor * materialDiffuse * directionalContribution.lightColor * directionalDiffuseLight * directionalContribution.attenuation;
+	diffuseTerm += directionalTextureColor * materialDiffuse * directionalContribution.lightColor * directionalDiffuseLight * directionalContribution.attenuation * directionalShadowFactor;
 
 	float3 directionalHalfVector = normalize(directionalContribution.lightVector + viewVector);
 	float directionalSpecularPower = pow(saturate(dot(normal, directionalHalfVector)), shininess);
-	specularTerm += directionalSpecularPower * specularColor.rgb * specularTextureColor * specularStrength * directionalContribution.attenuation;
+	specularTerm += directionalSpecularPower * specularColor.rgb * specularTextureColor * specularStrength * directionalContribution.attenuation * directionalShadowFactor;
 
 	const float localLightIntensity = 1.4f;
 	for (uint lightIndex = 0; lightIndex < lightCount; ++lightIndex){

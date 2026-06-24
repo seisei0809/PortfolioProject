@@ -1,6 +1,7 @@
 cbuffer SceneConstantBuffer : register(b0){
 
 	float4x4 worldViewProjection;
+	float4x4 lightWorldViewProjection;
 	float4x4 world;
 	float4 cameraPosition;
 	float4 lightPosition;
@@ -25,6 +26,7 @@ struct PSInput{
 
 	float4 position : SV_POSITION;
 	float3 worldPosition : TEXCOORD1;
+	float4 lightClipPosition : TEXCOORD2;
 	float4 color : COLOR;
 	float3 normal : NORMAL;
 	float3 tangent : TANGENT;
@@ -38,6 +40,7 @@ PSInput VSMain(VSInput input){
 	float4 worldPosition = mul(float4(input.position, 1.0f), world);
 	output.position = mul(float4(input.position, 1.0f), worldViewProjection);
 	output.worldPosition = worldPosition.xyz;
+	output.lightClipPosition = mul(float4(input.position, 1.0f), lightWorldViewProjection);
 	output.color = input.color;
 	output.normal = normalize(mul(float4(input.normal, 0.0f), world).xyz);
 	output.tangent = normalize(mul(float4(input.tangent, 0.0f), world).xyz);

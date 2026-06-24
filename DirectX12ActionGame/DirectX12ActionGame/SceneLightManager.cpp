@@ -77,6 +77,12 @@ LightType SceneLightManager::GetLightType() const{
 
 }
 
+DirectX::XMFLOAT3 SceneLightManager::GetDirectionalLightDirection() const{
+
+	return m_light.direction;
+
+}
+
 DirectX::XMFLOAT4 SceneLightManager::MakeDemoColor(float red, float green, float blue, float colorScale) const{
 
 	return {
