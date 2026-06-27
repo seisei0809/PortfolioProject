@@ -37,6 +37,7 @@ void PipelineStateManager::Initialize(ID3D12Device* device, const BuildSettings&
 
 	CreatePipelineStates();
 	CreateShadowPipelineState();
+	CreateFullscreenPipelineState();
 
 }
 
@@ -49,6 +50,12 @@ ID3D12PipelineState* PipelineStateManager::GetPipelineState(RenderMode renderMod
 ID3D12PipelineState* PipelineStateManager::GetShadowPipelineState() const{
 
 	return m_shadowPipelineState.Get();
+
+}
+
+ID3D12PipelineState* PipelineStateManager::GetFullscreenPipelineState() const{
+
+	return m_fullscreenPipelineState.Get();
 
 }
 
@@ -153,6 +160,37 @@ void PipelineStateManager::CreateShadowPipelineState(){
 			&pipelineStateDesc,
 			IID_PPV_ARGS(&m_shadowPipelineState)),
 		"CreateGraphicsPipelineState Shadow");
+
+}
+
+void PipelineStateManager::CreateFullscreenPipelineState(){
+
+	D3D12_RASTERIZER_DESC rasterizerDesc{};
+	rasterizerDesc.FillMode = D3D12_FILL_MODE_SOLID;
+	rasterizerDesc.CullMode = D3D12_CULL_MODE_NONE;
+	rasterizerDesc.DepthClipEnable = TRUE;
+
+	D3D12_GRAPHICS_PIPELINE_STATE_DESC pipelineStateDesc{};
+	pipelineStateDesc.pRootSignature = m_settings.rootSignature;
+	pipelineStateDesc.VS = { m_settings.fullscreenVertexShaderData, m_settings.fullscreenVertexShaderSize };
+	pipelineStateDesc.PS = { m_settings.fullscreenPixelShaderData, m_settings.fullscreenPixelShaderSize };
+	pipelineStateDesc.SampleMask = UINT_MAX;
+	pipelineStateDesc.RasterizerState = rasterizerDesc;
+	pipelineStateDesc.DepthStencilState.DepthEnable = FALSE;
+	pipelineStateDesc.DepthStencilState.DepthWriteMask = D3D12_DEPTH_WRITE_MASK_ZERO;
+	pipelineStateDesc.DepthStencilState.StencilEnable = FALSE;
+	pipelineStateDesc.BlendState = CreateOpaqueBlendDesc();
+	pipelineStateDesc.InputLayout = { nullptr, 0 };
+	pipelineStateDesc.PrimitiveTopologyType = D3D12_PRIMITIVE_TOPOLOGY_TYPE_TRIANGLE;
+	pipelineStateDesc.NumRenderTargets = 1;
+	pipelineStateDesc.RTVFormats[0] = m_settings.colorBufferFormat;
+	pipelineStateDesc.SampleDesc.Count = 1;
+
+	CheckHResult(
+		m_device->CreateGraphicsPipelineState(
+			&pipelineStateDesc,
+			IID_PPV_ARGS(&m_fullscreenPipelineState)),
+		"CreateGraphicsPipelineState Fullscreen");
 
 }
 

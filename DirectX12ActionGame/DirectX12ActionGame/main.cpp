@@ -17,7 +17,9 @@ constexpr int ClientWidth = 1280;
 constexpr int ClientHeight = 720;
 constexpr UINT FrameBufferCount = 2;
 constexpr UINT MaxTextureCount = 256;
+constexpr UINT SceneColorSrvIndex = MaxTextureCount - 2;
 constexpr UINT ShadowMapSrvIndex = MaxTextureCount - 1;
+constexpr UINT SceneColorRtvIndex = FrameBufferCount;
 constexpr UINT ShadowMapSize = 2048;
 constexpr DXGI_FORMAT ColorBufferFormat = DXGI_FORMAT_R8G8B8A8_UNORM;
 constexpr DXGI_FORMAT DepthBufferFormat = DXGI_FORMAT_D32_FLOAT;
@@ -122,8 +124,7 @@ void UpdateWindowTitle(
 	bool vsyncEnabled,
 	bool tearingEnabled,
 	RenderMode renderMode,
-	bool shadowEnabled,
-	bool shadowFollowsCamera,
+	bool fullscreenInvert,
 	LightType lightType){
 
 	std::wstring renderModeLabel = L"Phong";
@@ -160,10 +161,8 @@ void UpdateWindowTitle(
 		<< WindowTitle
 		<< L" Render: "
 		<< renderModeLabel
-		<< L" Shadow: "
-		<< (shadowEnabled ? L"ON" : L"OFF")
-		<< L" ShadowTarget: "
-		<< (shadowFollowsCamera ? L"Camera" : L"World")
+		<< L" Invert: "
+		<< (fullscreenInvert ? L"ON" : L"OFF")
 		<< L" Light: "
 		<< lightTypeLabel
 		<< L" FPS: "
@@ -193,6 +192,7 @@ public:
 		CreateCommandObjects();
 		CreateFence();
 		CreateTextureDescriptorHeap();
+		CreateSceneColorTexture();
 		CreateShadowMap();
 		CreateMeshPipeline();
 		CreateMeshBuffers();
@@ -233,22 +233,19 @@ public:
 
 		DrawShadowMapPass();
 
-		D3D12_RESOURCE_BARRIER barrierToRenderTarget{};
-		barrierToRenderTarget.Type = D3D12_RESOURCE_BARRIER_TYPE_TRANSITION;
-		barrierToRenderTarget.Transition.pResource = m_renderTargets[m_frameIndex].Get();
-		barrierToRenderTarget.Transition.Subresource = D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES;
-		barrierToRenderTarget.Transition.StateBefore = D3D12_RESOURCE_STATE_PRESENT;
-		barrierToRenderTarget.Transition.StateAfter = D3D12_RESOURCE_STATE_RENDER_TARGET;
-		m_commandList->ResourceBarrier(1, &barrierToRenderTarget);
-
-		D3D12_CPU_DESCRIPTOR_HANDLE rtvHandle = m_rtvHeap->GetCPUDescriptorHandleForHeapStart();
-		rtvHandle.ptr += static_cast<SIZE_T>(m_frameIndex) * m_rtvDescriptorSize;
+		D3D12_RESOURCE_BARRIER sceneColorToRenderTarget{};
+		sceneColorToRenderTarget.Type = D3D12_RESOURCE_BARRIER_TYPE_TRANSITION;
+		sceneColorToRenderTarget.Transition.pResource = m_sceneColorTexture.Get();
+		sceneColorToRenderTarget.Transition.Subresource = D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES;
+		sceneColorToRenderTarget.Transition.StateBefore = D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE;
+		sceneColorToRenderTarget.Transition.StateAfter = D3D12_RESOURCE_STATE_RENDER_TARGET;
+		m_commandList->ResourceBarrier(1, &sceneColorToRenderTarget);
 
 		const float clearColor[] = { 0.0f, 0.0f, 0.1f, 1.0f };
 		D3D12_CPU_DESCRIPTOR_HANDLE dsvHandle = m_dsvHeap->GetCPUDescriptorHandleForHeapStart();
 
-		m_commandList->OMSetRenderTargets(1, &rtvHandle, FALSE, &dsvHandle);
-		m_commandList->ClearRenderTargetView(rtvHandle, clearColor, 0, nullptr);
+		m_commandList->OMSetRenderTargets(1, &m_sceneColorRtvHandle, FALSE, &dsvHandle);
+		m_commandList->ClearRenderTargetView(m_sceneColorRtvHandle, clearColor, 0, nullptr);
 
 		// DepthBufferは前フレームの深度値が残るので、毎フレーム1.0でクリアする。
 		// DirectX12では、1.0が一番奥、0.0が一番手前として扱われる。
@@ -285,6 +282,28 @@ public:
 
 		DrawModelPass(BlendMode::Opaque);
 		DrawModelPass(BlendMode::Transparent);
+
+		D3D12_RESOURCE_BARRIER sceneColorToShaderResource{};
+		sceneColorToShaderResource.Type = D3D12_RESOURCE_BARRIER_TYPE_TRANSITION;
+		sceneColorToShaderResource.Transition.pResource = m_sceneColorTexture.Get();
+		sceneColorToShaderResource.Transition.Subresource = D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES;
+		sceneColorToShaderResource.Transition.StateBefore = D3D12_RESOURCE_STATE_RENDER_TARGET;
+		sceneColorToShaderResource.Transition.StateAfter = D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE;
+		m_commandList->ResourceBarrier(1, &sceneColorToShaderResource);
+
+		D3D12_RESOURCE_BARRIER barrierToRenderTarget{};
+		barrierToRenderTarget.Type = D3D12_RESOURCE_BARRIER_TYPE_TRANSITION;
+		barrierToRenderTarget.Transition.pResource = m_renderTargets[m_frameIndex].Get();
+		barrierToRenderTarget.Transition.Subresource = D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES;
+		barrierToRenderTarget.Transition.StateBefore = D3D12_RESOURCE_STATE_PRESENT;
+		barrierToRenderTarget.Transition.StateAfter = D3D12_RESOURCE_STATE_RENDER_TARGET;
+		m_commandList->ResourceBarrier(1, &barrierToRenderTarget);
+
+		D3D12_CPU_DESCRIPTOR_HANDLE rtvHandle = m_rtvHeap->GetCPUDescriptorHandleForHeapStart();
+		rtvHandle.ptr += static_cast<SIZE_T>(m_frameIndex) * m_rtvDescriptorSize;
+		m_commandList->OMSetRenderTargets(1, &rtvHandle, FALSE, nullptr);
+		m_commandList->ClearRenderTargetView(rtvHandle, clearColor, 0, nullptr);
+		DrawFullscreenPass();
 
 		D3D12_RESOURCE_BARRIER barrierToPresent{};
 		barrierToPresent.Type = D3D12_RESOURCE_BARRIER_TYPE_TRANSITION;
@@ -484,17 +503,32 @@ public:
 
 	}
 
+	void DrawFullscreenPass(){
+
+		MaterialConstants fullscreenConstants{};
+		fullscreenConstants.diffuseColor[0] = m_fullscreenInvert ? 1.0f : 0.0f;
+
+		m_commandList->SetPipelineState(m_pipelineStateManager.GetFullscreenPipelineState());
+		m_commandList->SetGraphicsRootDescriptorTable(1, m_sceneColorSrvGpuHandle);
+		m_commandList->SetGraphicsRoot32BitConstants(
+			7,
+			static_cast<UINT>(sizeof(MaterialConstants) / sizeof(float)),
+			&fullscreenConstants,
+			0);
+		m_commandList->IASetVertexBuffers(0, 0, nullptr);
+		m_commandList->IASetIndexBuffer(nullptr);
+		m_commandList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
+		m_commandList->RSSetViewports(1, &m_viewport);
+		m_commandList->RSSetScissorRects(1, &m_scissorRect);
+		m_commandList->DrawInstanced(6, 1, 0, 0);
+
+	}
+
 	void UpdateRenderModeInput(){
 
 		if (InputManager::IsKeyPressed('1')){
 
-			m_shadowEnabled = !m_shadowEnabled;
-
-		}
-
-		if (InputManager::IsKeyPressed('2')){
-
-			m_shadowFollowsCamera = !m_shadowFollowsCamera;
+			m_fullscreenInvert = !m_fullscreenInvert;
 
 		}
 
@@ -536,15 +570,9 @@ public:
 
 	}
 
-	bool IsShadowEnabled() const{
+	bool IsFullscreenInvertEnabled() const{
 
-		return m_shadowEnabled;
-
-	}
-
-	bool IsShadowFollowingCamera() const{
-
-		return m_shadowFollowsCamera;
+		return m_fullscreenInvert;
 
 	}
 
@@ -715,7 +743,7 @@ private:
 
 		D3D12_DESCRIPTOR_HEAP_DESC rtvHeapDesc{};
 		rtvHeapDesc.Type = D3D12_DESCRIPTOR_HEAP_TYPE_RTV;
-		rtvHeapDesc.NumDescriptors = FrameBufferCount;
+		rtvHeapDesc.NumDescriptors = FrameBufferCount + 1;
 
 		ThrowIfFailed(m_device->CreateDescriptorHeap(&rtvHeapDesc, IID_PPV_ARGS(&m_rtvHeap)), "CreateDescriptorHeap RTV");
 
@@ -731,6 +759,63 @@ private:
 			rtvHandle.ptr += m_rtvDescriptorSize;
 
 		}
+
+	}
+
+	void CreateSceneColorTexture(){
+
+		D3D12_HEAP_PROPERTIES heapProperties{};
+		heapProperties.Type = D3D12_HEAP_TYPE_DEFAULT;
+		heapProperties.CPUPageProperty = D3D12_CPU_PAGE_PROPERTY_UNKNOWN;
+		heapProperties.MemoryPoolPreference = D3D12_MEMORY_POOL_UNKNOWN;
+		heapProperties.CreationNodeMask = 1;
+		heapProperties.VisibleNodeMask = 1;
+
+		D3D12_RESOURCE_DESC resourceDesc{};
+		resourceDesc.Dimension = D3D12_RESOURCE_DIMENSION_TEXTURE2D;
+		resourceDesc.Alignment = 0;
+		resourceDesc.Width = ClientWidth;
+		resourceDesc.Height = ClientHeight;
+		resourceDesc.DepthOrArraySize = 1;
+		resourceDesc.MipLevels = 1;
+		resourceDesc.Format = ColorBufferFormat;
+		resourceDesc.SampleDesc.Count = 1;
+		resourceDesc.SampleDesc.Quality = 0;
+		resourceDesc.Layout = D3D12_TEXTURE_LAYOUT_UNKNOWN;
+		resourceDesc.Flags = D3D12_RESOURCE_FLAG_ALLOW_RENDER_TARGET;
+
+		D3D12_CLEAR_VALUE clearValue{};
+		clearValue.Format = ColorBufferFormat;
+		clearValue.Color[0] = 0.0f;
+		clearValue.Color[1] = 0.0f;
+		clearValue.Color[2] = 0.1f;
+		clearValue.Color[3] = 1.0f;
+
+		ThrowIfFailed(m_device->CreateCommittedResource(
+			&heapProperties,
+			D3D12_HEAP_FLAG_NONE,
+			&resourceDesc,
+			D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE,
+			&clearValue,
+			IID_PPV_ARGS(&m_sceneColorTexture)), "CreateCommittedResource SceneColorTexture");
+
+		m_sceneColorRtvHandle = m_rtvHeap->GetCPUDescriptorHandleForHeapStart();
+		m_sceneColorRtvHandle.ptr += static_cast<SIZE_T>(SceneColorRtvIndex) * m_rtvDescriptorSize;
+		m_device->CreateRenderTargetView(m_sceneColorTexture.Get(), nullptr, m_sceneColorRtvHandle);
+
+		D3D12_SHADER_RESOURCE_VIEW_DESC srvDesc{};
+		srvDesc.Shader4ComponentMapping = D3D12_DEFAULT_SHADER_4_COMPONENT_MAPPING;
+		srvDesc.Format = ColorBufferFormat;
+		srvDesc.ViewDimension = D3D12_SRV_DIMENSION_TEXTURE2D;
+		srvDesc.Texture2D.MipLevels = 1;
+
+		D3D12_CPU_DESCRIPTOR_HANDLE srvCpuHandle = m_srvHeap->GetCPUDescriptorHandleForHeapStart();
+		srvCpuHandle.ptr += static_cast<SIZE_T>(SceneColorSrvIndex) * m_srvDescriptorSize;
+
+		m_sceneColorSrvGpuHandle = m_srvHeap->GetGPUDescriptorHandleForHeapStart();
+		m_sceneColorSrvGpuHandle.ptr += static_cast<UINT64>(SceneColorSrvIndex) * m_srvDescriptorSize;
+
+		m_device->CreateShaderResourceView(m_sceneColorTexture.Get(), &srvDesc, srvCpuHandle);
 
 	}
 
@@ -956,7 +1041,7 @@ private:
 
 	UINT CreateTextureFromImage(const ImageData& image){
 
-		if (m_textures.size() >= ShadowMapSrvIndex){
+		if (m_textures.size() >= SceneColorSrvIndex){
 
 			throw std::runtime_error("Texture count exceeded MaxTextureCount.");
 
@@ -1110,8 +1195,10 @@ private:
 		// Visual Studio実行時はプロジェクト側、exe直接実行時は出力先側のShadersを見る想定。
 		m_vertexShader = FileLoader::LoadBinaryFile(L"Shaders/VertexShader.cso");
 		m_shadowVertexShader = FileLoader::LoadBinaryFile(L"Shaders/ShadowVertexShader.cso");
+		m_fullscreenVertexShader = FileLoader::LoadBinaryFile(L"Shaders/FullscreenVertexShader.cso");
 		m_phongPixelShader = FileLoader::LoadBinaryFile(L"Shaders/PhongPixelShader.cso");
 		m_normalPixelShader = FileLoader::LoadBinaryFile(L"Shaders/NormalPixelShader.cso");
+		m_fullscreenPixelShader = FileLoader::LoadBinaryFile(L"Shaders/FullscreenPixelShader.cso");
 
 		D3D12_DESCRIPTOR_RANGE srvRanges[6]{};
 		for (UINT rangeIndex = 0; rangeIndex < _countof(srvRanges); ++rangeIndex){
@@ -1248,12 +1335,16 @@ private:
 		pipelineSettings.rootSignature = m_rootSignature.Get();
 		pipelineSettings.vertexShaderData = m_vertexShader.data();
 		pipelineSettings.vertexShaderSize = m_vertexShader.size();
+		pipelineSettings.fullscreenVertexShaderData = m_fullscreenVertexShader.data();
+		pipelineSettings.fullscreenVertexShaderSize = m_fullscreenVertexShader.size();
 		pipelineSettings.shadowVertexShaderData = m_shadowVertexShader.data();
 		pipelineSettings.shadowVertexShaderSize = m_shadowVertexShader.size();
 		pipelineSettings.pixelShaderData = m_phongPixelShader.data();
 		pipelineSettings.pixelShaderSize = m_phongPixelShader.size();
 		pipelineSettings.normalPixelShaderData = m_normalPixelShader.data();
 		pipelineSettings.normalPixelShaderSize = m_normalPixelShader.size();
+		pipelineSettings.fullscreenPixelShaderData = m_fullscreenPixelShader.data();
+		pipelineSettings.fullscreenPixelShaderSize = m_fullscreenPixelShader.size();
 		pipelineSettings.colorBufferFormat = ColorBufferFormat;
 		pipelineSettings.depthBufferFormat = DepthBufferFormat;
 		pipelineSettings.inputElements = inputElements;
@@ -1548,12 +1639,7 @@ private:
 		DirectX::XMVECTOR lightDirection = DirectX::XMLoadFloat3(&lightDirectionFloat);
 		lightDirection = DirectX::XMVector3Normalize(lightDirection);
 
-		DirectX::XMVECTOR target = DirectX::XMVectorSet(0.0f, 0.6f, 0.0f, 1.0f);
-		if (m_shadowFollowsCamera){
-
-			target = DirectX::XMLoadFloat3(&m_camera.target);
-
-		}
+		const DirectX::XMVECTOR target = DirectX::XMLoadFloat3(&m_camera.target);
 
 		const DirectX::XMVECTOR eye = DirectX::XMVectorSubtract(
 			target,
@@ -1721,7 +1807,7 @@ private:
 				DirectX::XMMatrixTranspose(world));
 			m_sceneLightManager.FillSceneConstants(constantBuffer, m_camera.eye);
 			constantBuffer.lightParams.z = m_normalTextureEnabled ? 1.0f : 0.0f;
-			constantBuffer.lightParams.w = m_shadowEnabled ? DirectionalShadowStrength : 0.0f;
+			constantBuffer.lightParams.w = DirectionalShadowStrength;
 
 			void* mappedData = nullptr;
 			ThrowIfFailed(model.constantBuffer->Map(0, nullptr, &mappedData), "ConstantBuffer Map");
@@ -1790,11 +1876,14 @@ private:
 	PipelineStateManager m_pipelineStateManager;
 	ComPtr<ID3D12Resource> m_vertexBuffer;
 	ComPtr<ID3D12Resource> m_indexBuffer;
+	ComPtr<ID3D12Resource> m_sceneColorTexture;
 	ComPtr<ID3D12Resource> m_shadowMap;
 	std::vector<uint8_t> m_vertexShader;
 	std::vector<uint8_t> m_shadowVertexShader;
+	std::vector<uint8_t> m_fullscreenVertexShader;
 	std::vector<uint8_t> m_phongPixelShader;
 	std::vector<uint8_t> m_normalPixelShader;
+	std::vector<uint8_t> m_fullscreenPixelShader;
 	D3D12_VERTEX_BUFFER_VIEW m_vertexBufferView{};
 	D3D12_INDEX_BUFFER_VIEW m_indexBufferView{};
 	UINT m_indexCount = 0;
@@ -1802,6 +1891,8 @@ private:
 	D3D12_VIEWPORT m_shadowViewport{};
 	D3D12_RECT m_scissorRect{};
 	D3D12_RECT m_shadowScissorRect{};
+	D3D12_CPU_DESCRIPTOR_HANDLE m_sceneColorRtvHandle{};
+	D3D12_GPU_DESCRIPTOR_HANDLE m_sceneColorSrvGpuHandle{};
 	D3D12_CPU_DESCRIPTOR_HANDLE m_shadowDsvHandle{};
 	D3D12_GPU_DESCRIPTOR_HANDLE m_shadowMapSrvGpuHandle{};
 	std::vector<TextureResource> m_textures;
@@ -1818,8 +1909,7 @@ private:
 	uint64_t m_nextFenceValue = 0;
 	RenderMode m_renderMode = RenderMode::Phong;
 	bool m_normalTextureEnabled = false;
-	bool m_shadowEnabled = true;
-	bool m_shadowFollowsCamera = false;
+	bool m_fullscreenInvert = false;
 	bool m_vsyncEnabled = true;
 	bool m_tearingSupported = false;
 
@@ -1911,8 +2001,7 @@ int Run(int commandShow){
 						renderer.IsVSyncEnabled(),
 						renderer.IsTearingEnabled(),
 						renderer.GetRenderMode(),
-						renderer.IsShadowEnabled(),
-						renderer.IsShadowFollowingCamera(),
+						renderer.IsFullscreenInvertEnabled(),
 						renderer.GetLightType());
 					shouldUpdateTitle = false;
 

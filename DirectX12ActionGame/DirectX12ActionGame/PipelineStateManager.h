@@ -20,10 +20,14 @@ public:
 		size_t vertexShaderSize = 0;
 		const std::uint8_t* shadowVertexShaderData = nullptr;
 		size_t shadowVertexShaderSize = 0;
+		const std::uint8_t* fullscreenVertexShaderData = nullptr;
+		size_t fullscreenVertexShaderSize = 0;
 		const std::uint8_t* pixelShaderData = nullptr;
 		size_t pixelShaderSize = 0;
 		const std::uint8_t* normalPixelShaderData = nullptr;
 		size_t normalPixelShaderSize = 0;
+		const std::uint8_t* fullscreenPixelShaderData = nullptr;
+		size_t fullscreenPixelShaderSize = 0;
 		DXGI_FORMAT colorBufferFormat = DXGI_FORMAT_R8G8B8A8_UNORM;
 		DXGI_FORMAT depthBufferFormat = DXGI_FORMAT_D32_FLOAT;
 		const D3D12_INPUT_ELEMENT_DESC* inputElements = nullptr;
@@ -37,10 +41,14 @@ public:
 
 	ID3D12PipelineState* GetShadowPipelineState() const;
 
+	ID3D12PipelineState* GetFullscreenPipelineState() const;
+
 private:
 	void CreatePipelineStates();
 
 	void CreateShadowPipelineState();
+
+	void CreateFullscreenPipelineState();
 
 	D3D12_GRAPHICS_PIPELINE_STATE_DESC CreateBasePipelineStateDesc(RenderMode renderMode) const;
 
@@ -55,6 +63,7 @@ private:
 		std::array<Microsoft::WRL::ComPtr<ID3D12PipelineState>, 2>,
 		2> m_pipelineStates{};
 	Microsoft::WRL::ComPtr<ID3D12PipelineState> m_shadowPipelineState;
+	Microsoft::WRL::ComPtr<ID3D12PipelineState> m_fullscreenPipelineState;
 
 };
 

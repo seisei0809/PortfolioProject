@@ -219,6 +219,12 @@ xcopy /Y /I /E "$(ProjectDir)asset" "$(OutDir)asset\"</Command>
       <ShaderModel>5.0</ShaderModel>
       <ObjectFileOutput>$(OutDir)Shaders\ShadowVertexShader.cso</ObjectFileOutput>
     </FxCompile>
+    <FxCompile Include="Shaders\FullscreenVertexShader.hlsl">
+      <ShaderType>Vertex</ShaderType>
+      <EntryPointName>VSMain</EntryPointName>
+      <ShaderModel>5.0</ShaderModel>
+      <ObjectFileOutput>$(OutDir)Shaders\FullscreenVertexShader.cso</ObjectFileOutput>
+    </FxCompile>
     <FxCompile Include="Shaders\PhongPixelShader.hlsl">
       <ShaderType>Pixel</ShaderType>
       <EntryPointName>PSMain</EntryPointName>
@@ -230,6 +236,12 @@ xcopy /Y /I /E "$(ProjectDir)asset" "$(OutDir)asset\"</Command>
       <EntryPointName>PSMain</EntryPointName>
       <ShaderModel>5.0</ShaderModel>
       <ObjectFileOutput>$(OutDir)Shaders\NormalPixelShader.cso</ObjectFileOutput>
+    </FxCompile>
+    <FxCompile Include="Shaders\FullscreenPixelShader.hlsl">
+      <ShaderType>Pixel</ShaderType>
+      <EntryPointName>PSMain</EntryPointName>
+      <ShaderModel>5.0</ShaderModel>
+      <ObjectFileOutput>$(OutDir)Shaders\FullscreenPixelShader.cso</ObjectFileOutput>
     </FxCompile>
   </ItemGroup>
   <ItemGroup>
