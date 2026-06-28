@@ -213,11 +213,23 @@ xcopy /Y /I /E "$(ProjectDir)asset" "$(OutDir)asset\"</Command>
       <ShaderModel>5.0</ShaderModel>
       <ObjectFileOutput>$(OutDir)Shaders\VertexShader.cso</ObjectFileOutput>
     </FxCompile>
+    <FxCompile Include="Shaders\InstancedVertexShader.hlsl">
+      <ShaderType>Vertex</ShaderType>
+      <EntryPointName>VSMain</EntryPointName>
+      <ShaderModel>5.0</ShaderModel>
+      <ObjectFileOutput>$(OutDir)Shaders\InstancedVertexShader.cso</ObjectFileOutput>
+    </FxCompile>
     <FxCompile Include="Shaders\ShadowVertexShader.hlsl">
       <ShaderType>Vertex</ShaderType>
       <EntryPointName>VSMain</EntryPointName>
       <ShaderModel>5.0</ShaderModel>
       <ObjectFileOutput>$(OutDir)Shaders\ShadowVertexShader.cso</ObjectFileOutput>
+    </FxCompile>
+    <FxCompile Include="Shaders\InstancedShadowVertexShader.hlsl">
+      <ShaderType>Vertex</ShaderType>
+      <EntryPointName>VSMain</EntryPointName>
+      <ShaderModel>5.0</ShaderModel>
+      <ObjectFileOutput>$(OutDir)Shaders\InstancedShadowVertexShader.cso</ObjectFileOutput>
     </FxCompile>
     <FxCompile Include="Shaders\FullscreenVertexShader.hlsl">
       <ShaderType>Vertex</ShaderType>

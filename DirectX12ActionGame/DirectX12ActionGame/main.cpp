@@ -31,6 +31,12 @@ constexpr float ShadowCameraSize = 9.0f;
 constexpr float ShadowCameraNearZ = 0.1f;
 constexpr float ShadowCameraFarZ = 20.0f;
 constexpr float DirectionalShadowStrength = 0.9f;
+constexpr UINT InstancedCubeColumns = 14;
+constexpr UINT InstancedCubeRows = 8;
+constexpr float InstancedCubeSpacing = 0.7f;
+constexpr float InstancedCubeScale = 0.25f;
+constexpr UINT InstancedExternalModelCount = 6;
+constexpr float InstancedExternalModelSpacing = 1.25f;
 constexpr std::array<D3D_FEATURE_LEVEL, 5> FeatureLevels = {
 
 	D3D_FEATURE_LEVEL_12_2,
@@ -45,6 +51,18 @@ struct FrameContext{
 
 	ComPtr<ID3D12CommandAllocator> commandAllocator;
 	uint64_t fenceValue = 0;
+
+};
+
+struct InstancedModelGroup{
+
+	UINT subMeshStart = 0;
+	UINT subMeshCount = 0;
+	std::vector<InstanceData> instances;
+	ComPtr<ID3D12Resource> instanceBuffer;
+	D3D12_VERTEX_BUFFER_VIEW instanceBufferView{};
+	ComPtr<ID3D12Resource> constantBuffer;
+	std::vector<ComPtr<ID3D12Resource>> nonInstancedConstantBuffers;
 
 };
 
@@ -124,7 +142,7 @@ void UpdateWindowTitle(
 	bool vsyncEnabled,
 	bool tearingEnabled,
 	RenderMode renderMode,
-	bool fullscreenInvert,
+	bool gpuInstancingEnabled,
 	LightType lightType){
 
 	std::wstring renderModeLabel = L"Phong";
@@ -161,8 +179,8 @@ void UpdateWindowTitle(
 		<< WindowTitle
 		<< L" Render: "
 		<< renderModeLabel
-		<< L" Invert: "
-		<< (fullscreenInvert ? L"ON" : L"OFF")
+		<< L" Instancing: "
+		<< (gpuInstancingEnabled ? L"ON" : L"OFF")
 		<< L" Light: "
 		<< lightTypeLabel
 		<< L" FPS: "
@@ -374,6 +392,8 @@ public:
 
 		}
 
+		DrawInstancedShadowPass();
+
 		D3D12_RESOURCE_BARRIER barrierToShaderResource{};
 		barrierToShaderResource.Type = D3D12_RESOURCE_BARRIER_TYPE_TRANSITION;
 		barrierToShaderResource.Transition.pResource = m_shadowMap.Get();
@@ -413,6 +433,8 @@ public:
 			}
 
 		}
+
+		DrawInstancedModelPass();
 
 	}
 
@@ -503,6 +525,215 @@ public:
 
 	}
 
+	void DrawInstancedShadowPass(){
+
+		if (m_instancedModelGroups.empty()){
+
+			return;
+
+		}
+
+		if (!m_gpuInstancingEnabled){
+
+			DrawNonInstancedShadowPass();
+			return;
+
+		}
+
+		m_commandList->SetPipelineState(m_pipelineStateManager.GetInstancedShadowPipelineState());
+
+		for (const InstancedModelGroup& group : m_instancedModelGroups){
+
+			if (group.instances.empty()){
+
+				continue;
+
+			}
+
+			D3D12_VERTEX_BUFFER_VIEW vertexBufferViews[] = {
+				m_vertexBufferView,
+				group.instanceBufferView
+			};
+
+			m_commandList->SetGraphicsRootConstantBufferView(
+				0,
+				group.constantBuffer->GetGPUVirtualAddress());
+			m_commandList->IASetVertexBuffers(0, _countof(vertexBufferViews), vertexBufferViews);
+
+			for (UINT subMeshOffset = 0; subMeshOffset < group.subMeshCount; ++subMeshOffset){
+
+				const SubMesh& subMesh = m_subMeshes[group.subMeshStart + subMeshOffset];
+				const Material& material = m_materials[subMesh.materialIndex];
+				if (!material.visible || material.blendMode != BlendMode::Opaque){
+
+					continue;
+
+				}
+
+				m_commandList->DrawIndexedInstanced(
+					subMesh.indexCount,
+					static_cast<UINT>(group.instances.size()),
+					subMesh.startIndex,
+					0,
+					0);
+
+			}
+
+		}
+
+		m_commandList->IASetVertexBuffers(0, 1, &m_vertexBufferView);
+
+	}
+
+	void DrawInstancedModelPass(){
+
+		if (m_instancedModelGroups.empty()){
+
+			return;
+
+		}
+
+		if (!m_gpuInstancingEnabled){
+
+			DrawNonInstancedModelPass();
+			return;
+
+		}
+
+		for (const InstancedModelGroup& group : m_instancedModelGroups){
+
+			if (group.instances.empty()){
+
+				continue;
+
+			}
+
+			D3D12_VERTEX_BUFFER_VIEW vertexBufferViews[] = {
+				m_vertexBufferView,
+				group.instanceBufferView
+			};
+
+			m_commandList->SetGraphicsRootConstantBufferView(
+				0,
+				group.constantBuffer->GetGPUVirtualAddress());
+			m_commandList->IASetVertexBuffers(0, _countof(vertexBufferViews), vertexBufferViews);
+
+			for (UINT subMeshOffset = 0; subMeshOffset < group.subMeshCount; ++subMeshOffset){
+
+				const SubMesh& subMesh = m_subMeshes[group.subMeshStart + subMeshOffset];
+				const Material& material = m_materials[subMesh.materialIndex];
+				if (!material.visible || material.blendMode != BlendMode::Opaque){
+
+					continue;
+
+				}
+
+				const BlendMode drawBlendMode = m_renderMode == RenderMode::Normal ? BlendMode::Opaque : material.blendMode;
+				m_commandList->SetPipelineState(
+					m_pipelineStateManager.GetInstancedPipelineState(m_renderMode, drawBlendMode));
+				m_commandList->SetGraphicsRootDescriptorTable(
+					1,
+					m_textures[material.baseTextureIndex].srvGpuHandle);
+				m_commandList->SetGraphicsRootDescriptorTable(
+					2,
+					m_textures[material.shadowTextureIndex].srvGpuHandle);
+				m_commandList->SetGraphicsRootDescriptorTable(
+					3,
+					m_textures[material.specularTextureIndex].srvGpuHandle);
+				m_commandList->SetGraphicsRootDescriptorTable(
+					4,
+					m_textures[material.emissionTextureIndex].srvGpuHandle);
+				m_commandList->SetGraphicsRootDescriptorTable(
+					5,
+					m_textures[material.normalTextureIndex].srvGpuHandle);
+				m_commandList->SetGraphicsRootDescriptorTable(
+					6,
+					m_shadowMapSrvGpuHandle);
+				m_commandList->SetGraphicsRoot32BitConstants(
+					7,
+					static_cast<UINT>(sizeof(MaterialConstants) / sizeof(float)),
+					&material.constants,
+					0);
+				m_commandList->DrawIndexedInstanced(
+					subMesh.indexCount,
+					static_cast<UINT>(group.instances.size()),
+					subMesh.startIndex,
+					0,
+					0);
+
+			}
+
+		}
+
+		m_commandList->IASetVertexBuffers(0, 1, &m_vertexBufferView);
+
+	}
+
+	void DrawNonInstancedShadowPass(){
+
+		m_commandList->SetPipelineState(m_pipelineStateManager.GetShadowPipelineState());
+		m_commandList->IASetVertexBuffers(0, 1, &m_vertexBufferView);
+
+		for (const InstancedModelGroup& group : m_instancedModelGroups){
+
+			for (size_t instanceIndex = 0; instanceIndex < group.instances.size(); ++instanceIndex){
+
+				m_commandList->SetGraphicsRootConstantBufferView(
+					0,
+					group.nonInstancedConstantBuffers[instanceIndex]->GetGPUVirtualAddress());
+
+				for (UINT subMeshOffset = 0; subMeshOffset < group.subMeshCount; ++subMeshOffset){
+
+					const SubMesh& subMesh = m_subMeshes[group.subMeshStart + subMeshOffset];
+					const Material& material = m_materials[subMesh.materialIndex];
+					if (!material.visible || material.blendMode != BlendMode::Opaque){
+
+						continue;
+
+					}
+
+					m_commandList->DrawIndexedInstanced(subMesh.indexCount, 1, subMesh.startIndex, 0, 0);
+
+				}
+
+			}
+
+		}
+
+	}
+
+	void DrawNonInstancedModelPass(){
+
+		m_commandList->IASetVertexBuffers(0, 1, &m_vertexBufferView);
+
+		for (const InstancedModelGroup& group : m_instancedModelGroups){
+
+			for (size_t instanceIndex = 0; instanceIndex < group.instances.size(); ++instanceIndex){
+
+				m_commandList->SetGraphicsRootConstantBufferView(
+					0,
+					group.nonInstancedConstantBuffers[instanceIndex]->GetGPUVirtualAddress());
+
+				for (UINT subMeshOffset = 0; subMeshOffset < group.subMeshCount; ++subMeshOffset){
+
+					const SubMesh& subMesh = m_subMeshes[group.subMeshStart + subMeshOffset];
+					const Material& material = m_materials[subMesh.materialIndex];
+					if (!material.visible || material.blendMode != BlendMode::Opaque){
+
+						continue;
+
+					}
+
+					DrawSubMesh(subMesh);
+
+				}
+
+			}
+
+		}
+
+	}
+
 	void DrawFullscreenPass(){
 
 		MaterialConstants fullscreenConstants{};
@@ -528,7 +759,7 @@ public:
 
 		if (InputManager::IsKeyPressed('1')){
 
-			m_fullscreenInvert = !m_fullscreenInvert;
+			m_gpuInstancingEnabled = !m_gpuInstancingEnabled;
 
 		}
 
@@ -570,9 +801,9 @@ public:
 
 	}
 
-	bool IsFullscreenInvertEnabled() const{
+	bool IsGpuInstancingEnabled() const{
 
-		return m_fullscreenInvert;
+		return m_gpuInstancingEnabled;
 
 	}
 
@@ -1194,7 +1425,9 @@ private:
 		// ビルド時に作ったCSOを、相対パスでShadersフォルダから読む。
 		// Visual Studio実行時はプロジェクト側、exe直接実行時は出力先側のShadersを見る想定。
 		m_vertexShader = FileLoader::LoadBinaryFile(L"Shaders/VertexShader.cso");
+		m_instancedVertexShader = FileLoader::LoadBinaryFile(L"Shaders/InstancedVertexShader.cso");
 		m_shadowVertexShader = FileLoader::LoadBinaryFile(L"Shaders/ShadowVertexShader.cso");
+		m_instancedShadowVertexShader = FileLoader::LoadBinaryFile(L"Shaders/InstancedShadowVertexShader.cso");
 		m_fullscreenVertexShader = FileLoader::LoadBinaryFile(L"Shaders/FullscreenVertexShader.cso");
 		m_phongPixelShader = FileLoader::LoadBinaryFile(L"Shaders/PhongPixelShader.cso");
 		m_normalPixelShader = FileLoader::LoadBinaryFile(L"Shaders/NormalPixelShader.cso");
@@ -1331,14 +1564,32 @@ private:
 
 		};
 
+		D3D12_INPUT_ELEMENT_DESC instancedInputElements[] = {
+
+			{ "POSITION", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, static_cast<UINT>(offsetof(Vertex, position)), D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 },
+			{ "COLOR", 0, DXGI_FORMAT_R32G32B32A32_FLOAT, 0, static_cast<UINT>(offsetof(Vertex, color)), D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 },
+			{ "NORMAL", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, static_cast<UINT>(offsetof(Vertex, normal)), D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 },
+			{ "TANGENT", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, static_cast<UINT>(offsetof(Vertex, tangent)), D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 },
+			{ "TEXCOORD", 0, DXGI_FORMAT_R32G32_FLOAT, 0, static_cast<UINT>(offsetof(Vertex, texcoord)), D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 },
+			{ "INSTANCEWORLD", 0, DXGI_FORMAT_R32G32B32A32_FLOAT, 1, static_cast<UINT>(offsetof(InstanceData, world) + sizeof(float) * 0), D3D12_INPUT_CLASSIFICATION_PER_INSTANCE_DATA, 1 },
+			{ "INSTANCEWORLD", 1, DXGI_FORMAT_R32G32B32A32_FLOAT, 1, static_cast<UINT>(offsetof(InstanceData, world) + sizeof(float) * 4), D3D12_INPUT_CLASSIFICATION_PER_INSTANCE_DATA, 1 },
+			{ "INSTANCEWORLD", 2, DXGI_FORMAT_R32G32B32A32_FLOAT, 1, static_cast<UINT>(offsetof(InstanceData, world) + sizeof(float) * 8), D3D12_INPUT_CLASSIFICATION_PER_INSTANCE_DATA, 1 },
+			{ "INSTANCEWORLD", 3, DXGI_FORMAT_R32G32B32A32_FLOAT, 1, static_cast<UINT>(offsetof(InstanceData, world) + sizeof(float) * 12), D3D12_INPUT_CLASSIFICATION_PER_INSTANCE_DATA, 1 }
+
+		};
+
 		PipelineStateManager::BuildSettings pipelineSettings{};
 		pipelineSettings.rootSignature = m_rootSignature.Get();
 		pipelineSettings.vertexShaderData = m_vertexShader.data();
 		pipelineSettings.vertexShaderSize = m_vertexShader.size();
+		pipelineSettings.instancedVertexShaderData = m_instancedVertexShader.data();
+		pipelineSettings.instancedVertexShaderSize = m_instancedVertexShader.size();
 		pipelineSettings.fullscreenVertexShaderData = m_fullscreenVertexShader.data();
 		pipelineSettings.fullscreenVertexShaderSize = m_fullscreenVertexShader.size();
 		pipelineSettings.shadowVertexShaderData = m_shadowVertexShader.data();
 		pipelineSettings.shadowVertexShaderSize = m_shadowVertexShader.size();
+		pipelineSettings.instancedShadowVertexShaderData = m_instancedShadowVertexShader.data();
+		pipelineSettings.instancedShadowVertexShaderSize = m_instancedShadowVertexShader.size();
 		pipelineSettings.pixelShaderData = m_phongPixelShader.data();
 		pipelineSettings.pixelShaderSize = m_phongPixelShader.size();
 		pipelineSettings.normalPixelShaderData = m_normalPixelShader.data();
@@ -1349,6 +1600,8 @@ private:
 		pipelineSettings.depthBufferFormat = DepthBufferFormat;
 		pipelineSettings.inputElements = inputElements;
 		pipelineSettings.inputElementCount = _countof(inputElements);
+		pipelineSettings.instancedInputElements = instancedInputElements;
+		pipelineSettings.instancedInputElementCount = _countof(instancedInputElements);
 		m_pipelineStateManager.Initialize(m_device.Get(), pipelineSettings);
 
 		// Viewportは、クリップ空間から変換された結果を画面のどこへ出すかを決める。
@@ -1386,6 +1639,7 @@ private:
 		m_subMeshes.clear();
 		m_materials.clear();
 		m_modelInstances.clear();
+		m_instancedModelGroups.clear();
 
 		const auto loadTexture = [&](const std::filesystem::path& texturePath, UINT fallbackTextureIndex){
 
@@ -1456,6 +1710,8 @@ private:
 			model.subMeshStart = subMeshStart;
 			model.subMeshCount = static_cast<UINT>(m_subMeshes.size()) - subMeshStart;
 			m_modelInstances.push_back(model);
+
+			CreateInstancingGroupForLoadedModel(setting, model);
 
 		}
 
@@ -1543,6 +1799,164 @@ private:
 		m_indexBufferView.SizeInBytes = indexBufferSize;
 		m_indexBufferView.Format = DXGI_FORMAT_R32_UINT;
 
+		CreateInstanceBuffers();
+
+	}
+
+	void CreateInstancingGroupForLoadedModel(
+		const ModelLoadSettings& setting,
+		const ModelInstance& model){
+
+		if (model.subMeshCount == 0){
+
+			return;
+
+		}
+
+		InstancedModelGroup group;
+		group.subMeshStart = model.subMeshStart;
+		group.subMeshCount = model.subMeshCount;
+
+		if (setting.defaultModel == DefaultModelType::Cube){
+
+			if (!m_instancedModelGroups.empty()){
+
+				return;
+
+			}
+
+			CreateCubeInstanceData(group);
+
+		}
+		else{
+
+			CreateExternalModelInstanceData(group, model.transform);
+
+		}
+
+		if (!group.instances.empty()){
+
+			m_instancedModelGroups.push_back(std::move(group));
+
+		}
+
+	}
+
+	void CreateCubeInstanceData(InstancedModelGroup& group){
+
+		const float startX =
+			-(static_cast<float>(InstancedCubeColumns) - 1.0f) * InstancedCubeSpacing * 0.5f;
+		const float startZ = 3.2f;
+		const float positionY = InstancedCubeScale * 0.5f;
+
+		for (UINT row = 0; row < InstancedCubeRows; ++row){
+
+			for (UINT column = 0; column < InstancedCubeColumns; ++column){
+
+				const float stagger = row % 2 == 0 ? 0.0f : InstancedCubeSpacing * 0.5f;
+				const float x = startX + static_cast<float>(column) * InstancedCubeSpacing + stagger;
+				const float z = startZ + static_cast<float>(row) * InstancedCubeSpacing;
+				const float rotationY = static_cast<float>((row + column) % 4) * DirectX::XM_PIDIV4;
+
+				Transform transform;
+				transform.position = { x, positionY, z };
+				transform.rotation = { 0.0f, rotationY, 0.0f };
+				transform.scale = {
+					InstancedCubeScale,
+					InstancedCubeScale,
+					InstancedCubeScale
+				};
+
+				InstanceData instanceData{};
+				DirectX::XMStoreFloat4x4(&instanceData.world, CreateWorldMatrix(transform));
+				group.instances.push_back(instanceData);
+
+			}
+
+		}
+
+	}
+
+	void CreateExternalModelInstanceData(
+		InstancedModelGroup& group,
+		const Transform& baseTransform){
+
+		for (UINT instanceIndex = 0; instanceIndex < InstancedExternalModelCount; ++instanceIndex){
+
+			const float offsetX =
+				(static_cast<float>(instanceIndex) -
+					(static_cast<float>(InstancedExternalModelCount) - 1.0f) * 0.5f) *
+				InstancedExternalModelSpacing;
+			const float offsetZ = 5.4f + static_cast<float>(instanceIndex % 3) * 0.45f;
+			const float offsetY = static_cast<float>(instanceIndex % 2) * 0.05f;
+			const float rotationY = static_cast<float>(instanceIndex) * 0.18f;
+
+			Transform transform = baseTransform;
+			transform.position.x += offsetX;
+			transform.position.y += offsetY;
+			transform.position.z += offsetZ;
+			transform.rotation.y += rotationY;
+
+			InstanceData instanceData{};
+			DirectX::XMStoreFloat4x4(&instanceData.world, CreateWorldMatrix(transform));
+			group.instances.push_back(instanceData);
+
+		}
+
+	}
+
+	void CreateInstanceBuffers(){
+
+		for (InstancedModelGroup& group : m_instancedModelGroups){
+
+			CreateInstanceBuffer(group);
+
+		}
+
+	}
+
+	void CreateInstanceBuffer(InstancedModelGroup& group){
+
+		const UINT instanceBufferSize =
+			static_cast<UINT>(group.instances.size() * sizeof(InstanceData));
+
+		D3D12_HEAP_PROPERTIES heapProperties{};
+		heapProperties.Type = D3D12_HEAP_TYPE_UPLOAD;
+		heapProperties.CPUPageProperty = D3D12_CPU_PAGE_PROPERTY_UNKNOWN;
+		heapProperties.MemoryPoolPreference = D3D12_MEMORY_POOL_UNKNOWN;
+		heapProperties.CreationNodeMask = 1;
+		heapProperties.VisibleNodeMask = 1;
+
+		D3D12_RESOURCE_DESC resourceDesc{};
+		resourceDesc.Dimension = D3D12_RESOURCE_DIMENSION_BUFFER;
+		resourceDesc.Alignment = 0;
+		resourceDesc.Width = instanceBufferSize;
+		resourceDesc.Height = 1;
+		resourceDesc.DepthOrArraySize = 1;
+		resourceDesc.MipLevels = 1;
+		resourceDesc.Format = DXGI_FORMAT_UNKNOWN;
+		resourceDesc.SampleDesc.Count = 1;
+		resourceDesc.SampleDesc.Quality = 0;
+		resourceDesc.Layout = D3D12_TEXTURE_LAYOUT_ROW_MAJOR;
+		resourceDesc.Flags = D3D12_RESOURCE_FLAG_NONE;
+
+		ThrowIfFailed(m_device->CreateCommittedResource(
+			&heapProperties,
+			D3D12_HEAP_FLAG_NONE,
+			&resourceDesc,
+			D3D12_RESOURCE_STATE_GENERIC_READ,
+			nullptr,
+			IID_PPV_ARGS(&group.instanceBuffer)), "CreateCommittedResource InstanceBuffer");
+
+		void* mappedData = nullptr;
+		ThrowIfFailed(group.instanceBuffer->Map(0, nullptr, &mappedData), "InstanceBuffer Map");
+		std::memcpy(mappedData, group.instances.data(), instanceBufferSize);
+		group.instanceBuffer->Unmap(0, nullptr);
+
+		group.instanceBufferView.BufferLocation = group.instanceBuffer->GetGPUVirtualAddress();
+		group.instanceBufferView.SizeInBytes = instanceBufferSize;
+		group.instanceBufferView.StrideInBytes = sizeof(InstanceData);
+
 	}
 
 	void CreateConstantBuffer(){
@@ -1581,6 +1995,31 @@ private:
 				D3D12_RESOURCE_STATE_GENERIC_READ,
 				nullptr,
 				IID_PPV_ARGS(&model.constantBuffer)), "CreateCommittedResource ConstantBuffer");
+
+		}
+
+		for (InstancedModelGroup& group : m_instancedModelGroups){
+
+			ThrowIfFailed(m_device->CreateCommittedResource(
+				&heapProperties,
+				D3D12_HEAP_FLAG_NONE,
+				&resourceDesc,
+				D3D12_RESOURCE_STATE_GENERIC_READ,
+				nullptr,
+				IID_PPV_ARGS(&group.constantBuffer)), "CreateCommittedResource Instanced ConstantBuffer");
+
+			group.nonInstancedConstantBuffers.resize(group.instances.size());
+			for (ComPtr<ID3D12Resource>& constantBuffer : group.nonInstancedConstantBuffers){
+
+				ThrowIfFailed(m_device->CreateCommittedResource(
+					&heapProperties,
+					D3D12_HEAP_FLAG_NONE,
+					&resourceDesc,
+					D3D12_RESOURCE_STATE_GENERIC_READ,
+					nullptr,
+					IID_PPV_ARGS(&constantBuffer)), "CreateCommittedResource NonInstanced ConstantBuffer");
+
+			}
 
 		}
 
@@ -1817,6 +2256,62 @@ private:
 
 		}
 
+		for (InstancedModelGroup& group : m_instancedModelGroups){
+
+			SceneConstantBuffer constantBuffer{};
+			DirectX::XMStoreFloat4x4(
+				&constantBuffer.worldViewProjection,
+				DirectX::XMMatrixTranspose(view * projection));
+			DirectX::XMStoreFloat4x4(
+				&constantBuffer.lightWorldViewProjection,
+				DirectX::XMMatrixTranspose(lightViewProjection));
+			DirectX::XMStoreFloat4x4(
+				&constantBuffer.world,
+				DirectX::XMMatrixIdentity());
+			m_sceneLightManager.FillSceneConstants(constantBuffer, m_camera.eye);
+			constantBuffer.lightParams.z = m_normalTextureEnabled ? 1.0f : 0.0f;
+			constantBuffer.lightParams.w = DirectionalShadowStrength;
+
+			void* mappedData = nullptr;
+			ThrowIfFailed(
+				group.constantBuffer->Map(0, nullptr, &mappedData),
+				"Instanced ConstantBuffer Map");
+			std::memcpy(mappedData, &constantBuffer, sizeof(constantBuffer));
+			group.constantBuffer->Unmap(0, nullptr);
+
+			for (size_t instanceIndex = 0; instanceIndex < group.instances.size(); ++instanceIndex){
+
+				const DirectX::XMMATRIX world =
+					DirectX::XMLoadFloat4x4(&group.instances[instanceIndex].world);
+
+				SceneConstantBuffer nonInstancedConstantBuffer{};
+				DirectX::XMStoreFloat4x4(
+					&nonInstancedConstantBuffer.worldViewProjection,
+					DirectX::XMMatrixTranspose(world * view * projection));
+				DirectX::XMStoreFloat4x4(
+					&nonInstancedConstantBuffer.lightWorldViewProjection,
+					DirectX::XMMatrixTranspose(world * lightViewProjection));
+				DirectX::XMStoreFloat4x4(
+					&nonInstancedConstantBuffer.world,
+					DirectX::XMMatrixTranspose(world));
+				m_sceneLightManager.FillSceneConstants(nonInstancedConstantBuffer, m_camera.eye);
+				nonInstancedConstantBuffer.lightParams.z = m_normalTextureEnabled ? 1.0f : 0.0f;
+				nonInstancedConstantBuffer.lightParams.w = DirectionalShadowStrength;
+
+				mappedData = nullptr;
+				ThrowIfFailed(
+					group.nonInstancedConstantBuffers[instanceIndex]->Map(0, nullptr, &mappedData),
+					"NonInstanced ConstantBuffer Map");
+				std::memcpy(
+					mappedData,
+					&nonInstancedConstantBuffer,
+					sizeof(nonInstancedConstantBuffer));
+				group.nonInstancedConstantBuffers[instanceIndex]->Unmap(0, nullptr);
+
+			}
+
+		}
+
 	}
 
 	void WaitForGpu(){
@@ -1879,7 +2374,9 @@ private:
 	ComPtr<ID3D12Resource> m_sceneColorTexture;
 	ComPtr<ID3D12Resource> m_shadowMap;
 	std::vector<uint8_t> m_vertexShader;
+	std::vector<uint8_t> m_instancedVertexShader;
 	std::vector<uint8_t> m_shadowVertexShader;
+	std::vector<uint8_t> m_instancedShadowVertexShader;
 	std::vector<uint8_t> m_fullscreenVertexShader;
 	std::vector<uint8_t> m_phongPixelShader;
 	std::vector<uint8_t> m_normalPixelShader;
@@ -1899,6 +2396,7 @@ private:
 	std::vector<Material> m_materials;
 	std::vector<SubMesh> m_subMeshes;
 	std::vector<ModelInstance> m_modelInstances;
+	std::vector<InstancedModelGroup> m_instancedModelGroups;
 	Camera m_camera;
 	SceneLightManager m_sceneLightManager;
 	HANDLE m_fenceEvent = nullptr;
@@ -1910,6 +2408,7 @@ private:
 	RenderMode m_renderMode = RenderMode::Phong;
 	bool m_normalTextureEnabled = false;
 	bool m_fullscreenInvert = false;
+	bool m_gpuInstancingEnabled = true;
 	bool m_vsyncEnabled = true;
 	bool m_tearingSupported = false;
 
@@ -2001,7 +2500,7 @@ int Run(int commandShow){
 						renderer.IsVSyncEnabled(),
 						renderer.IsTearingEnabled(),
 						renderer.GetRenderMode(),
-						renderer.IsFullscreenInvertEnabled(),
+						renderer.IsGpuInstancingEnabled(),
 						renderer.GetLightType());
 					shouldUpdateTitle = false;
 

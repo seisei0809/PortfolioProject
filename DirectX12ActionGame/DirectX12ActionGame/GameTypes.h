@@ -81,6 +81,12 @@ struct Vertex{
 
 };
 
+struct InstanceData{
+
+	DirectX::XMFLOAT4X4 world;
+
+};
+
 struct TextureResource{
 
 	ComPtr<ID3D12Resource> resource;

@@ -1,0 +1,46 @@
+struct GpuSceneLight{
+
+    float4 positionRange;
+    float4 directionInner;
+    float4 colorOuter;
+
+};
+
+static const uint SceneLightCount = 9;
+
+cbuffer SceneConstantBuffer : register(b0){
+
+    float4x4 worldViewProjection;
+    float4x4 lightWorldViewProjection;
+    float4x4 world;
+    float4 cameraPosition;
+    float4 lightPosition;
+    float4 lightDirection;
+    float4 lightColor;
+    float4 ambientLight;
+    float4 lightParams;
+    GpuSceneLight sceneLights[SceneLightCount];
+
+};
+
+struct VSInput{
+
+    float3 position : POSITION;
+    float4 instanceWorld0 : INSTANCEWORLD0;
+    float4 instanceWorld1 : INSTANCEWORLD1;
+    float4 instanceWorld2 : INSTANCEWORLD2;
+    float4 instanceWorld3 : INSTANCEWORLD3;
+
+};
+
+float4 VSMain(VSInput input) : SV_POSITION{
+
+    float4x4 instanceWorld = float4x4(
+        input.instanceWorld0,
+        input.instanceWorld1,
+        input.instanceWorld2,
+        input.instanceWorld3);
+    float4 worldPosition = mul(float4(input.position, 1.0f), instanceWorld);
+    return mul(worldPosition, lightWorldViewProjection);
+
+}

@@ -18,8 +18,12 @@ public:
 		ID3D12RootSignature* rootSignature = nullptr;
 		const std::uint8_t* vertexShaderData = nullptr;
 		size_t vertexShaderSize = 0;
+		const std::uint8_t* instancedVertexShaderData = nullptr;
+		size_t instancedVertexShaderSize = 0;
 		const std::uint8_t* shadowVertexShaderData = nullptr;
 		size_t shadowVertexShaderSize = 0;
+		const std::uint8_t* instancedShadowVertexShaderData = nullptr;
+		size_t instancedShadowVertexShaderSize = 0;
 		const std::uint8_t* fullscreenVertexShaderData = nullptr;
 		size_t fullscreenVertexShaderSize = 0;
 		const std::uint8_t* pixelShaderData = nullptr;
@@ -32,6 +36,8 @@ public:
 		DXGI_FORMAT depthBufferFormat = DXGI_FORMAT_D32_FLOAT;
 		const D3D12_INPUT_ELEMENT_DESC* inputElements = nullptr;
 		UINT inputElementCount = 0;
+		const D3D12_INPUT_ELEMENT_DESC* instancedInputElements = nullptr;
+		UINT instancedInputElementCount = 0;
 
 	};
 
@@ -39,7 +45,11 @@ public:
 
 	ID3D12PipelineState* GetPipelineState(RenderMode renderMode, BlendMode blendMode) const;
 
+	ID3D12PipelineState* GetInstancedPipelineState(RenderMode renderMode, BlendMode blendMode) const;
+
 	ID3D12PipelineState* GetShadowPipelineState() const;
+
+	ID3D12PipelineState* GetInstancedShadowPipelineState() const;
 
 	ID3D12PipelineState* GetFullscreenPipelineState() const;
 
@@ -48,9 +58,13 @@ private:
 
 	void CreateShadowPipelineState();
 
+	void CreateInstancedShadowPipelineState();
+
 	void CreateFullscreenPipelineState();
 
 	D3D12_GRAPHICS_PIPELINE_STATE_DESC CreateBasePipelineStateDesc(RenderMode renderMode) const;
+
+	D3D12_GRAPHICS_PIPELINE_STATE_DESC CreateInstancedBasePipelineStateDesc(RenderMode renderMode) const;
 
 	D3D12_BLEND_DESC CreateOpaqueBlendDesc() const;
 
@@ -59,10 +73,15 @@ private:
 	Microsoft::WRL::ComPtr<ID3D12Device> m_device;
 	BuildSettings m_settings{};
 	std::vector<D3D12_INPUT_ELEMENT_DESC> m_inputElements;
+	std::vector<D3D12_INPUT_ELEMENT_DESC> m_instancedInputElements;
 	std::array<
 		std::array<Microsoft::WRL::ComPtr<ID3D12PipelineState>, 2>,
 		2> m_pipelineStates{};
+	std::array<
+		std::array<Microsoft::WRL::ComPtr<ID3D12PipelineState>, 2>,
+		2> m_instancedPipelineStates{};
 	Microsoft::WRL::ComPtr<ID3D12PipelineState> m_shadowPipelineState;
+	Microsoft::WRL::ComPtr<ID3D12PipelineState> m_instancedShadowPipelineState;
 	Microsoft::WRL::ComPtr<ID3D12PipelineState> m_fullscreenPipelineState;
 
 };
