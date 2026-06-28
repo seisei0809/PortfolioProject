@@ -1,8 +1,5 @@
 {
   "path": "asset/UnityChanKAGURA/UnityCHanKAGURA.fbx",
-  "position": [0.0, 0.0, 0.0],
-  "rotation": [0.0, 0.0, 0.0],
-  "scale": [1.0, 1.0, 1.0],
   "materials": {
     "Skin": {
       "diffuseColor": [0.9433962, 0.9137382, 0.7698469, 1.0],

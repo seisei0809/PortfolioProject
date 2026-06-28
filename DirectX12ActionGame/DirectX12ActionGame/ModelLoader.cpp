@@ -32,6 +32,13 @@ std::filesystem::path PathFromUtf8(const std::string& text){
 
 }
 
+std::string PathToUtf8String(const std::filesystem::path& path){
+
+	const std::u8string utf8Path = path.u8string();
+	return std::string(utf8Path.begin(), utf8Path.end());
+
+}
+
 std::filesystem::path FindTextureFile(
 	const std::filesystem::path& modelDirectory,
 	const std::filesystem::path& texturePath){
@@ -523,23 +530,30 @@ ModelLoadSettings ReadModelLoadSettings(
 		}
 
 		const Json root = Json::parse(file);
-		return ReadModelLoadSettings(root, configPath.parent_path());
+		ModelLoadSettings setting = ReadModelLoadSettings(root, configPath.parent_path());
+		setting.transform = ReadTransform(modelJson);
+		setting.modelKey = PathToUtf8String(configPath);
+		TryReadBool(modelJson, "instancing", setting.useInstancing);
+		return setting;
 
 	}
 
 	ModelLoadSettings setting;
 	setting.transform = ReadTransform(modelJson);
+	TryReadBool(modelJson, "instancing", setting.useInstancing);
 
 	const auto pathIterator = modelJson.find("path");
 	const auto defaultModelIterator = modelJson.find("defaultModel");
 	if (pathIterator != modelJson.end() && pathIterator->is_string()){
 
 		setting.modelPath = PathFromUtf8(pathIterator->get<std::string>());
+		setting.modelKey = PathToUtf8String(ResolveModelRelativePath(configDirectory, setting.modelPath));
 
 	}
 	else if (defaultModelIterator != modelJson.end() && defaultModelIterator->is_string()){
 
 		setting.defaultModel = ParseDefaultModelType(defaultModelIterator->get<std::string>());
+		setting.modelKey = "default:" + ToLowerString(defaultModelIterator->get<std::string>());
 
 	}
 	else{
@@ -568,6 +582,37 @@ ModelLoadSettings ReadModelLoadSettings(
 
 }
 
+void AppendModelLoadSettings(
+	std::vector<ModelLoadSettings>& settings,
+	const Json& modelJson,
+	const std::filesystem::path& configDirectory){
+
+	const auto instances = modelJson.find("instances");
+	if (instances == modelJson.end()){
+
+		settings.push_back(ReadModelLoadSettings(modelJson, configDirectory));
+		return;
+
+	}
+
+	if (!instances->is_array()){
+
+		throw std::runtime_error("Model instances must be an array.");
+
+	}
+
+	ModelLoadSettings baseSetting = ReadModelLoadSettings(modelJson, configDirectory);
+	for (const Json& instanceJson : *instances){
+
+		ModelLoadSettings instanceSetting = baseSetting;
+		instanceSetting.transform = ReadTransform(instanceJson);
+		TryReadBool(instanceJson, "instancing", instanceSetting.useInstancing);
+		settings.push_back(instanceSetting);
+
+	}
+
+}
+
 }
 
 std::vector<ModelLoadSettings> ModelLoader::LoadSceneConfig(const std::filesystem::path& path){
@@ -591,7 +636,7 @@ std::vector<ModelLoadSettings> ModelLoader::LoadSceneConfig(const std::filesyste
 	std::vector<ModelLoadSettings> settings;
 	for (const Json& modelJson : *models){
 
-		settings.push_back(ReadModelLoadSettings(modelJson, configDirectory));
+		AppendModelLoadSettings(settings, modelJson, configDirectory);
 
 	}
 

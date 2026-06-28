@@ -12,6 +12,8 @@ cbuffer SceneConstantBuffer : register(b0){
 
     float4x4 worldViewProjection;
     float4x4 lightWorldViewProjection;
+    float4x4 viewProjection;
+    float4x4 lightViewProjection;
     float4x4 world;
     float4 cameraPosition;
     float4 lightPosition;
@@ -41,6 +43,6 @@ float4 VSMain(VSInput input) : SV_POSITION{
         input.instanceWorld2,
         input.instanceWorld3);
     float4 worldPosition = mul(float4(input.position, 1.0f), instanceWorld);
-    return mul(worldPosition, lightWorldViewProjection);
+    return mul(worldPosition, lightViewProjection);
 
 }

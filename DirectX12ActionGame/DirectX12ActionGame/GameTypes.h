@@ -172,6 +172,8 @@ struct SceneConstantBuffer{
 
 	DirectX::XMFLOAT4X4 worldViewProjection;
 	DirectX::XMFLOAT4X4 lightWorldViewProjection;
+	DirectX::XMFLOAT4X4 viewProjection;
+	DirectX::XMFLOAT4X4 lightViewProjection;
 	DirectX::XMFLOAT4X4 world;
 	DirectX::XMFLOAT4 cameraPosition;
 	DirectX::XMFLOAT4 lightPosition;
@@ -240,6 +242,8 @@ struct ModelLoadSettings{
 	std::filesystem::path modelPath;
 	Transform transform;
 	std::unordered_map<std::string, MaterialOverride> materialOverrides;
+	std::string modelKey;
+	bool useInstancing = false;
 
 };
 

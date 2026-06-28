@@ -31,12 +31,6 @@ constexpr float ShadowCameraSize = 9.0f;
 constexpr float ShadowCameraNearZ = 0.1f;
 constexpr float ShadowCameraFarZ = 20.0f;
 constexpr float DirectionalShadowStrength = 0.9f;
-constexpr UINT InstancedCubeColumns = 14;
-constexpr UINT InstancedCubeRows = 8;
-constexpr float InstancedCubeSpacing = 0.7f;
-constexpr float InstancedCubeScale = 0.25f;
-constexpr UINT InstancedExternalModelCount = 6;
-constexpr float InstancedExternalModelSpacing = 1.25f;
 constexpr std::array<D3D_FEATURE_LEVEL, 5> FeatureLevels = {
 
 	D3D_FEATURE_LEVEL_12_2,
@@ -56,6 +50,7 @@ struct FrameContext{
 
 struct InstancedModelGroup{
 
+	std::string modelKey;
 	UINT subMeshStart = 0;
 	UINT subMeshCount = 0;
 	std::vector<InstanceData> instances;
@@ -63,6 +58,15 @@ struct InstancedModelGroup{
 	D3D12_VERTEX_BUFFER_VIEW instanceBufferView{};
 	ComPtr<ID3D12Resource> constantBuffer;
 	std::vector<ComPtr<ID3D12Resource>> nonInstancedConstantBuffers;
+
+};
+
+struct LoadedModelInfo{
+
+	UINT subMeshStart = 0;
+	UINT subMeshCount = 0;
+	float boundsMinY = 0.0f;
+	DefaultModelType defaultModel = DefaultModelType::None;
 
 };
 
@@ -224,7 +228,6 @@ public:
 		UpdateCamera(deltaSeconds);
 		UpdateRenderModeInput();
 		m_sceneLightManager.UpdateInput();
-		UpdateConstantBuffer();
 
 	}
 
@@ -233,7 +236,9 @@ public:
 		// 現在のバックバッファに対応するフレーム情報を使う。
 		// GPUがまだこのFrameContextのCommandAllocatorを使っているなら、Reset前に待つ。
 		FrameContext& frameContext = m_frameContexts[m_frameIndex];
+		WaitForSubmittedWork();
 		WaitForFrame(frameContext);
+		UpdateConstantBuffer();
 
 		ThrowIfFailed(frameContext.commandAllocator->Reset(), "CommandAllocator Reset");
 		ThrowIfFailed(
@@ -1636,6 +1641,7 @@ private:
 		std::unordered_map<std::wstring, UINT> textureCache;
 		std::vector<Vertex> vertices;
 		std::vector<uint32_t> indices;
+		std::unordered_map<std::string, LoadedModelInfo> loadedModels;
 		m_subMeshes.clear();
 		m_materials.clear();
 		m_modelInstances.clear();
@@ -1666,52 +1672,76 @@ private:
 
 		for (const ModelLoadSettings& setting : modelSettings){
 
-			MeshData meshData = ModelLoader::LoadModel(setting);
+			LoadedModelInfo loadedModel{};
+			const auto loadedModelIterator = loadedModels.find(setting.modelKey);
+			if (loadedModelIterator != loadedModels.end()){
 
-			const uint32_t baseVertex = static_cast<uint32_t>(vertices.size());
-			const UINT baseIndex = static_cast<UINT>(indices.size());
-			const UINT materialBase = static_cast<UINT>(m_materials.size());
-			const UINT subMeshStart = static_cast<UINT>(m_subMeshes.size());
-
-			vertices.insert(vertices.end(), meshData.vertices.begin(), meshData.vertices.end());
-			for (const uint32_t index : meshData.indices){
-
-				indices.push_back(baseVertex + index);
+				loadedModel = loadedModelIterator->second;
 
 			}
+			else{
 
-			for (Material& material : meshData.materials){
+				MeshData meshData = ModelLoader::LoadModel(setting);
 
-				material.baseTextureIndex = loadTexture(material.baseTexturePath, whiteTextureIndex);
-				material.shadowTextureIndex = loadTexture(material.shadowTexturePath, material.baseTextureIndex);
-				material.specularTextureIndex = loadTexture(material.specularTexturePath, blackTextureIndex);
-				material.emissionTextureIndex = loadTexture(material.emissionTexturePath, blackTextureIndex);
-				material.normalTextureIndex = loadTexture(material.normalTexturePath, flatNormalTextureIndex);
-				m_materials.push_back(material);
+				const uint32_t baseVertex = static_cast<uint32_t>(vertices.size());
+				const UINT baseIndex = static_cast<UINT>(indices.size());
+				const UINT materialBase = static_cast<UINT>(m_materials.size());
+				const UINT subMeshStart = static_cast<UINT>(m_subMeshes.size());
 
-			}
+				vertices.insert(vertices.end(), meshData.vertices.begin(), meshData.vertices.end());
+				for (const uint32_t index : meshData.indices){
 
-			for (SubMesh subMesh : meshData.subMeshes){
+					indices.push_back(baseVertex + index);
 
-				subMesh.startIndex += baseIndex;
-				subMesh.materialIndex += materialBase;
-				m_subMeshes.push_back(subMesh);
+				}
+
+				for (Material& material : meshData.materials){
+
+					material.baseTextureIndex = loadTexture(material.baseTexturePath, whiteTextureIndex);
+					material.shadowTextureIndex = loadTexture(material.shadowTexturePath, material.baseTextureIndex);
+					material.specularTextureIndex = loadTexture(material.specularTexturePath, blackTextureIndex);
+					material.emissionTextureIndex = loadTexture(material.emissionTexturePath, blackTextureIndex);
+					material.normalTextureIndex = loadTexture(material.normalTexturePath, flatNormalTextureIndex);
+					m_materials.push_back(material);
+
+				}
+
+				for (SubMesh subMesh : meshData.subMeshes){
+
+					subMesh.startIndex += baseIndex;
+					subMesh.materialIndex += materialBase;
+					m_subMeshes.push_back(subMesh);
+
+				}
+
+				loadedModel.subMeshStart = subMeshStart;
+				loadedModel.subMeshCount = static_cast<UINT>(m_subMeshes.size()) - subMeshStart;
+				loadedModel.boundsMinY = meshData.boundsMinY;
+				loadedModel.defaultModel = setting.defaultModel;
+				loadedModels.emplace(setting.modelKey, loadedModel);
 
 			}
 
 			ModelInstance model;
 			model.transform = setting.transform;
-			if (setting.defaultModel == DefaultModelType::None){
+			if (loadedModel.defaultModel == DefaultModelType::None){
 
-				model.transform.position.y -= meshData.boundsMinY * setting.transform.scale.y;
+				model.transform.position.y -= loadedModel.boundsMinY * setting.transform.scale.y;
 
 			}
+			model.subMeshStart = loadedModel.subMeshStart;
+			model.subMeshCount = loadedModel.subMeshCount;
 
-			model.subMeshStart = subMeshStart;
-			model.subMeshCount = static_cast<UINT>(m_subMeshes.size()) - subMeshStart;
-			m_modelInstances.push_back(model);
+			if (setting.useInstancing){
 
-			CreateInstancingGroupForLoadedModel(setting, model);
+				AddInstancedModelInstance(setting, model);
+
+			}
+			else{
+
+				m_modelInstances.push_back(model);
+
+			}
 
 		}
 
@@ -1803,7 +1833,7 @@ private:
 
 	}
 
-	void CreateInstancingGroupForLoadedModel(
+	void AddInstancedModelInstance(
 		const ModelLoadSettings& setting,
 		const ModelInstance& model){
 
@@ -1813,95 +1843,32 @@ private:
 
 		}
 
-		InstancedModelGroup group;
-		group.subMeshStart = model.subMeshStart;
-		group.subMeshCount = model.subMeshCount;
+		InstancedModelGroup* targetGroup = nullptr;
+		for (InstancedModelGroup& group : m_instancedModelGroups){
 
-		if (setting.defaultModel == DefaultModelType::Cube){
+			if (group.modelKey == setting.modelKey){
 
-			if (!m_instancedModelGroups.empty()){
-
-				return;
+				targetGroup = &group;
+				break;
 
 			}
 
-			CreateCubeInstanceData(group);
-
-		}
-		else{
-
-			CreateExternalModelInstanceData(group, model.transform);
-
 		}
 
-		if (!group.instances.empty()){
+		if (targetGroup == nullptr){
 
+			InstancedModelGroup group;
+			group.modelKey = setting.modelKey;
+			group.subMeshStart = model.subMeshStart;
+			group.subMeshCount = model.subMeshCount;
 			m_instancedModelGroups.push_back(std::move(group));
+			targetGroup = &m_instancedModelGroups.back();
 
 		}
 
-	}
-
-	void CreateCubeInstanceData(InstancedModelGroup& group){
-
-		const float startX =
-			-(static_cast<float>(InstancedCubeColumns) - 1.0f) * InstancedCubeSpacing * 0.5f;
-		const float startZ = 3.2f;
-		const float positionY = InstancedCubeScale * 0.5f;
-
-		for (UINT row = 0; row < InstancedCubeRows; ++row){
-
-			for (UINT column = 0; column < InstancedCubeColumns; ++column){
-
-				const float stagger = row % 2 == 0 ? 0.0f : InstancedCubeSpacing * 0.5f;
-				const float x = startX + static_cast<float>(column) * InstancedCubeSpacing + stagger;
-				const float z = startZ + static_cast<float>(row) * InstancedCubeSpacing;
-				const float rotationY = static_cast<float>((row + column) % 4) * DirectX::XM_PIDIV4;
-
-				Transform transform;
-				transform.position = { x, positionY, z };
-				transform.rotation = { 0.0f, rotationY, 0.0f };
-				transform.scale = {
-					InstancedCubeScale,
-					InstancedCubeScale,
-					InstancedCubeScale
-				};
-
-				InstanceData instanceData{};
-				DirectX::XMStoreFloat4x4(&instanceData.world, CreateWorldMatrix(transform));
-				group.instances.push_back(instanceData);
-
-			}
-
-		}
-
-	}
-
-	void CreateExternalModelInstanceData(
-		InstancedModelGroup& group,
-		const Transform& baseTransform){
-
-		for (UINT instanceIndex = 0; instanceIndex < InstancedExternalModelCount; ++instanceIndex){
-
-			const float offsetX =
-				(static_cast<float>(instanceIndex) -
-					(static_cast<float>(InstancedExternalModelCount) - 1.0f) * 0.5f) *
-				InstancedExternalModelSpacing;
-			const float offsetZ = 5.4f + static_cast<float>(instanceIndex % 3) * 0.45f;
-			const float offsetY = static_cast<float>(instanceIndex % 2) * 0.05f;
-			const float rotationY = static_cast<float>(instanceIndex) * 0.18f;
-
-			Transform transform = baseTransform;
-			transform.position.x += offsetX;
-			transform.position.y += offsetY;
-			transform.position.z += offsetZ;
-			transform.rotation.y += rotationY;
-
-			InstanceData instanceData{};
-			DirectX::XMStoreFloat4x4(&instanceData.world, CreateWorldMatrix(transform));
-			group.instances.push_back(instanceData);
-
-		}
+		InstanceData instanceData{};
+		DirectX::XMStoreFloat4x4(&instanceData.world, CreateWorldMatrix(model.transform));
+		targetGroup->instances.push_back(instanceData);
 
 	}
 
@@ -2242,6 +2209,12 @@ private:
 				&constantBuffer.lightWorldViewProjection,
 				DirectX::XMMatrixTranspose(world * lightViewProjection));
 			DirectX::XMStoreFloat4x4(
+				&constantBuffer.viewProjection,
+				DirectX::XMMatrixTranspose(view * projection));
+			DirectX::XMStoreFloat4x4(
+				&constantBuffer.lightViewProjection,
+				DirectX::XMMatrixTranspose(lightViewProjection));
+			DirectX::XMStoreFloat4x4(
 				&constantBuffer.world,
 				DirectX::XMMatrixTranspose(world));
 			m_sceneLightManager.FillSceneConstants(constantBuffer, m_camera.eye);
@@ -2264,6 +2237,12 @@ private:
 				DirectX::XMMatrixTranspose(view * projection));
 			DirectX::XMStoreFloat4x4(
 				&constantBuffer.lightWorldViewProjection,
+				DirectX::XMMatrixTranspose(lightViewProjection));
+			DirectX::XMStoreFloat4x4(
+				&constantBuffer.viewProjection,
+				DirectX::XMMatrixTranspose(view * projection));
+			DirectX::XMStoreFloat4x4(
+				&constantBuffer.lightViewProjection,
 				DirectX::XMMatrixTranspose(lightViewProjection));
 			DirectX::XMStoreFloat4x4(
 				&constantBuffer.world,
@@ -2292,6 +2271,12 @@ private:
 					&nonInstancedConstantBuffer.lightWorldViewProjection,
 					DirectX::XMMatrixTranspose(world * lightViewProjection));
 				DirectX::XMStoreFloat4x4(
+					&nonInstancedConstantBuffer.viewProjection,
+					DirectX::XMMatrixTranspose(view * projection));
+				DirectX::XMStoreFloat4x4(
+					&nonInstancedConstantBuffer.lightViewProjection,
+					DirectX::XMMatrixTranspose(lightViewProjection));
+				DirectX::XMStoreFloat4x4(
 					&nonInstancedConstantBuffer.world,
 					DirectX::XMMatrixTranspose(world));
 				m_sceneLightManager.FillSceneConstants(nonInstancedConstantBuffer, m_camera.eye);
@@ -2318,6 +2303,18 @@ private:
 
 		const uint64_t fenceValue = Signal();
 		WaitForFenceValue(fenceValue);
+
+	}
+
+	void WaitForSubmittedWork(){
+
+		if (m_nextFenceValue <= 1){
+
+			return;
+
+		}
+
+		WaitForFenceValue(m_nextFenceValue - 1);
 
 	}
 
@@ -2404,7 +2401,7 @@ private:
 	UINT m_rtvDescriptorSize = 0;
 	UINT m_srvDescriptorSize = 0;
 	UINT m_frameIndex = 0;
-	uint64_t m_nextFenceValue = 0;
+	uint64_t m_nextFenceValue = 1;
 	RenderMode m_renderMode = RenderMode::Phong;
 	bool m_normalTextureEnabled = false;
 	bool m_fullscreenInvert = false;

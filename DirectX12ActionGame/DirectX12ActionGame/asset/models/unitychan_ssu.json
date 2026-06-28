@@ -1,8 +1,5 @@
 {
   "path": "asset/UnityChanSSU/UnityChanSSU.fbx",
-  "position": [1.55, 0.0, 0.0],
-  "rotation": [0.0, 0.0, 0.0],
-  "scale": [1.0, 1.0, 1.0],
   "materials": {
     "Boots": {
       "diffuseColor": [1.0, 1.0, 1.0, 1.0],

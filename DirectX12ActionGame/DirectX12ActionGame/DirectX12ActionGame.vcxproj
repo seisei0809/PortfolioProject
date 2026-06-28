@@ -270,11 +270,11 @@ xcopy /Y /I /E "$(ProjectDir)asset" "$(OutDir)asset\"</Command>
   </ItemGroup>
   <ItemGroup>
     <None Include="asset\Icon.png" />
+    <None Include="asset\models.json" />
     <None Include="asset\models\miyakumyaku.json" />
     <None Include="asset\models\unitychan_kagura.json" />
     <None Include="asset\models\unitychan_ssu.json" />
     <None Include="asset\UnityChanKAGURA\UnityCHanKAGURA.fbx" />
-    <None Include="asset\みゃくみゃく.fbx" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">

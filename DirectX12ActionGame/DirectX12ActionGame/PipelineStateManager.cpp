@@ -326,18 +326,11 @@ void PipelineStateManager::CreatePipelineStates(){
 				&pipelineStateDesc,
 				IID_PPV_ARGS(&m_pipelineStates[renderModeIndex][static_cast<size_t>(BlendMode::Opaque)])),
 			"CreateGraphicsPipelineState Opaque");
-		const HRESULT instancedOpaqueResult = m_device->CreateGraphicsPipelineState(
-			&instancedPipelineStateDesc,
-			IID_PPV_ARGS(&m_instancedPipelineStates[renderModeIndex][static_cast<size_t>(BlendMode::Opaque)]));
-		if (FAILED(instancedOpaqueResult)){
-
-			std::stringstream stream;
-			stream << "CreateGraphicsPipelineState Instanced Opaque: HRESULT = 0x"
-				<< std::hex << std::uppercase << static_cast<unsigned long>(instancedOpaqueResult)
-				<< '\n' << GetInfoQueueMessages(m_device.Get());
-			throw std::runtime_error(stream.str());
-
-		}
+		CheckHResult(
+			m_device->CreateGraphicsPipelineState(
+				&instancedPipelineStateDesc,
+				IID_PPV_ARGS(&m_instancedPipelineStates[renderModeIndex][static_cast<size_t>(BlendMode::Opaque)])),
+			"CreateGraphicsPipelineState Instanced Opaque");
 
 		// 半透明Material用。
 		// Alpha Blendを有効にし、DepthWriteは無効にする。

@@ -12,6 +12,8 @@ cbuffer SceneConstantBuffer : register(b0){
 
     float4x4 worldViewProjection;
     float4x4 lightWorldViewProjection;
+    float4x4 viewProjection;
+    float4x4 lightViewProjection;
     float4x4 world;
     float4 cameraPosition;
     float4 lightPosition;
@@ -59,9 +61,9 @@ PSInput VSMain(VSInput input){
         input.instanceWorld3);
 
     float4 worldPosition = mul(float4(input.position, 1.0f), instanceWorld);
-    output.position = mul(worldPosition, worldViewProjection);
+    output.position = mul(worldPosition, viewProjection);
     output.worldPosition = worldPosition.xyz;
-    output.lightClipPosition = mul(worldPosition, lightWorldViewProjection);
+    output.lightClipPosition = mul(worldPosition, lightViewProjection);
     output.color = input.color;
     output.normal = normalize(mul(float4(input.normal, 0.0f), instanceWorld).xyz);
     output.tangent = normalize(mul(float4(input.tangent, 0.0f), instanceWorld).xyz);
