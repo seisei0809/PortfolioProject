@@ -252,7 +252,8 @@ struct ModelInstance{
 	Transform transform;
 	UINT subMeshStart = 0;
 	UINT subMeshCount = 0;
-	ComPtr<ID3D12Resource> constantBuffer;
+	std::vector<ComPtr<ID3D12Resource>> constantBuffers;
+	std::vector<uint8_t*> constantBufferMappedData;
 
 };
 

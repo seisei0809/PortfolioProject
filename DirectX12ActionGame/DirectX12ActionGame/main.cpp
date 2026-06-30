@@ -20,7 +20,7 @@ constexpr UINT MaxTextureCount = 256;
 constexpr UINT SceneColorSrvIndex = MaxTextureCount - 2;
 constexpr UINT ShadowMapSrvIndex = MaxTextureCount - 1;
 constexpr UINT SceneColorRtvIndex = FrameBufferCount;
-constexpr UINT ShadowMapSize = 2048;
+constexpr UINT ShadowMapSize = 4096;
 constexpr DXGI_FORMAT ColorBufferFormat = DXGI_FORMAT_R8G8B8A8_UNORM;
 constexpr DXGI_FORMAT DepthBufferFormat = DXGI_FORMAT_D32_FLOAT;
 constexpr DXGI_FORMAT ShadowMapResourceFormat = DXGI_FORMAT_R32_TYPELESS;
@@ -56,8 +56,10 @@ struct InstancedModelGroup{
 	std::vector<InstanceData> instances;
 	ComPtr<ID3D12Resource> instanceBuffer;
 	D3D12_VERTEX_BUFFER_VIEW instanceBufferView{};
-	ComPtr<ID3D12Resource> constantBuffer;
-	std::vector<ComPtr<ID3D12Resource>> nonInstancedConstantBuffers;
+	std::vector<ComPtr<ID3D12Resource>> constantBuffers;
+	std::vector<uint8_t*> constantBufferMappedData;
+	std::vector<std::vector<ComPtr<ID3D12Resource>>> nonInstancedConstantBuffers;
+	std::vector<std::vector<uint8_t*>> nonInstancedConstantBufferMappedData;
 
 };
 
@@ -67,6 +69,21 @@ struct LoadedModelInfo{
 	UINT subMeshCount = 0;
 	float boundsMinY = 0.0f;
 	DefaultModelType defaultModel = DefaultModelType::None;
+
+};
+
+struct ModelSubMeshDrawItem{
+
+	UINT modelIndex = 0;
+	UINT subMeshIndex = 0;
+	float distanceSquared = 0.0f;
+
+};
+
+struct InstancedSubMeshDrawItem{
+
+	UINT groupIndex = 0;
+	UINT subMeshIndex = 0;
 
 };
 
@@ -218,6 +235,7 @@ public:
 		CreateShadowMap();
 		CreateMeshPipeline();
 		CreateMeshBuffers();
+		CreateDrawItemLists();
 		CreateConstantBuffer();
 		m_sceneLightManager.Initialize();
 
@@ -236,7 +254,6 @@ public:
 		// 現在のバックバッファに対応するフレーム情報を使う。
 		// GPUがまだこのFrameContextのCommandAllocatorを使っているなら、Reset前に待つ。
 		FrameContext& frameContext = m_frameContexts[m_frameIndex];
-		WaitForSubmittedWork();
 		WaitForFrame(frameContext);
 		UpdateConstantBuffer();
 
@@ -377,23 +394,14 @@ public:
 			nullptr);
 		m_commandList->SetPipelineState(m_pipelineStateManager.GetShadowPipelineState());
 
-		for (const ModelInstance& model : m_modelInstances){
+		for (const ModelSubMeshDrawItem& drawItem : m_shadowModelDrawItems){
 
-			m_commandList->SetGraphicsRootConstantBufferView(0, model.constantBuffer->GetGPUVirtualAddress());
-
-			for (UINT subMeshOffset = 0; subMeshOffset < model.subMeshCount; ++subMeshOffset){
-
-				const SubMesh& subMesh = m_subMeshes[model.subMeshStart + subMeshOffset];
-				const Material& material = m_materials[subMesh.materialIndex];
-				if (!material.visible || material.blendMode != BlendMode::Opaque){
-
-					continue;
-
-				}
-
-				m_commandList->DrawIndexedInstanced(subMesh.indexCount, 1, subMesh.startIndex, 0, 0);
-
-			}
+			const ModelInstance& model = m_modelInstances[drawItem.modelIndex];
+			m_commandList->SetGraphicsRootConstantBufferView(
+				0,
+				model.constantBuffers[m_frameIndex]->GetGPUVirtualAddress());
+			const SubMesh& subMesh = m_subMeshes[drawItem.subMeshIndex];
+			m_commandList->DrawIndexedInstanced(subMesh.indexCount, 1, subMesh.startIndex, 0, 0);
 
 		}
 
@@ -418,24 +426,14 @@ public:
 
 		}
 
-		for (const ModelInstance& model : m_modelInstances){
+		for (const ModelSubMeshDrawItem& drawItem : m_opaqueModelDrawItems){
 
 			// 頂点シェーダーで使う行列用ConstantBufferをモデルごとに切り替える。
-			m_commandList->SetGraphicsRootConstantBufferView(0, model.constantBuffer->GetGPUVirtualAddress());
-
-			for (UINT subMeshOffset = 0; subMeshOffset < model.subMeshCount; ++subMeshOffset){
-
-				const SubMesh& subMesh = m_subMeshes[model.subMeshStart + subMeshOffset];
-				const Material& material = m_materials[subMesh.materialIndex];
-				if (!material.visible || material.blendMode != blendMode){
-
-					continue;
-
-				}
-
-				DrawSubMesh(subMesh);
-
-			}
+			const ModelInstance& model = m_modelInstances[drawItem.modelIndex];
+			m_commandList->SetGraphicsRootConstantBufferView(
+				0,
+				model.constantBuffers[m_frameIndex]->GetGPUVirtualAddress());
+			DrawSubMesh(m_subMeshes[drawItem.subMeshIndex]);
 
 		}
 
@@ -445,53 +443,41 @@ public:
 
 	void DrawTransparentModelPass(){
 
-		struct TransparentDrawItem{
+		if (m_transparentModelDrawItems.empty()){
 
-			const ModelInstance* model = nullptr;
-			const SubMesh* subMesh = nullptr;
-			float distanceSquared = 0.0f;
+			return;
 
-		};
+		}
 
-		std::vector<TransparentDrawItem> drawItems;
 		const DirectX::XMVECTOR cameraPosition = DirectX::XMLoadFloat3(&m_camera.eye);
 
-		for (const ModelInstance& model : m_modelInstances){
+		for (ModelSubMeshDrawItem& drawItem : m_transparentModelDrawItems){
 
+			const ModelInstance& model = m_modelInstances[drawItem.modelIndex];
 			const DirectX::XMVECTOR modelPosition = DirectX::XMLoadFloat3(&model.transform.position);
 			const DirectX::XMVECTOR offset = DirectX::XMVectorSubtract(modelPosition, cameraPosition);
-			float distanceSquared = 0.0f;
-			DirectX::XMStoreFloat(&distanceSquared, DirectX::XMVector3LengthSq(offset));
-
-			for (UINT subMeshOffset = 0; subMeshOffset < model.subMeshCount; ++subMeshOffset){
-
-				const SubMesh& subMesh = m_subMeshes[model.subMeshStart + subMeshOffset];
-				const Material& material = m_materials[subMesh.materialIndex];
-				if (!material.visible || material.blendMode != BlendMode::Transparent){
-
-					continue;
-
-				}
-
-				drawItems.push_back({ &model, &subMesh, distanceSquared });
-
-			}
+			DirectX::XMStoreFloat(
+				&drawItem.distanceSquared,
+				DirectX::XMVector3LengthSq(offset));
 
 		}
 
 		std::sort(
-			drawItems.begin(),
-			drawItems.end(),
-			[](const TransparentDrawItem& left, const TransparentDrawItem& right){
+			m_transparentModelDrawItems.begin(),
+			m_transparentModelDrawItems.end(),
+			[](const ModelSubMeshDrawItem& left, const ModelSubMeshDrawItem& right){
 
 				return left.distanceSquared > right.distanceSquared;
 
 			});
 
-		for (const TransparentDrawItem& drawItem : drawItems){
+		for (const ModelSubMeshDrawItem& drawItem : m_transparentModelDrawItems){
 
-			m_commandList->SetGraphicsRootConstantBufferView(0, drawItem.model->constantBuffer->GetGPUVirtualAddress());
-			DrawSubMesh(*drawItem.subMesh);
+			const ModelInstance& model = m_modelInstances[drawItem.modelIndex];
+			m_commandList->SetGraphicsRootConstantBufferView(
+				0,
+				model.constantBuffers[m_frameIndex]->GetGPUVirtualAddress());
+			DrawSubMesh(m_subMeshes[drawItem.subMeshIndex]);
 
 		}
 
@@ -547,8 +533,9 @@ public:
 
 		m_commandList->SetPipelineState(m_pipelineStateManager.GetInstancedShadowPipelineState());
 
-		for (const InstancedModelGroup& group : m_instancedModelGroups){
+		for (UINT groupIndex = 0; groupIndex < m_instancedModelGroups.size(); ++groupIndex){
 
+			const InstancedModelGroup& group = m_instancedModelGroups[groupIndex];
 			if (group.instances.empty()){
 
 				continue;
@@ -562,19 +549,18 @@ public:
 
 			m_commandList->SetGraphicsRootConstantBufferView(
 				0,
-				group.constantBuffer->GetGPUVirtualAddress());
+				group.constantBuffers[m_frameIndex]->GetGPUVirtualAddress());
 			m_commandList->IASetVertexBuffers(0, _countof(vertexBufferViews), vertexBufferViews);
 
-			for (UINT subMeshOffset = 0; subMeshOffset < group.subMeshCount; ++subMeshOffset){
+			for (const InstancedSubMeshDrawItem& drawItem : m_shadowInstancedDrawItems){
 
-				const SubMesh& subMesh = m_subMeshes[group.subMeshStart + subMeshOffset];
-				const Material& material = m_materials[subMesh.materialIndex];
-				if (!material.visible || material.blendMode != BlendMode::Opaque){
+				if (drawItem.groupIndex != groupIndex){
 
 					continue;
 
 				}
 
+				const SubMesh& subMesh = m_subMeshes[drawItem.subMeshIndex];
 				m_commandList->DrawIndexedInstanced(
 					subMesh.indexCount,
 					static_cast<UINT>(group.instances.size()),
@@ -605,8 +591,9 @@ public:
 
 		}
 
-		for (const InstancedModelGroup& group : m_instancedModelGroups){
+		for (UINT groupIndex = 0; groupIndex < m_instancedModelGroups.size(); ++groupIndex){
 
+			const InstancedModelGroup& group = m_instancedModelGroups[groupIndex];
 			if (group.instances.empty()){
 
 				continue;
@@ -620,19 +607,19 @@ public:
 
 			m_commandList->SetGraphicsRootConstantBufferView(
 				0,
-				group.constantBuffer->GetGPUVirtualAddress());
+				group.constantBuffers[m_frameIndex]->GetGPUVirtualAddress());
 			m_commandList->IASetVertexBuffers(0, _countof(vertexBufferViews), vertexBufferViews);
 
-			for (UINT subMeshOffset = 0; subMeshOffset < group.subMeshCount; ++subMeshOffset){
+			for (const InstancedSubMeshDrawItem& drawItem : m_opaqueInstancedDrawItems){
 
-				const SubMesh& subMesh = m_subMeshes[group.subMeshStart + subMeshOffset];
-				const Material& material = m_materials[subMesh.materialIndex];
-				if (!material.visible || material.blendMode != BlendMode::Opaque){
+				if (drawItem.groupIndex != groupIndex){
 
 					continue;
 
 				}
 
+				const SubMesh& subMesh = m_subMeshes[drawItem.subMeshIndex];
+				const Material& material = m_materials[subMesh.materialIndex];
 				const BlendMode drawBlendMode = m_renderMode == RenderMode::Normal ? BlendMode::Opaque : material.blendMode;
 				m_commandList->SetPipelineState(
 					m_pipelineStateManager.GetInstancedPipelineState(m_renderMode, drawBlendMode));
@@ -679,23 +666,25 @@ public:
 		m_commandList->SetPipelineState(m_pipelineStateManager.GetShadowPipelineState());
 		m_commandList->IASetVertexBuffers(0, 1, &m_vertexBufferView);
 
-		for (const InstancedModelGroup& group : m_instancedModelGroups){
+		for (UINT groupIndex = 0; groupIndex < m_instancedModelGroups.size(); ++groupIndex){
+
+			const InstancedModelGroup& group = m_instancedModelGroups[groupIndex];
 
 			for (size_t instanceIndex = 0; instanceIndex < group.instances.size(); ++instanceIndex){
 
 				m_commandList->SetGraphicsRootConstantBufferView(
 					0,
-					group.nonInstancedConstantBuffers[instanceIndex]->GetGPUVirtualAddress());
+					group.nonInstancedConstantBuffers[instanceIndex][m_frameIndex]->GetGPUVirtualAddress());
 
-				for (UINT subMeshOffset = 0; subMeshOffset < group.subMeshCount; ++subMeshOffset){
+				for (const InstancedSubMeshDrawItem& drawItem : m_shadowInstancedDrawItems){
 
-					const SubMesh& subMesh = m_subMeshes[group.subMeshStart + subMeshOffset];
-					const Material& material = m_materials[subMesh.materialIndex];
-					if (!material.visible || material.blendMode != BlendMode::Opaque){
+					if (drawItem.groupIndex != groupIndex){
 
 						continue;
 
 					}
+
+					const SubMesh& subMesh = m_subMeshes[drawItem.subMeshIndex];
 
 					m_commandList->DrawIndexedInstanced(subMesh.indexCount, 1, subMesh.startIndex, 0, 0);
 
@@ -711,23 +700,25 @@ public:
 
 		m_commandList->IASetVertexBuffers(0, 1, &m_vertexBufferView);
 
-		for (const InstancedModelGroup& group : m_instancedModelGroups){
+		for (UINT groupIndex = 0; groupIndex < m_instancedModelGroups.size(); ++groupIndex){
+
+			const InstancedModelGroup& group = m_instancedModelGroups[groupIndex];
 
 			for (size_t instanceIndex = 0; instanceIndex < group.instances.size(); ++instanceIndex){
 
 				m_commandList->SetGraphicsRootConstantBufferView(
 					0,
-					group.nonInstancedConstantBuffers[instanceIndex]->GetGPUVirtualAddress());
+					group.nonInstancedConstantBuffers[instanceIndex][m_frameIndex]->GetGPUVirtualAddress());
 
-				for (UINT subMeshOffset = 0; subMeshOffset < group.subMeshCount; ++subMeshOffset){
+				for (const InstancedSubMeshDrawItem& drawItem : m_opaqueInstancedDrawItems){
 
-					const SubMesh& subMesh = m_subMeshes[group.subMeshStart + subMeshOffset];
-					const Material& material = m_materials[subMesh.materialIndex];
-					if (!material.visible || material.blendMode != BlendMode::Opaque){
+					if (drawItem.groupIndex != groupIndex){
 
 						continue;
 
 					}
+
+					const SubMesh& subMesh = m_subMeshes[drawItem.subMeshIndex];
 
 					DrawSubMesh(subMesh);
 
@@ -819,6 +810,8 @@ public:
 			WaitForGpu();
 
 		}
+
+		UnmapConstantBuffers();
 
 		if (m_fenceEvent != nullptr){
 
@@ -1749,15 +1742,6 @@ private:
 		const UINT vertexBufferSize = static_cast<UINT>(vertices.size() * sizeof(Vertex));
 		const UINT indexBufferSize = static_cast<UINT>(indices.size() * sizeof(uint32_t));
 
-		// Upload HeapはCPUから書き込みやすいメモリ。
-		// 最初の実装では簡単さを優先して、VertexBufferとIndexBufferをここに直接作る。
-		D3D12_HEAP_PROPERTIES heapProperties{};
-		heapProperties.Type = D3D12_HEAP_TYPE_UPLOAD;
-		heapProperties.CPUPageProperty = D3D12_CPU_PAGE_PROPERTY_UNKNOWN;
-		heapProperties.MemoryPoolPreference = D3D12_MEMORY_POOL_UNKNOWN;
-		heapProperties.CreationNodeMask = 1;
-		heapProperties.VisibleNodeMask = 1;
-
 		// VertexBufferは通常のバッファリソースとして作る。
 		// テクスチャではないので、DimensionはBUFFER、FormatはUNKNOWNにする。
 		D3D12_RESOURCE_DESC vertexResourceDesc{};
@@ -1773,22 +1757,12 @@ private:
 		vertexResourceDesc.Layout = D3D12_TEXTURE_LAYOUT_ROW_MAJOR;
 		vertexResourceDesc.Flags = D3D12_RESOURCE_FLAG_NONE;
 
-		// Heapの設定とResourceの設定をまとめて渡し、VertexBuffer用のリソースを作る。
-		// Upload Heapなので、初期状態はCPUから読めるGENERIC_READにしている。
-		ThrowIfFailed(m_device->CreateCommittedResource(
-			&heapProperties,
-			D3D12_HEAP_FLAG_NONE,
-			&vertexResourceDesc,
-			D3D12_RESOURCE_STATE_GENERIC_READ,
-			nullptr,
-			IID_PPV_ARGS(&m_vertexBuffer)), "CreateCommittedResource VertexBuffer");
-
-		// Mapすると、CPU側からGPUリソースの中身へ書き込める。
-		// 今回は頂点データを一度コピーしたら終わりなので、コピー後にUnmapする。
-		void* mappedData = nullptr;
-		ThrowIfFailed(m_vertexBuffer->Map(0, nullptr, &mappedData), "VertexBuffer Map");
-		std::memcpy(mappedData, vertices.data(), vertexBufferSize);
-		m_vertexBuffer->Unmap(0, nullptr);
+		CreateStaticBuffer(
+			vertices.data(),
+			vertexBufferSize,
+			D3D12_RESOURCE_STATE_VERTEX_AND_CONSTANT_BUFFER,
+			m_vertexBuffer,
+			"VertexBuffer");
 
 		// 描画時にVertexBufferをCommandListへ渡すためのViewを作る。
 		// BufferLocationはGPUから見たバッファの先頭アドレス。
@@ -1811,18 +1785,12 @@ private:
 		indexResourceDesc.Layout = D3D12_TEXTURE_LAYOUT_ROW_MAJOR;
 		indexResourceDesc.Flags = D3D12_RESOURCE_FLAG_NONE;
 
-		ThrowIfFailed(m_device->CreateCommittedResource(
-			&heapProperties,
-			D3D12_HEAP_FLAG_NONE,
-			&indexResourceDesc,
-			D3D12_RESOURCE_STATE_GENERIC_READ,
-			nullptr,
-			IID_PPV_ARGS(&m_indexBuffer)), "CreateCommittedResource IndexBuffer");
-
-		mappedData = nullptr;
-		ThrowIfFailed(m_indexBuffer->Map(0, nullptr, &mappedData), "IndexBuffer Map");
-		std::memcpy(mappedData, indices.data(), indexBufferSize);
-		m_indexBuffer->Unmap(0, nullptr);
+		CreateStaticBuffer(
+			indices.data(),
+			indexBufferSize,
+			D3D12_RESOURCE_STATE_INDEX_BUFFER,
+			m_indexBuffer,
+			"IndexBuffer");
 
 		// 描画時にIndexBufferをCommandListへ渡すためのViewを作る。
 		m_indexBufferView.BufferLocation = m_indexBuffer->GetGPUVirtualAddress();
@@ -1830,6 +1798,67 @@ private:
 		m_indexBufferView.Format = DXGI_FORMAT_R32_UINT;
 
 		CreateInstanceBuffers();
+
+	}
+
+	void CreateDrawItemLists(){
+
+		m_shadowModelDrawItems.clear();
+		m_opaqueModelDrawItems.clear();
+		m_transparentModelDrawItems.clear();
+		m_shadowInstancedDrawItems.clear();
+		m_opaqueInstancedDrawItems.clear();
+
+		for (UINT modelIndex = 0; modelIndex < m_modelInstances.size(); ++modelIndex){
+
+			const ModelInstance& model = m_modelInstances[modelIndex];
+			for (UINT subMeshOffset = 0; subMeshOffset < model.subMeshCount; ++subMeshOffset){
+
+				const UINT subMeshIndex = model.subMeshStart + subMeshOffset;
+				const SubMesh& subMesh = m_subMeshes[subMeshIndex];
+				const Material& material = m_materials[subMesh.materialIndex];
+				if (!material.visible){
+
+					continue;
+
+				}
+
+				if (material.blendMode == BlendMode::Opaque){
+
+					m_shadowModelDrawItems.push_back({ modelIndex, subMeshIndex, 0.0f });
+					m_opaqueModelDrawItems.push_back({ modelIndex, subMeshIndex, 0.0f });
+
+				}
+				else{
+
+					m_transparentModelDrawItems.push_back({ modelIndex, subMeshIndex, 0.0f });
+
+				}
+
+			}
+
+		}
+
+		for (UINT groupIndex = 0; groupIndex < m_instancedModelGroups.size(); ++groupIndex){
+
+			const InstancedModelGroup& group = m_instancedModelGroups[groupIndex];
+			for (UINT subMeshOffset = 0; subMeshOffset < group.subMeshCount; ++subMeshOffset){
+
+				const UINT subMeshIndex = group.subMeshStart + subMeshOffset;
+				const SubMesh& subMesh = m_subMeshes[subMeshIndex];
+				const Material& material = m_materials[subMesh.materialIndex];
+				if (!material.visible || material.blendMode != BlendMode::Opaque){
+
+					continue;
+
+				}
+
+				m_shadowInstancedDrawItems.push_back({ groupIndex, subMeshIndex });
+				m_opaqueInstancedDrawItems.push_back({ groupIndex, subMeshIndex });
+
+			}
+
+		}
 
 	}
 
@@ -1887,13 +1916,6 @@ private:
 		const UINT instanceBufferSize =
 			static_cast<UINT>(group.instances.size() * sizeof(InstanceData));
 
-		D3D12_HEAP_PROPERTIES heapProperties{};
-		heapProperties.Type = D3D12_HEAP_TYPE_UPLOAD;
-		heapProperties.CPUPageProperty = D3D12_CPU_PAGE_PROPERTY_UNKNOWN;
-		heapProperties.MemoryPoolPreference = D3D12_MEMORY_POOL_UNKNOWN;
-		heapProperties.CreationNodeMask = 1;
-		heapProperties.VisibleNodeMask = 1;
-
 		D3D12_RESOURCE_DESC resourceDesc{};
 		resourceDesc.Dimension = D3D12_RESOURCE_DIMENSION_BUFFER;
 		resourceDesc.Alignment = 0;
@@ -1907,18 +1929,12 @@ private:
 		resourceDesc.Layout = D3D12_TEXTURE_LAYOUT_ROW_MAJOR;
 		resourceDesc.Flags = D3D12_RESOURCE_FLAG_NONE;
 
-		ThrowIfFailed(m_device->CreateCommittedResource(
-			&heapProperties,
-			D3D12_HEAP_FLAG_NONE,
-			&resourceDesc,
-			D3D12_RESOURCE_STATE_GENERIC_READ,
-			nullptr,
-			IID_PPV_ARGS(&group.instanceBuffer)), "CreateCommittedResource InstanceBuffer");
-
-		void* mappedData = nullptr;
-		ThrowIfFailed(group.instanceBuffer->Map(0, nullptr, &mappedData), "InstanceBuffer Map");
-		std::memcpy(mappedData, group.instances.data(), instanceBufferSize);
-		group.instanceBuffer->Unmap(0, nullptr);
+		CreateStaticBuffer(
+			group.instances.data(),
+			instanceBufferSize,
+			D3D12_RESOURCE_STATE_VERTEX_AND_CONSTANT_BUFFER,
+			group.instanceBuffer,
+			"InstanceBuffer");
 
 		group.instanceBufferView.BufferLocation = group.instanceBuffer->GetGPUVirtualAddress();
 		group.instanceBufferView.SizeInBytes = instanceBufferSize;
@@ -1955,28 +1971,9 @@ private:
 
 		for (ModelInstance& model : m_modelInstances){
 
-			ThrowIfFailed(m_device->CreateCommittedResource(
-				&heapProperties,
-				D3D12_HEAP_FLAG_NONE,
-				&resourceDesc,
-				D3D12_RESOURCE_STATE_GENERIC_READ,
-				nullptr,
-				IID_PPV_ARGS(&model.constantBuffer)), "CreateCommittedResource ConstantBuffer");
-
-		}
-
-		for (InstancedModelGroup& group : m_instancedModelGroups){
-
-			ThrowIfFailed(m_device->CreateCommittedResource(
-				&heapProperties,
-				D3D12_HEAP_FLAG_NONE,
-				&resourceDesc,
-				D3D12_RESOURCE_STATE_GENERIC_READ,
-				nullptr,
-				IID_PPV_ARGS(&group.constantBuffer)), "CreateCommittedResource Instanced ConstantBuffer");
-
-			group.nonInstancedConstantBuffers.resize(group.instances.size());
-			for (ComPtr<ID3D12Resource>& constantBuffer : group.nonInstancedConstantBuffers){
+			model.constantBuffers.resize(FrameBufferCount);
+			model.constantBufferMappedData.resize(FrameBufferCount, nullptr);
+			for (UINT frameIndex = 0; frameIndex < FrameBufferCount; ++frameIndex){
 
 				ThrowIfFailed(m_device->CreateCommittedResource(
 					&heapProperties,
@@ -1984,11 +1981,168 @@ private:
 					&resourceDesc,
 					D3D12_RESOURCE_STATE_GENERIC_READ,
 					nullptr,
-					IID_PPV_ARGS(&constantBuffer)), "CreateCommittedResource NonInstanced ConstantBuffer");
+					IID_PPV_ARGS(&model.constantBuffers[frameIndex])), "CreateCommittedResource ConstantBuffer");
+
+				void* mappedData = nullptr;
+				ThrowIfFailed(
+					model.constantBuffers[frameIndex]->Map(0, nullptr, &mappedData),
+					"ConstantBuffer Map");
+				model.constantBufferMappedData[frameIndex] = static_cast<uint8_t*>(mappedData);
 
 			}
 
 		}
+
+		for (InstancedModelGroup& group : m_instancedModelGroups){
+
+			group.constantBuffers.resize(FrameBufferCount);
+			group.constantBufferMappedData.resize(FrameBufferCount, nullptr);
+			group.nonInstancedConstantBuffers.resize(group.instances.size());
+			group.nonInstancedConstantBufferMappedData.resize(group.instances.size());
+
+			for (UINT frameIndex = 0; frameIndex < FrameBufferCount; ++frameIndex){
+
+				ThrowIfFailed(m_device->CreateCommittedResource(
+					&heapProperties,
+					D3D12_HEAP_FLAG_NONE,
+					&resourceDesc,
+					D3D12_RESOURCE_STATE_GENERIC_READ,
+					nullptr,
+					IID_PPV_ARGS(&group.constantBuffers[frameIndex])), "CreateCommittedResource Instanced ConstantBuffer");
+
+				void* mappedData = nullptr;
+				ThrowIfFailed(
+					group.constantBuffers[frameIndex]->Map(0, nullptr, &mappedData),
+					"Instanced ConstantBuffer Map");
+				group.constantBufferMappedData[frameIndex] = static_cast<uint8_t*>(mappedData);
+
+			}
+
+			for (size_t constantBufferIndex = 0;
+				constantBufferIndex < group.nonInstancedConstantBuffers.size();
+				++constantBufferIndex){
+
+				group.nonInstancedConstantBuffers[constantBufferIndex].resize(FrameBufferCount);
+				group.nonInstancedConstantBufferMappedData[constantBufferIndex].resize(
+					FrameBufferCount,
+					nullptr);
+
+				for (UINT frameIndex = 0; frameIndex < FrameBufferCount; ++frameIndex){
+
+					ComPtr<ID3D12Resource>& constantBuffer =
+						group.nonInstancedConstantBuffers[constantBufferIndex][frameIndex];
+
+					ThrowIfFailed(m_device->CreateCommittedResource(
+						&heapProperties,
+						D3D12_HEAP_FLAG_NONE,
+						&resourceDesc,
+						D3D12_RESOURCE_STATE_GENERIC_READ,
+						nullptr,
+						IID_PPV_ARGS(&constantBuffer)), "CreateCommittedResource NonInstanced ConstantBuffer");
+
+					void* mappedData = nullptr;
+					ThrowIfFailed(
+						constantBuffer->Map(0, nullptr, &mappedData),
+						"NonInstanced ConstantBuffer Map");
+					group.nonInstancedConstantBufferMappedData[constantBufferIndex][frameIndex] =
+						static_cast<uint8_t*>(mappedData);
+
+				}
+
+			}
+
+		}
+
+	}
+
+	void CreateStaticBuffer(
+		const void* sourceData,
+		UINT bufferSize,
+		D3D12_RESOURCE_STATES finalState,
+		ComPtr<ID3D12Resource>& destinationBuffer,
+		const char* debugName){
+
+		if (bufferSize == 0){
+
+			return;
+
+		}
+
+		D3D12_HEAP_PROPERTIES defaultHeapProperties{};
+		defaultHeapProperties.Type = D3D12_HEAP_TYPE_DEFAULT;
+		defaultHeapProperties.CPUPageProperty = D3D12_CPU_PAGE_PROPERTY_UNKNOWN;
+		defaultHeapProperties.MemoryPoolPreference = D3D12_MEMORY_POOL_UNKNOWN;
+		defaultHeapProperties.CreationNodeMask = 1;
+		defaultHeapProperties.VisibleNodeMask = 1;
+
+		D3D12_RESOURCE_DESC resourceDesc{};
+		resourceDesc.Dimension = D3D12_RESOURCE_DIMENSION_BUFFER;
+		resourceDesc.Alignment = 0;
+		resourceDesc.Width = bufferSize;
+		resourceDesc.Height = 1;
+		resourceDesc.DepthOrArraySize = 1;
+		resourceDesc.MipLevels = 1;
+		resourceDesc.Format = DXGI_FORMAT_UNKNOWN;
+		resourceDesc.SampleDesc.Count = 1;
+		resourceDesc.SampleDesc.Quality = 0;
+		resourceDesc.Layout = D3D12_TEXTURE_LAYOUT_ROW_MAJOR;
+		resourceDesc.Flags = D3D12_RESOURCE_FLAG_NONE;
+
+		ThrowIfFailed(m_device->CreateCommittedResource(
+			&defaultHeapProperties,
+			D3D12_HEAP_FLAG_NONE,
+			&resourceDesc,
+			D3D12_RESOURCE_STATE_COPY_DEST,
+			nullptr,
+			IID_PPV_ARGS(&destinationBuffer)), debugName);
+
+		D3D12_HEAP_PROPERTIES uploadHeapProperties{};
+		uploadHeapProperties.Type = D3D12_HEAP_TYPE_UPLOAD;
+		uploadHeapProperties.CPUPageProperty = D3D12_CPU_PAGE_PROPERTY_UNKNOWN;
+		uploadHeapProperties.MemoryPoolPreference = D3D12_MEMORY_POOL_UNKNOWN;
+		uploadHeapProperties.CreationNodeMask = 1;
+		uploadHeapProperties.VisibleNodeMask = 1;
+
+		ComPtr<ID3D12Resource> uploadBuffer;
+		ThrowIfFailed(m_device->CreateCommittedResource(
+			&uploadHeapProperties,
+			D3D12_HEAP_FLAG_NONE,
+			&resourceDesc,
+			D3D12_RESOURCE_STATE_GENERIC_READ,
+			nullptr,
+			IID_PPV_ARGS(&uploadBuffer)), "CreateCommittedResource StaticBufferUpload");
+
+		void* mappedData = nullptr;
+		ThrowIfFailed(uploadBuffer->Map(0, nullptr, &mappedData), "StaticBufferUpload Map");
+		std::memcpy(mappedData, sourceData, bufferSize);
+		uploadBuffer->Unmap(0, nullptr);
+
+		FrameContext& frameContext = m_frameContexts[m_frameIndex];
+		ThrowIfFailed(frameContext.commandAllocator->Reset(), "StaticBuffer CommandAllocator Reset");
+		ThrowIfFailed(
+			m_commandList->Reset(frameContext.commandAllocator.Get(), nullptr),
+			"StaticBuffer CommandList Reset");
+
+		m_commandList->CopyBufferRegion(
+			destinationBuffer.Get(),
+			0,
+			uploadBuffer.Get(),
+			0,
+			bufferSize);
+
+		D3D12_RESOURCE_BARRIER barrier{};
+		barrier.Type = D3D12_RESOURCE_BARRIER_TYPE_TRANSITION;
+		barrier.Transition.pResource = destinationBuffer.Get();
+		barrier.Transition.Subresource = D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES;
+		barrier.Transition.StateBefore = D3D12_RESOURCE_STATE_COPY_DEST;
+		barrier.Transition.StateAfter = finalState;
+		m_commandList->ResourceBarrier(1, &barrier);
+
+		ThrowIfFailed(m_commandList->Close(), "StaticBuffer CommandList Close");
+
+		ID3D12CommandList* commandLists[] = { m_commandList.Get() };
+		m_commandQueue->ExecuteCommandLists(1, commandLists);
+		WaitForGpu();
 
 	}
 
@@ -2221,11 +2375,10 @@ private:
 			constantBuffer.lightParams.z = m_normalTextureEnabled ? 1.0f : 0.0f;
 			constantBuffer.lightParams.w = DirectionalShadowStrength;
 
-			void* mappedData = nullptr;
-			ThrowIfFailed(model.constantBuffer->Map(0, nullptr, &mappedData), "ConstantBuffer Map");
-			std::memcpy(mappedData, &constantBuffer, sizeof(constantBuffer));
-
-			model.constantBuffer->Unmap(0, nullptr);
+			std::memcpy(
+				model.constantBufferMappedData[m_frameIndex],
+				&constantBuffer,
+				sizeof(constantBuffer));
 
 		}
 
@@ -2251,12 +2404,16 @@ private:
 			constantBuffer.lightParams.z = m_normalTextureEnabled ? 1.0f : 0.0f;
 			constantBuffer.lightParams.w = DirectionalShadowStrength;
 
-			void* mappedData = nullptr;
-			ThrowIfFailed(
-				group.constantBuffer->Map(0, nullptr, &mappedData),
-				"Instanced ConstantBuffer Map");
-			std::memcpy(mappedData, &constantBuffer, sizeof(constantBuffer));
-			group.constantBuffer->Unmap(0, nullptr);
+			std::memcpy(
+				group.constantBufferMappedData[m_frameIndex],
+				&constantBuffer,
+				sizeof(constantBuffer));
+
+			if (m_gpuInstancingEnabled){
+
+				continue;
+
+			}
 
 			for (size_t instanceIndex = 0; instanceIndex < group.instances.size(); ++instanceIndex){
 
@@ -2283,15 +2440,66 @@ private:
 				nonInstancedConstantBuffer.lightParams.z = m_normalTextureEnabled ? 1.0f : 0.0f;
 				nonInstancedConstantBuffer.lightParams.w = DirectionalShadowStrength;
 
-				mappedData = nullptr;
-				ThrowIfFailed(
-					group.nonInstancedConstantBuffers[instanceIndex]->Map(0, nullptr, &mappedData),
-					"NonInstanced ConstantBuffer Map");
 				std::memcpy(
-					mappedData,
+					group.nonInstancedConstantBufferMappedData[instanceIndex][m_frameIndex],
 					&nonInstancedConstantBuffer,
 					sizeof(nonInstancedConstantBuffer));
-				group.nonInstancedConstantBuffers[instanceIndex]->Unmap(0, nullptr);
+
+			}
+
+		}
+
+	}
+
+	void UnmapConstantBuffers(){
+
+		for (ModelInstance& model : m_modelInstances){
+
+			for (size_t frameIndex = 0; frameIndex < model.constantBuffers.size(); ++frameIndex){
+
+				if (model.constantBuffers[frameIndex] != nullptr &&
+					model.constantBufferMappedData[frameIndex] != nullptr){
+
+					model.constantBuffers[frameIndex]->Unmap(0, nullptr);
+					model.constantBufferMappedData[frameIndex] = nullptr;
+
+				}
+
+			}
+
+		}
+
+		for (InstancedModelGroup& group : m_instancedModelGroups){
+
+			for (size_t frameIndex = 0; frameIndex < group.constantBuffers.size(); ++frameIndex){
+
+				if (group.constantBuffers[frameIndex] != nullptr &&
+					group.constantBufferMappedData[frameIndex] != nullptr){
+
+					group.constantBuffers[frameIndex]->Unmap(0, nullptr);
+					group.constantBufferMappedData[frameIndex] = nullptr;
+
+				}
+
+			}
+
+			for (size_t constantBufferIndex = 0;
+				constantBufferIndex < group.nonInstancedConstantBuffers.size();
+				++constantBufferIndex){
+
+				for (size_t frameIndex = 0;
+					frameIndex < group.nonInstancedConstantBuffers[constantBufferIndex].size();
+					++frameIndex){
+
+					if (group.nonInstancedConstantBuffers[constantBufferIndex][frameIndex] != nullptr &&
+						group.nonInstancedConstantBufferMappedData[constantBufferIndex][frameIndex] != nullptr){
+
+						group.nonInstancedConstantBuffers[constantBufferIndex][frameIndex]->Unmap(0, nullptr);
+						group.nonInstancedConstantBufferMappedData[constantBufferIndex][frameIndex] = nullptr;
+
+					}
+
+				}
 
 			}
 
@@ -2303,18 +2511,6 @@ private:
 
 		const uint64_t fenceValue = Signal();
 		WaitForFenceValue(fenceValue);
-
-	}
-
-	void WaitForSubmittedWork(){
-
-		if (m_nextFenceValue <= 1){
-
-			return;
-
-		}
-
-		WaitForFenceValue(m_nextFenceValue - 1);
 
 	}
 
@@ -2394,6 +2590,11 @@ private:
 	std::vector<SubMesh> m_subMeshes;
 	std::vector<ModelInstance> m_modelInstances;
 	std::vector<InstancedModelGroup> m_instancedModelGroups;
+	std::vector<ModelSubMeshDrawItem> m_shadowModelDrawItems;
+	std::vector<ModelSubMeshDrawItem> m_opaqueModelDrawItems;
+	std::vector<ModelSubMeshDrawItem> m_transparentModelDrawItems;
+	std::vector<InstancedSubMeshDrawItem> m_shadowInstancedDrawItems;
+	std::vector<InstancedSubMeshDrawItem> m_opaqueInstancedDrawItems;
 	Camera m_camera;
 	SceneLightManager m_sceneLightManager;
 	HANDLE m_fenceEvent = nullptr;
