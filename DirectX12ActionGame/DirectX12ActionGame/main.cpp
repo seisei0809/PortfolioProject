@@ -251,11 +251,30 @@ public:
 
 	void Render(){
 
+		FrameContext& frameContext = BeginFrame();
+		BeginCommandRecording(frameContext);
+		SetCommonGraphicsState();
+
+		DrawShadowMapPass();
+		DrawSceneColorPass();
+		DrawBackBufferPass();
+
+		EndFrame(frameContext);
+
+	}
+
+	FrameContext& BeginFrame(){
+
 		// 現在のバックバッファに対応するフレーム情報を使う。
 		// GPUがまだこのFrameContextのCommandAllocatorを使っているなら、Reset前に待つ。
 		FrameContext& frameContext = m_frameContexts[m_frameIndex];
 		WaitForFrame(frameContext);
 		UpdateConstantBuffer();
+		return frameContext;
+
+	}
+
+	void BeginCommandRecording(FrameContext& frameContext){
 
 		ThrowIfFailed(frameContext.commandAllocator->Reset(), "CommandAllocator Reset");
 		ThrowIfFailed(
@@ -264,6 +283,10 @@ public:
 				m_pipelineStateManager.GetPipelineState(m_renderMode, BlendMode::Opaque)),
 			"CommandList Reset");
 
+	}
+
+	void SetCommonGraphicsState(){
+
 		ID3D12DescriptorHeap* descriptorHeaps[] = { m_srvHeap.Get() };
 		m_commandList->SetDescriptorHeaps(1, descriptorHeaps);
 		m_commandList->SetGraphicsRootSignature(m_rootSignature.Get());
@@ -271,87 +294,9 @@ public:
 		m_commandList->IASetVertexBuffers(0, 1, &m_vertexBufferView);
 		m_commandList->IASetIndexBuffer(&m_indexBufferView);
 
-		DrawShadowMapPass();
+	}
 
-		D3D12_RESOURCE_BARRIER sceneColorToRenderTarget{};
-		sceneColorToRenderTarget.Type = D3D12_RESOURCE_BARRIER_TYPE_TRANSITION;
-		sceneColorToRenderTarget.Transition.pResource = m_sceneColorTexture.Get();
-		sceneColorToRenderTarget.Transition.Subresource = D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES;
-		sceneColorToRenderTarget.Transition.StateBefore = D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE;
-		sceneColorToRenderTarget.Transition.StateAfter = D3D12_RESOURCE_STATE_RENDER_TARGET;
-		m_commandList->ResourceBarrier(1, &sceneColorToRenderTarget);
-
-		const float clearColor[] = { 0.0f, 0.0f, 0.1f, 1.0f };
-		D3D12_CPU_DESCRIPTOR_HANDLE dsvHandle = m_dsvHeap->GetCPUDescriptorHandleForHeapStart();
-
-		m_commandList->OMSetRenderTargets(1, &m_sceneColorRtvHandle, FALSE, &dsvHandle);
-		m_commandList->ClearRenderTargetView(m_sceneColorRtvHandle, clearColor, 0, nullptr);
-
-		// DepthBufferは前フレームの深度値が残るので、毎フレーム1.0でクリアする。
-		// DirectX12では、1.0が一番奥、0.0が一番手前として扱われる。
-		m_commandList->ClearDepthStencilView(
-			dsvHandle,
-			D3D12_CLEAR_FLAG_DEPTH,
-			1.0f,
-			0,
-			0,
-			nullptr);
-
-		// ここからメッシュ描画の設定。
-		// PipelineStateはReset時に指定済みなので、ここではシェーダーが参照するRootSignatureを設定する。
-		m_commandList->SetDescriptorHeaps(1, descriptorHeaps);
-		m_commandList->SetGraphicsRootSignature(m_rootSignature.Get());
-
-		// 描画結果を画面のどの範囲へ出すかを指定する。
-		m_commandList->RSSetViewports(1, &m_viewport);
-
-		// 描画してよい範囲を指定する。
-		// 今回は画面全体を許可している。
-		m_commandList->RSSetScissorRects(1, &m_scissorRect);
-
-		// 頂点3つを1つの三角形として扱う。
-		m_commandList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
-
-		// InputAssemblerにVertexBufferを渡す。
-		// ここで渡したデータがInputLayoutに従って頂点シェーダーへ入る。
-		m_commandList->IASetVertexBuffers(0, 1, &m_vertexBufferView);
-
-		// IndexBufferを渡す。
-		// DrawIndexedInstancedは、ここで指定したIndexBufferの順番で頂点を読む。
-		m_commandList->IASetIndexBuffer(&m_indexBufferView);
-
-		DrawModelPass(BlendMode::Opaque);
-		DrawModelPass(BlendMode::Transparent);
-
-		D3D12_RESOURCE_BARRIER sceneColorToShaderResource{};
-		sceneColorToShaderResource.Type = D3D12_RESOURCE_BARRIER_TYPE_TRANSITION;
-		sceneColorToShaderResource.Transition.pResource = m_sceneColorTexture.Get();
-		sceneColorToShaderResource.Transition.Subresource = D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES;
-		sceneColorToShaderResource.Transition.StateBefore = D3D12_RESOURCE_STATE_RENDER_TARGET;
-		sceneColorToShaderResource.Transition.StateAfter = D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE;
-		m_commandList->ResourceBarrier(1, &sceneColorToShaderResource);
-
-		D3D12_RESOURCE_BARRIER barrierToRenderTarget{};
-		barrierToRenderTarget.Type = D3D12_RESOURCE_BARRIER_TYPE_TRANSITION;
-		barrierToRenderTarget.Transition.pResource = m_renderTargets[m_frameIndex].Get();
-		barrierToRenderTarget.Transition.Subresource = D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES;
-		barrierToRenderTarget.Transition.StateBefore = D3D12_RESOURCE_STATE_PRESENT;
-		barrierToRenderTarget.Transition.StateAfter = D3D12_RESOURCE_STATE_RENDER_TARGET;
-		m_commandList->ResourceBarrier(1, &barrierToRenderTarget);
-
-		D3D12_CPU_DESCRIPTOR_HANDLE rtvHandle = m_rtvHeap->GetCPUDescriptorHandleForHeapStart();
-		rtvHandle.ptr += static_cast<SIZE_T>(m_frameIndex) * m_rtvDescriptorSize;
-		m_commandList->OMSetRenderTargets(1, &rtvHandle, FALSE, nullptr);
-		m_commandList->ClearRenderTargetView(rtvHandle, clearColor, 0, nullptr);
-		DrawFullscreenPass();
-
-		D3D12_RESOURCE_BARRIER barrierToPresent{};
-		barrierToPresent.Type = D3D12_RESOURCE_BARRIER_TYPE_TRANSITION;
-		barrierToPresent.Transition.pResource = m_renderTargets[m_frameIndex].Get();
-		barrierToPresent.Transition.Subresource = D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES;
-		barrierToPresent.Transition.StateBefore = D3D12_RESOURCE_STATE_RENDER_TARGET;
-		barrierToPresent.Transition.StateAfter = D3D12_RESOURCE_STATE_PRESENT;
-		m_commandList->ResourceBarrier(1, &barrierToPresent);
+	void EndFrame(FrameContext& frameContext){
 
 		ThrowIfFailed(m_commandList->Close(), "CommandList Close");
 
@@ -372,15 +317,35 @@ public:
 
 	}
 
+	void TransitionResource(
+		ID3D12Resource* resource,
+		D3D12_RESOURCE_STATES stateBefore,
+		D3D12_RESOURCE_STATES stateAfter){
+
+		D3D12_RESOURCE_BARRIER barrier{};
+		barrier.Type = D3D12_RESOURCE_BARRIER_TYPE_TRANSITION;
+		barrier.Transition.pResource = resource;
+		barrier.Transition.Subresource = D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES;
+		barrier.Transition.StateBefore = stateBefore;
+		barrier.Transition.StateAfter = stateAfter;
+		m_commandList->ResourceBarrier(1, &barrier);
+
+	}
+
+	D3D12_CPU_DESCRIPTOR_HANDLE GetCurrentBackBufferRtvHandle() const{
+
+		D3D12_CPU_DESCRIPTOR_HANDLE rtvHandle = m_rtvHeap->GetCPUDescriptorHandleForHeapStart();
+		rtvHandle.ptr += static_cast<SIZE_T>(m_frameIndex) * m_rtvDescriptorSize;
+		return rtvHandle;
+
+	}
+
 	void DrawShadowMapPass(){
 
-		D3D12_RESOURCE_BARRIER barrierToDepthWrite{};
-		barrierToDepthWrite.Type = D3D12_RESOURCE_BARRIER_TYPE_TRANSITION;
-		barrierToDepthWrite.Transition.pResource = m_shadowMap.Get();
-		barrierToDepthWrite.Transition.Subresource = D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES;
-		barrierToDepthWrite.Transition.StateBefore = D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE;
-		barrierToDepthWrite.Transition.StateAfter = D3D12_RESOURCE_STATE_DEPTH_WRITE;
-		m_commandList->ResourceBarrier(1, &barrierToDepthWrite);
+		TransitionResource(
+			m_shadowMap.Get(),
+			D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE,
+			D3D12_RESOURCE_STATE_DEPTH_WRITE);
 
 		m_commandList->RSSetViewports(1, &m_shadowViewport);
 		m_commandList->RSSetScissorRects(1, &m_shadowScissorRect);
@@ -407,13 +372,69 @@ public:
 
 		DrawInstancedShadowPass();
 
-		D3D12_RESOURCE_BARRIER barrierToShaderResource{};
-		barrierToShaderResource.Type = D3D12_RESOURCE_BARRIER_TYPE_TRANSITION;
-		barrierToShaderResource.Transition.pResource = m_shadowMap.Get();
-		barrierToShaderResource.Transition.Subresource = D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES;
-		barrierToShaderResource.Transition.StateBefore = D3D12_RESOURCE_STATE_DEPTH_WRITE;
-		barrierToShaderResource.Transition.StateAfter = D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE;
-		m_commandList->ResourceBarrier(1, &barrierToShaderResource);
+		TransitionResource(
+			m_shadowMap.Get(),
+			D3D12_RESOURCE_STATE_DEPTH_WRITE,
+			D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
+
+	}
+
+	void DrawSceneColorPass(){
+
+		TransitionResource(
+			m_sceneColorTexture.Get(),
+			D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE,
+			D3D12_RESOURCE_STATE_RENDER_TARGET);
+
+		const float clearColor[] = { 0.0f, 0.0f, 0.1f, 1.0f };
+		D3D12_CPU_DESCRIPTOR_HANDLE dsvHandle = m_dsvHeap->GetCPUDescriptorHandleForHeapStart();
+
+		m_commandList->OMSetRenderTargets(1, &m_sceneColorRtvHandle, FALSE, &dsvHandle);
+		m_commandList->ClearRenderTargetView(m_sceneColorRtvHandle, clearColor, 0, nullptr);
+
+		// DepthBufferは前フレームの深度値が残るので、毎フレーム1.0でクリアする。
+		// DirectX12では、1.0が一番奥、0.0が一番手前として扱われる。
+		m_commandList->ClearDepthStencilView(
+			dsvHandle,
+			D3D12_CLEAR_FLAG_DEPTH,
+			1.0f,
+			0,
+			0,
+			nullptr);
+
+		m_commandList->RSSetViewports(1, &m_viewport);
+		m_commandList->RSSetScissorRects(1, &m_scissorRect);
+		m_commandList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
+		m_commandList->IASetVertexBuffers(0, 1, &m_vertexBufferView);
+		m_commandList->IASetIndexBuffer(&m_indexBufferView);
+
+		DrawModelPass(BlendMode::Opaque);
+		DrawModelPass(BlendMode::Transparent);
+
+		TransitionResource(
+			m_sceneColorTexture.Get(),
+			D3D12_RESOURCE_STATE_RENDER_TARGET,
+			D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
+
+	}
+
+	void DrawBackBufferPass(){
+
+		TransitionResource(
+			m_renderTargets[m_frameIndex].Get(),
+			D3D12_RESOURCE_STATE_PRESENT,
+			D3D12_RESOURCE_STATE_RENDER_TARGET);
+
+		const float clearColor[] = { 0.0f, 0.0f, 0.1f, 1.0f };
+		D3D12_CPU_DESCRIPTOR_HANDLE rtvHandle = GetCurrentBackBufferRtvHandle();
+		m_commandList->OMSetRenderTargets(1, &rtvHandle, FALSE, nullptr);
+		m_commandList->ClearRenderTargetView(rtvHandle, clearColor, 0, nullptr);
+		DrawFullscreenPass();
+
+		TransitionResource(
+			m_renderTargets[m_frameIndex].Get(),
+			D3D12_RESOURCE_STATE_RENDER_TARGET,
+			D3D12_RESOURCE_STATE_PRESENT);
 
 	}
 
