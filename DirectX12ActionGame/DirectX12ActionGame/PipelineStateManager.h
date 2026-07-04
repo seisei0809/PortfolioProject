@@ -32,7 +32,14 @@ public:
 		size_t normalPixelShaderSize = 0;
 		const std::uint8_t* fullscreenPixelShaderData = nullptr;
 		size_t fullscreenPixelShaderSize = 0;
+		const std::uint8_t* bloomExtractPixelShaderData = nullptr;
+		size_t bloomExtractPixelShaderSize = 0;
+		const std::uint8_t* bloomBlurPixelShaderData = nullptr;
+		size_t bloomBlurPixelShaderSize = 0;
+		const std::uint8_t* bloomCompositePixelShaderData = nullptr;
+		size_t bloomCompositePixelShaderSize = 0;
 		DXGI_FORMAT colorBufferFormat = DXGI_FORMAT_R8G8B8A8_UNORM;
+		DXGI_FORMAT sceneColorFormat = DXGI_FORMAT_R16G16B16A16_FLOAT;
 		DXGI_FORMAT depthBufferFormat = DXGI_FORMAT_D32_FLOAT;
 		const D3D12_INPUT_ELEMENT_DESC* inputElements = nullptr;
 		UINT inputElementCount = 0;
@@ -53,6 +60,12 @@ public:
 
 	ID3D12PipelineState* GetFullscreenPipelineState() const;
 
+	ID3D12PipelineState* GetBloomExtractPipelineState() const;
+
+	ID3D12PipelineState* GetBloomBlurPipelineState() const;
+
+	ID3D12PipelineState* GetBloomCompositePipelineState() const;
+
 private:
 	void CreatePipelineStates();
 
@@ -61,6 +74,14 @@ private:
 	void CreateInstancedShadowPipelineState();
 
 	void CreateFullscreenPipelineState();
+
+	void CreateBloomPipelineStates();
+
+	Microsoft::WRL::ComPtr<ID3D12PipelineState> CreateFullscreenPipelineState(
+		const std::uint8_t* pixelShaderData,
+		size_t pixelShaderSize,
+		DXGI_FORMAT renderTargetFormat,
+		const char* label) const;
 
 	D3D12_GRAPHICS_PIPELINE_STATE_DESC CreateBasePipelineStateDesc(RenderMode renderMode) const;
 
@@ -83,6 +104,9 @@ private:
 	Microsoft::WRL::ComPtr<ID3D12PipelineState> m_shadowPipelineState;
 	Microsoft::WRL::ComPtr<ID3D12PipelineState> m_instancedShadowPipelineState;
 	Microsoft::WRL::ComPtr<ID3D12PipelineState> m_fullscreenPipelineState;
+	Microsoft::WRL::ComPtr<ID3D12PipelineState> m_bloomExtractPipelineState;
+	Microsoft::WRL::ComPtr<ID3D12PipelineState> m_bloomBlurPipelineState;
+	Microsoft::WRL::ComPtr<ID3D12PipelineState> m_bloomCompositePipelineState;
 
 };
 

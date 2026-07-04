@@ -45,30 +45,6 @@ void SceneLightManager::FillSceneConstants(
 		0.0f
 	};
 
-	const SceneLightSetup& spotLight = m_spotLights[0];
-	const float spotInnerConeCos = cosf(DirectX::XMConvertToRadians(spotLight.innerConeAngleDegrees));
-	const float spotOuterConeCos = cosf(DirectX::XMConvertToRadians(spotLight.outerConeAngleDegrees));
-
-	GpuSceneLight& gpuSpotLight = constantBuffer.sceneLights[1];
-	gpuSpotLight.positionRange = {
-		spotLight.position.x,
-		spotLight.position.y,
-		spotLight.position.z,
-		spotLight.range
-	};
-	gpuSpotLight.directionInner = {
-		spotLight.direction.x,
-		spotLight.direction.y,
-		spotLight.direction.z,
-		spotInnerConeCos
-	};
-	gpuSpotLight.colorOuter = {
-		spotLight.color.x,
-		spotLight.color.y,
-		spotLight.color.z,
-		spotOuterConeCos
-	};
-
 }
 
 LightType SceneLightManager::GetLightType() const{
@@ -94,12 +70,6 @@ DirectX::XMFLOAT4 SceneLightManager::MakeDemoColor(float red, float green, float
 
 }
 
-DirectX::XMFLOAT4 SceneLightManager::MakeSpotColor() const{
-
-	return MakeDemoColor(1.0f, 1.0f, 1.0f, DemoSpotLightColorScale);
-
-}
-
 void SceneLightManager::SetupDemoLights(){
 
 	m_light.type = LightType::Directional;
@@ -112,39 +82,9 @@ void SceneLightManager::SetupDemoLights(){
 		DemoPointLightRange,
 		{},
 		{},
-		MakeDemoColor(1.0f, 1.0f, 1.0f, DemoPointLightColorScale),
+		MakeDemoColor(1.0f, 0.12f, 0.08f, DemoPointLightColorScale),
 		{}
 	};
 
-	m_spotLights[0] = SceneLightSetup{
-		{ DemoSpotLightPositionX, DemoSpotLightHeight, DemoSpotPositionZ },
-		DemoSpotLightRange,
-		{},
-		DemoSpotInnerConeDegrees,
-		MakeSpotColor(),
-		DemoSpotOuterConeDegrees
-	};
-
-	SetupSpotLightDirections();
-
 }
-
-void SceneLightManager::SetupSpotLightDirections(){
-
-	SceneLightSetup& lightSetup = m_spotLights[0];
-
-	const DirectX::XMFLOAT3 lookTarget = {
-		DemoSpotTargetX,
-		DemoSpotTargetY,
-		DemoSpotTargetZ
-	};
-
-	const DirectX::XMVECTOR lightPosition = DirectX::XMLoadFloat3(&lightSetup.position);
-	const DirectX::XMVECTOR targetPosition = DirectX::XMLoadFloat3(&lookTarget);
-	DirectX::XMVECTOR direction = DirectX::XMVectorSubtract(targetPosition, lightPosition);
-	direction = DirectX::XMVector3Normalize(direction);
-	DirectX::XMStoreFloat3(&lightSetup.direction, direction);
-
-}
-
 

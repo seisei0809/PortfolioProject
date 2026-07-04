@@ -85,6 +85,7 @@ void PipelineStateManager::Initialize(ID3D12Device* device, const BuildSettings&
 	CreateShadowPipelineState();
 	CreateInstancedShadowPipelineState();
 	CreateFullscreenPipelineState();
+	CreateBloomPipelineStates();
 
 }
 
@@ -115,6 +116,24 @@ ID3D12PipelineState* PipelineStateManager::GetInstancedShadowPipelineState() con
 ID3D12PipelineState* PipelineStateManager::GetFullscreenPipelineState() const{
 
 	return m_fullscreenPipelineState.Get();
+
+}
+
+ID3D12PipelineState* PipelineStateManager::GetBloomExtractPipelineState() const{
+
+	return m_bloomExtractPipelineState.Get();
+
+}
+
+ID3D12PipelineState* PipelineStateManager::GetBloomBlurPipelineState() const{
+
+	return m_bloomBlurPipelineState.Get();
+
+}
+
+ID3D12PipelineState* PipelineStateManager::GetBloomCompositePipelineState() const{
+
+	return m_bloomCompositePipelineState.Get();
 
 }
 
@@ -181,7 +200,7 @@ D3D12_GRAPHICS_PIPELINE_STATE_DESC PipelineStateManager::CreateBasePipelineState
 	pipelineStateDesc.InputLayout = { m_settings.inputElements, m_settings.inputElementCount };
 	pipelineStateDesc.PrimitiveTopologyType = D3D12_PRIMITIVE_TOPOLOGY_TYPE_TRIANGLE;
 	pipelineStateDesc.NumRenderTargets = 1;
-	pipelineStateDesc.RTVFormats[0] = m_settings.colorBufferFormat;
+	pipelineStateDesc.RTVFormats[0] = m_settings.sceneColorFormat;
 	pipelineStateDesc.DSVFormat = m_settings.depthBufferFormat;
 	pipelineStateDesc.SampleDesc.Count = 1;
 
@@ -276,6 +295,42 @@ void PipelineStateManager::CreateInstancedShadowPipelineState(){
 
 void PipelineStateManager::CreateFullscreenPipelineState(){
 
+	m_fullscreenPipelineState = CreateFullscreenPipelineState(
+		m_settings.fullscreenPixelShaderData,
+		m_settings.fullscreenPixelShaderSize,
+		m_settings.colorBufferFormat,
+		"CreateGraphicsPipelineState Fullscreen");
+
+}
+
+void PipelineStateManager::CreateBloomPipelineStates(){
+
+	m_bloomExtractPipelineState = CreateFullscreenPipelineState(
+		m_settings.bloomExtractPixelShaderData,
+		m_settings.bloomExtractPixelShaderSize,
+		m_settings.sceneColorFormat,
+		"CreateGraphicsPipelineState Bloom Extract");
+
+	m_bloomBlurPipelineState = CreateFullscreenPipelineState(
+		m_settings.bloomBlurPixelShaderData,
+		m_settings.bloomBlurPixelShaderSize,
+		m_settings.sceneColorFormat,
+		"CreateGraphicsPipelineState Bloom Blur");
+
+	m_bloomCompositePipelineState = CreateFullscreenPipelineState(
+		m_settings.bloomCompositePixelShaderData,
+		m_settings.bloomCompositePixelShaderSize,
+		m_settings.colorBufferFormat,
+		"CreateGraphicsPipelineState Bloom Composite");
+
+}
+
+Microsoft::WRL::ComPtr<ID3D12PipelineState> PipelineStateManager::CreateFullscreenPipelineState(
+	const std::uint8_t* pixelShaderData,
+	size_t pixelShaderSize,
+	DXGI_FORMAT renderTargetFormat,
+	const char* label) const{
+
 	D3D12_RASTERIZER_DESC rasterizerDesc{};
 	rasterizerDesc.FillMode = D3D12_FILL_MODE_SOLID;
 	rasterizerDesc.CullMode = D3D12_CULL_MODE_NONE;
@@ -284,7 +339,7 @@ void PipelineStateManager::CreateFullscreenPipelineState(){
 	D3D12_GRAPHICS_PIPELINE_STATE_DESC pipelineStateDesc{};
 	pipelineStateDesc.pRootSignature = m_settings.rootSignature;
 	pipelineStateDesc.VS = { m_settings.fullscreenVertexShaderData, m_settings.fullscreenVertexShaderSize };
-	pipelineStateDesc.PS = { m_settings.fullscreenPixelShaderData, m_settings.fullscreenPixelShaderSize };
+	pipelineStateDesc.PS = { pixelShaderData, pixelShaderSize };
 	pipelineStateDesc.SampleMask = UINT_MAX;
 	pipelineStateDesc.RasterizerState = rasterizerDesc;
 	pipelineStateDesc.DepthStencilState.DepthEnable = FALSE;
@@ -294,14 +349,17 @@ void PipelineStateManager::CreateFullscreenPipelineState(){
 	pipelineStateDesc.InputLayout = { nullptr, 0 };
 	pipelineStateDesc.PrimitiveTopologyType = D3D12_PRIMITIVE_TOPOLOGY_TYPE_TRIANGLE;
 	pipelineStateDesc.NumRenderTargets = 1;
-	pipelineStateDesc.RTVFormats[0] = m_settings.colorBufferFormat;
+	pipelineStateDesc.RTVFormats[0] = renderTargetFormat;
 	pipelineStateDesc.SampleDesc.Count = 1;
 
+	ComPtr<ID3D12PipelineState> pipelineState;
 	CheckHResult(
 		m_device->CreateGraphicsPipelineState(
 			&pipelineStateDesc,
-			IID_PPV_ARGS(&m_fullscreenPipelineState)),
-		"CreateGraphicsPipelineState Fullscreen");
+			IID_PPV_ARGS(&pipelineState)),
+		label);
+
+	return pipelineState;
 
 }
 
@@ -353,5 +411,3 @@ void PipelineStateManager::CreatePipelineStates(){
 	}
 
 }
-
-

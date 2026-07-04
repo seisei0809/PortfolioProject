@@ -255,6 +255,24 @@ xcopy /Y /I /E "$(ProjectDir)asset" "$(OutDir)asset\"</Command>
       <ShaderModel>5.0</ShaderModel>
       <ObjectFileOutput>$(OutDir)Shaders\FullscreenPixelShader.cso</ObjectFileOutput>
     </FxCompile>
+    <FxCompile Include="Shaders\BloomExtractPixelShader.hlsl">
+      <ShaderType>Pixel</ShaderType>
+      <EntryPointName>PSMain</EntryPointName>
+      <ShaderModel>5.0</ShaderModel>
+      <ObjectFileOutput>$(OutDir)Shaders\BloomExtractPixelShader.cso</ObjectFileOutput>
+    </FxCompile>
+    <FxCompile Include="Shaders\BloomBlurPixelShader.hlsl">
+      <ShaderType>Pixel</ShaderType>
+      <EntryPointName>PSMain</EntryPointName>
+      <ShaderModel>5.0</ShaderModel>
+      <ObjectFileOutput>$(OutDir)Shaders\BloomBlurPixelShader.cso</ObjectFileOutput>
+    </FxCompile>
+    <FxCompile Include="Shaders\BloomCompositePixelShader.hlsl">
+      <ShaderType>Pixel</ShaderType>
+      <EntryPointName>PSMain</EntryPointName>
+      <ShaderModel>5.0</ShaderModel>
+      <ObjectFileOutput>$(OutDir)Shaders\BloomCompositePixelShader.cso</ObjectFileOutput>
+    </FxCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="pch.h" />

@@ -17,11 +17,18 @@ constexpr int ClientWidth = 1280;
 constexpr int ClientHeight = 720;
 constexpr UINT FrameBufferCount = 2;
 constexpr UINT MaxTextureCount = 256;
+constexpr UINT BloomExtractSrvIndex = MaxTextureCount - 5;
+constexpr UINT BloomHorizontalBlurSrvIndex = MaxTextureCount - 4;
+constexpr UINT BloomVerticalBlurSrvIndex = MaxTextureCount - 3;
 constexpr UINT SceneColorSrvIndex = MaxTextureCount - 2;
 constexpr UINT ShadowMapSrvIndex = MaxTextureCount - 1;
 constexpr UINT SceneColorRtvIndex = FrameBufferCount;
+constexpr UINT BloomExtractRtvIndex = FrameBufferCount + 1;
+constexpr UINT BloomHorizontalBlurRtvIndex = FrameBufferCount + 2;
+constexpr UINT BloomVerticalBlurRtvIndex = FrameBufferCount + 3;
 constexpr UINT ShadowMapSize = 4096;
 constexpr DXGI_FORMAT ColorBufferFormat = DXGI_FORMAT_R8G8B8A8_UNORM;
+constexpr DXGI_FORMAT SceneColorFormat = DXGI_FORMAT_R16G16B16A16_FLOAT;
 constexpr DXGI_FORMAT DepthBufferFormat = DXGI_FORMAT_D32_FLOAT;
 constexpr DXGI_FORMAT ShadowMapResourceFormat = DXGI_FORMAT_R32_TYPELESS;
 constexpr DXGI_FORMAT ShadowMapDepthFormat = DXGI_FORMAT_D32_FLOAT;
@@ -31,6 +38,10 @@ constexpr float ShadowCameraSize = 9.0f;
 constexpr float ShadowCameraNearZ = 0.1f;
 constexpr float ShadowCameraFarZ = 20.0f;
 constexpr float DirectionalShadowStrength = 0.9f;
+constexpr float BloomThreshold = 0.8f;
+constexpr float BloomKnee = 0.5f;
+constexpr float BloomStrength = 0.3f;
+constexpr float BloomBlurScale = 3.0f;
 constexpr std::array<D3D_FEATURE_LEVEL, 5> FeatureLevels = {
 
 	D3D_FEATURE_LEVEL_12_2,
@@ -164,6 +175,7 @@ void UpdateWindowTitle(
 	bool tearingEnabled,
 	RenderMode renderMode,
 	bool gpuInstancingEnabled,
+	bool bloomEnabled,
 	LightType lightType){
 
 	std::wstring renderModeLabel = L"Phong";
@@ -202,6 +214,8 @@ void UpdateWindowTitle(
 		<< renderModeLabel
 		<< L" Instancing: "
 		<< (gpuInstancingEnabled ? L"ON" : L"OFF")
+		<< L" Bloom: "
+		<< (bloomEnabled ? L"ON" : L"OFF")
 		<< L" Light: "
 		<< lightTypeLabel
 		<< L" FPS: "
@@ -232,6 +246,7 @@ public:
 		CreateFence();
 		CreateTextureDescriptorHeap();
 		CreateSceneColorTexture();
+		CreateBloomTextures();
 		CreateShadowMap();
 		CreateMeshPipeline();
 		CreateMeshBuffers();
@@ -257,6 +272,11 @@ public:
 
 		DrawShadowMapPass();
 		DrawSceneColorPass();
+		if (m_bloomEnabled){
+
+			DrawBloomPass();
+
+		}
 		DrawBackBufferPass();
 
 		EndFrame(frameContext);
@@ -435,6 +455,84 @@ public:
 			m_renderTargets[m_frameIndex].Get(),
 			D3D12_RESOURCE_STATE_RENDER_TARGET,
 			D3D12_RESOURCE_STATE_PRESENT);
+
+	}
+
+	void DrawBloomPass(){
+
+		MaterialConstants fullscreenConstants{};
+		fullscreenConstants.diffuseColor[0] = BloomThreshold;
+		fullscreenConstants.diffuseColor[1] = BloomKnee;
+
+		DrawPostEffectPass(
+			m_bloomExtractTexture.Get(),
+			m_bloomExtractRtvHandle,
+			m_pipelineStateManager.GetBloomExtractPipelineState(),
+			m_sceneColorSrvGpuHandle,
+			{},
+			fullscreenConstants);
+
+		fullscreenConstants = {};
+		fullscreenConstants.diffuseColor[0] = 1.0f / static_cast<float>(ClientWidth);
+		fullscreenConstants.diffuseColor[1] = 1.0f / static_cast<float>(ClientHeight);
+		fullscreenConstants.diffuseColor[2] = BloomBlurScale;
+		fullscreenConstants.diffuseColor[3] = 0.0f;
+
+		DrawPostEffectPass(
+			m_bloomHorizontalBlurTexture.Get(),
+			m_bloomHorizontalBlurRtvHandle,
+			m_pipelineStateManager.GetBloomBlurPipelineState(),
+			m_bloomExtractSrvGpuHandle,
+			{},
+			fullscreenConstants);
+
+		fullscreenConstants.diffuseColor[2] = 0.0f;
+		fullscreenConstants.diffuseColor[3] = BloomBlurScale;
+
+		DrawPostEffectPass(
+			m_bloomVerticalBlurTexture.Get(),
+			m_bloomVerticalBlurRtvHandle,
+			m_pipelineStateManager.GetBloomBlurPipelineState(),
+			m_bloomHorizontalBlurSrvGpuHandle,
+			{},
+			fullscreenConstants);
+
+	}
+
+	void DrawPostEffectPass(
+		ID3D12Resource* renderTarget,
+		D3D12_CPU_DESCRIPTOR_HANDLE rtvHandle,
+		ID3D12PipelineState* pipelineState,
+		D3D12_GPU_DESCRIPTOR_HANDLE sourceSrvHandle,
+		D3D12_GPU_DESCRIPTOR_HANDLE secondSourceSrvHandle,
+		const MaterialConstants& fullscreenConstants){
+
+		TransitionResource(
+			renderTarget,
+			D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE,
+			D3D12_RESOURCE_STATE_RENDER_TARGET);
+
+		const float clearColor[] = { 0.0f, 0.0f, 0.0f, 1.0f };
+		m_commandList->OMSetRenderTargets(1, &rtvHandle, FALSE, nullptr);
+		m_commandList->ClearRenderTargetView(rtvHandle, clearColor, 0, nullptr);
+		m_commandList->SetPipelineState(pipelineState);
+		m_commandList->SetGraphicsRootDescriptorTable(1, sourceSrvHandle);
+		if (secondSourceSrvHandle.ptr != 0){
+
+			m_commandList->SetGraphicsRootDescriptorTable(2, secondSourceSrvHandle);
+
+		}
+		m_commandList->SetGraphicsRoot32BitConstants(
+			7,
+			static_cast<UINT>(sizeof(MaterialConstants) / sizeof(float)),
+			&fullscreenConstants,
+			0);
+		DrawFullscreenQuad();
+
+		TransitionResource(
+			renderTarget,
+			D3D12_RESOURCE_STATE_RENDER_TARGET,
+			D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
 
 	}
 
@@ -754,15 +852,35 @@ public:
 	void DrawFullscreenPass(){
 
 		MaterialConstants fullscreenConstants{};
-		fullscreenConstants.diffuseColor[0] = m_fullscreenInvert ? 1.0f : 0.0f;
+		if (!m_bloomEnabled){
 
-		m_commandList->SetPipelineState(m_pipelineStateManager.GetFullscreenPipelineState());
+			m_commandList->SetPipelineState(m_pipelineStateManager.GetFullscreenPipelineState());
+			m_commandList->SetGraphicsRootDescriptorTable(1, m_sceneColorSrvGpuHandle);
+			m_commandList->SetGraphicsRoot32BitConstants(
+				7,
+				static_cast<UINT>(sizeof(MaterialConstants) / sizeof(float)),
+				&fullscreenConstants,
+				0);
+			DrawFullscreenQuad();
+			return;
+
+		}
+
+		fullscreenConstants.diffuseColor[0] = BloomStrength;
+		m_commandList->SetPipelineState(m_pipelineStateManager.GetBloomCompositePipelineState());
 		m_commandList->SetGraphicsRootDescriptorTable(1, m_sceneColorSrvGpuHandle);
+		m_commandList->SetGraphicsRootDescriptorTable(2, m_bloomVerticalBlurSrvGpuHandle);
 		m_commandList->SetGraphicsRoot32BitConstants(
 			7,
 			static_cast<UINT>(sizeof(MaterialConstants) / sizeof(float)),
 			&fullscreenConstants,
 			0);
+		DrawFullscreenQuad();
+
+	}
+
+	void DrawFullscreenQuad(){
+
 		m_commandList->IASetVertexBuffers(0, 0, nullptr);
 		m_commandList->IASetIndexBuffer(nullptr);
 		m_commandList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
@@ -777,6 +895,12 @@ public:
 		if (InputManager::IsKeyPressed('1')){
 
 			m_gpuInstancingEnabled = !m_gpuInstancingEnabled;
+
+		}
+
+		if (InputManager::IsKeyPressed('B')){
+
+			m_bloomEnabled = !m_bloomEnabled;
 
 		}
 
@@ -821,6 +945,12 @@ public:
 	bool IsGpuInstancingEnabled() const{
 
 		return m_gpuInstancingEnabled;
+
+	}
+
+	bool IsBloomEnabled() const{
+
+		return m_bloomEnabled;
 
 	}
 
@@ -993,7 +1123,7 @@ private:
 
 		D3D12_DESCRIPTOR_HEAP_DESC rtvHeapDesc{};
 		rtvHeapDesc.Type = D3D12_DESCRIPTOR_HEAP_TYPE_RTV;
-		rtvHeapDesc.NumDescriptors = FrameBufferCount + 1;
+		rtvHeapDesc.NumDescriptors = FrameBufferCount + 4;
 
 		ThrowIfFailed(m_device->CreateDescriptorHeap(&rtvHeapDesc, IID_PPV_ARGS(&m_rtvHeap)), "CreateDescriptorHeap RTV");
 
@@ -1028,14 +1158,14 @@ private:
 		resourceDesc.Height = ClientHeight;
 		resourceDesc.DepthOrArraySize = 1;
 		resourceDesc.MipLevels = 1;
-		resourceDesc.Format = ColorBufferFormat;
+		resourceDesc.Format = SceneColorFormat;
 		resourceDesc.SampleDesc.Count = 1;
 		resourceDesc.SampleDesc.Quality = 0;
 		resourceDesc.Layout = D3D12_TEXTURE_LAYOUT_UNKNOWN;
 		resourceDesc.Flags = D3D12_RESOURCE_FLAG_ALLOW_RENDER_TARGET;
 
 		D3D12_CLEAR_VALUE clearValue{};
-		clearValue.Format = ColorBufferFormat;
+		clearValue.Format = SceneColorFormat;
 		clearValue.Color[0] = 0.0f;
 		clearValue.Color[1] = 0.0f;
 		clearValue.Color[2] = 0.1f;
@@ -1055,7 +1185,7 @@ private:
 
 		D3D12_SHADER_RESOURCE_VIEW_DESC srvDesc{};
 		srvDesc.Shader4ComponentMapping = D3D12_DEFAULT_SHADER_4_COMPONENT_MAPPING;
-		srvDesc.Format = ColorBufferFormat;
+		srvDesc.Format = SceneColorFormat;
 		srvDesc.ViewDimension = D3D12_SRV_DIMENSION_TEXTURE2D;
 		srvDesc.Texture2D.MipLevels = 1;
 
@@ -1066,6 +1196,98 @@ private:
 		m_sceneColorSrvGpuHandle.ptr += static_cast<UINT64>(SceneColorSrvIndex) * m_srvDescriptorSize;
 
 		m_device->CreateShaderResourceView(m_sceneColorTexture.Get(), &srvDesc, srvCpuHandle);
+
+	}
+
+	void CreateBloomTextures(){
+
+		CreatePostEffectTexture(
+			m_bloomExtractTexture,
+			m_bloomExtractRtvHandle,
+			m_bloomExtractSrvGpuHandle,
+			BloomExtractRtvIndex,
+			BloomExtractSrvIndex,
+			"CreateCommittedResource BloomExtractTexture");
+
+		CreatePostEffectTexture(
+			m_bloomHorizontalBlurTexture,
+			m_bloomHorizontalBlurRtvHandle,
+			m_bloomHorizontalBlurSrvGpuHandle,
+			BloomHorizontalBlurRtvIndex,
+			BloomHorizontalBlurSrvIndex,
+			"CreateCommittedResource BloomHorizontalBlurTexture");
+
+		CreatePostEffectTexture(
+			m_bloomVerticalBlurTexture,
+			m_bloomVerticalBlurRtvHandle,
+			m_bloomVerticalBlurSrvGpuHandle,
+			BloomVerticalBlurRtvIndex,
+			BloomVerticalBlurSrvIndex,
+			"CreateCommittedResource BloomVerticalBlurTexture");
+
+	}
+
+	void CreatePostEffectTexture(
+		ComPtr<ID3D12Resource>& texture,
+		D3D12_CPU_DESCRIPTOR_HANDLE& rtvHandle,
+		D3D12_GPU_DESCRIPTOR_HANDLE& srvGpuHandle,
+		UINT rtvIndex,
+		UINT srvIndex,
+		const char* createResourceLabel,
+		DXGI_FORMAT format = SceneColorFormat){
+
+		D3D12_HEAP_PROPERTIES heapProperties{};
+		heapProperties.Type = D3D12_HEAP_TYPE_DEFAULT;
+		heapProperties.CPUPageProperty = D3D12_CPU_PAGE_PROPERTY_UNKNOWN;
+		heapProperties.MemoryPoolPreference = D3D12_MEMORY_POOL_UNKNOWN;
+		heapProperties.CreationNodeMask = 1;
+		heapProperties.VisibleNodeMask = 1;
+
+		D3D12_RESOURCE_DESC resourceDesc{};
+		resourceDesc.Dimension = D3D12_RESOURCE_DIMENSION_TEXTURE2D;
+		resourceDesc.Alignment = 0;
+		resourceDesc.Width = ClientWidth;
+		resourceDesc.Height = ClientHeight;
+		resourceDesc.DepthOrArraySize = 1;
+		resourceDesc.MipLevels = 1;
+		resourceDesc.Format = format;
+		resourceDesc.SampleDesc.Count = 1;
+		resourceDesc.SampleDesc.Quality = 0;
+		resourceDesc.Layout = D3D12_TEXTURE_LAYOUT_UNKNOWN;
+		resourceDesc.Flags = D3D12_RESOURCE_FLAG_ALLOW_RENDER_TARGET;
+
+		D3D12_CLEAR_VALUE clearValue{};
+		clearValue.Format = format;
+		clearValue.Color[0] = 0.0f;
+		clearValue.Color[1] = 0.0f;
+		clearValue.Color[2] = 0.0f;
+		clearValue.Color[3] = 1.0f;
+
+		ThrowIfFailed(m_device->CreateCommittedResource(
+			&heapProperties,
+			D3D12_HEAP_FLAG_NONE,
+			&resourceDesc,
+			D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE,
+			&clearValue,
+			IID_PPV_ARGS(&texture)), createResourceLabel);
+
+		rtvHandle = m_rtvHeap->GetCPUDescriptorHandleForHeapStart();
+		rtvHandle.ptr += static_cast<SIZE_T>(rtvIndex) * m_rtvDescriptorSize;
+		m_device->CreateRenderTargetView(texture.Get(), nullptr, rtvHandle);
+
+		D3D12_SHADER_RESOURCE_VIEW_DESC srvDesc{};
+		srvDesc.Shader4ComponentMapping = D3D12_DEFAULT_SHADER_4_COMPONENT_MAPPING;
+		srvDesc.Format = format;
+		srvDesc.ViewDimension = D3D12_SRV_DIMENSION_TEXTURE2D;
+		srvDesc.Texture2D.MipLevels = 1;
+
+		D3D12_CPU_DESCRIPTOR_HANDLE srvCpuHandle = m_srvHeap->GetCPUDescriptorHandleForHeapStart();
+		srvCpuHandle.ptr += static_cast<SIZE_T>(srvIndex) * m_srvDescriptorSize;
+
+		srvGpuHandle = m_srvHeap->GetGPUDescriptorHandleForHeapStart();
+		srvGpuHandle.ptr += static_cast<UINT64>(srvIndex) * m_srvDescriptorSize;
+
+		m_device->CreateShaderResourceView(texture.Get(), &srvDesc, srvCpuHandle);
 
 	}
 
@@ -1291,12 +1513,6 @@ private:
 
 	UINT CreateTextureFromImage(const ImageData& image){
 
-		if (m_textures.size() >= SceneColorSrvIndex){
-
-			throw std::runtime_error("Texture count exceeded MaxTextureCount.");
-
-		}
-
 		const UINT textureIndex = static_cast<UINT>(m_textures.size());
 		const UINT bytesPerPixel = 4;
 		const UINT sourceRowPitch = image.width * bytesPerPixel;
@@ -1451,6 +1667,9 @@ private:
 		m_phongPixelShader = FileLoader::LoadBinaryFile(L"Shaders/PhongPixelShader.cso");
 		m_normalPixelShader = FileLoader::LoadBinaryFile(L"Shaders/NormalPixelShader.cso");
 		m_fullscreenPixelShader = FileLoader::LoadBinaryFile(L"Shaders/FullscreenPixelShader.cso");
+		m_bloomExtractPixelShader = FileLoader::LoadBinaryFile(L"Shaders/BloomExtractPixelShader.cso");
+		m_bloomBlurPixelShader = FileLoader::LoadBinaryFile(L"Shaders/BloomBlurPixelShader.cso");
+		m_bloomCompositePixelShader = FileLoader::LoadBinaryFile(L"Shaders/BloomCompositePixelShader.cso");
 
 		D3D12_DESCRIPTOR_RANGE srvRanges[6]{};
 		for (UINT rangeIndex = 0; rangeIndex < _countof(srvRanges); ++rangeIndex){
@@ -1512,7 +1731,7 @@ private:
 		rootParameters[7].Constants.Num32BitValues = static_cast<UINT>(sizeof(MaterialConstants) / sizeof(float));
 		rootParameters[7].ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
 
-		D3D12_STATIC_SAMPLER_DESC samplerDescs[2]{};
+		D3D12_STATIC_SAMPLER_DESC samplerDescs[3]{};
 		samplerDescs[0].Filter = D3D12_FILTER_MIN_MAG_MIP_POINT;
 		samplerDescs[0].AddressU = D3D12_TEXTURE_ADDRESS_MODE_WRAP;
 		samplerDescs[0].AddressV = D3D12_TEXTURE_ADDRESS_MODE_WRAP;
@@ -1533,8 +1752,12 @@ private:
 		samplerDescs[1].AddressW = D3D12_TEXTURE_ADDRESS_MODE_CLAMP;
 		samplerDescs[1].ShaderRegister = 1;
 
+		samplerDescs[2] = samplerDescs[1];
+		samplerDescs[2].Filter = D3D12_FILTER_MIN_MAG_MIP_LINEAR;
+		samplerDescs[2].ShaderRegister = 2;
+
 		// RootSignatureには、シェーダーへ渡すリソースの受け口を登録する。
-		// 今回はb0のシーン用ConstantBuffer、b1のMaterial、t0からt5のTexture、s0からs1のSamplerを設定する。
+		// 今回はb0のシーン用ConstantBuffer、b1のMaterial、t0からt5のTexture、s0からs2のSamplerを設定する。
 		D3D12_ROOT_SIGNATURE_DESC rootSignatureDesc{};
 		rootSignatureDesc.NumParameters = _countof(rootParameters);
 		rootSignatureDesc.pParameters = rootParameters;
@@ -1615,7 +1838,14 @@ private:
 		pipelineSettings.normalPixelShaderSize = m_normalPixelShader.size();
 		pipelineSettings.fullscreenPixelShaderData = m_fullscreenPixelShader.data();
 		pipelineSettings.fullscreenPixelShaderSize = m_fullscreenPixelShader.size();
+		pipelineSettings.bloomExtractPixelShaderData = m_bloomExtractPixelShader.data();
+		pipelineSettings.bloomExtractPixelShaderSize = m_bloomExtractPixelShader.size();
+		pipelineSettings.bloomBlurPixelShaderData = m_bloomBlurPixelShader.data();
+		pipelineSettings.bloomBlurPixelShaderSize = m_bloomBlurPixelShader.size();
+		pipelineSettings.bloomCompositePixelShaderData = m_bloomCompositePixelShader.data();
+		pipelineSettings.bloomCompositePixelShaderSize = m_bloomCompositePixelShader.size();
 		pipelineSettings.colorBufferFormat = ColorBufferFormat;
+		pipelineSettings.sceneColorFormat = SceneColorFormat;
 		pipelineSettings.depthBufferFormat = DepthBufferFormat;
 		pipelineSettings.inputElements = inputElements;
 		pipelineSettings.inputElementCount = _countof(inputElements);
@@ -2586,6 +2816,9 @@ private:
 	ComPtr<ID3D12Resource> m_vertexBuffer;
 	ComPtr<ID3D12Resource> m_indexBuffer;
 	ComPtr<ID3D12Resource> m_sceneColorTexture;
+	ComPtr<ID3D12Resource> m_bloomExtractTexture;
+	ComPtr<ID3D12Resource> m_bloomHorizontalBlurTexture;
+	ComPtr<ID3D12Resource> m_bloomVerticalBlurTexture;
 	ComPtr<ID3D12Resource> m_shadowMap;
 	std::vector<uint8_t> m_vertexShader;
 	std::vector<uint8_t> m_instancedVertexShader;
@@ -2595,6 +2828,9 @@ private:
 	std::vector<uint8_t> m_phongPixelShader;
 	std::vector<uint8_t> m_normalPixelShader;
 	std::vector<uint8_t> m_fullscreenPixelShader;
+	std::vector<uint8_t> m_bloomExtractPixelShader;
+	std::vector<uint8_t> m_bloomBlurPixelShader;
+	std::vector<uint8_t> m_bloomCompositePixelShader;
 	D3D12_VERTEX_BUFFER_VIEW m_vertexBufferView{};
 	D3D12_INDEX_BUFFER_VIEW m_indexBufferView{};
 	UINT m_indexCount = 0;
@@ -2603,7 +2839,13 @@ private:
 	D3D12_RECT m_scissorRect{};
 	D3D12_RECT m_shadowScissorRect{};
 	D3D12_CPU_DESCRIPTOR_HANDLE m_sceneColorRtvHandle{};
+	D3D12_CPU_DESCRIPTOR_HANDLE m_bloomExtractRtvHandle{};
+	D3D12_CPU_DESCRIPTOR_HANDLE m_bloomHorizontalBlurRtvHandle{};
+	D3D12_CPU_DESCRIPTOR_HANDLE m_bloomVerticalBlurRtvHandle{};
 	D3D12_GPU_DESCRIPTOR_HANDLE m_sceneColorSrvGpuHandle{};
+	D3D12_GPU_DESCRIPTOR_HANDLE m_bloomExtractSrvGpuHandle{};
+	D3D12_GPU_DESCRIPTOR_HANDLE m_bloomHorizontalBlurSrvGpuHandle{};
+	D3D12_GPU_DESCRIPTOR_HANDLE m_bloomVerticalBlurSrvGpuHandle{};
 	D3D12_CPU_DESCRIPTOR_HANDLE m_shadowDsvHandle{};
 	D3D12_GPU_DESCRIPTOR_HANDLE m_shadowMapSrvGpuHandle{};
 	std::vector<TextureResource> m_textures;
@@ -2626,8 +2868,8 @@ private:
 	uint64_t m_nextFenceValue = 1;
 	RenderMode m_renderMode = RenderMode::Phong;
 	bool m_normalTextureEnabled = false;
-	bool m_fullscreenInvert = false;
 	bool m_gpuInstancingEnabled = true;
+	bool m_bloomEnabled = true;
 	bool m_vsyncEnabled = true;
 	bool m_tearingSupported = false;
 
@@ -2708,6 +2950,12 @@ int Run(int commandShow){
 
 				}
 
+				if (InputManager::IsKeyPressed('1') || InputManager::IsKeyPressed('B')){
+
+					shouldUpdateTitle = true;
+
+				}
+
 				renderer.Update(TimeManager::DeltaTime());
 				renderer.Render();
 
@@ -2720,6 +2968,7 @@ int Run(int commandShow){
 						renderer.IsTearingEnabled(),
 						renderer.GetRenderMode(),
 						renderer.IsGpuInstancingEnabled(),
+						renderer.IsBloomEnabled(),
 						renderer.GetLightType());
 					shouldUpdateTitle = false;
 
@@ -2770,5 +3019,3 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int commandShow){
 
 }
 #endif
-
-

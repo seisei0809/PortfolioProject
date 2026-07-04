@@ -431,3 +431,17 @@ FodyWeavers.xsd
 # Add
 **/ThirdParty/*
 **/docs/*
+
+# Local-only docs and planning (not for GitHub)
+*.md
+
+# Shader build outputs (generated at build time)
+**/*.cso
+
+# Article/debug scratch files
+debug_captures/
+tmp_*.png
+tmp_*.jpeg
+capture_*.py
+tools/
+DirectX12ActionGame/DirectX12ActionGame/asset/Textures/5EEC676B-6584-4FDC-B4CD-CADDFE75B927.jpeg
