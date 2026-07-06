@@ -81,11 +81,22 @@ void PipelineStateManager::Initialize(ID3D12Device* device, const BuildSettings&
 
 	}
 
+	if (m_settings.particleInputElements != nullptr && m_settings.particleInputElementCount > 0){
+
+		m_particleInputElements.assign(
+			m_settings.particleInputElements,
+			m_settings.particleInputElements + m_settings.particleInputElementCount);
+		m_settings.particleInputElements = m_particleInputElements.data();
+		m_settings.particleInputElementCount = static_cast<UINT>(m_particleInputElements.size());
+
+	}
+
 	CreatePipelineStates();
 	CreateShadowPipelineState();
 	CreateInstancedShadowPipelineState();
 	CreateFullscreenPipelineState();
 	CreateBloomPipelineStates();
+	CreateParticlePipelineState();
 
 }
 
@@ -137,6 +148,12 @@ ID3D12PipelineState* PipelineStateManager::GetBloomCompositePipelineState() cons
 
 }
 
+ID3D12PipelineState* PipelineStateManager::GetParticlePipelineState() const{
+
+	return m_particlePipelineState.Get();
+
+}
+
 D3D12_BLEND_DESC PipelineStateManager::CreateOpaqueBlendDesc() const{
 
 	D3D12_BLEND_DESC blendDesc{};
@@ -166,6 +183,21 @@ D3D12_BLEND_DESC PipelineStateManager::CreateTransparentBlendDesc() const{
 	blendDesc.RenderTarget[0].BlendOp = D3D12_BLEND_OP_ADD;
 	blendDesc.RenderTarget[0].SrcBlendAlpha = D3D12_BLEND_ONE;
 	blendDesc.RenderTarget[0].DestBlendAlpha = D3D12_BLEND_INV_SRC_ALPHA;
+	blendDesc.RenderTarget[0].BlendOpAlpha = D3D12_BLEND_OP_ADD;
+
+	return blendDesc;
+
+}
+
+D3D12_BLEND_DESC PipelineStateManager::CreateAdditiveBlendDesc() const{
+
+	D3D12_BLEND_DESC blendDesc = CreateOpaqueBlendDesc();
+	blendDesc.RenderTarget[0].BlendEnable = TRUE;
+	blendDesc.RenderTarget[0].SrcBlend = D3D12_BLEND_SRC_ALPHA;
+	blendDesc.RenderTarget[0].DestBlend = D3D12_BLEND_ONE;
+	blendDesc.RenderTarget[0].BlendOp = D3D12_BLEND_OP_ADD;
+	blendDesc.RenderTarget[0].SrcBlendAlpha = D3D12_BLEND_ONE;
+	blendDesc.RenderTarget[0].DestBlendAlpha = D3D12_BLEND_ONE;
 	blendDesc.RenderTarget[0].BlendOpAlpha = D3D12_BLEND_OP_ADD;
 
 	return blendDesc;
@@ -322,6 +354,48 @@ void PipelineStateManager::CreateBloomPipelineStates(){
 		m_settings.bloomCompositePixelShaderSize,
 		m_settings.colorBufferFormat,
 		"CreateGraphicsPipelineState Bloom Composite");
+
+}
+
+void PipelineStateManager::CreateParticlePipelineState(){
+
+	D3D12_RASTERIZER_DESC rasterizerDesc{};
+	rasterizerDesc.FillMode = D3D12_FILL_MODE_SOLID;
+	rasterizerDesc.CullMode = D3D12_CULL_MODE_NONE;
+	rasterizerDesc.DepthClipEnable = TRUE;
+
+	D3D12_GRAPHICS_PIPELINE_STATE_DESC pipelineStateDesc{};
+	pipelineStateDesc.pRootSignature = m_settings.rootSignature;
+	pipelineStateDesc.VS = {
+		m_settings.particleVertexShaderData,
+		m_settings.particleVertexShaderSize
+	};
+	pipelineStateDesc.PS = {
+		m_settings.particlePixelShaderData,
+		m_settings.particlePixelShaderSize
+	};
+	pipelineStateDesc.SampleMask = UINT_MAX;
+	pipelineStateDesc.RasterizerState = rasterizerDesc;
+	pipelineStateDesc.DepthStencilState.DepthEnable = TRUE;
+	pipelineStateDesc.DepthStencilState.DepthWriteMask = D3D12_DEPTH_WRITE_MASK_ZERO;
+	pipelineStateDesc.DepthStencilState.DepthFunc = D3D12_COMPARISON_FUNC_LESS_EQUAL;
+	pipelineStateDesc.DepthStencilState.StencilEnable = FALSE;
+	pipelineStateDesc.BlendState = CreateAdditiveBlendDesc();
+	pipelineStateDesc.InputLayout = {
+		m_settings.particleInputElements,
+		m_settings.particleInputElementCount
+	};
+	pipelineStateDesc.PrimitiveTopologyType = D3D12_PRIMITIVE_TOPOLOGY_TYPE_TRIANGLE;
+	pipelineStateDesc.NumRenderTargets = 1;
+	pipelineStateDesc.RTVFormats[0] = m_settings.sceneColorFormat;
+	pipelineStateDesc.DSVFormat = m_settings.depthBufferFormat;
+	pipelineStateDesc.SampleDesc.Count = 1;
+
+	CheckHResult(
+		m_device->CreateGraphicsPipelineState(
+			&pipelineStateDesc,
+			IID_PPV_ARGS(&m_particlePipelineState)),
+		"CreateGraphicsPipelineState Particle");
 
 }
 

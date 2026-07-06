@@ -42,6 +42,15 @@ constexpr float BloomThreshold = 0.8f;
 constexpr float BloomKnee = 0.5f;
 constexpr float BloomStrength = 0.3f;
 constexpr float BloomBlurScale = 3.0f;
+constexpr UINT ParticleCount = 12;
+constexpr UINT ParticleTrailSampleCount = 18;
+constexpr UINT ParticleMaxVertexCount =
+	ParticleCount * (1 + ParticleTrailSampleCount) * 6;
+constexpr float ParticleTrailSampleInterval = 1.0f / 60.0f;
+constexpr float ParticleHeadSize = 0.16f;
+constexpr float ParticleTrailSize = 0.11f;
+constexpr float ParticleHeadBrightness = 7.0f;
+constexpr float ParticleTrailBrightness = 3.5f;
 constexpr std::array<D3D_FEATURE_LEVEL, 5> FeatureLevels = {
 
 	D3D_FEATURE_LEVEL_12_2,
@@ -95,6 +104,15 @@ struct InstancedSubMeshDrawItem{
 
 	UINT groupIndex = 0;
 	UINT subMeshIndex = 0;
+
+};
+
+struct ParticleState{
+
+	DirectX::XMFLOAT3 position = { 0.0f, 0.0f, 0.0f };
+	DirectX::XMFLOAT4 baseColor = { 1.0f, 1.0f, 1.0f, 1.0f };
+	std::array<DirectX::XMFLOAT3, ParticleTrailSampleCount> trailPositions{};
+	float phase = 0.0f;
 
 };
 
@@ -176,6 +194,7 @@ void UpdateWindowTitle(
 	RenderMode renderMode,
 	bool gpuInstancingEnabled,
 	bool bloomEnabled,
+	bool particleTrailEnabled,
 	LightType lightType){
 
 	std::wstring renderModeLabel = L"Phong";
@@ -216,6 +235,8 @@ void UpdateWindowTitle(
 		<< (gpuInstancingEnabled ? L"ON" : L"OFF")
 		<< L" Bloom: "
 		<< (bloomEnabled ? L"ON" : L"OFF")
+		<< L" Trail: "
+		<< (particleTrailEnabled ? L"ON" : L"OFF")
 		<< L" Light: "
 		<< lightTypeLabel
 		<< L" FPS: "
@@ -252,6 +273,8 @@ public:
 		CreateMeshBuffers();
 		CreateDrawItemLists();
 		CreateConstantBuffer();
+		CreateParticleBuffers();
+		InitializeParticles();
 		m_sceneLightManager.Initialize();
 
 	}
@@ -261,6 +284,7 @@ public:
 		UpdateCamera(deltaSeconds);
 		UpdateRenderModeInput();
 		m_sceneLightManager.UpdateInput();
+		UpdateParticles(deltaSeconds);
 
 	}
 
@@ -430,6 +454,7 @@ public:
 
 		DrawModelPass(BlendMode::Opaque);
 		DrawModelPass(BlendMode::Transparent);
+		DrawParticlePass();
 
 		TransitionResource(
 			m_sceneColorTexture.Get(),
@@ -496,6 +521,25 @@ public:
 			m_bloomHorizontalBlurSrvGpuHandle,
 			{},
 			fullscreenConstants);
+
+	}
+
+	void DrawParticlePass(){
+
+		if (m_particleVertexCount == 0){
+
+			return;
+
+		}
+
+		m_commandList->SetPipelineState(m_pipelineStateManager.GetParticlePipelineState());
+		m_commandList->SetGraphicsRootConstantBufferView(
+			0,
+			m_particleConstantBuffers[m_frameIndex]->GetGPUVirtualAddress());
+		m_commandList->IASetVertexBuffers(0, 1, &m_particleVertexBufferView);
+		m_commandList->IASetIndexBuffer(nullptr);
+		m_commandList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
+		m_commandList->DrawInstanced(m_particleVertexCount, 1, 0, 0);
 
 	}
 
@@ -904,6 +948,12 @@ public:
 
 		}
 
+		if (InputManager::IsKeyPressed('T')){
+
+			m_particleTrailEnabled = !m_particleTrailEnabled;
+
+		}
+
 	}
 
 	void ToggleVSync(){
@@ -951,6 +1001,12 @@ public:
 	bool IsBloomEnabled() const{
 
 		return m_bloomEnabled;
+
+	}
+
+	bool IsParticleTrailEnabled() const{
+
+		return m_particleTrailEnabled;
 
 	}
 
@@ -1667,6 +1723,8 @@ private:
 		m_phongPixelShader = FileLoader::LoadBinaryFile(L"Shaders/PhongPixelShader.cso");
 		m_normalPixelShader = FileLoader::LoadBinaryFile(L"Shaders/NormalPixelShader.cso");
 		m_fullscreenPixelShader = FileLoader::LoadBinaryFile(L"Shaders/FullscreenPixelShader.cso");
+		m_particleVertexShader = FileLoader::LoadBinaryFile(L"Shaders/ParticleVertexShader.cso");
+		m_particlePixelShader = FileLoader::LoadBinaryFile(L"Shaders/ParticlePixelShader.cso");
 		m_bloomExtractPixelShader = FileLoader::LoadBinaryFile(L"Shaders/BloomExtractPixelShader.cso");
 		m_bloomBlurPixelShader = FileLoader::LoadBinaryFile(L"Shaders/BloomBlurPixelShader.cso");
 		m_bloomCompositePixelShader = FileLoader::LoadBinaryFile(L"Shaders/BloomCompositePixelShader.cso");
@@ -1820,6 +1878,14 @@ private:
 
 		};
 
+		D3D12_INPUT_ELEMENT_DESC particleInputElements[] = {
+
+			{ "POSITION", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, static_cast<UINT>(offsetof(ParticleVertex, position)), D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 },
+			{ "COLOR", 0, DXGI_FORMAT_R32G32B32A32_FLOAT, 0, static_cast<UINT>(offsetof(ParticleVertex, color)), D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 },
+			{ "TEXCOORD", 0, DXGI_FORMAT_R32G32_FLOAT, 0, static_cast<UINT>(offsetof(ParticleVertex, texcoord)), D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 }
+
+		};
+
 		PipelineStateManager::BuildSettings pipelineSettings{};
 		pipelineSettings.rootSignature = m_rootSignature.Get();
 		pipelineSettings.vertexShaderData = m_vertexShader.data();
@@ -1838,6 +1904,10 @@ private:
 		pipelineSettings.normalPixelShaderSize = m_normalPixelShader.size();
 		pipelineSettings.fullscreenPixelShaderData = m_fullscreenPixelShader.data();
 		pipelineSettings.fullscreenPixelShaderSize = m_fullscreenPixelShader.size();
+		pipelineSettings.particleVertexShaderData = m_particleVertexShader.data();
+		pipelineSettings.particleVertexShaderSize = m_particleVertexShader.size();
+		pipelineSettings.particlePixelShaderData = m_particlePixelShader.data();
+		pipelineSettings.particlePixelShaderSize = m_particlePixelShader.size();
 		pipelineSettings.bloomExtractPixelShaderData = m_bloomExtractPixelShader.data();
 		pipelineSettings.bloomExtractPixelShaderSize = m_bloomExtractPixelShader.size();
 		pipelineSettings.bloomBlurPixelShaderData = m_bloomBlurPixelShader.data();
@@ -1851,6 +1921,8 @@ private:
 		pipelineSettings.inputElementCount = _countof(inputElements);
 		pipelineSettings.instancedInputElements = instancedInputElements;
 		pipelineSettings.instancedInputElementCount = _countof(instancedInputElements);
+		pipelineSettings.particleInputElements = particleInputElements;
+		pipelineSettings.particleInputElementCount = _countof(particleInputElements);
 		m_pipelineStateManager.Initialize(m_device.Get(), pipelineSettings);
 
 		// Viewportは、クリップ空間から変換された結果を画面のどこへ出すかを決める。
@@ -2306,6 +2378,73 @@ private:
 
 	}
 
+	void CreateParticleBuffers(){
+
+		const UINT particleVertexBufferSize = sizeof(ParticleVertex) * ParticleMaxVertexCount;
+
+		D3D12_HEAP_PROPERTIES heapProperties{};
+		heapProperties.Type = D3D12_HEAP_TYPE_UPLOAD;
+		heapProperties.CPUPageProperty = D3D12_CPU_PAGE_PROPERTY_UNKNOWN;
+		heapProperties.MemoryPoolPreference = D3D12_MEMORY_POOL_UNKNOWN;
+		heapProperties.CreationNodeMask = 1;
+		heapProperties.VisibleNodeMask = 1;
+
+		D3D12_RESOURCE_DESC vertexBufferDesc{};
+		vertexBufferDesc.Dimension = D3D12_RESOURCE_DIMENSION_BUFFER;
+		vertexBufferDesc.Alignment = 0;
+		vertexBufferDesc.Width = particleVertexBufferSize;
+		vertexBufferDesc.Height = 1;
+		vertexBufferDesc.DepthOrArraySize = 1;
+		vertexBufferDesc.MipLevels = 1;
+		vertexBufferDesc.Format = DXGI_FORMAT_UNKNOWN;
+		vertexBufferDesc.SampleDesc.Count = 1;
+		vertexBufferDesc.SampleDesc.Quality = 0;
+		vertexBufferDesc.Layout = D3D12_TEXTURE_LAYOUT_ROW_MAJOR;
+		vertexBufferDesc.Flags = D3D12_RESOURCE_FLAG_NONE;
+
+		ThrowIfFailed(m_device->CreateCommittedResource(
+			&heapProperties,
+			D3D12_HEAP_FLAG_NONE,
+			&vertexBufferDesc,
+			D3D12_RESOURCE_STATE_GENERIC_READ,
+			nullptr,
+			IID_PPV_ARGS(&m_particleVertexBuffer)), "CreateCommittedResource ParticleVertexBuffer");
+
+		void* mappedVertexData = nullptr;
+		ThrowIfFailed(
+			m_particleVertexBuffer->Map(0, nullptr, &mappedVertexData),
+			"ParticleVertexBuffer Map");
+		m_particleVertexMappedData = static_cast<ParticleVertex*>(mappedVertexData);
+
+		m_particleVertexBufferView.BufferLocation = m_particleVertexBuffer->GetGPUVirtualAddress();
+		m_particleVertexBufferView.SizeInBytes = particleVertexBufferSize;
+		m_particleVertexBufferView.StrideInBytes = sizeof(ParticleVertex);
+
+		const UINT constantBufferSize = (sizeof(SceneConstantBuffer) + 255) & ~255;
+
+		D3D12_RESOURCE_DESC constantBufferDesc = vertexBufferDesc;
+		constantBufferDesc.Width = constantBufferSize;
+
+		for (UINT frameIndex = 0; frameIndex < FrameBufferCount; ++frameIndex){
+
+			ThrowIfFailed(m_device->CreateCommittedResource(
+				&heapProperties,
+				D3D12_HEAP_FLAG_NONE,
+				&constantBufferDesc,
+				D3D12_RESOURCE_STATE_GENERIC_READ,
+				nullptr,
+				IID_PPV_ARGS(&m_particleConstantBuffers[frameIndex])), "CreateCommittedResource Particle ConstantBuffer");
+
+			void* mappedConstantData = nullptr;
+			ThrowIfFailed(
+				m_particleConstantBuffers[frameIndex]->Map(0, nullptr, &mappedConstantData),
+				"Particle ConstantBuffer Map");
+			m_particleConstantBufferMappedData[frameIndex] = static_cast<uint8_t*>(mappedConstantData);
+
+		}
+
+	}
+
 	void CreateStaticBuffer(
 		const void* sourceData,
 		UINT bufferSize,
@@ -2594,6 +2733,226 @@ private:
 
 	}
 
+	void InitializeParticles(){
+
+		for (UINT particleIndex = 0; particleIndex < ParticleCount; ++particleIndex){
+
+			ParticleState& particle = m_particles[particleIndex];
+			particle.phase =
+				static_cast<float>(particleIndex) / static_cast<float>(ParticleCount) * DirectX::XM_2PI;
+
+			if (particleIndex % 3 == 0){
+
+				particle.baseColor = { 1.0f, 1.0f, 0.0f, 1.0f };
+
+			}
+			else if (particleIndex % 3 == 1){
+
+				particle.baseColor = { 0.0f, 1.0f, 1.0f, 1.0f };
+
+			}
+			else{
+
+				particle.baseColor = { 1.0f, 0.0f, 1.0f, 1.0f };
+
+			}
+
+			particle.position = CalculateParticlePosition(particleIndex, 0.0f);
+			for (UINT trailIndex = 0; trailIndex < ParticleTrailSampleCount; ++trailIndex){
+
+				const float trailTime =
+					-static_cast<float>(trailIndex + 1) * ParticleTrailSampleInterval;
+				particle.trailPositions[trailIndex] =
+					CalculateParticlePosition(particleIndex, trailTime);
+
+			}
+
+		}
+
+		BuildParticleVertices();
+
+	}
+
+	void UpdateParticles(double deltaSeconds){
+
+		m_particleTime += static_cast<float>(deltaSeconds);
+		m_particleTrailTimer += static_cast<float>(deltaSeconds);
+
+		for (UINT particleIndex = 0; particleIndex < ParticleCount; ++particleIndex){
+
+			m_particles[particleIndex].position =
+				CalculateParticlePosition(particleIndex, m_particleTime);
+
+		}
+
+		while (m_particleTrailTimer >= ParticleTrailSampleInterval){
+
+			for (ParticleState& particle : m_particles){
+
+				for (UINT trailIndex = ParticleTrailSampleCount - 1; trailIndex > 0; --trailIndex){
+
+					particle.trailPositions[trailIndex] = particle.trailPositions[trailIndex - 1];
+
+				}
+
+				particle.trailPositions[0] = particle.position;
+
+			}
+
+			m_particleTrailTimer -= ParticleTrailSampleInterval;
+
+		}
+
+		BuildParticleVertices();
+
+	}
+
+	DirectX::XMFLOAT3 CalculateParticlePosition(UINT particleIndex, float time) const{
+
+		const ParticleState& particle = m_particles[particleIndex];
+		const float wave = time * 1.4f + particle.phase;
+		const float fastWave = time * 2.4f + particle.phase * 2.0f;
+
+		return {
+			std::sinf(wave) * 3.0f,
+			1.2f + std::sinf(fastWave) * 0.7f,
+			1.8f + std::cosf(wave) * 1.6f
+		};
+
+	}
+
+	void BuildParticleVertices(){
+
+		if (m_particleVertexMappedData == nullptr){
+
+			return;
+
+		}
+
+		m_particleVertexCount = 0;
+
+		const DirectX::XMVECTOR eye = DirectX::XMLoadFloat3(&m_camera.eye);
+		const DirectX::XMVECTOR target = DirectX::XMLoadFloat3(&m_camera.target);
+		const DirectX::XMVECTOR cameraUp = DirectX::XMLoadFloat3(&m_camera.up);
+		const DirectX::XMVECTOR forward =
+			DirectX::XMVector3Normalize(DirectX::XMVectorSubtract(target, eye));
+		const DirectX::XMVECTOR right =
+			DirectX::XMVector3Normalize(DirectX::XMVector3Cross(cameraUp, forward));
+		const DirectX::XMVECTOR up =
+			DirectX::XMVector3Normalize(DirectX::XMVector3Cross(forward, right));
+
+		for (const ParticleState& particle : m_particles){
+
+			if (m_particleTrailEnabled){
+
+				for (int trailIndex = static_cast<int>(ParticleTrailSampleCount) - 1;
+					trailIndex >= 0;
+					--trailIndex){
+
+					const float fade =
+						1.0f - static_cast<float>(trailIndex) / static_cast<float>(ParticleTrailSampleCount);
+					const float alpha = 0.08f + fade * 0.28f;
+					const float brightness = ParticleTrailBrightness * fade;
+					const float size = ParticleTrailSize * (0.5f + fade * 0.7f);
+					DirectX::XMFLOAT4 color{
+						particle.baseColor.x * brightness,
+						particle.baseColor.y * brightness,
+						particle.baseColor.z * brightness,
+						alpha
+					};
+
+					AppendParticleQuad(
+						particle.trailPositions[trailIndex],
+						color,
+						size,
+						right,
+						up);
+
+				}
+
+			}
+
+			DirectX::XMFLOAT4 headColor{
+				particle.baseColor.x * ParticleHeadBrightness,
+				particle.baseColor.y * ParticleHeadBrightness,
+				particle.baseColor.z * ParticleHeadBrightness,
+				0.9f
+			};
+			AppendParticleQuad(
+				particle.position,
+				headColor,
+				ParticleHeadSize,
+				right,
+				up);
+
+		}
+
+	}
+
+	void AppendParticleQuad(
+		const DirectX::XMFLOAT3& center,
+		const DirectX::XMFLOAT4& color,
+		float size,
+		DirectX::XMVECTOR right,
+		DirectX::XMVECTOR up){
+
+		const DirectX::XMVECTOR centerVector = DirectX::XMLoadFloat3(&center);
+		const DirectX::XMVECTOR halfRight = DirectX::XMVectorScale(right, size);
+		const DirectX::XMVECTOR halfUp = DirectX::XMVectorScale(up, size);
+
+		const DirectX::XMVECTOR topLeft =
+			DirectX::XMVectorAdd(DirectX::XMVectorSubtract(centerVector, halfRight), halfUp);
+		const DirectX::XMVECTOR topRight =
+			DirectX::XMVectorAdd(DirectX::XMVectorAdd(centerVector, halfRight), halfUp);
+		const DirectX::XMVECTOR bottomLeft =
+			DirectX::XMVectorSubtract(DirectX::XMVectorSubtract(centerVector, halfRight), halfUp);
+		const DirectX::XMVECTOR bottomRight =
+			DirectX::XMVectorSubtract(DirectX::XMVectorAdd(centerVector, halfRight), halfUp);
+
+		const std::array<DirectX::XMVECTOR, 6> positions = {
+			topLeft,
+			topRight,
+			bottomLeft,
+			bottomLeft,
+			topRight,
+			bottomRight
+		};
+
+		if (m_particleVertexCount + static_cast<UINT>(positions.size()) > ParticleMaxVertexCount){
+
+			return;
+
+		}
+
+		const std::array<DirectX::XMFLOAT2, 6> texcoords = { {
+			DirectX::XMFLOAT2{ 0.0f, 0.0f },
+			DirectX::XMFLOAT2{ 1.0f, 0.0f },
+			DirectX::XMFLOAT2{ 0.0f, 1.0f },
+			DirectX::XMFLOAT2{ 0.0f, 1.0f },
+			DirectX::XMFLOAT2{ 1.0f, 0.0f },
+			DirectX::XMFLOAT2{ 1.0f, 1.0f }
+		} };
+
+		for (size_t vertexIndex = 0; vertexIndex < positions.size(); ++vertexIndex){
+
+			ParticleVertex& vertex = m_particleVertexMappedData[m_particleVertexCount];
+			DirectX::XMFLOAT3 storedPosition{};
+			DirectX::XMStoreFloat3(&storedPosition, positions[vertexIndex]);
+			vertex.position[0] = storedPosition.x;
+			vertex.position[1] = storedPosition.y;
+			vertex.position[2] = storedPosition.z;
+			vertex.color[0] = color.x;
+			vertex.color[1] = color.y;
+			vertex.color[2] = color.z;
+			vertex.color[3] = color.w;
+			vertex.texcoord[0] = texcoords[vertexIndex].x;
+			vertex.texcoord[1] = texcoords[vertexIndex].y;
+			++m_particleVertexCount;
+
+		}
+
+	}
+
 	void UpdateConstantBuffer(){
 
 		const DirectX::XMMATRIX view = CreateViewMatrix();
@@ -2700,6 +3059,26 @@ private:
 
 		}
 
+		SceneConstantBuffer particleConstantBuffer{};
+		DirectX::XMStoreFloat4x4(
+			&particleConstantBuffer.worldViewProjection,
+			DirectX::XMMatrixTranspose(view * projection));
+		DirectX::XMStoreFloat4x4(
+			&particleConstantBuffer.viewProjection,
+			DirectX::XMMatrixTranspose(view * projection));
+		DirectX::XMStoreFloat4x4(
+			&particleConstantBuffer.world,
+			DirectX::XMMatrixIdentity());
+
+		if (m_particleConstantBufferMappedData[m_frameIndex] != nullptr){
+
+			std::memcpy(
+				m_particleConstantBufferMappedData[m_frameIndex],
+				&particleConstantBuffer,
+				sizeof(particleConstantBuffer));
+
+		}
+
 	}
 
 	void UnmapConstantBuffers(){
@@ -2751,6 +3130,25 @@ private:
 					}
 
 				}
+
+			}
+
+		}
+
+		if (m_particleVertexBuffer != nullptr && m_particleVertexMappedData != nullptr){
+
+			m_particleVertexBuffer->Unmap(0, nullptr);
+			m_particleVertexMappedData = nullptr;
+
+		}
+
+		for (UINT frameIndex = 0; frameIndex < FrameBufferCount; ++frameIndex){
+
+			if (m_particleConstantBuffers[frameIndex] != nullptr &&
+				m_particleConstantBufferMappedData[frameIndex] != nullptr){
+
+				m_particleConstantBuffers[frameIndex]->Unmap(0, nullptr);
+				m_particleConstantBufferMappedData[frameIndex] = nullptr;
 
 			}
 
@@ -2815,6 +3213,8 @@ private:
 	PipelineStateManager m_pipelineStateManager;
 	ComPtr<ID3D12Resource> m_vertexBuffer;
 	ComPtr<ID3D12Resource> m_indexBuffer;
+	ComPtr<ID3D12Resource> m_particleVertexBuffer;
+	std::array<ComPtr<ID3D12Resource>, FrameBufferCount> m_particleConstantBuffers;
 	ComPtr<ID3D12Resource> m_sceneColorTexture;
 	ComPtr<ID3D12Resource> m_bloomExtractTexture;
 	ComPtr<ID3D12Resource> m_bloomHorizontalBlurTexture;
@@ -2828,12 +3228,16 @@ private:
 	std::vector<uint8_t> m_phongPixelShader;
 	std::vector<uint8_t> m_normalPixelShader;
 	std::vector<uint8_t> m_fullscreenPixelShader;
+	std::vector<uint8_t> m_particleVertexShader;
+	std::vector<uint8_t> m_particlePixelShader;
 	std::vector<uint8_t> m_bloomExtractPixelShader;
 	std::vector<uint8_t> m_bloomBlurPixelShader;
 	std::vector<uint8_t> m_bloomCompositePixelShader;
 	D3D12_VERTEX_BUFFER_VIEW m_vertexBufferView{};
+	D3D12_VERTEX_BUFFER_VIEW m_particleVertexBufferView{};
 	D3D12_INDEX_BUFFER_VIEW m_indexBufferView{};
 	UINT m_indexCount = 0;
+	UINT m_particleVertexCount = 0;
 	D3D12_VIEWPORT m_viewport{};
 	D3D12_VIEWPORT m_shadowViewport{};
 	D3D12_RECT m_scissorRect{};
@@ -2858,6 +3262,9 @@ private:
 	std::vector<ModelSubMeshDrawItem> m_transparentModelDrawItems;
 	std::vector<InstancedSubMeshDrawItem> m_shadowInstancedDrawItems;
 	std::vector<InstancedSubMeshDrawItem> m_opaqueInstancedDrawItems;
+	std::array<ParticleState, ParticleCount> m_particles;
+	std::array<uint8_t*, FrameBufferCount> m_particleConstantBufferMappedData{};
+	ParticleVertex* m_particleVertexMappedData = nullptr;
 	Camera m_camera;
 	SceneLightManager m_sceneLightManager;
 	HANDLE m_fenceEvent = nullptr;
@@ -2870,8 +3277,11 @@ private:
 	bool m_normalTextureEnabled = false;
 	bool m_gpuInstancingEnabled = true;
 	bool m_bloomEnabled = true;
+	bool m_particleTrailEnabled = true;
 	bool m_vsyncEnabled = true;
 	bool m_tearingSupported = false;
+	float m_particleTime = 0.0f;
+	float m_particleTrailTimer = 0.0f;
 
 };
 
@@ -2950,7 +3360,9 @@ int Run(int commandShow){
 
 				}
 
-				if (InputManager::IsKeyPressed('1') || InputManager::IsKeyPressed('B')){
+				if (InputManager::IsKeyPressed('1') ||
+					InputManager::IsKeyPressed('B') ||
+					InputManager::IsKeyPressed('T')){
 
 					shouldUpdateTitle = true;
 
@@ -2969,6 +3381,7 @@ int Run(int commandShow){
 						renderer.GetRenderMode(),
 						renderer.IsGpuInstancingEnabled(),
 						renderer.IsBloomEnabled(),
+						renderer.IsParticleTrailEnabled(),
 						renderer.GetLightType());
 					shouldUpdateTitle = false;
 

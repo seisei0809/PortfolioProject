@@ -32,6 +32,10 @@ public:
 		size_t normalPixelShaderSize = 0;
 		const std::uint8_t* fullscreenPixelShaderData = nullptr;
 		size_t fullscreenPixelShaderSize = 0;
+		const std::uint8_t* particleVertexShaderData = nullptr;
+		size_t particleVertexShaderSize = 0;
+		const std::uint8_t* particlePixelShaderData = nullptr;
+		size_t particlePixelShaderSize = 0;
 		const std::uint8_t* bloomExtractPixelShaderData = nullptr;
 		size_t bloomExtractPixelShaderSize = 0;
 		const std::uint8_t* bloomBlurPixelShaderData = nullptr;
@@ -45,6 +49,8 @@ public:
 		UINT inputElementCount = 0;
 		const D3D12_INPUT_ELEMENT_DESC* instancedInputElements = nullptr;
 		UINT instancedInputElementCount = 0;
+		const D3D12_INPUT_ELEMENT_DESC* particleInputElements = nullptr;
+		UINT particleInputElementCount = 0;
 
 	};
 
@@ -66,6 +72,8 @@ public:
 
 	ID3D12PipelineState* GetBloomCompositePipelineState() const;
 
+	ID3D12PipelineState* GetParticlePipelineState() const;
+
 private:
 	void CreatePipelineStates();
 
@@ -76,6 +84,8 @@ private:
 	void CreateFullscreenPipelineState();
 
 	void CreateBloomPipelineStates();
+
+	void CreateParticlePipelineState();
 
 	Microsoft::WRL::ComPtr<ID3D12PipelineState> CreateFullscreenPipelineState(
 		const std::uint8_t* pixelShaderData,
@@ -91,10 +101,13 @@ private:
 
 	D3D12_BLEND_DESC CreateTransparentBlendDesc() const;
 
+	D3D12_BLEND_DESC CreateAdditiveBlendDesc() const;
+
 	Microsoft::WRL::ComPtr<ID3D12Device> m_device;
 	BuildSettings m_settings{};
 	std::vector<D3D12_INPUT_ELEMENT_DESC> m_inputElements;
 	std::vector<D3D12_INPUT_ELEMENT_DESC> m_instancedInputElements;
+	std::vector<D3D12_INPUT_ELEMENT_DESC> m_particleInputElements;
 	std::array<
 		std::array<Microsoft::WRL::ComPtr<ID3D12PipelineState>, 2>,
 		2> m_pipelineStates{};
@@ -107,6 +120,7 @@ private:
 	Microsoft::WRL::ComPtr<ID3D12PipelineState> m_bloomExtractPipelineState;
 	Microsoft::WRL::ComPtr<ID3D12PipelineState> m_bloomBlurPipelineState;
 	Microsoft::WRL::ComPtr<ID3D12PipelineState> m_bloomCompositePipelineState;
+	Microsoft::WRL::ComPtr<ID3D12PipelineState> m_particlePipelineState;
 
 };
 
