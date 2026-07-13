@@ -1,0 +1,34 @@
+{
+  "name": "ambient_orbit",
+  "loop": true,
+  "emitter": {
+    "count": 12,
+    "phaseSpread": true
+  },
+  "render": {
+    "color": [1.0, 1.0, 0.0, 1.0],
+    "headSize": 0.16,
+    "headBrightness": 7.0,
+    "trailEnabled": true,
+    "trailSampleCount": 3,
+    "trailSize": 0.11,
+    "trailBrightness": 3.5
+  },
+  "states": [
+    {
+      "name": "orbit",
+      "motion": "orbit",
+      "ease": "easeInOutSine",
+      "duration": 4.0,
+      "loop": true,
+      "localPosition": [0.0, 0.0, 1.8],
+      "radius": 1.6,
+      "radiusTo": 2.4,
+      "heightFrom": 0.8,
+      "heightTo": 1.6,
+      "angularSpeed": 1.8,
+      "noiseStrength": 0.0,
+      "noiseSpeed": 1.5
+    }
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "name": "hit_spark",
+  "loop": false,
+  "emitter": {
+    "count": 12,
+    "phaseSpread": true
+  },
+  "render": {
+    "color": [ 1.0, 1.0, 0.0, 1.0 ],
+    "texture": "Textures/Fairy.png",
+    "headSize": 0.12,
+    "headBrightness": 9.0,
+    "trailEnabled": true,
+    "trailSampleCount": 8,
+    "trailSize": 0.08,
+    "trailBrightness": 4.5
+  },
+  "states": [
+    {
+      "name": "burst",
+      "motion": "relative",
+      "ease": "easeOutExpo",
+      "duration": 0.5,
+      "localPosition": [0.0, 0.0, 0.0],
+      "spread": 1.5,
+      "noiseStrength": 0.2,
+      "noiseSpeed": 5.0
+    }
+  ]
+}

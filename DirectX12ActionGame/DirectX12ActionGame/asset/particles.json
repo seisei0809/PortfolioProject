@@ -1,0 +1,29 @@
+{
+  "effects": [
+    {
+      "config": "particles/ambient_orbit.json",
+      "position": [0.0, 0.0, 0.0],
+      "autoPlay": true
+    },
+    {
+      "config": "particles/spiral_fountain.json",
+      "position": [0.0, 0.0, 0.0],
+      "autoPlay": true
+    },
+    {
+      "config": "particles/diagonal_spiral.json",
+      "position": [-3.0, 0.0, -1.5],
+      "autoPlay": true
+    },
+    {
+      "config": "particles/charge_shot.json",
+      "position": [0.0, 0.0, 0.0],
+      "autoPlay": false
+    },
+    {
+      "config": "particles/hit_spark.json",
+      "position": [0.0, 0.0, 0.0],
+      "autoPlay": false
+    }
+  ]
+}

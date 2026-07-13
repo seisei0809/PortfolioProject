@@ -6,6 +6,7 @@
 #include "ImageLoader.h"
 #include "InputManager.h"
 #include "ModelLoader.h"
+#include "ParticleEffectSystem.h"
 #include "PipelineStateManager.h"
 #include "SceneLightManager.h"
 #include "TimeManager.h"
@@ -13,6 +14,8 @@
 constexpr wchar_t WindowClassName[] = L"DirectX12ActionGameWindowClass";
 constexpr wchar_t WindowTitle[] = L"DirectX12 Test";
 constexpr wchar_t SceneConfigPath[] = L"asset/models.json";
+constexpr wchar_t ParticleConfigPath[] = L"asset/particles.json";
+constexpr wchar_t AssetDirectory[] = L"asset";
 constexpr int ClientWidth = 1280;
 constexpr int ClientHeight = 720;
 constexpr UINT FrameBufferCount = 2;
@@ -42,15 +45,15 @@ constexpr float BloomThreshold = 0.8f;
 constexpr float BloomKnee = 0.5f;
 constexpr float BloomStrength = 0.3f;
 constexpr float BloomBlurScale = 3.0f;
-constexpr UINT ParticleCount = 12;
-constexpr UINT ParticleTrailSampleCount = 18;
+constexpr float ParticleTrailBaseAlpha = 0.08f;
+constexpr float ParticleTrailFadeAlphaScale = 0.28f;
+constexpr float ParticleTrailBaseSizeScale = 0.5f;
+constexpr float ParticleTrailFadeSizeScale = 0.7f;
 constexpr UINT ParticleMaxVertexCount =
-	ParticleCount * (1 + ParticleTrailSampleCount) * 6;
-constexpr float ParticleTrailSampleInterval = 1.0f / 60.0f;
-constexpr float ParticleHeadSize = 0.16f;
-constexpr float ParticleTrailSize = 0.11f;
-constexpr float ParticleHeadBrightness = 7.0f;
-constexpr float ParticleTrailBrightness = 3.5f;
+	ParticleEffectMaxInstances *
+	ParticleEffectMaxParticlesPerInstance *
+	(1 + ParticleEffectTrailSampleCount) *
+	6;
 constexpr std::array<D3D_FEATURE_LEVEL, 5> FeatureLevels = {
 
 	D3D_FEATURE_LEVEL_12_2,
@@ -92,6 +95,14 @@ struct LoadedModelInfo{
 
 };
 
+struct ParticleDrawBatch{
+
+	UINT textureIndex = InvalidTextureIndex;
+	UINT startVertex = 0;
+	UINT vertexCount = 0;
+
+};
+
 struct ModelSubMeshDrawItem{
 
 	UINT modelIndex = 0;
@@ -104,15 +115,6 @@ struct InstancedSubMeshDrawItem{
 
 	UINT groupIndex = 0;
 	UINT subMeshIndex = 0;
-
-};
-
-struct ParticleState{
-
-	DirectX::XMFLOAT3 position = { 0.0f, 0.0f, 0.0f };
-	DirectX::XMFLOAT4 baseColor = { 1.0f, 1.0f, 1.0f, 1.0f };
-	std::array<DirectX::XMFLOAT3, ParticleTrailSampleCount> trailPositions{};
-	float phase = 0.0f;
 
 };
 
@@ -274,7 +276,7 @@ public:
 		CreateDrawItemLists();
 		CreateConstantBuffer();
 		CreateParticleBuffers();
-		InitializeParticles();
+		InitializeParticleEffects();
 		m_sceneLightManager.Initialize();
 
 	}
@@ -284,6 +286,7 @@ public:
 		UpdateCamera(deltaSeconds);
 		UpdateRenderModeInput();
 		m_sceneLightManager.UpdateInput();
+		UpdateParticleEffectInput();
 		UpdateParticles(deltaSeconds);
 
 	}
@@ -539,7 +542,21 @@ public:
 		m_commandList->IASetVertexBuffers(0, 1, &m_particleVertexBufferView);
 		m_commandList->IASetIndexBuffer(nullptr);
 		m_commandList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
-		m_commandList->DrawInstanced(m_particleVertexCount, 1, 0, 0);
+
+		for (const ParticleDrawBatch& batch : m_particleDrawBatches){
+
+			if (batch.textureIndex == InvalidTextureIndex || batch.vertexCount == 0){
+
+				continue;
+
+			}
+
+			m_commandList->SetGraphicsRootDescriptorTable(
+				1,
+				m_textures[batch.textureIndex].srvGpuHandle);
+			m_commandList->DrawInstanced(batch.vertexCount, 1, batch.startVertex, 0);
+
+		}
 
 	}
 
@@ -953,6 +970,49 @@ public:
 			m_particleTrailEnabled = !m_particleTrailEnabled;
 
 		}
+
+	}
+
+	void UpdateParticleEffectInput(){
+
+		const bool chargeKeyDown = InputManager::IsKeyDown('C');
+		if (chargeKeyDown && !m_chargeKeyWasDown){
+
+			if (!m_particleEffectManager.IsPlaying(m_chargeEffectHandle)){
+
+				m_chargeEffectHandle = m_particleEffectManager.Play("charge_shot");
+
+			}
+
+		}
+
+		if (!chargeKeyDown && m_chargeKeyWasDown){
+
+			if (m_particleEffectManager.IsPlaying(m_chargeEffectHandle)){
+
+				m_particleEffectManager.SetFlag(m_chargeEffectHandle, "released", true);
+				m_chargeReleased = true;
+
+			}
+
+		}
+
+		if (!m_particleEffectManager.IsPlaying(m_chargeEffectHandle)){
+
+			// 発射が終わった瞬間に命中Effectを再生する。
+			// ゲームでは命中判定側からPlayする想定の、最小の連携例
+			if (m_chargeEffectHandle != -1 && m_chargeReleased){
+
+				m_particleEffectManager.Play("hit_spark", { 0.0f, 1.2f, -3.0f });
+
+			}
+
+			m_chargeEffectHandle = -1;
+			m_chargeReleased = false;
+
+		}
+
+		m_chargeKeyWasDown = chargeKeyDown;
 
 	}
 
@@ -1951,7 +2011,8 @@ private:
 
 		}
 
-		const UINT whiteTextureIndex = CreateWhiteTexture();
+		m_whiteTextureIndex = CreateWhiteTexture();
+		const UINT whiteTextureIndex = m_whiteTextureIndex;
 		const UINT blackTextureIndex = CreateBlackTexture();
 		const UINT flatNormalTextureIndex = CreateFlatNormalTexture();
 		std::unordered_map<std::wstring, UINT> textureCache;
@@ -2733,91 +2794,24 @@ private:
 
 	}
 
-	void InitializeParticles(){
+	void InitializeParticleEffects(){
 
-		for (UINT particleIndex = 0; particleIndex < ParticleCount; ++particleIndex){
+		m_particleEffectManager.LoadDefinitions(ParticleConfigPath);
+		for (const std::string& effectName : m_particleEffectManager.GetAutoPlayEffectNames()){
 
-			ParticleState& particle = m_particles[particleIndex];
-			particle.phase =
-				static_cast<float>(particleIndex) / static_cast<float>(ParticleCount) * DirectX::XM_2PI;
-
-			if (particleIndex % 3 == 0){
-
-				particle.baseColor = { 1.0f, 1.0f, 0.0f, 1.0f };
-
-			}
-			else if (particleIndex % 3 == 1){
-
-				particle.baseColor = { 0.0f, 1.0f, 1.0f, 1.0f };
-
-			}
-			else{
-
-				particle.baseColor = { 1.0f, 0.0f, 1.0f, 1.0f };
-
-			}
-
-			particle.position = CalculateParticlePosition(particleIndex, 0.0f);
-			for (UINT trailIndex = 0; trailIndex < ParticleTrailSampleCount; ++trailIndex){
-
-				const float trailTime =
-					-static_cast<float>(trailIndex + 1) * ParticleTrailSampleInterval;
-				particle.trailPositions[trailIndex] =
-					CalculateParticlePosition(particleIndex, trailTime);
-
-			}
+			m_particleEffectManager.Play(effectName);
 
 		}
 
+		m_particleEffectManager.Update(0.0f);
 		BuildParticleVertices();
 
 	}
 
 	void UpdateParticles(double deltaSeconds){
 
-		m_particleTime += static_cast<float>(deltaSeconds);
-		m_particleTrailTimer += static_cast<float>(deltaSeconds);
-
-		for (UINT particleIndex = 0; particleIndex < ParticleCount; ++particleIndex){
-
-			m_particles[particleIndex].position =
-				CalculateParticlePosition(particleIndex, m_particleTime);
-
-		}
-
-		while (m_particleTrailTimer >= ParticleTrailSampleInterval){
-
-			for (ParticleState& particle : m_particles){
-
-				for (UINT trailIndex = ParticleTrailSampleCount - 1; trailIndex > 0; --trailIndex){
-
-					particle.trailPositions[trailIndex] = particle.trailPositions[trailIndex - 1];
-
-				}
-
-				particle.trailPositions[0] = particle.position;
-
-			}
-
-			m_particleTrailTimer -= ParticleTrailSampleInterval;
-
-		}
-
+		m_particleEffectManager.Update(static_cast<float>(deltaSeconds));
 		BuildParticleVertices();
-
-	}
-
-	DirectX::XMFLOAT3 CalculateParticlePosition(UINT particleIndex, float time) const{
-
-		const ParticleState& particle = m_particles[particleIndex];
-		const float wave = time * 1.4f + particle.phase;
-		const float fastWave = time * 2.4f + particle.phase * 2.0f;
-
-		return {
-			std::sinf(wave) * 3.0f,
-			1.2f + std::sinf(fastWave) * 0.7f,
-			1.8f + std::cosf(wave) * 1.6f
-		};
 
 	}
 
@@ -2830,6 +2824,7 @@ private:
 		}
 
 		m_particleVertexCount = 0;
+		m_particleDrawBatches.clear();
 
 		const DirectX::XMVECTOR eye = DirectX::XMLoadFloat3(&m_camera.eye);
 		const DirectX::XMVECTOR target = DirectX::XMLoadFloat3(&m_camera.target);
@@ -2841,19 +2836,28 @@ private:
 		const DirectX::XMVECTOR up =
 			DirectX::XMVector3Normalize(DirectX::XMVector3Cross(forward, right));
 
-		for (const ParticleState& particle : m_particles){
+		const std::vector<ParticleDrawData>& drawParticles =
+			m_particleEffectManager.GetDrawParticles();
+		for (const ParticleDrawData& particle : drawParticles){
 
-			if (m_particleTrailEnabled){
+			const UINT textureIndex = ResolveParticleTextureIndex(particle.texture);
+			const UINT batchStartVertex = m_particleVertexCount;
 
-				for (int trailIndex = static_cast<int>(ParticleTrailSampleCount) - 1;
+			if (m_particleTrailEnabled &&
+				particle.trailEnabled &&
+				particle.trailSampleCount > 0){
+
+				const UINT trailSampleCount =
+					std::min(particle.trailSampleCount, ParticleEffectTrailSampleCount);
+				for (int trailIndex = static_cast<int>(trailSampleCount) - 1;
 					trailIndex >= 0;
 					--trailIndex){
 
 					const float fade =
-						1.0f - static_cast<float>(trailIndex) / static_cast<float>(ParticleTrailSampleCount);
-					const float alpha = 0.08f + fade * 0.28f;
-					const float brightness = ParticleTrailBrightness * fade;
-					const float size = ParticleTrailSize * (0.5f + fade * 0.7f);
+						1.0f - static_cast<float>(trailIndex) / static_cast<float>(trailSampleCount);
+					const float alpha = ParticleTrailBaseAlpha + fade * ParticleTrailFadeAlphaScale;
+					const float brightness = particle.trailBrightness * fade;
+					const float size = particle.trailSize * (ParticleTrailBaseSizeScale + fade * ParticleTrailFadeSizeScale);
 					DirectX::XMFLOAT4 color{
 						particle.baseColor.x * brightness,
 						particle.baseColor.y * brightness,
@@ -2873,19 +2877,56 @@ private:
 			}
 
 			DirectX::XMFLOAT4 headColor{
-				particle.baseColor.x * ParticleHeadBrightness,
-				particle.baseColor.y * ParticleHeadBrightness,
-				particle.baseColor.z * ParticleHeadBrightness,
+				particle.baseColor.x * particle.headBrightness,
+				particle.baseColor.y * particle.headBrightness,
+				particle.baseColor.z * particle.headBrightness,
 				0.9f
 			};
 			AppendParticleQuad(
 				particle.position,
 				headColor,
-				ParticleHeadSize,
+				particle.headSize,
 				right,
 				up);
 
+			const UINT batchVertexCount = m_particleVertexCount - batchStartVertex;
+			if (batchVertexCount > 0){
+
+				m_particleDrawBatches.push_back({ textureIndex, batchStartVertex, batchVertexCount });
+
+			}
+
 		}
+
+	}
+
+	UINT ResolveParticleTextureIndex(const std::string& textureName){
+
+		if (textureName.empty()){
+
+			return m_whiteTextureIndex;
+
+		}
+
+		std::filesystem::path texturePath = std::filesystem::path(textureName);
+		if (texturePath.is_relative()){
+
+			texturePath = std::filesystem::path(AssetDirectory) / texturePath;
+
+		}
+
+		const std::wstring cacheKey = texturePath.lexically_normal().wstring();
+		const auto iterator = m_particleTextureIndices.find(cacheKey);
+		if (iterator != m_particleTextureIndices.end()){
+
+			return iterator->second;
+
+		}
+
+		const UINT textureIndex = CreateTextureFromFile(texturePath);
+		m_particleTextureIndices.emplace(cacheKey, textureIndex);
+
+		return textureIndex;
 
 	}
 
@@ -3238,6 +3279,7 @@ private:
 	D3D12_INDEX_BUFFER_VIEW m_indexBufferView{};
 	UINT m_indexCount = 0;
 	UINT m_particleVertexCount = 0;
+	std::vector<ParticleDrawBatch> m_particleDrawBatches;
 	D3D12_VIEWPORT m_viewport{};
 	D3D12_VIEWPORT m_shadowViewport{};
 	D3D12_RECT m_scissorRect{};
@@ -3253,6 +3295,8 @@ private:
 	D3D12_CPU_DESCRIPTOR_HANDLE m_shadowDsvHandle{};
 	D3D12_GPU_DESCRIPTOR_HANDLE m_shadowMapSrvGpuHandle{};
 	std::vector<TextureResource> m_textures;
+	UINT m_whiteTextureIndex = InvalidTextureIndex;
+	std::unordered_map<std::wstring, UINT> m_particleTextureIndices;
 	std::vector<Material> m_materials;
 	std::vector<SubMesh> m_subMeshes;
 	std::vector<ModelInstance> m_modelInstances;
@@ -3262,11 +3306,11 @@ private:
 	std::vector<ModelSubMeshDrawItem> m_transparentModelDrawItems;
 	std::vector<InstancedSubMeshDrawItem> m_shadowInstancedDrawItems;
 	std::vector<InstancedSubMeshDrawItem> m_opaqueInstancedDrawItems;
-	std::array<ParticleState, ParticleCount> m_particles;
 	std::array<uint8_t*, FrameBufferCount> m_particleConstantBufferMappedData{};
 	ParticleVertex* m_particleVertexMappedData = nullptr;
 	Camera m_camera;
 	SceneLightManager m_sceneLightManager;
+	ParticleEffectManager m_particleEffectManager;
 	HANDLE m_fenceEvent = nullptr;
 	D3D_FEATURE_LEVEL m_featureLevel = D3D_FEATURE_LEVEL_11_0;
 	UINT m_rtvDescriptorSize = 0;
@@ -3280,8 +3324,9 @@ private:
 	bool m_particleTrailEnabled = true;
 	bool m_vsyncEnabled = true;
 	bool m_tearingSupported = false;
-	float m_particleTime = 0.0f;
-	float m_particleTrailTimer = 0.0f;
+	bool m_chargeKeyWasDown = false;
+	bool m_chargeReleased = false;
+	int m_chargeEffectHandle = -1;
 
 };
 

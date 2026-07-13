@@ -20,6 +20,8 @@
 #include <algorithm>
 #include <array>
 #include <chrono>
+#include <cmath>
+#include <cctype>
 #include <filesystem>
 #include <fstream>
 #include <sstream>

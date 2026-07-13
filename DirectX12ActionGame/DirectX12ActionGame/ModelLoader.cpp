@@ -1,5 +1,6 @@
 ﻿#include "pch.h"
 
+#include "JsonHelpers.h"
 #include "ModelLoader.h"
 
 using Json = nlohmann::json;
@@ -99,60 +100,6 @@ std::string GetAssimpMaterialName(const aiMaterial* material){
 	}
 
 	return {};
-
-}
-
-bool TryReadFloatArray(const Json& json, const char* key, float destination[4]){
-
-	const auto iterator = json.find(key);
-	if (iterator == json.end() || !iterator->is_array()){
-
-		return false;
-
-	}
-
-	const size_t count = std::min<size_t>(iterator->size(), 4);
-	for (size_t i = 0; i < count; ++i){
-
-		destination[i] = iterator->at(i).get<float>();
-
-	}
-
-	if (count == 3){
-
-		destination[3] = 1.0f;
-
-	}
-
-	return count == 3 || count == 4;
-
-}
-
-bool TryReadFloat(const Json& json, const char* key, float& destination){
-
-	const auto iterator = json.find(key);
-	if (iterator == json.end() || !iterator->is_number()){
-
-		return false;
-
-	}
-
-	destination = iterator->get<float>();
-	return true;
-
-}
-
-bool TryReadBool(const Json& json, const char* key, bool& destination){
-
-	const auto iterator = json.find(key);
-	if (iterator == json.end() || !iterator->is_boolean()){
-
-		return false;
-
-	}
-
-	destination = iterator->get<bool>();
-	return true;
 
 }
 
@@ -333,16 +280,16 @@ MaterialOverride ReadMaterialOverride(
 	const Json& json){
 
 	MaterialOverride materialOverride;
-	materialOverride.hasDiffuseColor = TryReadFloatArray(json, "diffuseColor", materialOverride.diffuseColor);
-	materialOverride.hasAmbientColor = TryReadFloatArray(json, "ambientColor", materialOverride.ambientColor);
-	materialOverride.hasSpecularColor = TryReadFloatArray(json, "specularColor", materialOverride.specularColor);
-	materialOverride.hasEmissiveColor = TryReadFloatArray(json, "emissiveColor", materialOverride.emissiveColor);
-	materialOverride.hasShadeColor = TryReadFloatArray(json, "shadeColor", materialOverride.shadeColor);
-	materialOverride.hasShininess = TryReadFloat(json, "shininess", materialOverride.shininess);
-	materialOverride.hasShadowThreshold = TryReadFloat(json, "shadowThreshold", materialOverride.shadowThreshold);
-	materialOverride.hasShadowSmoothness = TryReadFloat(json, "shadowSmoothness", materialOverride.shadowSmoothness);
-	materialOverride.hasSpecularStrength = TryReadFloat(json, "specularStrength", materialOverride.specularStrength);
-	materialOverride.hasVisible = TryReadBool(json, "visible", materialOverride.visible);
+	materialOverride.hasDiffuseColor = JsonHelpers::TryReadFloatArray(json, "diffuseColor", materialOverride.diffuseColor, 4);
+	materialOverride.hasAmbientColor = JsonHelpers::TryReadFloatArray(json, "ambientColor", materialOverride.ambientColor, 4);
+	materialOverride.hasSpecularColor = JsonHelpers::TryReadFloatArray(json, "specularColor", materialOverride.specularColor, 4);
+	materialOverride.hasEmissiveColor = JsonHelpers::TryReadFloatArray(json, "emissiveColor", materialOverride.emissiveColor, 4);
+	materialOverride.hasShadeColor = JsonHelpers::TryReadFloatArray(json, "shadeColor", materialOverride.shadeColor, 4);
+	materialOverride.hasShininess = JsonHelpers::TryReadFloat(json, "shininess", materialOverride.shininess);
+	materialOverride.hasShadowThreshold = JsonHelpers::TryReadFloat(json, "shadowThreshold", materialOverride.shadowThreshold);
+	materialOverride.hasShadowSmoothness = JsonHelpers::TryReadFloat(json, "shadowSmoothness", materialOverride.shadowSmoothness);
+	materialOverride.hasSpecularStrength = JsonHelpers::TryReadFloat(json, "specularStrength", materialOverride.specularStrength);
+	materialOverride.hasVisible = JsonHelpers::TryReadBool(json, "visible", materialOverride.visible);
 	materialOverride.hasBlendMode = TryReadBlendMode(json, "blendMode", materialOverride.blendMode);
 
 	const auto textures = json.find("textures");
@@ -533,14 +480,14 @@ ModelLoadSettings ReadModelLoadSettings(
 		ModelLoadSettings setting = ReadModelLoadSettings(root, configPath.parent_path());
 		setting.transform = ReadTransform(modelJson);
 		setting.modelKey = PathToUtf8String(configPath);
-		TryReadBool(modelJson, "instancing", setting.useInstancing);
+		JsonHelpers::TryReadBool(modelJson, "instancing", setting.useInstancing);
 		return setting;
 
 	}
 
 	ModelLoadSettings setting;
 	setting.transform = ReadTransform(modelJson);
-	TryReadBool(modelJson, "instancing", setting.useInstancing);
+	JsonHelpers::TryReadBool(modelJson, "instancing", setting.useInstancing);
 
 	const auto pathIterator = modelJson.find("path");
 	const auto defaultModelIterator = modelJson.find("defaultModel");
@@ -606,7 +553,7 @@ void AppendModelLoadSettings(
 
 		ModelLoadSettings instanceSetting = baseSetting;
 		instanceSetting.transform = ReadTransform(instanceJson);
-		TryReadBool(instanceJson, "instancing", instanceSetting.useInstancing);
+		JsonHelpers::TryReadBool(instanceJson, "instancing", instanceSetting.useInstancing);
 		settings.push_back(instanceSetting);
 
 	}
