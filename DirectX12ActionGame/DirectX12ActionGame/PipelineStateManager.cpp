@@ -81,6 +81,28 @@ void PipelineStateManager::Initialize(ID3D12Device* device, const BuildSettings&
 
 	}
 
+	if (m_settings.skinnedInputElements != nullptr && m_settings.skinnedInputElementCount > 0){
+
+		m_skinnedInputElements.assign(
+			m_settings.skinnedInputElements,
+			m_settings.skinnedInputElements + m_settings.skinnedInputElementCount);
+		m_settings.skinnedInputElements = m_skinnedInputElements.data();
+		m_settings.skinnedInputElementCount = static_cast<UINT>(m_skinnedInputElements.size());
+
+	}
+
+	if (m_settings.skinnedInstancedInputElements != nullptr &&
+		m_settings.skinnedInstancedInputElementCount > 0){
+
+		m_skinnedInstancedInputElements.assign(
+			m_settings.skinnedInstancedInputElements,
+			m_settings.skinnedInstancedInputElements + m_settings.skinnedInstancedInputElementCount);
+		m_settings.skinnedInstancedInputElements = m_skinnedInstancedInputElements.data();
+		m_settings.skinnedInstancedInputElementCount =
+			static_cast<UINT>(m_skinnedInstancedInputElements.size());
+
+	}
+
 	if (m_settings.particleInputElements != nullptr && m_settings.particleInputElementCount > 0){
 
 		m_particleInputElements.assign(
@@ -94,6 +116,8 @@ void PipelineStateManager::Initialize(ID3D12Device* device, const BuildSettings&
 	CreatePipelineStates();
 	CreateShadowPipelineState();
 	CreateInstancedShadowPipelineState();
+	CreateSkinnedShadowPipelineState();
+	CreateSkinnedInstancedShadowPipelineState();
 	CreateFullscreenPipelineState();
 	CreateBloomPipelineStates();
 	CreateParticlePipelineState();
@@ -112,9 +136,35 @@ ID3D12PipelineState* PipelineStateManager::GetInstancedPipelineState(RenderMode 
 
 }
 
+ID3D12PipelineState* PipelineStateManager::GetSkinnedPipelineState(RenderMode renderMode, BlendMode blendMode) const{
+
+	return m_skinnedPipelineStates[static_cast<size_t>(renderMode)][static_cast<size_t>(blendMode)].Get();
+
+}
+
+ID3D12PipelineState* PipelineStateManager::GetSkinnedInstancedPipelineState(
+	RenderMode renderMode,
+	BlendMode blendMode) const{
+
+	return m_skinnedInstancedPipelineStates[static_cast<size_t>(renderMode)][static_cast<size_t>(blendMode)].Get();
+
+}
+
 ID3D12PipelineState* PipelineStateManager::GetShadowPipelineState() const{
 
 	return m_shadowPipelineState.Get();
+
+}
+
+ID3D12PipelineState* PipelineStateManager::GetSkinnedShadowPipelineState() const{
+
+	return m_skinnedShadowPipelineState.Get();
+
+}
+
+ID3D12PipelineState* PipelineStateManager::GetSkinnedInstancedShadowPipelineState() const{
+
+	return m_skinnedInstancedShadowPipelineState.Get();
 
 }
 
@@ -253,6 +303,36 @@ D3D12_GRAPHICS_PIPELINE_STATE_DESC PipelineStateManager::CreateInstancedBasePipe
 
 }
 
+D3D12_GRAPHICS_PIPELINE_STATE_DESC PipelineStateManager::CreateSkinnedBasePipelineStateDesc(RenderMode renderMode) const{
+
+	D3D12_GRAPHICS_PIPELINE_STATE_DESC pipelineStateDesc = CreateBasePipelineStateDesc(renderMode);
+	pipelineStateDesc.VS = { m_settings.skinnedVertexShaderData, m_settings.skinnedVertexShaderSize };
+	pipelineStateDesc.InputLayout = {
+		m_settings.skinnedInputElements,
+		m_settings.skinnedInputElementCount
+	};
+
+	return pipelineStateDesc;
+
+}
+
+D3D12_GRAPHICS_PIPELINE_STATE_DESC PipelineStateManager::CreateSkinnedInstancedBasePipelineStateDesc(
+	RenderMode renderMode) const{
+
+	D3D12_GRAPHICS_PIPELINE_STATE_DESC pipelineStateDesc = CreateBasePipelineStateDesc(renderMode);
+	pipelineStateDesc.VS = {
+		m_settings.skinnedInstancedVertexShaderData,
+		m_settings.skinnedInstancedVertexShaderSize
+	};
+	pipelineStateDesc.InputLayout = {
+		m_settings.skinnedInstancedInputElements,
+		m_settings.skinnedInstancedInputElementCount
+	};
+
+	return pipelineStateDesc;
+
+}
+
 void PipelineStateManager::CreateShadowPipelineState(){
 
 	D3D12_RASTERIZER_DESC rasterizerDesc{};
@@ -322,6 +402,84 @@ void PipelineStateManager::CreateInstancedShadowPipelineState(){
 			&pipelineStateDesc,
 			IID_PPV_ARGS(&m_instancedShadowPipelineState)),
 		"CreateGraphicsPipelineState Instanced Shadow");
+
+}
+
+void PipelineStateManager::CreateSkinnedShadowPipelineState(){
+
+	D3D12_RASTERIZER_DESC rasterizerDesc{};
+	rasterizerDesc.FillMode = D3D12_FILL_MODE_SOLID;
+	rasterizerDesc.CullMode = D3D12_CULL_MODE_NONE;
+	rasterizerDesc.DepthBias = 1000;
+	rasterizerDesc.SlopeScaledDepthBias = 1.0f;
+	rasterizerDesc.DepthClipEnable = TRUE;
+
+	D3D12_GRAPHICS_PIPELINE_STATE_DESC pipelineStateDesc{};
+	pipelineStateDesc.pRootSignature = m_settings.rootSignature;
+	pipelineStateDesc.VS = {
+		m_settings.skinnedShadowVertexShaderData,
+		m_settings.skinnedShadowVertexShaderSize
+	};
+	pipelineStateDesc.SampleMask = UINT_MAX;
+	pipelineStateDesc.RasterizerState = rasterizerDesc;
+	pipelineStateDesc.DepthStencilState.DepthEnable = TRUE;
+	pipelineStateDesc.DepthStencilState.DepthWriteMask = D3D12_DEPTH_WRITE_MASK_ALL;
+	pipelineStateDesc.DepthStencilState.DepthFunc = D3D12_COMPARISON_FUNC_LESS_EQUAL;
+	pipelineStateDesc.DepthStencilState.StencilEnable = FALSE;
+	pipelineStateDesc.BlendState = CreateOpaqueBlendDesc();
+	pipelineStateDesc.InputLayout = {
+		m_settings.skinnedInputElements,
+		m_settings.skinnedInputElementCount
+	};
+	pipelineStateDesc.PrimitiveTopologyType = D3D12_PRIMITIVE_TOPOLOGY_TYPE_TRIANGLE;
+	pipelineStateDesc.NumRenderTargets = 0;
+	pipelineStateDesc.DSVFormat = m_settings.depthBufferFormat;
+	pipelineStateDesc.SampleDesc.Count = 1;
+
+	CheckHResult(
+		m_device->CreateGraphicsPipelineState(
+			&pipelineStateDesc,
+			IID_PPV_ARGS(&m_skinnedShadowPipelineState)),
+		"CreateGraphicsPipelineState Skinned Shadow");
+
+}
+
+void PipelineStateManager::CreateSkinnedInstancedShadowPipelineState(){
+
+	D3D12_RASTERIZER_DESC rasterizerDesc{};
+	rasterizerDesc.FillMode = D3D12_FILL_MODE_SOLID;
+	rasterizerDesc.CullMode = D3D12_CULL_MODE_NONE;
+	rasterizerDesc.DepthBias = 1000;
+	rasterizerDesc.SlopeScaledDepthBias = 1.0f;
+	rasterizerDesc.DepthClipEnable = TRUE;
+
+	D3D12_GRAPHICS_PIPELINE_STATE_DESC pipelineStateDesc{};
+	pipelineStateDesc.pRootSignature = m_settings.rootSignature;
+	pipelineStateDesc.VS = {
+		m_settings.skinnedInstancedShadowVertexShaderData,
+		m_settings.skinnedInstancedShadowVertexShaderSize
+	};
+	pipelineStateDesc.SampleMask = UINT_MAX;
+	pipelineStateDesc.RasterizerState = rasterizerDesc;
+	pipelineStateDesc.DepthStencilState.DepthEnable = TRUE;
+	pipelineStateDesc.DepthStencilState.DepthWriteMask = D3D12_DEPTH_WRITE_MASK_ALL;
+	pipelineStateDesc.DepthStencilState.DepthFunc = D3D12_COMPARISON_FUNC_LESS_EQUAL;
+	pipelineStateDesc.DepthStencilState.StencilEnable = FALSE;
+	pipelineStateDesc.BlendState = CreateOpaqueBlendDesc();
+	pipelineStateDesc.InputLayout = {
+		m_settings.skinnedInstancedInputElements,
+		m_settings.skinnedInstancedInputElementCount
+	};
+	pipelineStateDesc.PrimitiveTopologyType = D3D12_PRIMITIVE_TOPOLOGY_TYPE_TRIANGLE;
+	pipelineStateDesc.NumRenderTargets = 0;
+	pipelineStateDesc.DSVFormat = m_settings.depthBufferFormat;
+	pipelineStateDesc.SampleDesc.Count = 1;
+
+	CheckHResult(
+		m_device->CreateGraphicsPipelineState(
+			&pipelineStateDesc,
+			IID_PPV_ARGS(&m_skinnedInstancedShadowPipelineState)),
+		"CreateGraphicsPipelineState Skinned Instanced Shadow");
 
 }
 
@@ -445,6 +603,10 @@ void PipelineStateManager::CreatePipelineStates(){
 		D3D12_GRAPHICS_PIPELINE_STATE_DESC pipelineStateDesc = CreateBasePipelineStateDesc(renderMode);
 		D3D12_GRAPHICS_PIPELINE_STATE_DESC instancedPipelineStateDesc =
 			CreateInstancedBasePipelineStateDesc(renderMode);
+		D3D12_GRAPHICS_PIPELINE_STATE_DESC skinnedPipelineStateDesc =
+			CreateSkinnedBasePipelineStateDesc(renderMode);
+		D3D12_GRAPHICS_PIPELINE_STATE_DESC skinnedInstancedPipelineStateDesc =
+			CreateSkinnedInstancedBasePipelineStateDesc(renderMode);
 
 		// 不透明Material用。
 		// Blendは無効、DepthWriteは有効にする。
@@ -452,6 +614,12 @@ void PipelineStateManager::CreatePipelineStates(){
 		pipelineStateDesc.DepthStencilState.DepthWriteMask = D3D12_DEPTH_WRITE_MASK_ALL;
 		instancedPipelineStateDesc.BlendState = pipelineStateDesc.BlendState;
 		instancedPipelineStateDesc.DepthStencilState.DepthWriteMask =
+			pipelineStateDesc.DepthStencilState.DepthWriteMask;
+		skinnedPipelineStateDesc.BlendState = pipelineStateDesc.BlendState;
+		skinnedPipelineStateDesc.DepthStencilState.DepthWriteMask =
+			pipelineStateDesc.DepthStencilState.DepthWriteMask;
+		skinnedInstancedPipelineStateDesc.BlendState = pipelineStateDesc.BlendState;
+		skinnedInstancedPipelineStateDesc.DepthStencilState.DepthWriteMask =
 			pipelineStateDesc.DepthStencilState.DepthWriteMask;
 		CheckHResult(
 			m_device->CreateGraphicsPipelineState(
@@ -463,6 +631,16 @@ void PipelineStateManager::CreatePipelineStates(){
 				&instancedPipelineStateDesc,
 				IID_PPV_ARGS(&m_instancedPipelineStates[renderModeIndex][static_cast<size_t>(BlendMode::Opaque)])),
 			"CreateGraphicsPipelineState Instanced Opaque");
+		CheckHResult(
+			m_device->CreateGraphicsPipelineState(
+				&skinnedPipelineStateDesc,
+				IID_PPV_ARGS(&m_skinnedPipelineStates[renderModeIndex][static_cast<size_t>(BlendMode::Opaque)])),
+			"CreateGraphicsPipelineState Skinned Opaque");
+		CheckHResult(
+			m_device->CreateGraphicsPipelineState(
+				&skinnedInstancedPipelineStateDesc,
+				IID_PPV_ARGS(&m_skinnedInstancedPipelineStates[renderModeIndex][static_cast<size_t>(BlendMode::Opaque)])),
+			"CreateGraphicsPipelineState Skinned Instanced Opaque");
 
 		// 半透明Material用。
 		// Alpha Blendを有効にし、DepthWriteは無効にする。
@@ -470,6 +648,12 @@ void PipelineStateManager::CreatePipelineStates(){
 		pipelineStateDesc.DepthStencilState.DepthWriteMask = D3D12_DEPTH_WRITE_MASK_ZERO;
 		instancedPipelineStateDesc.BlendState = pipelineStateDesc.BlendState;
 		instancedPipelineStateDesc.DepthStencilState.DepthWriteMask =
+			pipelineStateDesc.DepthStencilState.DepthWriteMask;
+		skinnedPipelineStateDesc.BlendState = pipelineStateDesc.BlendState;
+		skinnedPipelineStateDesc.DepthStencilState.DepthWriteMask =
+			pipelineStateDesc.DepthStencilState.DepthWriteMask;
+		skinnedInstancedPipelineStateDesc.BlendState = pipelineStateDesc.BlendState;
+		skinnedInstancedPipelineStateDesc.DepthStencilState.DepthWriteMask =
 			pipelineStateDesc.DepthStencilState.DepthWriteMask;
 		CheckHResult(
 			m_device->CreateGraphicsPipelineState(
@@ -481,6 +665,16 @@ void PipelineStateManager::CreatePipelineStates(){
 				&instancedPipelineStateDesc,
 				IID_PPV_ARGS(&m_instancedPipelineStates[renderModeIndex][static_cast<size_t>(BlendMode::Transparent)])),
 			"CreateGraphicsPipelineState Instanced Transparent");
+		CheckHResult(
+			m_device->CreateGraphicsPipelineState(
+				&skinnedPipelineStateDesc,
+				IID_PPV_ARGS(&m_skinnedPipelineStates[renderModeIndex][static_cast<size_t>(BlendMode::Transparent)])),
+			"CreateGraphicsPipelineState Skinned Transparent");
+		CheckHResult(
+			m_device->CreateGraphicsPipelineState(
+				&skinnedInstancedPipelineStateDesc,
+				IID_PPV_ARGS(&m_skinnedInstancedPipelineStates[renderModeIndex][static_cast<size_t>(BlendMode::Transparent)])),
+			"CreateGraphicsPipelineState Skinned Instanced Transparent");
 
 	}
 

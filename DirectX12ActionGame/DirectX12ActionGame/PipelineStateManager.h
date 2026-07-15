@@ -20,10 +20,18 @@ public:
 		size_t vertexShaderSize = 0;
 		const std::uint8_t* instancedVertexShaderData = nullptr;
 		size_t instancedVertexShaderSize = 0;
+		const std::uint8_t* skinnedVertexShaderData = nullptr;
+		size_t skinnedVertexShaderSize = 0;
+		const std::uint8_t* skinnedInstancedVertexShaderData = nullptr;
+		size_t skinnedInstancedVertexShaderSize = 0;
 		const std::uint8_t* shadowVertexShaderData = nullptr;
 		size_t shadowVertexShaderSize = 0;
 		const std::uint8_t* instancedShadowVertexShaderData = nullptr;
 		size_t instancedShadowVertexShaderSize = 0;
+		const std::uint8_t* skinnedShadowVertexShaderData = nullptr;
+		size_t skinnedShadowVertexShaderSize = 0;
+		const std::uint8_t* skinnedInstancedShadowVertexShaderData = nullptr;
+		size_t skinnedInstancedShadowVertexShaderSize = 0;
 		const std::uint8_t* fullscreenVertexShaderData = nullptr;
 		size_t fullscreenVertexShaderSize = 0;
 		const std::uint8_t* pixelShaderData = nullptr;
@@ -49,6 +57,10 @@ public:
 		UINT inputElementCount = 0;
 		const D3D12_INPUT_ELEMENT_DESC* instancedInputElements = nullptr;
 		UINT instancedInputElementCount = 0;
+		const D3D12_INPUT_ELEMENT_DESC* skinnedInputElements = nullptr;
+		UINT skinnedInputElementCount = 0;
+		const D3D12_INPUT_ELEMENT_DESC* skinnedInstancedInputElements = nullptr;
+		UINT skinnedInstancedInputElementCount = 0;
 		const D3D12_INPUT_ELEMENT_DESC* particleInputElements = nullptr;
 		UINT particleInputElementCount = 0;
 
@@ -60,9 +72,17 @@ public:
 
 	ID3D12PipelineState* GetInstancedPipelineState(RenderMode renderMode, BlendMode blendMode) const;
 
+	ID3D12PipelineState* GetSkinnedPipelineState(RenderMode renderMode, BlendMode blendMode) const;
+
+	ID3D12PipelineState* GetSkinnedInstancedPipelineState(RenderMode renderMode, BlendMode blendMode) const;
+
 	ID3D12PipelineState* GetShadowPipelineState() const;
 
 	ID3D12PipelineState* GetInstancedShadowPipelineState() const;
+
+	ID3D12PipelineState* GetSkinnedShadowPipelineState() const;
+
+	ID3D12PipelineState* GetSkinnedInstancedShadowPipelineState() const;
 
 	ID3D12PipelineState* GetFullscreenPipelineState() const;
 
@@ -81,6 +101,10 @@ private:
 
 	void CreateInstancedShadowPipelineState();
 
+	void CreateSkinnedShadowPipelineState();
+
+	void CreateSkinnedInstancedShadowPipelineState();
+
 	void CreateFullscreenPipelineState();
 
 	void CreateBloomPipelineStates();
@@ -97,6 +121,10 @@ private:
 
 	D3D12_GRAPHICS_PIPELINE_STATE_DESC CreateInstancedBasePipelineStateDesc(RenderMode renderMode) const;
 
+	D3D12_GRAPHICS_PIPELINE_STATE_DESC CreateSkinnedBasePipelineStateDesc(RenderMode renderMode) const;
+
+	D3D12_GRAPHICS_PIPELINE_STATE_DESC CreateSkinnedInstancedBasePipelineStateDesc(RenderMode renderMode) const;
+
 	D3D12_BLEND_DESC CreateOpaqueBlendDesc() const;
 
 	D3D12_BLEND_DESC CreateTransparentBlendDesc() const;
@@ -107,6 +135,8 @@ private:
 	BuildSettings m_settings{};
 	std::vector<D3D12_INPUT_ELEMENT_DESC> m_inputElements;
 	std::vector<D3D12_INPUT_ELEMENT_DESC> m_instancedInputElements;
+	std::vector<D3D12_INPUT_ELEMENT_DESC> m_skinnedInputElements;
+	std::vector<D3D12_INPUT_ELEMENT_DESC> m_skinnedInstancedInputElements;
 	std::vector<D3D12_INPUT_ELEMENT_DESC> m_particleInputElements;
 	std::array<
 		std::array<Microsoft::WRL::ComPtr<ID3D12PipelineState>, 2>,
@@ -114,8 +144,16 @@ private:
 	std::array<
 		std::array<Microsoft::WRL::ComPtr<ID3D12PipelineState>, 2>,
 		2> m_instancedPipelineStates{};
+	std::array<
+		std::array<Microsoft::WRL::ComPtr<ID3D12PipelineState>, 2>,
+		2> m_skinnedPipelineStates{};
+	std::array<
+		std::array<Microsoft::WRL::ComPtr<ID3D12PipelineState>, 2>,
+		2> m_skinnedInstancedPipelineStates{};
 	Microsoft::WRL::ComPtr<ID3D12PipelineState> m_shadowPipelineState;
 	Microsoft::WRL::ComPtr<ID3D12PipelineState> m_instancedShadowPipelineState;
+	Microsoft::WRL::ComPtr<ID3D12PipelineState> m_skinnedShadowPipelineState;
+	Microsoft::WRL::ComPtr<ID3D12PipelineState> m_skinnedInstancedShadowPipelineState;
 	Microsoft::WRL::ComPtr<ID3D12PipelineState> m_fullscreenPipelineState;
 	Microsoft::WRL::ComPtr<ID3D12PipelineState> m_bloomExtractPipelineState;
 	Microsoft::WRL::ComPtr<ID3D12PipelineState> m_bloomBlurPipelineState;

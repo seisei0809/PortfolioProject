@@ -221,6 +221,18 @@ xcopy /Y /I /E "$(ProjectDir)asset" "$(OutDir)asset\"</Command>
       <ShaderModel>5.0</ShaderModel>
       <ObjectFileOutput>$(OutDir)Shaders\InstancedVertexShader.cso</ObjectFileOutput>
     </FxCompile>
+    <FxCompile Include="Shaders\SkinnedVertexShader.hlsl">
+      <ShaderType>Vertex</ShaderType>
+      <EntryPointName>VSMain</EntryPointName>
+      <ShaderModel>5.0</ShaderModel>
+      <ObjectFileOutput>$(OutDir)Shaders\SkinnedVertexShader.cso</ObjectFileOutput>
+    </FxCompile>
+    <FxCompile Include="Shaders\SkinnedInstancedVertexShader.hlsl">
+      <ShaderType>Vertex</ShaderType>
+      <EntryPointName>VSMain</EntryPointName>
+      <ShaderModel>5.0</ShaderModel>
+      <ObjectFileOutput>$(OutDir)Shaders\SkinnedInstancedVertexShader.cso</ObjectFileOutput>
+    </FxCompile>
     <FxCompile Include="Shaders\ShadowVertexShader.hlsl">
       <ShaderType>Vertex</ShaderType>
       <EntryPointName>VSMain</EntryPointName>
@@ -232,6 +244,18 @@ xcopy /Y /I /E "$(ProjectDir)asset" "$(OutDir)asset\"</Command>
       <EntryPointName>VSMain</EntryPointName>
       <ShaderModel>5.0</ShaderModel>
       <ObjectFileOutput>$(OutDir)Shaders\InstancedShadowVertexShader.cso</ObjectFileOutput>
+    </FxCompile>
+    <FxCompile Include="Shaders\SkinnedShadowVertexShader.hlsl">
+      <ShaderType>Vertex</ShaderType>
+      <EntryPointName>VSMain</EntryPointName>
+      <ShaderModel>5.0</ShaderModel>
+      <ObjectFileOutput>$(OutDir)Shaders\SkinnedShadowVertexShader.cso</ObjectFileOutput>
+    </FxCompile>
+    <FxCompile Include="Shaders\SkinnedInstancedShadowVertexShader.hlsl">
+      <ShaderType>Vertex</ShaderType>
+      <EntryPointName>VSMain</EntryPointName>
+      <ShaderModel>5.0</ShaderModel>
+      <ObjectFileOutput>$(OutDir)Shaders\SkinnedInstancedShadowVertexShader.cso</ObjectFileOutput>
     </FxCompile>
     <FxCompile Include="Shaders\FullscreenVertexShader.hlsl">
       <ShaderType>Vertex</ShaderType>

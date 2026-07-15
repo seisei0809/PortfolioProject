@@ -7,6 +7,8 @@ using Json = nlohmann::json;
 
 namespace{
 
+constexpr float NormalizedModelMaxExtent = 1.5f;
+
 std::string ToLowerString(std::string text){
 
 	for (char& character : text){
@@ -173,8 +175,253 @@ Vertex CreateCubeVertex(
 	vertex.tangent[2] = tangentZ;
 	vertex.texcoord[0] = u;
 	vertex.texcoord[1] = v;
+	vertex.boneIndices[0] = 0;
+	vertex.boneWeights[0] = 1.0f;
 
 	return vertex;
+
+}
+
+DirectX::XMFLOAT4X4 ConvertAssimpMatrix(const aiMatrix4x4& matrix){
+
+	return {
+		matrix.a1, matrix.b1, matrix.c1, matrix.d1,
+		matrix.a2, matrix.b2, matrix.c2, matrix.d2,
+		matrix.a3, matrix.b3, matrix.c3, matrix.d3,
+		matrix.a4, matrix.b4, matrix.c4, matrix.d4
+	};
+
+}
+
+void CollectSkeletonNodes(
+	const aiNode* node,
+	int parentIndex,
+	std::vector<SkeletonNode>& skeletonNodes,
+	std::unordered_map<std::string, int>& nodeIndices,
+	std::unordered_map<const aiNode*, int>& nodePointerIndices,
+	std::vector<int>& meshNodeIndices){
+
+	if (node == nullptr){
+
+		return;
+
+	}
+
+	SkeletonNode skeletonNode;
+	skeletonNode.name = node->mName.C_Str();
+	skeletonNode.parentIndex = parentIndex;
+	skeletonNode.localTransform = ConvertAssimpMatrix(node->mTransformation);
+
+	const int nodeIndex = static_cast<int>(skeletonNodes.size());
+	skeletonNodes.push_back(skeletonNode);
+	nodeIndices.emplace(skeletonNode.name, nodeIndex);
+	nodePointerIndices.emplace(node, nodeIndex);
+
+	for (unsigned int meshIndex = 0; meshIndex < node->mNumMeshes; ++meshIndex){
+
+		const unsigned int targetMeshIndex = node->mMeshes[meshIndex];
+		if (targetMeshIndex < meshNodeIndices.size()){
+
+			meshNodeIndices[targetMeshIndex] = nodeIndex;
+
+		}
+
+	}
+
+	for (unsigned int childIndex = 0; childIndex < node->mNumChildren; ++childIndex){
+
+		CollectSkeletonNodes(
+			node->mChildren[childIndex],
+			nodeIndex,
+			skeletonNodes,
+			nodeIndices,
+			nodePointerIndices,
+			meshNodeIndices);
+
+	}
+
+}
+
+UINT CreateRigidBone(MeshData& meshData){
+
+	if (meshData.bones.size() >= MaxSkinBoneCount){
+
+		throw std::runtime_error("Skinned model has too many bones.");
+
+	}
+
+	BoneInfo boneInfo;
+	boneInfo.name = "RigidMesh";
+	boneInfo.nodeIndex = -1;
+	DirectX::XMStoreFloat4x4(&boneInfo.offsetMatrix, DirectX::XMMatrixIdentity());
+
+	const UINT boneIndex = static_cast<UINT>(meshData.bones.size());
+	meshData.bones.push_back(boneInfo);
+	return boneIndex;
+
+}
+
+UINT GetOrCreateBoneIndex(
+	MeshData& meshData,
+	std::unordered_map<std::string, std::vector<UINT>>& boneIndices,
+	const aiBone* bone,
+	int boneNodeIndex,
+	const DirectX::XMMATRIX& meshModelTransform){
+
+	const std::string boneName = bone->mName.C_Str();
+	const DirectX::XMFLOAT4X4 convertedOffsetMatrix = ConvertAssimpMatrix(bone->mOffsetMatrix);
+	const DirectX::XMMATRIX offsetMatrix =
+		DirectX::XMMatrixInverse(nullptr, meshModelTransform) *
+		DirectX::XMLoadFloat4x4(&convertedOffsetMatrix);
+	DirectX::XMFLOAT4X4 storedOffsetMatrix;
+	DirectX::XMStoreFloat4x4(&storedOffsetMatrix, offsetMatrix);
+
+	constexpr float MatrixComparisonEpsilon = 0.0001f;
+	const auto iterator = boneIndices.find(boneName);
+	if (iterator != boneIndices.end()){
+
+		const float* candidateValues = &storedOffsetMatrix._11;
+		for (UINT existingBoneIndex : iterator->second){
+
+			if (meshData.bones[existingBoneIndex].nodeIndex != boneNodeIndex){
+
+				continue;
+
+			}
+			const float* existingValues = &meshData.bones[existingBoneIndex].offsetMatrix._11;
+			bool matricesMatch = true;
+			for (UINT valueIndex = 0; valueIndex < 16; ++valueIndex){
+
+				if (std::abs(candidateValues[valueIndex] - existingValues[valueIndex]) >
+					MatrixComparisonEpsilon){
+
+					matricesMatch = false;
+					break;
+
+				}
+
+			}
+
+			if (matricesMatch){
+
+				return existingBoneIndex;
+
+			}
+
+		}
+
+	}
+
+	if (meshData.bones.size() >= MaxSkinBoneCount){
+
+		throw std::runtime_error("Skinned model has too many bones.");
+
+	}
+
+	BoneInfo boneInfo;
+	boneInfo.name = boneName;
+	boneInfo.nodeIndex = boneNodeIndex;
+	boneInfo.offsetMatrix = storedOffsetMatrix;
+
+	const UINT boneIndex = static_cast<UINT>(meshData.bones.size());
+	meshData.bones.push_back(boneInfo);
+	boneIndices[boneName].push_back(boneIndex);
+
+	return boneIndex;
+
+}
+
+void AddVertexWeight(Vertex& vertex, UINT boneIndex, float weight){
+
+	if (weight <= 0.0f){
+
+		return;
+
+	}
+
+	for (UINT influenceIndex = 0; influenceIndex < MaxSkinInfluenceCount; ++influenceIndex){
+
+		if (vertex.boneWeights[influenceIndex] == 0.0f){
+
+			vertex.boneIndices[influenceIndex] = boneIndex;
+			vertex.boneWeights[influenceIndex] = weight;
+			return;
+
+		}
+
+	}
+
+	UINT lightestIndex = 0;
+	for (UINT influenceIndex = 1; influenceIndex < MaxSkinInfluenceCount; ++influenceIndex){
+
+		if (vertex.boneWeights[influenceIndex] < vertex.boneWeights[lightestIndex]){
+
+			lightestIndex = influenceIndex;
+
+		}
+
+	}
+
+	if (weight > vertex.boneWeights[lightestIndex]){
+
+		vertex.boneIndices[lightestIndex] = boneIndex;
+		vertex.boneWeights[lightestIndex] = weight;
+
+	}
+
+}
+
+void NormalizeVertexWeights(Vertex& vertex){
+
+	float totalWeight = 0.0f;
+	for (float weight : vertex.boneWeights){
+
+		totalWeight += weight;
+
+	}
+
+	if (totalWeight <= 0.0f){
+
+		vertex.boneIndices[0] = 0;
+		vertex.boneWeights[0] = 1.0f;
+		return;
+
+	}
+
+	for (float& weight : vertex.boneWeights){
+
+		weight /= totalWeight;
+
+	}
+
+}
+
+void ResolveBoneParents(
+	const aiNode* node,
+	int parentBoneIndex,
+	const std::unordered_map<std::string, UINT>& boneIndices,
+	MeshData& meshData){
+
+	if (node == nullptr){
+
+		return;
+
+	}
+
+	int currentBoneIndex = parentBoneIndex;
+	const auto boneIterator = boneIndices.find(node->mName.C_Str());
+	if (boneIterator != boneIndices.end()){
+
+		currentBoneIndex = static_cast<int>(boneIterator->second);
+		meshData.bones[currentBoneIndex].parentIndex = parentBoneIndex;
+
+	}
+
+	for (unsigned int childIndex = 0; childIndex < node->mNumChildren; ++childIndex){
+
+		ResolveBoneParents(node->mChildren[childIndex], currentBoneIndex, boneIndices, meshData);
+
+	}
 
 }
 
@@ -481,6 +728,12 @@ ModelLoadSettings ReadModelLoadSettings(
 		setting.transform = ReadTransform(modelJson);
 		setting.modelKey = PathToUtf8String(configPath);
 		JsonHelpers::TryReadBool(modelJson, "instancing", setting.useInstancing);
+		JsonHelpers::TryReadBool(modelJson, "skinning", setting.useSkinning);
+		if (setting.useSkinning){
+
+			setting.modelKey += ":skinning";
+
+		}
 		return setting;
 
 	}
@@ -488,6 +741,7 @@ ModelLoadSettings ReadModelLoadSettings(
 	ModelLoadSettings setting;
 	setting.transform = ReadTransform(modelJson);
 	JsonHelpers::TryReadBool(modelJson, "instancing", setting.useInstancing);
+	JsonHelpers::TryReadBool(modelJson, "skinning", setting.useSkinning);
 
 	const auto pathIterator = modelJson.find("path");
 	const auto defaultModelIterator = modelJson.find("defaultModel");
@@ -495,12 +749,22 @@ ModelLoadSettings ReadModelLoadSettings(
 
 		setting.modelPath = PathFromUtf8(pathIterator->get<std::string>());
 		setting.modelKey = PathToUtf8String(ResolveModelRelativePath(configDirectory, setting.modelPath));
+		if (setting.useSkinning){
+
+			setting.modelKey += ":skinning";
+
+		}
 
 	}
 	else if (defaultModelIterator != modelJson.end() && defaultModelIterator->is_string()){
 
 		setting.defaultModel = ParseDefaultModelType(defaultModelIterator->get<std::string>());
 		setting.modelKey = "default:" + ToLowerString(defaultModelIterator->get<std::string>());
+		if (setting.useSkinning){
+
+			setting.modelKey += ":skinning";
+
+		}
 
 	}
 	else{
@@ -554,6 +818,7 @@ void AppendModelLoadSettings(
 		ModelLoadSettings instanceSetting = baseSetting;
 		instanceSetting.transform = ReadTransform(instanceJson);
 		JsonHelpers::TryReadBool(instanceJson, "instancing", instanceSetting.useInstancing);
+		JsonHelpers::TryReadBool(instanceJson, "skinning", instanceSetting.useSkinning);
 		settings.push_back(instanceSetting);
 
 	}
@@ -605,7 +870,7 @@ MeshData ModelLoader::LoadModel(const ModelLoadSettings& settings){
 
 	}
 
-	return LoadModelFile(settings.modelPath, settings.materialOverrides);
+	return LoadModelFile(settings.modelPath, settings.materialOverrides, settings.useSkinning);
 
 }
 
@@ -628,16 +893,26 @@ MeshData ModelLoader::LoadDefaultModel(
 
 MeshData ModelLoader::LoadModelFile(
 	const std::filesystem::path& path,
-	const std::unordered_map<std::string, MaterialOverride>& materialOverrides){
+	const std::unordered_map<std::string, MaterialOverride>& materialOverrides,
+	bool useSkinning){
 
 	Assimp::Importer importer;
-	const unsigned int importFlags =
+	unsigned int importFlags =
 		aiProcess_Triangulate |
 		aiProcess_JoinIdenticalVertices |
 		aiProcess_GenSmoothNormals |
 		aiProcess_CalcTangentSpace |
-		aiProcess_PreTransformVertices |
 		aiProcess_ConvertToLeftHanded;
+	if (useSkinning){
+
+		importFlags |= aiProcess_PopulateArmatureData;
+
+	}
+	else{
+
+		importFlags |= aiProcess_PreTransformVertices;
+
+	}
 
 	const std::u8string utf8Path = path.u8string();
 	const std::string pathString(utf8Path.begin(), utf8Path.end());
@@ -754,10 +1029,60 @@ MeshData ModelLoader::LoadModelFile(
 
 	meshData.vertices.reserve(totalVertexCount);
 	meshData.indices.reserve(totalFaceCount * 3);
+	std::unordered_map<std::string, std::vector<UINT>> boneIndices;
+	std::unordered_map<std::string, int> nodeIndices;
+	std::unordered_map<const aiNode*, int> nodePointerIndices;
+	std::vector<int> meshNodeIndices(scene->mNumMeshes, -1);
+	std::vector<DirectX::XMMATRIX> bindGlobalTransforms;
+	UINT rigidBoneIndex = InvalidTextureIndex;
+	if (useSkinning){
+
+		CollectSkeletonNodes(
+			scene->mRootNode,
+			-1,
+			meshData.skeletonNodes,
+			nodeIndices,
+			nodePointerIndices,
+			meshNodeIndices);
+
+		const DirectX::XMMATRIX rootTransform = DirectX::XMLoadFloat4x4(
+			&meshData.skeletonNodes.front().localTransform);
+		DirectX::XMStoreFloat4x4(
+			&meshData.rootInverseTransform,
+			DirectX::XMMatrixInverse(nullptr, rootTransform));
+
+		bindGlobalTransforms.resize(meshData.skeletonNodes.size());
+		for (size_t nodeIndex = 0; nodeIndex < meshData.skeletonNodes.size(); ++nodeIndex){
+
+			const SkeletonNode& node = meshData.skeletonNodes[nodeIndex];
+			bindGlobalTransforms[nodeIndex] = DirectX::XMLoadFloat4x4(&node.localTransform);
+			if (node.parentIndex >= 0){
+
+				bindGlobalTransforms[nodeIndex] *= bindGlobalTransforms[node.parentIndex];
+
+			}
+
+		}
+
+	}
 
 	for (unsigned int meshIndex = 0; meshIndex < scene->mNumMeshes; ++meshIndex){
 
 		const aiMesh* mesh = scene->mMeshes[meshIndex];
+		DirectX::XMMATRIX meshModelTransform = DirectX::XMMatrixIdentity();
+		if (useSkinning){
+
+			if (meshNodeIndices[meshIndex] < 0){
+
+				throw std::runtime_error("Skinned mesh node was not found.");
+
+			}
+
+			meshModelTransform =
+				bindGlobalTransforms[meshNodeIndices[meshIndex]] *
+				DirectX::XMLoadFloat4x4(&meshData.rootInverseTransform);
+
+		}
 		const std::uint32_t baseVertex = static_cast<std::uint32_t>(meshData.vertices.size());
 		const UINT materialIndex = mesh->mMaterialIndex < meshData.materials.size()
 			? mesh->mMaterialIndex
@@ -779,6 +1104,8 @@ MeshData ModelLoader::LoadModelFile(
 			vertex.color[1] = 1.0f;
 			vertex.color[2] = 1.0f;
 			vertex.color[3] = 1.0f;
+			vertex.boneIndices[0] = 0;
+			vertex.boneWeights[0] = useSkinning ? 0.0f : 1.0f;
 
 			if (mesh->HasNormals()){
 
@@ -816,7 +1143,157 @@ MeshData ModelLoader::LoadModelFile(
 
 			}
 
+			if (useSkinning){
+
+				DirectX::XMFLOAT3 sourcePosition = {
+					vertex.position[0], vertex.position[1], vertex.position[2]
+				};
+				DirectX::XMFLOAT3 sourceNormal = {
+					vertex.normal[0], vertex.normal[1], vertex.normal[2]
+				};
+				DirectX::XMFLOAT3 sourceTangent = {
+					vertex.tangent[0], vertex.tangent[1], vertex.tangent[2]
+				};
+				DirectX::XMFLOAT3 transformedVector{};
+
+				DirectX::XMStoreFloat3(
+					&transformedVector,
+					DirectX::XMVector3TransformCoord(
+						DirectX::XMLoadFloat3(&sourcePosition),
+						meshModelTransform));
+				vertex.position[0] = transformedVector.x;
+				vertex.position[1] = transformedVector.y;
+				vertex.position[2] = transformedVector.z;
+
+				DirectX::XMStoreFloat3(
+					&transformedVector,
+					DirectX::XMVector3Normalize(DirectX::XMVector3TransformNormal(
+						DirectX::XMLoadFloat3(&sourceNormal),
+						meshModelTransform)));
+				vertex.normal[0] = transformedVector.x;
+				vertex.normal[1] = transformedVector.y;
+				vertex.normal[2] = transformedVector.z;
+
+				DirectX::XMStoreFloat3(
+					&transformedVector,
+					DirectX::XMVector3Normalize(DirectX::XMVector3TransformNormal(
+						DirectX::XMLoadFloat3(&sourceTangent),
+						meshModelTransform)));
+				vertex.tangent[0] = transformedVector.x;
+				vertex.tangent[1] = transformedVector.y;
+				vertex.tangent[2] = transformedVector.z;
+
+			}
+
 			meshData.vertices.push_back(vertex);
+
+		}
+
+		if (useSkinning){
+
+			for (unsigned int boneIndex = 0; boneIndex < mesh->mNumBones; ++boneIndex){
+
+				const aiBone* bone = mesh->mBones[boneIndex];
+				int boneNodeIndex = -1;
+				if (bone->mNode != nullptr){
+
+					const auto nodePointerIterator = nodePointerIndices.find(bone->mNode);
+					if (nodePointerIterator != nodePointerIndices.end()){
+
+						boneNodeIndex = nodePointerIterator->second;
+
+					}
+
+				}
+				if (boneNodeIndex < 0){
+
+					const auto nodeIterator = nodeIndices.find(bone->mName.C_Str());
+					if (nodeIterator == nodeIndices.end()){
+
+						throw std::runtime_error("Bone node was not found: " + std::string(bone->mName.C_Str()));
+
+					}
+					boneNodeIndex = nodeIterator->second;
+
+				}
+				const UINT targetBoneIndex = GetOrCreateBoneIndex(
+					meshData,
+					boneIndices,
+					bone,
+					boneNodeIndex,
+					meshModelTransform);
+
+				for (unsigned int weightIndex = 0; weightIndex < bone->mNumWeights; ++weightIndex){
+
+					const aiVertexWeight& vertexWeight = bone->mWeights[weightIndex];
+					const std::uint32_t targetVertexIndex =
+						baseVertex + static_cast<std::uint32_t>(vertexWeight.mVertexId);
+					if (targetVertexIndex >= meshData.vertices.size()){
+
+						continue;
+
+					}
+
+					AddVertexWeight(
+						meshData.vertices[targetVertexIndex],
+						targetBoneIndex,
+						vertexWeight.mWeight);
+
+				}
+
+			}
+
+			bool needsRigidBone = false;
+			for (std::uint32_t vertexIndex = baseVertex;
+				vertexIndex < meshData.vertices.size();
+				++vertexIndex){
+
+				Vertex& vertex = meshData.vertices[vertexIndex];
+				float totalWeight = 0.0f;
+				for (float weight : vertex.boneWeights){
+
+					totalWeight += weight;
+
+				}
+
+				if (totalWeight <= 0.0f){
+
+					needsRigidBone = true;
+					break;
+
+				}
+
+			}
+
+			if (needsRigidBone){
+
+				if (rigidBoneIndex == InvalidTextureIndex){
+
+					rigidBoneIndex = CreateRigidBone(meshData);
+
+				}
+				for (std::uint32_t vertexIndex = baseVertex;
+					vertexIndex < meshData.vertices.size();
+					++vertexIndex){
+
+					Vertex& vertex = meshData.vertices[vertexIndex];
+					float totalWeight = 0.0f;
+					for (float weight : vertex.boneWeights){
+
+						totalWeight += weight;
+
+					}
+
+					if (totalWeight <= 0.0f){
+
+						vertex.boneIndices[0] = rigidBoneIndex;
+						vertex.boneWeights[0] = 1.0f;
+
+					}
+
+				}
+
+			}
 
 		}
 
@@ -856,6 +1333,63 @@ MeshData ModelLoader::LoadModelFile(
 
 	}
 
+	if (useSkinning){
+
+		for (BoneInfo& bone : meshData.bones){
+
+			if (bone.name == "RigidMesh"){
+
+				continue;
+
+			}
+
+			if (bone.nodeIndex >= 0){
+
+				continue;
+
+			}
+
+			const auto nodeIterator = nodeIndices.find(bone.name);
+			if (nodeIterator == nodeIndices.end()){
+
+				throw std::runtime_error("Bone node was not found: " + bone.name);
+
+			}
+
+			bone.nodeIndex = nodeIterator->second;
+
+		}
+
+		for (Vertex& vertex : meshData.vertices){
+
+			NormalizeVertexWeights(vertex);
+
+		}
+
+		if (meshData.bones.empty()){
+
+			BoneInfo boneInfo;
+			boneInfo.name = "Root";
+			DirectX::XMStoreFloat4x4(&boneInfo.offsetMatrix, DirectX::XMMatrixIdentity());
+			meshData.bones.push_back(boneInfo);
+
+		}
+
+		std::unordered_map<std::string, UINT> firstBoneIndices;
+		for (UINT boneIndex = 0; boneIndex < meshData.bones.size(); ++boneIndex){
+
+			const BoneInfo& bone = meshData.bones[boneIndex];
+			if (bone.nodeIndex >= 0){
+
+				firstBoneIndices.emplace(bone.name, boneIndex);
+
+			}
+
+		}
+		ResolveBoneParents(scene->mRootNode, -1, firstBoneIndices, meshData);
+
+	}
+
 	DirectX::XMFLOAT3 minPosition = {
 		std::numeric_limits<float>::max(),
 		std::numeric_limits<float>::max(),
@@ -887,8 +1421,36 @@ MeshData ModelLoader::LoadModelFile(
 	const float extentY = maxPosition.y - minPosition.y;
 	const float extentZ = maxPosition.z - minPosition.z;
 	const float maxExtent = std::max({ extentX, extentY, extentZ });
-	const float scale = maxExtent > 0.0f ? 1.5f / maxExtent : 1.0f;
+	const float scale =
+		maxExtent > 0.0f ? NormalizedModelMaxExtent / maxExtent : 1.0f;
 	const float boundsMinY = (minPosition.y - center.y) * scale;
+	const DirectX::XMMATRIX normalizationTransform =
+		DirectX::XMMatrixTranslation(-center.x, -center.y, -center.z) *
+		DirectX::XMMatrixScaling(scale, scale, scale);
+	DirectX::XMStoreFloat4x4(
+		&meshData.normalizationTransform,
+		normalizationTransform);
+
+	if (useSkinning){
+
+		const DirectX::XMMATRIX inverseNormalizationTransform =
+			DirectX::XMMatrixInverse(nullptr, normalizationTransform);
+		for (BoneInfo& bone : meshData.bones){
+
+			if (bone.nodeIndex < 0){
+
+				continue;
+
+			}
+
+			DirectX::XMStoreFloat4x4(
+				&bone.offsetMatrix,
+				inverseNormalizationTransform *
+				DirectX::XMLoadFloat4x4(&bone.offsetMatrix));
+
+		}
+
+	}
 
 	for (Vertex& vertex : meshData.vertices){
 

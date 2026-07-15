@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 
 #include "GameTypes.h"
 
@@ -14,7 +14,8 @@ public:
 
 	static MeshData LoadModelFile(
 		const std::filesystem::path& path,
-		const std::unordered_map<std::string, MaterialOverride>& materialOverrides);
+		const std::unordered_map<std::string, MaterialOverride>& materialOverrides,
+		bool useSkinning);
 
 	static MeshData LoadDefaultModel(
 		DefaultModelType defaultModel,

@@ -12,6 +12,7 @@
 
 #include <cstdint>
 #include <filesystem>
+#include <string>
 #include <unordered_map>
 #include <vector>
 
@@ -27,6 +28,8 @@ inline constexpr UINT DemoGridLightCount = 6;
 inline constexpr UINT DemoCenterLightCount = 3;
 inline constexpr UINT DemoPointLightCount = SceneLightCount;
 inline constexpr UINT DemoSpotLightCount = 1;
+inline constexpr UINT MaxSkinInfluenceCount = 4;
+inline constexpr UINT MaxSkinBoneCount = 512;
 
 enum class BlendMode{
 
@@ -78,6 +81,8 @@ struct Vertex{
 	float normal[3];
 	float tangent[3];
 	float texcoord[2];
+	std::uint32_t boneIndices[MaxSkinInfluenceCount];
+	float boneWeights[MaxSkinInfluenceCount];
 
 };
 
@@ -139,12 +144,43 @@ struct SubMesh{
 
 };
 
+struct BoneInfo{
+
+	std::string name;
+	int parentIndex = -1;
+	int nodeIndex = -1;
+	DirectX::XMFLOAT4X4 offsetMatrix;
+
+};
+
+struct SkeletonNode{
+
+	std::string name;
+	int parentIndex = -1;
+	DirectX::XMFLOAT4X4 localTransform;
+
+};
+
 struct MeshData{
 
 	std::vector<Vertex> vertices;
 	std::vector<std::uint32_t> indices;
 	std::vector<SubMesh> subMeshes;
 	std::vector<Material> materials;
+	std::vector<BoneInfo> bones;
+	std::vector<SkeletonNode> skeletonNodes;
+	DirectX::XMFLOAT4X4 rootInverseTransform = {
+		1.0f, 0.0f, 0.0f, 0.0f,
+		0.0f, 1.0f, 0.0f, 0.0f,
+		0.0f, 0.0f, 1.0f, 0.0f,
+		0.0f, 0.0f, 0.0f, 1.0f
+	};
+	DirectX::XMFLOAT4X4 normalizationTransform = {
+		1.0f, 0.0f, 0.0f, 0.0f,
+		0.0f, 1.0f, 0.0f, 0.0f,
+		0.0f, 0.0f, 1.0f, 0.0f,
+		0.0f, 0.0f, 0.0f, 1.0f
+	};
 	float boundsMinY = 0.0f;
 
 };
@@ -190,6 +226,12 @@ struct SceneConstantBuffer{
 	DirectX::XMFLOAT4 ambientLight;
 	DirectX::XMFLOAT4 lightParams;
 	GpuSceneLight sceneLights[SceneLightCount];
+
+};
+
+struct SkinningConstantBuffer{
+
+	DirectX::XMFLOAT4X4 boneMatrices[MaxSkinBoneCount];
 
 };
 
@@ -252,6 +294,7 @@ struct ModelLoadSettings{
 	std::unordered_map<std::string, MaterialOverride> materialOverrides;
 	std::string modelKey;
 	bool useInstancing = false;
+	bool useSkinning = false;
 
 };
 
@@ -260,8 +303,27 @@ struct ModelInstance{
 	Transform transform;
 	UINT subMeshStart = 0;
 	UINT subMeshCount = 0;
+	UINT boneCount = 0;
+	bool useSkinning = false;
+	std::vector<BoneInfo> bones;
+	std::vector<SkeletonNode> skeletonNodes;
+	DirectX::XMFLOAT4X4 rootInverseTransform = {
+		1.0f, 0.0f, 0.0f, 0.0f,
+		0.0f, 1.0f, 0.0f, 0.0f,
+		0.0f, 0.0f, 1.0f, 0.0f,
+		0.0f, 0.0f, 0.0f, 1.0f
+	};
+	DirectX::XMFLOAT4X4 normalizationTransform = {
+		1.0f, 0.0f, 0.0f, 0.0f,
+		0.0f, 1.0f, 0.0f, 0.0f,
+		0.0f, 0.0f, 1.0f, 0.0f,
+		0.0f, 0.0f, 0.0f, 1.0f
+	};
+	int poseBoneIndex = -1;
 	std::vector<ComPtr<ID3D12Resource>> constantBuffers;
 	std::vector<uint8_t*> constantBufferMappedData;
+	std::vector<ComPtr<ID3D12Resource>> skinningConstantBuffers;
+	std::vector<uint8_t*> skinningConstantBufferMappedData;
 
 };
 

@@ -57,12 +57,14 @@
     },
     {
       "config": "models/unitychan_kagura.json",
+      "skinning": true,
       "position": [0.0, 0.0, 0.0],
       "rotation": [0.0, 0.0, 0.0],
       "scale": [1.0, 1.0, 1.0]
     },
     {
       "config": "models/unitychan_ssu.json",
+      "skinning": true,
       "position": [1.55, 0.0, 0.0],
       "rotation": [0.0, 0.0, 0.0],
       "scale": [1.0, 1.0, 1.0]
@@ -200,6 +202,7 @@
     {
       "config": "models/unitychan_kagura.json",
       "instancing": true,
+      "skinning": true,
       "instances": [
         { "position": [-3.125, 0.0, 5.4], "rotation": [0.0, 0.0, 0.0], "scale": [1.0, 1.0, 1.0] },
         { "position": [-1.875, 0.05, 5.85], "rotation": [0.0, 0.18, 0.0], "scale": [1.0, 1.0, 1.0] },
@@ -212,6 +215,7 @@
     {
       "config": "models/unitychan_ssu.json",
       "instancing": true,
+      "skinning": true,
       "instances": [
         { "position": [-1.575, 0.0, 5.4], "rotation": [0.0, 0.0, 0.0], "scale": [1.0, 1.0, 1.0] },
         { "position": [-0.325, 0.05, 5.85], "rotation": [0.0, 0.18, 0.0], "scale": [1.0, 1.0, 1.0] },

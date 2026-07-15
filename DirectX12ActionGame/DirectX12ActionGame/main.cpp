@@ -49,6 +49,7 @@ constexpr float ParticleTrailBaseAlpha = 0.08f;
 constexpr float ParticleTrailFadeAlphaScale = 0.28f;
 constexpr float ParticleTrailBaseSizeScale = 0.5f;
 constexpr float ParticleTrailFadeSizeScale = 0.7f;
+constexpr float DemoPoseAngleDegrees = 35.0f;
 constexpr UINT ParticleMaxVertexCount =
 	ParticleEffectMaxInstances *
 	ParticleEffectMaxParticlesPerInstance *
@@ -76,11 +77,24 @@ struct InstancedModelGroup{
 	std::string modelKey;
 	UINT subMeshStart = 0;
 	UINT subMeshCount = 0;
+	bool useSkinning = false;
+	bool hasTransparentSubMeshes = false;
 	std::vector<InstanceData> instances;
+	std::vector<InstanceData> drawInstances;
 	ComPtr<ID3D12Resource> instanceBuffer;
 	D3D12_VERTEX_BUFFER_VIEW instanceBufferView{};
+	std::array<ComPtr<ID3D12Resource>, FrameBufferCount> instanceBuffers;
+	std::array<D3D12_VERTEX_BUFFER_VIEW, FrameBufferCount> instanceBufferViews{};
+	std::array<uint8_t*, FrameBufferCount> instanceBufferMappedData{};
+	std::vector<BoneInfo> bones;
+	std::vector<SkeletonNode> skeletonNodes;
+	DirectX::XMFLOAT4X4 rootInverseTransform;
+	DirectX::XMFLOAT4X4 normalizationTransform;
+	int poseBoneIndex = -1;
 	std::vector<ComPtr<ID3D12Resource>> constantBuffers;
 	std::vector<uint8_t*> constantBufferMappedData;
+	std::vector<ComPtr<ID3D12Resource>> skinningConstantBuffers;
+	std::vector<uint8_t*> skinningConstantBufferMappedData;
 	std::vector<std::vector<ComPtr<ID3D12Resource>>> nonInstancedConstantBuffers;
 	std::vector<std::vector<uint8_t*>> nonInstancedConstantBufferMappedData;
 
@@ -90,10 +104,202 @@ struct LoadedModelInfo{
 
 	UINT subMeshStart = 0;
 	UINT subMeshCount = 0;
+	UINT boneCount = 0;
 	float boundsMinY = 0.0f;
 	DefaultModelType defaultModel = DefaultModelType::None;
+	bool useSkinning = false;
+	std::vector<BoneInfo> bones;
+	std::vector<SkeletonNode> skeletonNodes;
+	DirectX::XMFLOAT4X4 rootInverseTransform;
+	DirectX::XMFLOAT4X4 normalizationTransform;
 
 };
+
+std::string NormalizeBoneName(const std::string& name){
+
+	std::string normalizedName;
+	for (const char character : name){
+
+		if (std::isalnum(static_cast<unsigned char>(character))){
+
+			normalizedName.push_back(static_cast<char>(
+				std::tolower(static_cast<unsigned char>(character))));
+
+		}
+
+	}
+
+	return normalizedName;
+
+}
+
+int FindDemoPoseBoneIndex(const std::vector<BoneInfo>& bones){
+
+	int preferredBoneIndex = -1;
+	float preferredPivotDistanceSquared = std::numeric_limits<float>::max();
+	int fallbackBoneIndex = -1;
+	int genericArmBoneIndex = -1;
+	for (int boneIndex = 0; boneIndex < static_cast<int>(bones.size()); ++boneIndex){
+
+		const BoneInfo& bone = bones[boneIndex];
+		if (bone.nodeIndex < 0 || bone.name.starts_with("RigidMesh_")){
+
+			continue;
+
+		}
+
+		const std::string normalizedName = NormalizeBoneName(bone.name);
+		const bool isUpperArm =
+			normalizedName.find("upperarm") != std::string::npos ||
+			normalizedName.find("uppe") != std::string::npos;
+		const bool isLeft =
+			normalizedName.find("left") != std::string::npos ||
+			normalizedName.find("lupperarm") != std::string::npos ||
+			normalizedName.find("upperarml") != std::string::npos ||
+			normalizedName.ends_with("l");
+		if (isUpperArm && isLeft){
+
+			const DirectX::XMMATRIX offsetMatrix = DirectX::XMLoadFloat4x4(&bone.offsetMatrix);
+			const DirectX::XMVECTOR pivot = DirectX::XMMatrixInverse(nullptr, offsetMatrix).r[3];
+			float pivotDistanceSquared = 0.0f;
+			DirectX::XMStoreFloat(
+				&pivotDistanceSquared,
+				DirectX::XMVector3LengthSq(pivot));
+			if (pivotDistanceSquared < preferredPivotDistanceSquared){
+
+				preferredBoneIndex = boneIndex;
+				preferredPivotDistanceSquared = pivotDistanceSquared;
+
+			}
+			continue;
+
+		}
+
+		if (fallbackBoneIndex < 0 && normalizedName.find("leftarm") != std::string::npos){
+
+			fallbackBoneIndex = boneIndex;
+
+		}
+
+		if (genericArmBoneIndex < 0 && normalizedName.find("arm") != std::string::npos){
+
+			genericArmBoneIndex = boneIndex;
+
+		}
+
+	}
+
+	if (preferredBoneIndex >= 0){
+
+		return preferredBoneIndex;
+
+	}
+
+	return fallbackBoneIndex >= 0 ? fallbackBoneIndex : genericArmBoneIndex;
+
+}
+
+template<typename SkinningSource>
+void BuildSkinningConstantBuffer(
+	const SkinningSource& model,
+	SkinningConstantBuffer& skinningConstantBuffer){
+
+	std::vector<DirectX::XMMATRIX> globalNodeTransforms(model.skeletonNodes.size());
+	const DirectX::XMMATRIX poseRotation = DirectX::XMMatrixRotationZ(
+		DirectX::XMConvertToRadians(DemoPoseAngleDegrees));
+	const int poseNodeIndex = model.poseBoneIndex >= 0
+		? model.bones[model.poseBoneIndex].nodeIndex
+		: -1;
+
+	for (size_t nodeIndex = 0; nodeIndex < model.skeletonNodes.size(); ++nodeIndex){
+
+		const SkeletonNode& node = model.skeletonNodes[nodeIndex];
+		globalNodeTransforms[nodeIndex] = DirectX::XMLoadFloat4x4(&node.localTransform);
+		if (node.parentIndex >= 0){
+
+			globalNodeTransforms[nodeIndex] *= globalNodeTransforms[node.parentIndex];
+
+		}
+
+	}
+
+	const DirectX::XMMATRIX rootInverseTransform =
+		DirectX::XMLoadFloat4x4(&model.rootInverseTransform);
+	const DirectX::XMMATRIX normalizationTransform =
+		DirectX::XMLoadFloat4x4(&model.normalizationTransform);
+	DirectX::XMMATRIX poseDelta = DirectX::XMMatrixIdentity();
+	if (poseNodeIndex >= 0){
+
+		const DirectX::XMMATRIX poseNodeModelTransform =
+			globalNodeTransforms[poseNodeIndex] *
+			rootInverseTransform *
+			normalizationTransform;
+		const DirectX::XMVECTOR posePivot = poseNodeModelTransform.r[3];
+		poseDelta =
+			DirectX::XMMatrixTranslationFromVector(DirectX::XMVectorNegate(posePivot)) *
+			poseRotation *
+			DirectX::XMMatrixTranslationFromVector(posePivot);
+
+	}
+
+	const auto isPoseNodeOrDescendant = [&](int nodeIndex){
+
+		while (nodeIndex >= 0){
+
+			if (nodeIndex == poseNodeIndex){
+
+				return true;
+
+			}
+
+			nodeIndex = model.skeletonNodes[nodeIndex].parentIndex;
+
+		}
+
+		return false;
+
+	};
+
+	for (UINT boneIndex = 0; boneIndex < model.bones.size(); ++boneIndex){
+
+		const BoneInfo& bone = model.bones[boneIndex];
+		if (bone.nodeIndex < 0){
+
+			DirectX::XMStoreFloat4x4(
+				&skinningConstantBuffer.boneMatrices[boneIndex],
+				DirectX::XMMatrixIdentity());
+			continue;
+
+		}
+
+		const DirectX::XMMATRIX offsetMatrix = DirectX::XMLoadFloat4x4(&bone.offsetMatrix);
+		DirectX::XMMATRIX skinMatrix =
+			offsetMatrix *
+			globalNodeTransforms[bone.nodeIndex] *
+			rootInverseTransform *
+			normalizationTransform;
+		if (isPoseNodeOrDescendant(bone.nodeIndex)){
+
+			skinMatrix *= poseDelta;
+
+		}
+		DirectX::XMStoreFloat4x4(
+			&skinningConstantBuffer.boneMatrices[boneIndex],
+			DirectX::XMMatrixTranspose(skinMatrix));
+
+	}
+
+	for (UINT boneIndex = static_cast<UINT>(model.bones.size());
+		boneIndex < MaxSkinBoneCount;
+		++boneIndex){
+
+		DirectX::XMStoreFloat4x4(
+			&skinningConstantBuffer.boneMatrices[boneIndex],
+			DirectX::XMMatrixIdentity());
+
+	}
+
+}
 
 struct ParticleDrawBatch{
 
@@ -274,6 +480,7 @@ public:
 		CreateMeshPipeline();
 		CreateMeshBuffers();
 		CreateDrawItemLists();
+		CreateInstanceBuffers();
 		CreateConstantBuffer();
 		CreateParticleBuffers();
 		InitializeParticleEffects();
@@ -404,14 +611,23 @@ public:
 			0,
 			0,
 			nullptr);
-		m_commandList->SetPipelineState(m_pipelineStateManager.GetShadowPipelineState());
-
 		for (const ModelSubMeshDrawItem& drawItem : m_shadowModelDrawItems){
 
 			const ModelInstance& model = m_modelInstances[drawItem.modelIndex];
+			ID3D12PipelineState* pipelineState = model.useSkinning
+				? m_pipelineStateManager.GetSkinnedShadowPipelineState()
+				: m_pipelineStateManager.GetShadowPipelineState();
+			m_commandList->SetPipelineState(pipelineState);
 			m_commandList->SetGraphicsRootConstantBufferView(
 				0,
 				model.constantBuffers[m_frameIndex]->GetGPUVirtualAddress());
+			if (model.useSkinning){
+
+				m_commandList->SetGraphicsRootConstantBufferView(
+					8,
+					model.skinningConstantBuffers[m_frameIndex]->GetGPUVirtualAddress());
+
+			}
 			const SubMesh& subMesh = m_subMeshes[drawItem.subMeshIndex];
 			m_commandList->DrawIndexedInstanced(subMesh.indexCount, 1, subMesh.startIndex, 0, 0);
 
@@ -613,7 +829,14 @@ public:
 			m_commandList->SetGraphicsRootConstantBufferView(
 				0,
 				model.constantBuffers[m_frameIndex]->GetGPUVirtualAddress());
-			DrawSubMesh(m_subMeshes[drawItem.subMeshIndex]);
+			if (model.useSkinning){
+
+				m_commandList->SetGraphicsRootConstantBufferView(
+					8,
+					model.skinningConstantBuffers[m_frameIndex]->GetGPUVirtualAddress());
+
+			}
+			DrawSubMesh(m_subMeshes[drawItem.subMeshIndex], model.useSkinning);
 
 		}
 
@@ -623,51 +846,61 @@ public:
 
 	void DrawTransparentModelPass(){
 
-		if (m_transparentModelDrawItems.empty()){
+		if (!m_transparentModelDrawItems.empty()){
 
-			return;
+			const DirectX::XMVECTOR cameraPosition = DirectX::XMLoadFloat3(&m_camera.eye);
+
+			for (ModelSubMeshDrawItem& drawItem : m_transparentModelDrawItems){
+
+				const ModelInstance& model = m_modelInstances[drawItem.modelIndex];
+				const DirectX::XMVECTOR modelPosition = DirectX::XMLoadFloat3(&model.transform.position);
+				const DirectX::XMVECTOR offset = DirectX::XMVectorSubtract(modelPosition, cameraPosition);
+				DirectX::XMStoreFloat(
+					&drawItem.distanceSquared,
+					DirectX::XMVector3LengthSq(offset));
+
+			}
+
+			std::sort(
+				m_transparentModelDrawItems.begin(),
+				m_transparentModelDrawItems.end(),
+				[](const ModelSubMeshDrawItem& left, const ModelSubMeshDrawItem& right){
+
+					return left.distanceSquared > right.distanceSquared;
+
+				});
+
+			for (const ModelSubMeshDrawItem& drawItem : m_transparentModelDrawItems){
+
+				const ModelInstance& model = m_modelInstances[drawItem.modelIndex];
+				m_commandList->SetGraphicsRootConstantBufferView(
+					0,
+					model.constantBuffers[m_frameIndex]->GetGPUVirtualAddress());
+				if (model.useSkinning){
+
+					m_commandList->SetGraphicsRootConstantBufferView(
+						8,
+						model.skinningConstantBuffers[m_frameIndex]->GetGPUVirtualAddress());
+
+				}
+				DrawSubMesh(m_subMeshes[drawItem.subMeshIndex], model.useSkinning);
+
+			}
 
 		}
 
-		const DirectX::XMVECTOR cameraPosition = DirectX::XMLoadFloat3(&m_camera.eye);
-
-		for (ModelSubMeshDrawItem& drawItem : m_transparentModelDrawItems){
-
-			const ModelInstance& model = m_modelInstances[drawItem.modelIndex];
-			const DirectX::XMVECTOR modelPosition = DirectX::XMLoadFloat3(&model.transform.position);
-			const DirectX::XMVECTOR offset = DirectX::XMVectorSubtract(modelPosition, cameraPosition);
-			DirectX::XMStoreFloat(
-				&drawItem.distanceSquared,
-				DirectX::XMVector3LengthSq(offset));
-
-		}
-
-		std::sort(
-			m_transparentModelDrawItems.begin(),
-			m_transparentModelDrawItems.end(),
-			[](const ModelSubMeshDrawItem& left, const ModelSubMeshDrawItem& right){
-
-				return left.distanceSquared > right.distanceSquared;
-
-			});
-
-		for (const ModelSubMeshDrawItem& drawItem : m_transparentModelDrawItems){
-
-			const ModelInstance& model = m_modelInstances[drawItem.modelIndex];
-			m_commandList->SetGraphicsRootConstantBufferView(
-				0,
-				model.constantBuffers[m_frameIndex]->GetGPUVirtualAddress());
-			DrawSubMesh(m_subMeshes[drawItem.subMeshIndex]);
-
-		}
+		DrawTransparentInstancedModelPass();
 
 	}
 
-	void DrawSubMesh(const SubMesh& subMesh){
+	void DrawSubMesh(const SubMesh& subMesh, bool useSkinning){
 
 		const Material& material = m_materials[subMesh.materialIndex];
 		const BlendMode drawBlendMode = m_renderMode == RenderMode::Normal ? BlendMode::Opaque : material.blendMode;
-		m_commandList->SetPipelineState(m_pipelineStateManager.GetPipelineState(m_renderMode, drawBlendMode));
+		ID3D12PipelineState* pipelineState = useSkinning
+			? m_pipelineStateManager.GetSkinnedPipelineState(m_renderMode, drawBlendMode)
+			: m_pipelineStateManager.GetPipelineState(m_renderMode, drawBlendMode);
+		m_commandList->SetPipelineState(pipelineState);
 		m_commandList->SetGraphicsRootDescriptorTable(
 			1,
 			m_textures[material.baseTextureIndex].srvGpuHandle);
@@ -711,8 +944,6 @@ public:
 
 		}
 
-		m_commandList->SetPipelineState(m_pipelineStateManager.GetInstancedShadowPipelineState());
-
 		for (UINT groupIndex = 0; groupIndex < m_instancedModelGroups.size(); ++groupIndex){
 
 			const InstancedModelGroup& group = m_instancedModelGroups[groupIndex];
@@ -724,12 +955,25 @@ public:
 
 			D3D12_VERTEX_BUFFER_VIEW vertexBufferViews[] = {
 				m_vertexBufferView,
-				group.instanceBufferView
+				group.hasTransparentSubMeshes
+					? group.instanceBufferViews[m_frameIndex]
+					: group.instanceBufferView
 			};
 
+			ID3D12PipelineState* pipelineState = group.useSkinning
+				? m_pipelineStateManager.GetSkinnedInstancedShadowPipelineState()
+				: m_pipelineStateManager.GetInstancedShadowPipelineState();
+			m_commandList->SetPipelineState(pipelineState);
 			m_commandList->SetGraphicsRootConstantBufferView(
 				0,
 				group.constantBuffers[m_frameIndex]->GetGPUVirtualAddress());
+			if (group.useSkinning){
+
+				m_commandList->SetGraphicsRootConstantBufferView(
+					8,
+					group.skinningConstantBuffers[m_frameIndex]->GetGPUVirtualAddress());
+
+			}
 			m_commandList->IASetVertexBuffers(0, _countof(vertexBufferViews), vertexBufferViews);
 
 			for (const InstancedSubMeshDrawItem& drawItem : m_shadowInstancedDrawItems){
@@ -766,7 +1010,7 @@ public:
 
 		if (!m_gpuInstancingEnabled){
 
-			DrawNonInstancedModelPass();
+			DrawNonInstancedModelPass(BlendMode::Opaque);
 			return;
 
 		}
@@ -782,12 +1026,21 @@ public:
 
 			D3D12_VERTEX_BUFFER_VIEW vertexBufferViews[] = {
 				m_vertexBufferView,
-				group.instanceBufferView
+				group.hasTransparentSubMeshes
+					? group.instanceBufferViews[m_frameIndex]
+					: group.instanceBufferView
 			};
 
 			m_commandList->SetGraphicsRootConstantBufferView(
 				0,
 				group.constantBuffers[m_frameIndex]->GetGPUVirtualAddress());
+			if (group.useSkinning){
+
+				m_commandList->SetGraphicsRootConstantBufferView(
+					8,
+					group.skinningConstantBuffers[m_frameIndex]->GetGPUVirtualAddress());
+
+			}
 			m_commandList->IASetVertexBuffers(0, _countof(vertexBufferViews), vertexBufferViews);
 
 			for (const InstancedSubMeshDrawItem& drawItem : m_opaqueInstancedDrawItems){
@@ -801,8 +1054,109 @@ public:
 				const SubMesh& subMesh = m_subMeshes[drawItem.subMeshIndex];
 				const Material& material = m_materials[subMesh.materialIndex];
 				const BlendMode drawBlendMode = m_renderMode == RenderMode::Normal ? BlendMode::Opaque : material.blendMode;
-				m_commandList->SetPipelineState(
-					m_pipelineStateManager.GetInstancedPipelineState(m_renderMode, drawBlendMode));
+				ID3D12PipelineState* pipelineState = group.useSkinning
+					? m_pipelineStateManager.GetSkinnedInstancedPipelineState(m_renderMode, drawBlendMode)
+					: m_pipelineStateManager.GetInstancedPipelineState(m_renderMode, drawBlendMode);
+				m_commandList->SetPipelineState(pipelineState);
+				m_commandList->SetGraphicsRootDescriptorTable(
+					1,
+					m_textures[material.baseTextureIndex].srvGpuHandle);
+				m_commandList->SetGraphicsRootDescriptorTable(
+					2,
+					m_textures[material.shadowTextureIndex].srvGpuHandle);
+				m_commandList->SetGraphicsRootDescriptorTable(
+					3,
+					m_textures[material.specularTextureIndex].srvGpuHandle);
+				m_commandList->SetGraphicsRootDescriptorTable(
+					4,
+					m_textures[material.emissionTextureIndex].srvGpuHandle);
+				m_commandList->SetGraphicsRootDescriptorTable(
+					5,
+					m_textures[material.normalTextureIndex].srvGpuHandle);
+				m_commandList->SetGraphicsRootDescriptorTable(
+					6,
+					m_shadowMapSrvGpuHandle);
+				m_commandList->SetGraphicsRoot32BitConstants(
+					7,
+					static_cast<UINT>(sizeof(MaterialConstants) / sizeof(float)),
+					&material.constants,
+					0);
+				m_commandList->DrawIndexedInstanced(
+					subMesh.indexCount,
+					static_cast<UINT>(group.instances.size()),
+					subMesh.startIndex,
+					0,
+					0);
+
+			}
+
+		}
+
+		m_commandList->IASetVertexBuffers(0, 1, &m_vertexBufferView);
+
+	}
+
+	void DrawTransparentInstancedModelPass(){
+
+		if (m_transparentInstancedDrawItems.empty()){
+
+			return;
+
+		}
+
+		if (!m_gpuInstancingEnabled){
+
+			DrawNonInstancedModelPass(BlendMode::Transparent);
+			return;
+
+		}
+
+		for (UINT groupIndex = 0; groupIndex < m_instancedModelGroups.size(); ++groupIndex){
+
+			const InstancedModelGroup& group = m_instancedModelGroups[groupIndex];
+			if (group.instances.empty() || !group.hasTransparentSubMeshes){
+
+				continue;
+
+			}
+
+			D3D12_VERTEX_BUFFER_VIEW vertexBufferViews[] = {
+				m_vertexBufferView,
+				group.instanceBufferViews[m_frameIndex]
+			};
+
+			m_commandList->SetGraphicsRootConstantBufferView(
+				0,
+				group.constantBuffers[m_frameIndex]->GetGPUVirtualAddress());
+			if (group.useSkinning){
+
+				m_commandList->SetGraphicsRootConstantBufferView(
+					8,
+					group.skinningConstantBuffers[m_frameIndex]->GetGPUVirtualAddress());
+
+			}
+			m_commandList->IASetVertexBuffers(0, _countof(vertexBufferViews), vertexBufferViews);
+
+			for (const InstancedSubMeshDrawItem& drawItem : m_transparentInstancedDrawItems){
+
+				if (drawItem.groupIndex != groupIndex){
+
+					continue;
+
+				}
+
+				const SubMesh& subMesh = m_subMeshes[drawItem.subMeshIndex];
+				const Material& material = m_materials[subMesh.materialIndex];
+				const BlendMode drawBlendMode =
+					m_renderMode == RenderMode::Normal ? BlendMode::Opaque : material.blendMode;
+				ID3D12PipelineState* pipelineState = group.useSkinning
+					? m_pipelineStateManager.GetSkinnedInstancedPipelineState(
+						m_renderMode,
+						drawBlendMode)
+					: m_pipelineStateManager.GetInstancedPipelineState(
+						m_renderMode,
+						drawBlendMode);
+				m_commandList->SetPipelineState(pipelineState);
 				m_commandList->SetGraphicsRootDescriptorTable(
 					1,
 					m_textures[material.baseTextureIndex].srvGpuHandle);
@@ -843,18 +1197,28 @@ public:
 
 	void DrawNonInstancedShadowPass(){
 
-		m_commandList->SetPipelineState(m_pipelineStateManager.GetShadowPipelineState());
 		m_commandList->IASetVertexBuffers(0, 1, &m_vertexBufferView);
 
 		for (UINT groupIndex = 0; groupIndex < m_instancedModelGroups.size(); ++groupIndex){
 
 			const InstancedModelGroup& group = m_instancedModelGroups[groupIndex];
+			ID3D12PipelineState* pipelineState = group.useSkinning
+				? m_pipelineStateManager.GetSkinnedShadowPipelineState()
+				: m_pipelineStateManager.GetShadowPipelineState();
+			m_commandList->SetPipelineState(pipelineState);
 
 			for (size_t instanceIndex = 0; instanceIndex < group.instances.size(); ++instanceIndex){
 
 				m_commandList->SetGraphicsRootConstantBufferView(
 					0,
 					group.nonInstancedConstantBuffers[instanceIndex][m_frameIndex]->GetGPUVirtualAddress());
+				if (group.useSkinning){
+
+					m_commandList->SetGraphicsRootConstantBufferView(
+						8,
+						group.skinningConstantBuffers[m_frameIndex]->GetGPUVirtualAddress());
+
+				}
 
 				for (const InstancedSubMeshDrawItem& drawItem : m_shadowInstancedDrawItems){
 
@@ -876,9 +1240,13 @@ public:
 
 	}
 
-	void DrawNonInstancedModelPass(){
+	void DrawNonInstancedModelPass(BlendMode blendMode){
 
 		m_commandList->IASetVertexBuffers(0, 1, &m_vertexBufferView);
+		const std::vector<InstancedSubMeshDrawItem>& drawItems =
+			blendMode == BlendMode::Opaque
+			? m_opaqueInstancedDrawItems
+			: m_transparentInstancedDrawItems;
 
 		for (UINT groupIndex = 0; groupIndex < m_instancedModelGroups.size(); ++groupIndex){
 
@@ -889,8 +1257,15 @@ public:
 				m_commandList->SetGraphicsRootConstantBufferView(
 					0,
 					group.nonInstancedConstantBuffers[instanceIndex][m_frameIndex]->GetGPUVirtualAddress());
+				if (group.useSkinning){
 
-				for (const InstancedSubMeshDrawItem& drawItem : m_opaqueInstancedDrawItems){
+					m_commandList->SetGraphicsRootConstantBufferView(
+						8,
+						group.skinningConstantBuffers[m_frameIndex]->GetGPUVirtualAddress());
+
+				}
+
+				for (const InstancedSubMeshDrawItem& drawItem : drawItems){
 
 					if (drawItem.groupIndex != groupIndex){
 
@@ -900,7 +1275,7 @@ public:
 
 					const SubMesh& subMesh = m_subMeshes[drawItem.subMeshIndex];
 
-					DrawSubMesh(subMesh);
+					DrawSubMesh(subMesh, group.useSkinning);
 
 				}
 
@@ -1777,8 +2152,13 @@ private:
 		// Visual Studio実行時はプロジェクト側、exe直接実行時は出力先側のShadersを見る想定。
 		m_vertexShader = FileLoader::LoadBinaryFile(L"Shaders/VertexShader.cso");
 		m_instancedVertexShader = FileLoader::LoadBinaryFile(L"Shaders/InstancedVertexShader.cso");
+		m_skinnedVertexShader = FileLoader::LoadBinaryFile(L"Shaders/SkinnedVertexShader.cso");
+		m_skinnedInstancedVertexShader = FileLoader::LoadBinaryFile(L"Shaders/SkinnedInstancedVertexShader.cso");
 		m_shadowVertexShader = FileLoader::LoadBinaryFile(L"Shaders/ShadowVertexShader.cso");
 		m_instancedShadowVertexShader = FileLoader::LoadBinaryFile(L"Shaders/InstancedShadowVertexShader.cso");
+		m_skinnedShadowVertexShader = FileLoader::LoadBinaryFile(L"Shaders/SkinnedShadowVertexShader.cso");
+		m_skinnedInstancedShadowVertexShader =
+			FileLoader::LoadBinaryFile(L"Shaders/SkinnedInstancedShadowVertexShader.cso");
 		m_fullscreenVertexShader = FileLoader::LoadBinaryFile(L"Shaders/FullscreenVertexShader.cso");
 		m_phongPixelShader = FileLoader::LoadBinaryFile(L"Shaders/PhongPixelShader.cso");
 		m_normalPixelShader = FileLoader::LoadBinaryFile(L"Shaders/NormalPixelShader.cso");
@@ -1800,7 +2180,7 @@ private:
 
 		}
 
-		D3D12_ROOT_PARAMETER rootParameters[8]{};
+		D3D12_ROOT_PARAMETER rootParameters[9]{};
 		rootParameters[0].ParameterType = D3D12_ROOT_PARAMETER_TYPE_CBV;
 		rootParameters[0].Descriptor.ShaderRegister = 0;
 		rootParameters[0].Descriptor.RegisterSpace = 0;
@@ -1848,6 +2228,12 @@ private:
 		rootParameters[7].Constants.RegisterSpace = 0;
 		rootParameters[7].Constants.Num32BitValues = static_cast<UINT>(sizeof(MaterialConstants) / sizeof(float));
 		rootParameters[7].ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
+
+		// VertexShaderへSkinning用のBone Matrix Paletteを渡す。
+		rootParameters[8].ParameterType = D3D12_ROOT_PARAMETER_TYPE_CBV;
+		rootParameters[8].Descriptor.ShaderRegister = 2;
+		rootParameters[8].Descriptor.RegisterSpace = 0;
+		rootParameters[8].ShaderVisibility = D3D12_SHADER_VISIBILITY_VERTEX;
 
 		D3D12_STATIC_SAMPLER_DESC samplerDescs[3]{};
 		samplerDescs[0].Filter = D3D12_FILTER_MIN_MAG_MIP_POINT;
@@ -1938,6 +2324,34 @@ private:
 
 		};
 
+		D3D12_INPUT_ELEMENT_DESC skinnedInputElements[] = {
+
+			{ "POSITION", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, static_cast<UINT>(offsetof(Vertex, position)), D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 },
+			{ "COLOR", 0, DXGI_FORMAT_R32G32B32A32_FLOAT, 0, static_cast<UINT>(offsetof(Vertex, color)), D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 },
+			{ "NORMAL", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, static_cast<UINT>(offsetof(Vertex, normal)), D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 },
+			{ "TANGENT", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, static_cast<UINT>(offsetof(Vertex, tangent)), D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 },
+			{ "TEXCOORD", 0, DXGI_FORMAT_R32G32_FLOAT, 0, static_cast<UINT>(offsetof(Vertex, texcoord)), D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 },
+			{ "BONEINDICES", 0, DXGI_FORMAT_R32G32B32A32_UINT, 0, static_cast<UINT>(offsetof(Vertex, boneIndices)), D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 },
+			{ "BONEWEIGHTS", 0, DXGI_FORMAT_R32G32B32A32_FLOAT, 0, static_cast<UINT>(offsetof(Vertex, boneWeights)), D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 }
+
+		};
+
+		D3D12_INPUT_ELEMENT_DESC skinnedInstancedInputElements[] = {
+
+			{ "POSITION", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, static_cast<UINT>(offsetof(Vertex, position)), D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 },
+			{ "COLOR", 0, DXGI_FORMAT_R32G32B32A32_FLOAT, 0, static_cast<UINT>(offsetof(Vertex, color)), D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 },
+			{ "NORMAL", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, static_cast<UINT>(offsetof(Vertex, normal)), D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 },
+			{ "TANGENT", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, static_cast<UINT>(offsetof(Vertex, tangent)), D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 },
+			{ "TEXCOORD", 0, DXGI_FORMAT_R32G32_FLOAT, 0, static_cast<UINT>(offsetof(Vertex, texcoord)), D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 },
+			{ "BONEINDICES", 0, DXGI_FORMAT_R32G32B32A32_UINT, 0, static_cast<UINT>(offsetof(Vertex, boneIndices)), D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 },
+			{ "BONEWEIGHTS", 0, DXGI_FORMAT_R32G32B32A32_FLOAT, 0, static_cast<UINT>(offsetof(Vertex, boneWeights)), D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 },
+			{ "INSTANCEWORLD", 0, DXGI_FORMAT_R32G32B32A32_FLOAT, 1, static_cast<UINT>(offsetof(InstanceData, world) + sizeof(float) * 0), D3D12_INPUT_CLASSIFICATION_PER_INSTANCE_DATA, 1 },
+			{ "INSTANCEWORLD", 1, DXGI_FORMAT_R32G32B32A32_FLOAT, 1, static_cast<UINT>(offsetof(InstanceData, world) + sizeof(float) * 4), D3D12_INPUT_CLASSIFICATION_PER_INSTANCE_DATA, 1 },
+			{ "INSTANCEWORLD", 2, DXGI_FORMAT_R32G32B32A32_FLOAT, 1, static_cast<UINT>(offsetof(InstanceData, world) + sizeof(float) * 8), D3D12_INPUT_CLASSIFICATION_PER_INSTANCE_DATA, 1 },
+			{ "INSTANCEWORLD", 3, DXGI_FORMAT_R32G32B32A32_FLOAT, 1, static_cast<UINT>(offsetof(InstanceData, world) + sizeof(float) * 12), D3D12_INPUT_CLASSIFICATION_PER_INSTANCE_DATA, 1 }
+
+		};
+
 		D3D12_INPUT_ELEMENT_DESC particleInputElements[] = {
 
 			{ "POSITION", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, static_cast<UINT>(offsetof(ParticleVertex, position)), D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 },
@@ -1952,12 +2366,22 @@ private:
 		pipelineSettings.vertexShaderSize = m_vertexShader.size();
 		pipelineSettings.instancedVertexShaderData = m_instancedVertexShader.data();
 		pipelineSettings.instancedVertexShaderSize = m_instancedVertexShader.size();
+		pipelineSettings.skinnedVertexShaderData = m_skinnedVertexShader.data();
+		pipelineSettings.skinnedVertexShaderSize = m_skinnedVertexShader.size();
+		pipelineSettings.skinnedInstancedVertexShaderData = m_skinnedInstancedVertexShader.data();
+		pipelineSettings.skinnedInstancedVertexShaderSize = m_skinnedInstancedVertexShader.size();
 		pipelineSettings.fullscreenVertexShaderData = m_fullscreenVertexShader.data();
 		pipelineSettings.fullscreenVertexShaderSize = m_fullscreenVertexShader.size();
 		pipelineSettings.shadowVertexShaderData = m_shadowVertexShader.data();
 		pipelineSettings.shadowVertexShaderSize = m_shadowVertexShader.size();
 		pipelineSettings.instancedShadowVertexShaderData = m_instancedShadowVertexShader.data();
 		pipelineSettings.instancedShadowVertexShaderSize = m_instancedShadowVertexShader.size();
+		pipelineSettings.skinnedShadowVertexShaderData = m_skinnedShadowVertexShader.data();
+		pipelineSettings.skinnedShadowVertexShaderSize = m_skinnedShadowVertexShader.size();
+		pipelineSettings.skinnedInstancedShadowVertexShaderData =
+			m_skinnedInstancedShadowVertexShader.data();
+		pipelineSettings.skinnedInstancedShadowVertexShaderSize =
+			m_skinnedInstancedShadowVertexShader.size();
 		pipelineSettings.pixelShaderData = m_phongPixelShader.data();
 		pipelineSettings.pixelShaderSize = m_phongPixelShader.size();
 		pipelineSettings.normalPixelShaderData = m_normalPixelShader.data();
@@ -1981,6 +2405,10 @@ private:
 		pipelineSettings.inputElementCount = _countof(inputElements);
 		pipelineSettings.instancedInputElements = instancedInputElements;
 		pipelineSettings.instancedInputElementCount = _countof(instancedInputElements);
+		pipelineSettings.skinnedInputElements = skinnedInputElements;
+		pipelineSettings.skinnedInputElementCount = _countof(skinnedInputElements);
+		pipelineSettings.skinnedInstancedInputElements = skinnedInstancedInputElements;
+		pipelineSettings.skinnedInstancedInputElementCount = _countof(skinnedInstancedInputElements);
 		pipelineSettings.particleInputElements = particleInputElements;
 		pipelineSettings.particleInputElementCount = _countof(particleInputElements);
 		m_pipelineStateManager.Initialize(m_device.Get(), pipelineSettings);
@@ -2093,8 +2521,14 @@ private:
 
 				loadedModel.subMeshStart = subMeshStart;
 				loadedModel.subMeshCount = static_cast<UINT>(m_subMeshes.size()) - subMeshStart;
+				loadedModel.boneCount = static_cast<UINT>(meshData.bones.size());
 				loadedModel.boundsMinY = meshData.boundsMinY;
 				loadedModel.defaultModel = setting.defaultModel;
+				loadedModel.useSkinning = setting.useSkinning;
+				loadedModel.bones = std::move(meshData.bones);
+				loadedModel.skeletonNodes = std::move(meshData.skeletonNodes);
+				loadedModel.rootInverseTransform = meshData.rootInverseTransform;
+				loadedModel.normalizationTransform = meshData.normalizationTransform;
 				loadedModels.emplace(setting.modelKey, loadedModel);
 
 			}
@@ -2108,6 +2542,18 @@ private:
 			}
 			model.subMeshStart = loadedModel.subMeshStart;
 			model.subMeshCount = loadedModel.subMeshCount;
+			model.boneCount = loadedModel.boneCount;
+			model.useSkinning = loadedModel.useSkinning;
+			model.bones = loadedModel.bones;
+			model.skeletonNodes = loadedModel.skeletonNodes;
+			model.rootInverseTransform = loadedModel.rootInverseTransform;
+			model.normalizationTransform = loadedModel.normalizationTransform;
+			model.poseBoneIndex = FindDemoPoseBoneIndex(model.bones);
+			if (model.useSkinning && model.poseBoneIndex < 0){
+
+				throw std::runtime_error("Demo pose arm bone was not found.");
+
+			}
 
 			if (setting.useInstancing){
 
@@ -2181,8 +2627,6 @@ private:
 		m_indexBufferView.SizeInBytes = indexBufferSize;
 		m_indexBufferView.Format = DXGI_FORMAT_R32_UINT;
 
-		CreateInstanceBuffers();
-
 	}
 
 	void CreateDrawItemLists(){
@@ -2192,6 +2636,7 @@ private:
 		m_transparentModelDrawItems.clear();
 		m_shadowInstancedDrawItems.clear();
 		m_opaqueInstancedDrawItems.clear();
+		m_transparentInstancedDrawItems.clear();
 
 		for (UINT modelIndex = 0; modelIndex < m_modelInstances.size(); ++modelIndex){
 
@@ -2225,20 +2670,31 @@ private:
 
 		for (UINT groupIndex = 0; groupIndex < m_instancedModelGroups.size(); ++groupIndex){
 
-			const InstancedModelGroup& group = m_instancedModelGroups[groupIndex];
+			InstancedModelGroup& group = m_instancedModelGroups[groupIndex];
+			group.hasTransparentSubMeshes = false;
 			for (UINT subMeshOffset = 0; subMeshOffset < group.subMeshCount; ++subMeshOffset){
 
 				const UINT subMeshIndex = group.subMeshStart + subMeshOffset;
 				const SubMesh& subMesh = m_subMeshes[subMeshIndex];
 				const Material& material = m_materials[subMesh.materialIndex];
-				if (!material.visible || material.blendMode != BlendMode::Opaque){
+				if (!material.visible){
 
 					continue;
 
 				}
 
-				m_shadowInstancedDrawItems.push_back({ groupIndex, subMeshIndex });
-				m_opaqueInstancedDrawItems.push_back({ groupIndex, subMeshIndex });
+				if (material.blendMode == BlendMode::Opaque){
+
+					m_shadowInstancedDrawItems.push_back({ groupIndex, subMeshIndex });
+					m_opaqueInstancedDrawItems.push_back({ groupIndex, subMeshIndex });
+
+				}
+				else{
+
+					group.hasTransparentSubMeshes = true;
+					m_transparentInstancedDrawItems.push_back({ groupIndex, subMeshIndex });
+
+				}
 
 			}
 
@@ -2259,7 +2715,7 @@ private:
 		InstancedModelGroup* targetGroup = nullptr;
 		for (InstancedModelGroup& group : m_instancedModelGroups){
 
-			if (group.modelKey == setting.modelKey){
+			if (group.modelKey == setting.modelKey && group.useSkinning == model.useSkinning){
 
 				targetGroup = &group;
 				break;
@@ -2274,6 +2730,12 @@ private:
 			group.modelKey = setting.modelKey;
 			group.subMeshStart = model.subMeshStart;
 			group.subMeshCount = model.subMeshCount;
+			group.useSkinning = model.useSkinning;
+			group.bones = model.bones;
+			group.skeletonNodes = model.skeletonNodes;
+			group.rootInverseTransform = model.rootInverseTransform;
+			group.normalizationTransform = model.normalizationTransform;
+			group.poseBoneIndex = model.poseBoneIndex;
 			m_instancedModelGroups.push_back(std::move(group));
 			targetGroup = &m_instancedModelGroups.back();
 
@@ -2282,6 +2744,7 @@ private:
 		InstanceData instanceData{};
 		DirectX::XMStoreFloat4x4(&instanceData.world, CreateWorldMatrix(model.transform));
 		targetGroup->instances.push_back(instanceData);
+		targetGroup->drawInstances.push_back(instanceData);
 
 	}
 
@@ -2299,6 +2762,28 @@ private:
 
 		const UINT instanceBufferSize =
 			static_cast<UINT>(group.instances.size() * sizeof(InstanceData));
+		if (!group.hasTransparentSubMeshes){
+
+			CreateStaticBuffer(
+				group.instances.data(),
+				instanceBufferSize,
+				D3D12_RESOURCE_STATE_VERTEX_AND_CONSTANT_BUFFER,
+				group.instanceBuffer,
+				"InstanceBuffer");
+
+			group.instanceBufferView.BufferLocation = group.instanceBuffer->GetGPUVirtualAddress();
+			group.instanceBufferView.SizeInBytes = instanceBufferSize;
+			group.instanceBufferView.StrideInBytes = sizeof(InstanceData);
+			return;
+
+		}
+
+		D3D12_HEAP_PROPERTIES heapProperties{};
+		heapProperties.Type = D3D12_HEAP_TYPE_UPLOAD;
+		heapProperties.CPUPageProperty = D3D12_CPU_PAGE_PROPERTY_UNKNOWN;
+		heapProperties.MemoryPoolPreference = D3D12_MEMORY_POOL_UNKNOWN;
+		heapProperties.CreationNodeMask = 1;
+		heapProperties.VisibleNodeMask = 1;
 
 		D3D12_RESOURCE_DESC resourceDesc{};
 		resourceDesc.Dimension = D3D12_RESOURCE_DIMENSION_BUFFER;
@@ -2313,16 +2798,30 @@ private:
 		resourceDesc.Layout = D3D12_TEXTURE_LAYOUT_ROW_MAJOR;
 		resourceDesc.Flags = D3D12_RESOURCE_FLAG_NONE;
 
-		CreateStaticBuffer(
-			group.instances.data(),
-			instanceBufferSize,
-			D3D12_RESOURCE_STATE_VERTEX_AND_CONSTANT_BUFFER,
-			group.instanceBuffer,
-			"InstanceBuffer");
+		for (UINT frameIndex = 0; frameIndex < FrameBufferCount; ++frameIndex){
 
-		group.instanceBufferView.BufferLocation = group.instanceBuffer->GetGPUVirtualAddress();
-		group.instanceBufferView.SizeInBytes = instanceBufferSize;
-		group.instanceBufferView.StrideInBytes = sizeof(InstanceData);
+			ThrowIfFailed(m_device->CreateCommittedResource(
+				&heapProperties,
+				D3D12_HEAP_FLAG_NONE,
+				&resourceDesc,
+				D3D12_RESOURCE_STATE_GENERIC_READ,
+				nullptr,
+				IID_PPV_ARGS(&group.instanceBuffers[frameIndex])),
+				"CreateCommittedResource InstanceBuffer");
+
+			void* mappedData = nullptr;
+			ThrowIfFailed(
+				group.instanceBuffers[frameIndex]->Map(0, nullptr, &mappedData),
+				"InstanceBuffer Map");
+			group.instanceBufferMappedData[frameIndex] = static_cast<uint8_t*>(mappedData);
+			std::memcpy(mappedData, group.instances.data(), instanceBufferSize);
+
+			group.instanceBufferViews[frameIndex].BufferLocation =
+				group.instanceBuffers[frameIndex]->GetGPUVirtualAddress();
+			group.instanceBufferViews[frameIndex].SizeInBytes = instanceBufferSize;
+			group.instanceBufferViews[frameIndex].StrideInBytes = sizeof(InstanceData);
+
+		}
 
 	}
 
@@ -2330,6 +2829,7 @@ private:
 
 		// ConstantBufferは256バイト境界に合わせる必要がある。
 		const UINT constantBufferSize = (sizeof(SceneConstantBuffer) + 255) & ~255;
+		const UINT skinningConstantBufferSize = (sizeof(SkinningConstantBuffer) + 255) & ~255;
 
 		// CPUから毎フレーム行列を書き込むので、Upload Heapに作る。
 		D3D12_HEAP_PROPERTIES heapProperties{};
@@ -2352,6 +2852,8 @@ private:
 		resourceDesc.SampleDesc.Quality = 0;
 		resourceDesc.Layout = D3D12_TEXTURE_LAYOUT_ROW_MAJOR;
 		resourceDesc.Flags = D3D12_RESOURCE_FLAG_NONE;
+		D3D12_RESOURCE_DESC skinningResourceDesc = resourceDesc;
+		skinningResourceDesc.Width = skinningConstantBufferSize;
 
 		for (ModelInstance& model : m_modelInstances){
 
@@ -2372,6 +2874,30 @@ private:
 					model.constantBuffers[frameIndex]->Map(0, nullptr, &mappedData),
 					"ConstantBuffer Map");
 				model.constantBufferMappedData[frameIndex] = static_cast<uint8_t*>(mappedData);
+
+			}
+
+			if (model.useSkinning){
+
+				model.skinningConstantBuffers.resize(FrameBufferCount);
+				model.skinningConstantBufferMappedData.resize(FrameBufferCount, nullptr);
+				for (UINT frameIndex = 0; frameIndex < FrameBufferCount; ++frameIndex){
+
+					ThrowIfFailed(m_device->CreateCommittedResource(
+						&heapProperties,
+						D3D12_HEAP_FLAG_NONE,
+						&skinningResourceDesc,
+						D3D12_RESOURCE_STATE_GENERIC_READ,
+						nullptr,
+						IID_PPV_ARGS(&model.skinningConstantBuffers[frameIndex])), "CreateCommittedResource Skinning ConstantBuffer");
+
+					void* mappedData = nullptr;
+					ThrowIfFailed(
+						model.skinningConstantBuffers[frameIndex]->Map(0, nullptr, &mappedData),
+						"Skinning ConstantBuffer Map");
+					model.skinningConstantBufferMappedData[frameIndex] = static_cast<uint8_t*>(mappedData);
+
+				}
 
 			}
 
@@ -2399,6 +2925,31 @@ private:
 					group.constantBuffers[frameIndex]->Map(0, nullptr, &mappedData),
 					"Instanced ConstantBuffer Map");
 				group.constantBufferMappedData[frameIndex] = static_cast<uint8_t*>(mappedData);
+
+			}
+
+			if (group.useSkinning){
+
+				group.skinningConstantBuffers.resize(FrameBufferCount);
+				group.skinningConstantBufferMappedData.resize(FrameBufferCount, nullptr);
+				for (UINT frameIndex = 0; frameIndex < FrameBufferCount; ++frameIndex){
+
+					ThrowIfFailed(m_device->CreateCommittedResource(
+						&heapProperties,
+						D3D12_HEAP_FLAG_NONE,
+						&skinningResourceDesc,
+						D3D12_RESOURCE_STATE_GENERIC_READ,
+						nullptr,
+						IID_PPV_ARGS(&group.skinningConstantBuffers[frameIndex])),
+						"CreateCommittedResource Instanced Skinning ConstantBuffer");
+
+					void* mappedData = nullptr;
+					ThrowIfFailed(
+						group.skinningConstantBuffers[frameIndex]->Map(0, nullptr, &mappedData),
+						"Instanced Skinning ConstantBuffer Map");
+					group.skinningConstantBufferMappedData[frameIndex] = static_cast<uint8_t*>(mappedData);
+
+				}
 
 			}
 
@@ -3031,6 +3582,18 @@ private:
 				&constantBuffer,
 				sizeof(constantBuffer));
 
+			if (model.useSkinning && model.skinningConstantBufferMappedData[m_frameIndex] != nullptr){
+
+				SkinningConstantBuffer skinningConstantBuffer{};
+				BuildSkinningConstantBuffer(model, skinningConstantBuffer);
+
+				std::memcpy(
+					model.skinningConstantBufferMappedData[m_frameIndex],
+					&skinningConstantBuffer,
+					sizeof(skinningConstantBuffer));
+
+			}
+
 		}
 
 		for (InstancedModelGroup& group : m_instancedModelGroups){
@@ -3060,16 +3623,59 @@ private:
 				&constantBuffer,
 				sizeof(constantBuffer));
 
+			if (group.useSkinning &&
+				group.skinningConstantBufferMappedData[m_frameIndex] != nullptr){
+
+				SkinningConstantBuffer skinningConstantBuffer{};
+				BuildSkinningConstantBuffer(group, skinningConstantBuffer);
+				std::memcpy(
+					group.skinningConstantBufferMappedData[m_frameIndex],
+					&skinningConstantBuffer,
+					sizeof(skinningConstantBuffer));
+
+			}
+
+			if (group.hasTransparentSubMeshes &&
+				group.instanceBufferMappedData[m_frameIndex] != nullptr){
+
+				group.drawInstances = group.instances;
+				std::sort(
+					group.drawInstances.begin(),
+					group.drawInstances.end(),
+					[&](const InstanceData& left, const InstanceData& right){
+
+						const float leftX = left.world._41 - m_camera.eye.x;
+						const float leftY = left.world._42 - m_camera.eye.y;
+						const float leftZ = left.world._43 - m_camera.eye.z;
+						const float rightX = right.world._41 - m_camera.eye.x;
+						const float rightY = right.world._42 - m_camera.eye.y;
+						const float rightZ = right.world._43 - m_camera.eye.z;
+						const float leftDistanceSquared =
+							leftX * leftX + leftY * leftY + leftZ * leftZ;
+						const float rightDistanceSquared =
+							rightX * rightX + rightY * rightY + rightZ * rightZ;
+						return leftDistanceSquared > rightDistanceSquared;
+
+					});
+				std::memcpy(
+					group.instanceBufferMappedData[m_frameIndex],
+					group.drawInstances.data(),
+					group.drawInstances.size() * sizeof(InstanceData));
+
+			}
+
 			if (m_gpuInstancingEnabled){
 
 				continue;
 
 			}
 
-			for (size_t instanceIndex = 0; instanceIndex < group.instances.size(); ++instanceIndex){
+			const std::vector<InstanceData>& nonInstancedDrawInstances =
+				group.hasTransparentSubMeshes ? group.drawInstances : group.instances;
+			for (size_t instanceIndex = 0; instanceIndex < nonInstancedDrawInstances.size(); ++instanceIndex){
 
 				const DirectX::XMMATRIX world =
-					DirectX::XMLoadFloat4x4(&group.instances[instanceIndex].world);
+					DirectX::XMLoadFloat4x4(&nonInstancedDrawInstances[instanceIndex].world);
 
 				SceneConstantBuffer nonInstancedConstantBuffer{};
 				DirectX::XMStoreFloat4x4(
@@ -3138,9 +3744,33 @@ private:
 
 			}
 
+			for (size_t frameIndex = 0; frameIndex < model.skinningConstantBuffers.size(); ++frameIndex){
+
+				if (model.skinningConstantBuffers[frameIndex] != nullptr &&
+					model.skinningConstantBufferMappedData[frameIndex] != nullptr){
+
+					model.skinningConstantBuffers[frameIndex]->Unmap(0, nullptr);
+					model.skinningConstantBufferMappedData[frameIndex] = nullptr;
+
+				}
+
+			}
+
 		}
 
 		for (InstancedModelGroup& group : m_instancedModelGroups){
+
+			for (UINT frameIndex = 0; frameIndex < FrameBufferCount; ++frameIndex){
+
+				if (group.instanceBuffers[frameIndex] != nullptr &&
+					group.instanceBufferMappedData[frameIndex] != nullptr){
+
+					group.instanceBuffers[frameIndex]->Unmap(0, nullptr);
+					group.instanceBufferMappedData[frameIndex] = nullptr;
+
+				}
+
+			}
 
 			for (size_t frameIndex = 0; frameIndex < group.constantBuffers.size(); ++frameIndex){
 
@@ -3149,6 +3779,18 @@ private:
 
 					group.constantBuffers[frameIndex]->Unmap(0, nullptr);
 					group.constantBufferMappedData[frameIndex] = nullptr;
+
+				}
+
+			}
+
+			for (size_t frameIndex = 0; frameIndex < group.skinningConstantBuffers.size(); ++frameIndex){
+
+				if (group.skinningConstantBuffers[frameIndex] != nullptr &&
+					group.skinningConstantBufferMappedData[frameIndex] != nullptr){
+
+					group.skinningConstantBuffers[frameIndex]->Unmap(0, nullptr);
+					group.skinningConstantBufferMappedData[frameIndex] = nullptr;
 
 				}
 
@@ -3263,8 +3905,12 @@ private:
 	ComPtr<ID3D12Resource> m_shadowMap;
 	std::vector<uint8_t> m_vertexShader;
 	std::vector<uint8_t> m_instancedVertexShader;
+	std::vector<uint8_t> m_skinnedVertexShader;
+	std::vector<uint8_t> m_skinnedInstancedVertexShader;
 	std::vector<uint8_t> m_shadowVertexShader;
 	std::vector<uint8_t> m_instancedShadowVertexShader;
+	std::vector<uint8_t> m_skinnedShadowVertexShader;
+	std::vector<uint8_t> m_skinnedInstancedShadowVertexShader;
 	std::vector<uint8_t> m_fullscreenVertexShader;
 	std::vector<uint8_t> m_phongPixelShader;
 	std::vector<uint8_t> m_normalPixelShader;
@@ -3306,6 +3952,7 @@ private:
 	std::vector<ModelSubMeshDrawItem> m_transparentModelDrawItems;
 	std::vector<InstancedSubMeshDrawItem> m_shadowInstancedDrawItems;
 	std::vector<InstancedSubMeshDrawItem> m_opaqueInstancedDrawItems;
+	std::vector<InstancedSubMeshDrawItem> m_transparentInstancedDrawItems;
 	std::array<uint8_t*, FrameBufferCount> m_particleConstantBufferMappedData{};
 	ParticleVertex* m_particleVertexMappedData = nullptr;
 	Camera m_camera;
