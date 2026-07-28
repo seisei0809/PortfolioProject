@@ -8,6 +8,7 @@ using Json = nlohmann::json;
 namespace{
 
 constexpr float NormalizedModelMaxExtent = 1.5f;
+constexpr double DefaultAnimationTicksPerSecond = 25.0;
 
 std::string ToLowerString(std::string text){
 
@@ -237,6 +238,117 @@ void CollectSkeletonNodes(
 			nodeIndices,
 			nodePointerIndices,
 			meshNodeIndices);
+
+	}
+
+}
+
+AnimationVectorKey ConvertAnimationVectorKey(const aiVectorKey& key){
+
+	AnimationVectorKey convertedKey;
+	convertedKey.time = key.mTime;
+	convertedKey.value = { key.mValue.x, key.mValue.y, key.mValue.z };
+	return convertedKey;
+
+}
+
+AnimationQuaternionKey ConvertAnimationQuaternionKey(const aiQuatKey& key){
+
+	AnimationQuaternionKey convertedKey;
+	convertedKey.time = key.mTime;
+	convertedKey.value = {
+		key.mValue.x,
+		key.mValue.y,
+		key.mValue.z,
+		key.mValue.w
+	};
+	return convertedKey;
+
+}
+
+void LoadAnimationClips(
+	const aiScene* scene,
+	const std::unordered_map<std::string, int>& nodeIndices,
+	MeshData& meshData){
+
+	for (unsigned int animationIndex = 0;
+		animationIndex < scene->mNumAnimations;
+		++animationIndex){
+
+		const aiAnimation* animation = scene->mAnimations[animationIndex];
+		if (animation == nullptr || animation->mDuration <= 0.0){
+
+			continue;
+
+		}
+
+		AnimationClip clip;
+		clip.name = animation->mName.C_Str();
+		clip.durationTicks = animation->mDuration;
+		clip.ticksPerSecond = animation->mTicksPerSecond > 0.0
+			? animation->mTicksPerSecond
+			: DefaultAnimationTicksPerSecond;
+
+		for (unsigned int channelIndex = 0;
+			channelIndex < animation->mNumChannels;
+			++channelIndex){
+
+			const aiNodeAnim* sourceChannel = animation->mChannels[channelIndex];
+			if (sourceChannel == nullptr){
+
+				continue;
+
+			}
+
+			const auto nodeIterator = nodeIndices.find(sourceChannel->mNodeName.C_Str());
+			if (nodeIterator == nodeIndices.end()){
+
+				continue;
+
+			}
+
+			AnimationNodeChannel channel;
+			channel.nodeIndex = nodeIterator->second;
+			channel.positionKeys.reserve(sourceChannel->mNumPositionKeys);
+			channel.rotationKeys.reserve(sourceChannel->mNumRotationKeys);
+			channel.scalingKeys.reserve(sourceChannel->mNumScalingKeys);
+
+			for (unsigned int keyIndex = 0;
+				keyIndex < sourceChannel->mNumPositionKeys;
+				++keyIndex){
+
+				channel.positionKeys.push_back(
+					ConvertAnimationVectorKey(sourceChannel->mPositionKeys[keyIndex]));
+
+			}
+
+			for (unsigned int keyIndex = 0;
+				keyIndex < sourceChannel->mNumRotationKeys;
+				++keyIndex){
+
+				channel.rotationKeys.push_back(
+					ConvertAnimationQuaternionKey(sourceChannel->mRotationKeys[keyIndex]));
+
+			}
+
+			for (unsigned int keyIndex = 0;
+				keyIndex < sourceChannel->mNumScalingKeys;
+				++keyIndex){
+
+				channel.scalingKeys.push_back(
+					ConvertAnimationVectorKey(sourceChannel->mScalingKeys[keyIndex]));
+
+			}
+
+			clip.channels.push_back(std::move(channel));
+
+		}
+
+		if (!clip.channels.empty()){
+
+			meshData.animationClips.push_back(std::move(clip));
+
+		}
 
 	}
 
@@ -1387,6 +1499,7 @@ MeshData ModelLoader::LoadModelFile(
 
 		}
 		ResolveBoneParents(scene->mRootNode, -1, firstBoneIndices, meshData);
+		LoadAnimationClips(scene, nodeIndices, meshData);
 
 	}
 

@@ -161,6 +161,46 @@ struct SkeletonNode{
 
 };
 
+struct AnimationVectorKey{
+
+	double time = 0.0;
+	DirectX::XMFLOAT3 value = { 0.0f, 0.0f, 0.0f };
+
+};
+
+struct AnimationQuaternionKey{
+
+	double time = 0.0;
+	DirectX::XMFLOAT4 value = { 0.0f, 0.0f, 0.0f, 1.0f };
+
+};
+
+struct AnimationNodeChannel{
+
+	int nodeIndex = -1;
+	std::vector<AnimationVectorKey> positionKeys;
+	std::vector<AnimationQuaternionKey> rotationKeys;
+	std::vector<AnimationVectorKey> scalingKeys;
+
+};
+
+struct AnimationClip{
+
+	std::string name;
+	double durationTicks = 0.0;
+	double ticksPerSecond = 0.0;
+	std::vector<AnimationNodeChannel> channels;
+
+};
+
+struct AnimationPlaybackState{
+
+	size_t activeClipIndex = 0;
+	double timeSeconds = 0.0;
+	bool loop = true;
+
+};
+
 struct MeshData{
 
 	std::vector<Vertex> vertices;
@@ -169,6 +209,7 @@ struct MeshData{
 	std::vector<Material> materials;
 	std::vector<BoneInfo> bones;
 	std::vector<SkeletonNode> skeletonNodes;
+	std::vector<AnimationClip> animationClips;
 	DirectX::XMFLOAT4X4 rootInverseTransform = {
 		1.0f, 0.0f, 0.0f, 0.0f,
 		0.0f, 1.0f, 0.0f, 0.0f,
@@ -307,6 +348,8 @@ struct ModelInstance{
 	bool useSkinning = false;
 	std::vector<BoneInfo> bones;
 	std::vector<SkeletonNode> skeletonNodes;
+	std::vector<AnimationClip> animationClips;
+	AnimationPlaybackState animationPlayback;
 	DirectX::XMFLOAT4X4 rootInverseTransform = {
 		1.0f, 0.0f, 0.0f, 0.0f,
 		0.0f, 1.0f, 0.0f, 0.0f,
@@ -319,7 +362,6 @@ struct ModelInstance{
 		0.0f, 0.0f, 1.0f, 0.0f,
 		0.0f, 0.0f, 0.0f, 1.0f
 	};
-	int poseBoneIndex = -1;
 	std::vector<ComPtr<ID3D12Resource>> constantBuffers;
 	std::vector<uint8_t*> constantBufferMappedData;
 	std::vector<ComPtr<ID3D12Resource>> skinningConstantBuffers;

@@ -49,7 +49,6 @@ constexpr float ParticleTrailBaseAlpha = 0.08f;
 constexpr float ParticleTrailFadeAlphaScale = 0.28f;
 constexpr float ParticleTrailBaseSizeScale = 0.5f;
 constexpr float ParticleTrailFadeSizeScale = 0.7f;
-constexpr float DemoPoseAngleDegrees = 35.0f;
 constexpr UINT ParticleMaxVertexCount =
 	ParticleEffectMaxInstances *
 	ParticleEffectMaxParticlesPerInstance *
@@ -88,9 +87,10 @@ struct InstancedModelGroup{
 	std::array<uint8_t*, FrameBufferCount> instanceBufferMappedData{};
 	std::vector<BoneInfo> bones;
 	std::vector<SkeletonNode> skeletonNodes;
+	std::vector<AnimationClip> animationClips;
+	AnimationPlaybackState animationPlayback;
 	DirectX::XMFLOAT4X4 rootInverseTransform;
 	DirectX::XMFLOAT4X4 normalizationTransform;
-	int poseBoneIndex = -1;
 	std::vector<ComPtr<ID3D12Resource>> constantBuffers;
 	std::vector<uint8_t*> constantBufferMappedData;
 	std::vector<ComPtr<ID3D12Resource>> skinningConstantBuffers;
@@ -110,92 +110,133 @@ struct LoadedModelInfo{
 	bool useSkinning = false;
 	std::vector<BoneInfo> bones;
 	std::vector<SkeletonNode> skeletonNodes;
+	std::vector<AnimationClip> animationClips;
 	DirectX::XMFLOAT4X4 rootInverseTransform;
 	DirectX::XMFLOAT4X4 normalizationTransform;
 
 };
 
-std::string NormalizeBoneName(const std::string& name){
+DirectX::XMVECTOR SampleVectorKeys(
+	const std::vector<AnimationVectorKey>& keys,
+	double timeTicks,
+	DirectX::XMVECTOR fallbackValue){
 
-	std::string normalizedName;
-	for (const char character : name){
+	if (keys.empty()){
 
-		if (std::isalnum(static_cast<unsigned char>(character))){
-
-			normalizedName.push_back(static_cast<char>(
-				std::tolower(static_cast<unsigned char>(character))));
-
-		}
+		return fallbackValue;
 
 	}
 
-	return normalizedName;
+	if (timeTicks <= keys.front().time || keys.size() == 1){
+
+		return DirectX::XMLoadFloat3(&keys.front().value);
+
+	}
+
+	for (size_t keyIndex = 0; keyIndex + 1 < keys.size(); ++keyIndex){
+
+		const AnimationVectorKey& currentKey = keys[keyIndex];
+		const AnimationVectorKey& nextKey = keys[keyIndex + 1];
+		if (timeTicks > nextKey.time){
+
+			continue;
+
+		}
+
+		const double interval = nextKey.time - currentKey.time;
+		const float blend = interval > 0.0
+			? static_cast<float>((timeTicks - currentKey.time) / interval)
+			: 0.0f;
+		return DirectX::XMVectorLerp(
+			DirectX::XMLoadFloat3(&currentKey.value),
+			DirectX::XMLoadFloat3(&nextKey.value),
+			blend);
+
+	}
+
+	return DirectX::XMLoadFloat3(&keys.back().value);
 
 }
 
-int FindDemoPoseBoneIndex(const std::vector<BoneInfo>& bones){
+DirectX::XMVECTOR SampleQuaternionKeys(
+	const std::vector<AnimationQuaternionKey>& keys,
+	double timeTicks,
+	DirectX::XMVECTOR fallbackValue){
 
-	int preferredBoneIndex = -1;
-	float preferredPivotDistanceSquared = std::numeric_limits<float>::max();
-	int fallbackBoneIndex = -1;
-	int genericArmBoneIndex = -1;
-	for (int boneIndex = 0; boneIndex < static_cast<int>(bones.size()); ++boneIndex){
+	if (keys.empty()){
 
-		const BoneInfo& bone = bones[boneIndex];
-		if (bone.nodeIndex < 0 || bone.name.starts_with("RigidMesh_")){
+		return fallbackValue;
+
+	}
+
+	if (timeTicks <= keys.front().time || keys.size() == 1){
+
+		return DirectX::XMQuaternionNormalize(DirectX::XMLoadFloat4(&keys.front().value));
+
+	}
+
+	for (size_t keyIndex = 0; keyIndex + 1 < keys.size(); ++keyIndex){
+
+		const AnimationQuaternionKey& currentKey = keys[keyIndex];
+		const AnimationQuaternionKey& nextKey = keys[keyIndex + 1];
+		if (timeTicks > nextKey.time){
 
 			continue;
 
 		}
 
-		const std::string normalizedName = NormalizeBoneName(bone.name);
-		const bool isUpperArm =
-			normalizedName.find("upperarm") != std::string::npos ||
-			normalizedName.find("uppe") != std::string::npos;
-		const bool isLeft =
-			normalizedName.find("left") != std::string::npos ||
-			normalizedName.find("lupperarm") != std::string::npos ||
-			normalizedName.find("upperarml") != std::string::npos ||
-			normalizedName.ends_with("l");
-		if (isUpperArm && isLeft){
-
-			const DirectX::XMMATRIX offsetMatrix = DirectX::XMLoadFloat4x4(&bone.offsetMatrix);
-			const DirectX::XMVECTOR pivot = DirectX::XMMatrixInverse(nullptr, offsetMatrix).r[3];
-			float pivotDistanceSquared = 0.0f;
-			DirectX::XMStoreFloat(
-				&pivotDistanceSquared,
-				DirectX::XMVector3LengthSq(pivot));
-			if (pivotDistanceSquared < preferredPivotDistanceSquared){
-
-				preferredBoneIndex = boneIndex;
-				preferredPivotDistanceSquared = pivotDistanceSquared;
-
-			}
-			continue;
-
-		}
-
-		if (fallbackBoneIndex < 0 && normalizedName.find("leftarm") != std::string::npos){
-
-			fallbackBoneIndex = boneIndex;
-
-		}
-
-		if (genericArmBoneIndex < 0 && normalizedName.find("arm") != std::string::npos){
-
-			genericArmBoneIndex = boneIndex;
-
-		}
+		const double interval = nextKey.time - currentKey.time;
+		const float blend = interval > 0.0
+			? static_cast<float>((timeTicks - currentKey.time) / interval)
+			: 0.0f;
+		return DirectX::XMQuaternionSlerp(
+			DirectX::XMLoadFloat4(&currentKey.value),
+			DirectX::XMLoadFloat4(&nextKey.value),
+			blend);
 
 	}
 
-	if (preferredBoneIndex >= 0){
+	return DirectX::XMQuaternionNormalize(DirectX::XMLoadFloat4(&keys.back().value));
 
-		return preferredBoneIndex;
+}
+
+DirectX::XMMATRIX SampleAnimationLocalTransform(
+	const AnimationNodeChannel& channel,
+	double timeTicks,
+	const DirectX::XMMATRIX& bindLocalTransform){
+
+	DirectX::XMVECTOR scale{};
+	DirectX::XMVECTOR rotation{};
+	DirectX::XMVECTOR translation{};
+	if (!DirectX::XMMatrixDecompose(
+		&scale,
+		&rotation,
+		&translation,
+		bindLocalTransform)){
+
+		scale = DirectX::XMVectorSet(1.0f, 1.0f, 1.0f, 0.0f);
+		rotation = DirectX::XMQuaternionIdentity();
+		translation = bindLocalTransform.r[3];
 
 	}
 
-	return fallbackBoneIndex >= 0 ? fallbackBoneIndex : genericArmBoneIndex;
+	const DirectX::XMVECTOR sampledTranslation = SampleVectorKeys(
+		channel.positionKeys,
+		timeTicks,
+		translation);
+	const DirectX::XMVECTOR sampledRotation = SampleQuaternionKeys(
+		channel.rotationKeys,
+		timeTicks,
+		rotation);
+	const DirectX::XMVECTOR sampledScale = SampleVectorKeys(
+		channel.scalingKeys,
+		timeTicks,
+		scale);
+
+	return
+		DirectX::XMMatrixScalingFromVector(sampledScale) *
+		DirectX::XMMatrixRotationQuaternion(sampledRotation) *
+		DirectX::XMMatrixTranslationFromVector(sampledTranslation);
 
 }
 
@@ -204,17 +245,55 @@ void BuildSkinningConstantBuffer(
 	const SkinningSource& model,
 	SkinningConstantBuffer& skinningConstantBuffer){
 
-	std::vector<DirectX::XMMATRIX> globalNodeTransforms(model.skeletonNodes.size());
-	const DirectX::XMMATRIX poseRotation = DirectX::XMMatrixRotationZ(
-		DirectX::XMConvertToRadians(DemoPoseAngleDegrees));
-	const int poseNodeIndex = model.poseBoneIndex >= 0
-		? model.bones[model.poseBoneIndex].nodeIndex
-		: -1;
+	std::vector<DirectX::XMMATRIX> localNodeTransforms;
+	localNodeTransforms.reserve(model.skeletonNodes.size());
+	for (const SkeletonNode& node : model.skeletonNodes){
 
+		localNodeTransforms.push_back(DirectX::XMLoadFloat4x4(&node.localTransform));
+
+	}
+
+	if (!model.animationClips.empty()){
+
+		const size_t activeClipIndex = std::min(
+			model.animationPlayback.activeClipIndex,
+			model.animationClips.size() - 1);
+		const AnimationClip& clip = model.animationClips[activeClipIndex];
+		double timeTicks = model.animationPlayback.timeSeconds * clip.ticksPerSecond;
+		if (model.animationPlayback.loop && clip.durationTicks > 0.0){
+
+			timeTicks = std::fmod(timeTicks, clip.durationTicks);
+
+		}
+		else{
+
+			timeTicks = std::min(timeTicks, clip.durationTicks);
+
+		}
+
+		for (const AnimationNodeChannel& channel : clip.channels){
+
+			if (channel.nodeIndex < 0 ||
+				channel.nodeIndex >= static_cast<int>(localNodeTransforms.size())){
+
+				continue;
+
+			}
+
+			localNodeTransforms[channel.nodeIndex] = SampleAnimationLocalTransform(
+				channel,
+				timeTicks,
+				localNodeTransforms[channel.nodeIndex]);
+
+		}
+
+	}
+
+	std::vector<DirectX::XMMATRIX> globalNodeTransforms(model.skeletonNodes.size());
 	for (size_t nodeIndex = 0; nodeIndex < model.skeletonNodes.size(); ++nodeIndex){
 
 		const SkeletonNode& node = model.skeletonNodes[nodeIndex];
-		globalNodeTransforms[nodeIndex] = DirectX::XMLoadFloat4x4(&node.localTransform);
+		globalNodeTransforms[nodeIndex] = localNodeTransforms[nodeIndex];
 		if (node.parentIndex >= 0){
 
 			globalNodeTransforms[nodeIndex] *= globalNodeTransforms[node.parentIndex];
@@ -227,39 +306,6 @@ void BuildSkinningConstantBuffer(
 		DirectX::XMLoadFloat4x4(&model.rootInverseTransform);
 	const DirectX::XMMATRIX normalizationTransform =
 		DirectX::XMLoadFloat4x4(&model.normalizationTransform);
-	DirectX::XMMATRIX poseDelta = DirectX::XMMatrixIdentity();
-	if (poseNodeIndex >= 0){
-
-		const DirectX::XMMATRIX poseNodeModelTransform =
-			globalNodeTransforms[poseNodeIndex] *
-			rootInverseTransform *
-			normalizationTransform;
-		const DirectX::XMVECTOR posePivot = poseNodeModelTransform.r[3];
-		poseDelta =
-			DirectX::XMMatrixTranslationFromVector(DirectX::XMVectorNegate(posePivot)) *
-			poseRotation *
-			DirectX::XMMatrixTranslationFromVector(posePivot);
-
-	}
-
-	const auto isPoseNodeOrDescendant = [&](int nodeIndex){
-
-		while (nodeIndex >= 0){
-
-			if (nodeIndex == poseNodeIndex){
-
-				return true;
-
-			}
-
-			nodeIndex = model.skeletonNodes[nodeIndex].parentIndex;
-
-		}
-
-		return false;
-
-	};
-
 	for (UINT boneIndex = 0; boneIndex < model.bones.size(); ++boneIndex){
 
 		const BoneInfo& bone = model.bones[boneIndex];
@@ -273,16 +319,11 @@ void BuildSkinningConstantBuffer(
 		}
 
 		const DirectX::XMMATRIX offsetMatrix = DirectX::XMLoadFloat4x4(&bone.offsetMatrix);
-		DirectX::XMMATRIX skinMatrix =
+		const DirectX::XMMATRIX skinMatrix =
 			offsetMatrix *
 			globalNodeTransforms[bone.nodeIndex] *
 			rootInverseTransform *
 			normalizationTransform;
-		if (isPoseNodeOrDescendant(bone.nodeIndex)){
-
-			skinMatrix *= poseDelta;
-
-		}
 		DirectX::XMStoreFloat4x4(
 			&skinningConstantBuffer.boneMatrices[boneIndex],
 			DirectX::XMMatrixTranspose(skinMatrix));
@@ -298,6 +339,63 @@ void BuildSkinningConstantBuffer(
 			DirectX::XMMatrixIdentity());
 
 	}
+
+}
+
+template<typename AnimationSource>
+void UpdateAnimationPlayback(AnimationSource& source, double deltaSeconds){
+
+	if (source.animationClips.empty()){
+
+		return;
+
+	}
+
+	source.animationPlayback.activeClipIndex = std::min(
+		source.animationPlayback.activeClipIndex,
+		source.animationClips.size() - 1);
+	const AnimationClip& clip =
+		source.animationClips[source.animationPlayback.activeClipIndex];
+	if (clip.durationTicks <= 0.0 || clip.ticksPerSecond <= 0.0){
+
+		source.animationPlayback.timeSeconds = 0.0;
+		return;
+
+	}
+
+	source.animationPlayback.timeSeconds += deltaSeconds;
+	const double durationSeconds = clip.durationTicks / clip.ticksPerSecond;
+	if (source.animationPlayback.loop){
+
+		source.animationPlayback.timeSeconds = std::fmod(
+			source.animationPlayback.timeSeconds,
+			durationSeconds);
+
+	}
+	else{
+
+		source.animationPlayback.timeSeconds = std::min(
+			source.animationPlayback.timeSeconds,
+			durationSeconds);
+
+	}
+
+}
+
+template<typename AnimationSource>
+bool SelectNextAnimationClip(AnimationSource& source){
+
+	if (source.animationClips.size() < 2){
+
+		return false;
+
+	}
+
+	source.animationPlayback.activeClipIndex =
+		(source.animationPlayback.activeClipIndex + 1) %
+		source.animationClips.size();
+	source.animationPlayback.timeSeconds = 0.0;
+	return true;
 
 }
 
@@ -403,7 +501,8 @@ void UpdateWindowTitle(
 	bool gpuInstancingEnabled,
 	bool bloomEnabled,
 	bool particleTrailEnabled,
-	LightType lightType){
+	LightType lightType,
+	const std::string& animationClipName){
 
 	std::wstring renderModeLabel = L"Phong";
 	if (renderMode == RenderMode::Normal){
@@ -446,7 +545,17 @@ void UpdateWindowTitle(
 		<< L" Trail: "
 		<< (particleTrailEnabled ? L"ON" : L"OFF")
 		<< L" Light: "
-		<< lightTypeLabel
+		<< lightTypeLabel;
+
+	if (!animationClipName.empty()){
+
+		titleStream
+			<< L" Animation: "
+			<< std::wstring(animationClipName.begin(), animationClipName.end());
+
+	}
+
+	titleStream
 		<< L" FPS: "
 		<< static_cast<int>(fps)
 		<< L" VSync: "
@@ -492,6 +601,8 @@ public:
 
 		UpdateCamera(deltaSeconds);
 		UpdateRenderModeInput();
+		UpdateAnimationInput();
+		UpdateAnimations(deltaSeconds);
 		m_sceneLightManager.UpdateInput();
 		UpdateParticleEffectInput();
 		UpdateParticles(deltaSeconds);
@@ -1348,6 +1459,58 @@ public:
 
 	}
 
+	void UpdateAnimationInput(){
+
+		if (InputManager::IsKeyPressed('N')){
+
+			for (ModelInstance& model : m_modelInstances){
+
+				SelectNextAnimationClip(model);
+
+			}
+
+			for (InstancedModelGroup& group : m_instancedModelGroups){
+
+				SelectNextAnimationClip(group);
+
+			}
+
+		}
+
+		if (InputManager::IsKeyPressed('R')){
+
+			for (ModelInstance& model : m_modelInstances){
+
+				model.animationPlayback.timeSeconds = 0.0;
+
+			}
+
+			for (InstancedModelGroup& group : m_instancedModelGroups){
+
+				group.animationPlayback.timeSeconds = 0.0;
+
+			}
+
+		}
+
+	}
+
+	void UpdateAnimations(double deltaSeconds){
+
+		for (ModelInstance& model : m_modelInstances){
+
+			UpdateAnimationPlayback(model, deltaSeconds);
+
+		}
+
+		for (InstancedModelGroup& group : m_instancedModelGroups){
+
+			UpdateAnimationPlayback(group, deltaSeconds);
+
+		}
+
+	}
+
 	void UpdateParticleEffectInput(){
 
 		const bool chargeKeyDown = InputManager::IsKeyDown('C');
@@ -1442,6 +1605,42 @@ public:
 	bool IsParticleTrailEnabled() const{
 
 		return m_particleTrailEnabled;
+
+	}
+
+	std::string GetActiveAnimationClipName() const{
+
+		for (const ModelInstance& model : m_modelInstances){
+
+			if (model.animationClips.size() < 2){
+
+				continue;
+
+			}
+
+			const size_t activeClipIndex = std::min(
+				model.animationPlayback.activeClipIndex,
+				model.animationClips.size() - 1);
+			return model.animationClips[activeClipIndex].name;
+
+		}
+
+		for (const InstancedModelGroup& group : m_instancedModelGroups){
+
+			if (group.animationClips.size() < 2){
+
+				continue;
+
+			}
+
+			const size_t activeClipIndex = std::min(
+				group.animationPlayback.activeClipIndex,
+				group.animationClips.size() - 1);
+			return group.animationClips[activeClipIndex].name;
+
+		}
+
+		return {};
 
 	}
 
@@ -2487,7 +2686,6 @@ private:
 			else{
 
 				MeshData meshData = ModelLoader::LoadModel(setting);
-
 				const uint32_t baseVertex = static_cast<uint32_t>(vertices.size());
 				const UINT baseIndex = static_cast<UINT>(indices.size());
 				const UINT materialBase = static_cast<UINT>(m_materials.size());
@@ -2527,6 +2725,7 @@ private:
 				loadedModel.useSkinning = setting.useSkinning;
 				loadedModel.bones = std::move(meshData.bones);
 				loadedModel.skeletonNodes = std::move(meshData.skeletonNodes);
+				loadedModel.animationClips = std::move(meshData.animationClips);
 				loadedModel.rootInverseTransform = meshData.rootInverseTransform;
 				loadedModel.normalizationTransform = meshData.normalizationTransform;
 				loadedModels.emplace(setting.modelKey, loadedModel);
@@ -2546,14 +2745,9 @@ private:
 			model.useSkinning = loadedModel.useSkinning;
 			model.bones = loadedModel.bones;
 			model.skeletonNodes = loadedModel.skeletonNodes;
+			model.animationClips = loadedModel.animationClips;
 			model.rootInverseTransform = loadedModel.rootInverseTransform;
 			model.normalizationTransform = loadedModel.normalizationTransform;
-			model.poseBoneIndex = FindDemoPoseBoneIndex(model.bones);
-			if (model.useSkinning && model.poseBoneIndex < 0){
-
-				throw std::runtime_error("Demo pose arm bone was not found.");
-
-			}
 
 			if (setting.useInstancing){
 
@@ -2733,9 +2927,10 @@ private:
 			group.useSkinning = model.useSkinning;
 			group.bones = model.bones;
 			group.skeletonNodes = model.skeletonNodes;
+			group.animationClips = model.animationClips;
+			group.animationPlayback = model.animationPlayback;
 			group.rootInverseTransform = model.rootInverseTransform;
 			group.normalizationTransform = model.normalizationTransform;
-			group.poseBoneIndex = model.poseBoneIndex;
 			m_instancedModelGroups.push_back(std::move(group));
 			targetGroup = &m_instancedModelGroups.back();
 
@@ -3585,7 +3780,9 @@ private:
 			if (model.useSkinning && model.skinningConstantBufferMappedData[m_frameIndex] != nullptr){
 
 				SkinningConstantBuffer skinningConstantBuffer{};
-				BuildSkinningConstantBuffer(model, skinningConstantBuffer);
+				BuildSkinningConstantBuffer(
+					model,
+					skinningConstantBuffer);
 
 				std::memcpy(
 					model.skinningConstantBufferMappedData[m_frameIndex],
@@ -3627,7 +3824,9 @@ private:
 				group.skinningConstantBufferMappedData[m_frameIndex] != nullptr){
 
 				SkinningConstantBuffer skinningConstantBuffer{};
-				BuildSkinningConstantBuffer(group, skinningConstantBuffer);
+				BuildSkinningConstantBuffer(
+					group,
+					skinningConstantBuffer);
 				std::memcpy(
 					group.skinningConstantBufferMappedData[m_frameIndex],
 					&skinningConstantBuffer,
@@ -4054,7 +4253,8 @@ int Run(int commandShow){
 
 				if (InputManager::IsKeyPressed('1') ||
 					InputManager::IsKeyPressed('B') ||
-					InputManager::IsKeyPressed('T')){
+					InputManager::IsKeyPressed('T') ||
+					InputManager::IsKeyPressed('N')){
 
 					shouldUpdateTitle = true;
 
@@ -4074,7 +4274,8 @@ int Run(int commandShow){
 						renderer.IsGpuInstancingEnabled(),
 						renderer.IsBloomEnabled(),
 						renderer.IsParticleTrailEnabled(),
-						renderer.GetLightType());
+						renderer.GetLightType(),
+						renderer.GetActiveAnimationClipName());
 					shouldUpdateTitle = false;
 
 				}
