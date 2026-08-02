@@ -94,6 +94,8 @@ public:
 
 	ID3D12PipelineState* GetParticlePipelineState() const;
 
+	ID3D12PipelineState* GetPhysicsDebugPipelineState() const;
+
 private:
 	void CreatePipelineStates();
 
@@ -110,6 +112,8 @@ private:
 	void CreateBloomPipelineStates();
 
 	void CreateParticlePipelineState();
+
+	void CreatePhysicsDebugPipelineState();
 
 	Microsoft::WRL::ComPtr<ID3D12PipelineState> CreateFullscreenPipelineState(
 		const std::uint8_t* pixelShaderData,
@@ -159,6 +163,7 @@ private:
 	Microsoft::WRL::ComPtr<ID3D12PipelineState> m_bloomBlurPipelineState;
 	Microsoft::WRL::ComPtr<ID3D12PipelineState> m_bloomCompositePipelineState;
 	Microsoft::WRL::ComPtr<ID3D12PipelineState> m_particlePipelineState;
+	Microsoft::WRL::ComPtr<ID3D12PipelineState> m_physicsDebugPipelineState;
 
 };
 

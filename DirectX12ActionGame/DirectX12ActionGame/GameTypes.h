@@ -57,7 +57,24 @@ enum class LightType : UINT{
 enum class DefaultModelType{
 
 	None,
-	Cube
+	Cube,
+	Capsule
+
+};
+
+enum class PhysicsBodyType{
+
+	None,
+	Static,
+	Dynamic,
+	Kinematic
+
+};
+
+enum class PhysicsShapeType{
+
+	Box,
+	Capsule
 
 };
 
@@ -280,7 +297,31 @@ struct Transform{
 
 	DirectX::XMFLOAT3 position = { 0.0f, 0.0f, 0.0f };
 	DirectX::XMFLOAT3 rotation = { 0.0f, 0.0f, 0.0f };
+	DirectX::XMFLOAT4 rotationQuaternion = { 0.0f, 0.0f, 0.0f, 1.0f };
 	DirectX::XMFLOAT3 scale = { 1.0f, 1.0f, 1.0f };
+	bool useQuaternion = false;
+
+};
+
+struct PhysicsSettings{
+
+	PhysicsBodyType bodyType = PhysicsBodyType::None;
+	PhysicsShapeType shapeType = PhysicsShapeType::Box;
+	DirectX::XMFLOAT3 size = { 1.0f, 1.0f, 1.0f };
+	float density = 1.0f;
+	bool isTrigger = false;
+	bool debugDraw = false;
+
+};
+
+struct PhysicsDebugShape{
+
+	Transform transform;
+	PhysicsShapeType shapeType = PhysicsShapeType::Box;
+	DirectX::XMFLOAT3 boxHalfExtents = { 0.5f, 0.5f, 0.5f };
+	float capsuleRadius = 0.5f;
+	float capsuleHalfHeight = 0.5f;
+	bool isTrigger = false;
 
 };
 
@@ -329,11 +370,13 @@ struct MaterialOverride{
 
 struct ModelLoadSettings{
 
+	std::string name;
 	DefaultModelType defaultModel = DefaultModelType::None;
 	std::filesystem::path modelPath;
 	Transform transform;
 	std::unordered_map<std::string, MaterialOverride> materialOverrides;
 	std::string modelKey;
+	PhysicsSettings physics;
 	bool useInstancing = false;
 	bool useSkinning = false;
 
@@ -341,7 +384,10 @@ struct ModelLoadSettings{
 
 struct ModelInstance{
 
+	std::string name;
 	Transform transform;
+	PhysicsSettings physics;
+	int physicsBodyHandle = -1;
 	UINT subMeshStart = 0;
 	UINT subMeshCount = 0;
 	UINT boneCount = 0;

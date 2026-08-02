@@ -143,7 +143,99 @@ DefaultModelType ParseDefaultModelType(const std::string& value){
 
 	}
 
+	if (defaultModel == "capsule"){
+
+		return DefaultModelType::Capsule;
+
+	}
+
 	throw std::runtime_error("Unknown defaultModel: " + value);
+
+}
+
+PhysicsBodyType ParsePhysicsBodyType(const std::string& value){
+
+	const std::string bodyType = ToLowerString(value);
+	if (bodyType == "none"){
+
+		return PhysicsBodyType::None;
+
+	}
+
+	if (bodyType == "static"){
+
+		return PhysicsBodyType::Static;
+
+	}
+
+	if (bodyType == "dynamic"){
+
+		return PhysicsBodyType::Dynamic;
+
+	}
+
+	if (bodyType == "kinematic"){
+
+		return PhysicsBodyType::Kinematic;
+
+	}
+
+	throw std::runtime_error("Unknown physics bodyType: " + value);
+
+}
+
+PhysicsShapeType ParsePhysicsShapeType(const std::string& value){
+
+	const std::string shapeType = ToLowerString(value);
+	if (shapeType == "box"){
+
+		return PhysicsShapeType::Box;
+
+	}
+
+	if (shapeType == "capsule"){
+
+		return PhysicsShapeType::Capsule;
+
+	}
+
+	throw std::runtime_error("Unknown physics shape: " + value);
+
+}
+
+void ReadPhysicsSettings(const Json& modelJson, PhysicsSettings& settings){
+
+	const auto physics = modelJson.find("physics");
+	if (physics == modelJson.end()){
+
+		return;
+
+	}
+
+	if (!physics->is_object()){
+
+		throw std::runtime_error("Model physics must be an object.");
+
+	}
+
+	std::string bodyType;
+	if (JsonHelpers::TryReadString(*physics, "bodyType", bodyType)){
+
+		settings.bodyType = ParsePhysicsBodyType(bodyType);
+
+	}
+
+	JsonHelpers::TryReadFloat(*physics, "density", settings.density);
+	JsonHelpers::TryReadFloat3(*physics, "size", settings.size);
+	std::string shapeType;
+	if (JsonHelpers::TryReadString(*physics, "shape", shapeType)){
+
+		settings.shapeType = ParsePhysicsShapeType(shapeType);
+
+	}
+
+	JsonHelpers::TryReadBool(*physics, "trigger", settings.isTrigger);
+	JsonHelpers::TryReadBool(*physics, "debugDraw", settings.debugDraw);
 
 }
 
@@ -173,6 +265,41 @@ Vertex CreateCubeVertex(
 	vertex.normal[2] = normalZ;
 	vertex.tangent[0] = tangentX;
 	vertex.tangent[1] = tangentY;
+	vertex.tangent[2] = tangentZ;
+	vertex.texcoord[0] = u;
+	vertex.texcoord[1] = v;
+	vertex.boneIndices[0] = 0;
+	vertex.boneWeights[0] = 1.0f;
+
+	return vertex;
+
+}
+
+Vertex CreateCapsuleVertex(
+	float x,
+	float y,
+	float z,
+	float normalX,
+	float normalY,
+	float normalZ,
+	float tangentX,
+	float tangentZ,
+	float u,
+	float v){
+
+	Vertex vertex{};
+	vertex.position[0] = x;
+	vertex.position[1] = y;
+	vertex.position[2] = z;
+	vertex.color[0] = 1.0f;
+	vertex.color[1] = 1.0f;
+	vertex.color[2] = 1.0f;
+	vertex.color[3] = 1.0f;
+	vertex.normal[0] = normalX;
+	vertex.normal[1] = normalY;
+	vertex.normal[2] = normalZ;
+	vertex.tangent[0] = tangentX;
+	vertex.tangent[1] = 0.0f;
 	vertex.tangent[2] = tangentZ;
 	vertex.texcoord[0] = u;
 	vertex.texcoord[1] = v;
@@ -608,6 +735,121 @@ MeshData CreateCubeMeshData(){
 
 }
 
+MeshData CreateCapsuleMeshData(){
+
+	constexpr UINT CapsuleSliceCount = 24;
+	constexpr UINT CapsuleHemisphereStackCount = 8;
+	constexpr float CapsuleRadius = 0.5f;
+	constexpr float CapsuleHalfHeight = 0.5f;
+	constexpr UINT CapsuleRingCount = (CapsuleHemisphereStackCount + 1) * 2;
+
+	MeshData meshData;
+	meshData.vertices.reserve(
+		static_cast<size_t>(CapsuleRingCount) *
+		static_cast<size_t>(CapsuleSliceCount + 1));
+
+	const auto appendRing = [&](float angle, float centerY, UINT ringIndex){
+
+		const float ringRadius = std::sin(angle) * CapsuleRadius;
+		const float normalY = std::cos(angle);
+		const float y = centerY + normalY * CapsuleRadius;
+		const float v = static_cast<float>(ringIndex) /
+			static_cast<float>(CapsuleRingCount - 1);
+
+		for (UINT sliceIndex = 0; sliceIndex <= CapsuleSliceCount; ++sliceIndex){
+
+			const float u = static_cast<float>(sliceIndex) /
+				static_cast<float>(CapsuleSliceCount);
+			const float azimuth = u * DirectX::XM_2PI;
+			const float azimuthCos = std::cos(azimuth);
+			const float azimuthSin = std::sin(azimuth);
+			const float normalRadius = std::sin(angle);
+
+			meshData.vertices.push_back(CreateCapsuleVertex(
+				azimuthCos * ringRadius,
+				y,
+				azimuthSin * ringRadius,
+				azimuthCos * normalRadius,
+				normalY,
+				azimuthSin * normalRadius,
+				-azimuthSin,
+				azimuthCos,
+				u,
+				v));
+
+		}
+
+	};
+
+	UINT ringIndex = 0;
+	for (UINT stackIndex = 0;
+		stackIndex <= CapsuleHemisphereStackCount;
+		++stackIndex){
+
+		const float stackT = static_cast<float>(stackIndex) /
+			static_cast<float>(CapsuleHemisphereStackCount);
+		appendRing(
+			DirectX::XM_PIDIV2 * stackT,
+			CapsuleHalfHeight,
+			ringIndex);
+		++ringIndex;
+
+	}
+
+	for (UINT stackIndex = 0;
+		stackIndex <= CapsuleHemisphereStackCount;
+		++stackIndex){
+
+		const float stackT = static_cast<float>(stackIndex) /
+			static_cast<float>(CapsuleHemisphereStackCount);
+		appendRing(
+			DirectX::XM_PIDIV2 + DirectX::XM_PIDIV2 * stackT,
+			-CapsuleHalfHeight,
+			ringIndex);
+		++ringIndex;
+
+	}
+
+	for (UINT currentRing = 0; currentRing + 1 < CapsuleRingCount; ++currentRing){
+
+		const UINT currentRingStart = currentRing * (CapsuleSliceCount + 1);
+		const UINT nextRingStart = (currentRing + 1) * (CapsuleSliceCount + 1);
+		for (UINT sliceIndex = 0; sliceIndex < CapsuleSliceCount; ++sliceIndex){
+
+			const uint32_t topLeft = currentRingStart + sliceIndex;
+			const uint32_t topRight = topLeft + 1;
+			const uint32_t bottomLeft = nextRingStart + sliceIndex;
+			const uint32_t bottomRight = bottomLeft + 1;
+
+			meshData.indices.insert(
+				meshData.indices.end(),
+				{
+					topLeft,
+					topRight,
+					bottomRight,
+					topLeft,
+					bottomRight,
+					bottomLeft
+				});
+
+		}
+
+	}
+
+	Material material;
+	meshData.materials.push_back(material);
+
+	SubMesh subMesh{};
+	subMesh.startIndex = 0;
+	subMesh.indexCount = static_cast<UINT>(meshData.indices.size());
+	subMesh.materialIndex = 0;
+	meshData.subMeshes.push_back(subMesh);
+	meshData.boundsMinY = -1.0f;
+
+	return meshData;
+
+}
+
 std::filesystem::path ResolveModelRelativePath(
 	const std::filesystem::path& modelDirectory,
 	const std::filesystem::path& configuredPath){
@@ -839,8 +1081,10 @@ ModelLoadSettings ReadModelLoadSettings(
 		ModelLoadSettings setting = ReadModelLoadSettings(root, configPath.parent_path());
 		setting.transform = ReadTransform(modelJson);
 		setting.modelKey = PathToUtf8String(configPath);
+		JsonHelpers::TryReadString(modelJson, "name", setting.name);
 		JsonHelpers::TryReadBool(modelJson, "instancing", setting.useInstancing);
 		JsonHelpers::TryReadBool(modelJson, "skinning", setting.useSkinning);
+		ReadPhysicsSettings(modelJson, setting.physics);
 		if (setting.useSkinning){
 
 			setting.modelKey += ":skinning";
@@ -852,8 +1096,10 @@ ModelLoadSettings ReadModelLoadSettings(
 
 	ModelLoadSettings setting;
 	setting.transform = ReadTransform(modelJson);
+	JsonHelpers::TryReadString(modelJson, "name", setting.name);
 	JsonHelpers::TryReadBool(modelJson, "instancing", setting.useInstancing);
 	JsonHelpers::TryReadBool(modelJson, "skinning", setting.useSkinning);
+	ReadPhysicsSettings(modelJson, setting.physics);
 
 	const auto pathIterator = modelJson.find("path");
 	const auto defaultModelIterator = modelJson.find("defaultModel");
@@ -929,8 +1175,10 @@ void AppendModelLoadSettings(
 
 		ModelLoadSettings instanceSetting = baseSetting;
 		instanceSetting.transform = ReadTransform(instanceJson);
+		JsonHelpers::TryReadString(instanceJson, "name", instanceSetting.name);
 		JsonHelpers::TryReadBool(instanceJson, "instancing", instanceSetting.useInstancing);
 		JsonHelpers::TryReadBool(instanceJson, "skinning", instanceSetting.useSkinning);
+		ReadPhysicsSettings(instanceJson, instanceSetting.physics);
 		settings.push_back(instanceSetting);
 
 	}
@@ -993,6 +1241,15 @@ MeshData ModelLoader::LoadDefaultModel(
 	if (defaultModel == DefaultModelType::Cube){
 
 		MeshData meshData = CreateCubeMeshData();
+		ApplyDefaultMaterialOverrides(meshData.materials.front(), materialOverrides);
+
+		return meshData;
+
+	}
+
+	if (defaultModel == DefaultModelType::Capsule){
+
+		MeshData meshData = CreateCapsuleMeshData();
 		ApplyDefaultMaterialOverrides(meshData.materials.front(), materialOverrides);
 
 		return meshData;

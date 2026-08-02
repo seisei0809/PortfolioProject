@@ -121,6 +121,7 @@ void PipelineStateManager::Initialize(ID3D12Device* device, const BuildSettings&
 	CreateFullscreenPipelineState();
 	CreateBloomPipelineStates();
 	CreateParticlePipelineState();
+	CreatePhysicsDebugPipelineState();
 
 }
 
@@ -201,6 +202,12 @@ ID3D12PipelineState* PipelineStateManager::GetBloomCompositePipelineState() cons
 ID3D12PipelineState* PipelineStateManager::GetParticlePipelineState() const{
 
 	return m_particlePipelineState.Get();
+
+}
+
+ID3D12PipelineState* PipelineStateManager::GetPhysicsDebugPipelineState() const{
+
+	return m_physicsDebugPipelineState.Get();
 
 }
 
@@ -554,6 +561,47 @@ void PipelineStateManager::CreateParticlePipelineState(){
 			&pipelineStateDesc,
 			IID_PPV_ARGS(&m_particlePipelineState)),
 		"CreateGraphicsPipelineState Particle");
+
+}
+
+void PipelineStateManager::CreatePhysicsDebugPipelineState(){
+
+	D3D12_RASTERIZER_DESC rasterizerDesc{};
+	rasterizerDesc.FillMode = D3D12_FILL_MODE_SOLID;
+	rasterizerDesc.CullMode = D3D12_CULL_MODE_NONE;
+	rasterizerDesc.DepthClipEnable = TRUE;
+
+	D3D12_GRAPHICS_PIPELINE_STATE_DESC pipelineStateDesc{};
+	pipelineStateDesc.pRootSignature = m_settings.rootSignature;
+	pipelineStateDesc.VS = {
+		m_settings.particleVertexShaderData,
+		m_settings.particleVertexShaderSize
+	};
+	pipelineStateDesc.PS = {
+		m_settings.particlePixelShaderData,
+		m_settings.particlePixelShaderSize
+	};
+	pipelineStateDesc.SampleMask = UINT_MAX;
+	pipelineStateDesc.RasterizerState = rasterizerDesc;
+	pipelineStateDesc.DepthStencilState.DepthEnable = FALSE;
+	pipelineStateDesc.DepthStencilState.DepthWriteMask = D3D12_DEPTH_WRITE_MASK_ZERO;
+	pipelineStateDesc.DepthStencilState.StencilEnable = FALSE;
+	pipelineStateDesc.BlendState = CreateOpaqueBlendDesc();
+	pipelineStateDesc.InputLayout = {
+		m_settings.particleInputElements,
+		m_settings.particleInputElementCount
+	};
+	pipelineStateDesc.PrimitiveTopologyType = D3D12_PRIMITIVE_TOPOLOGY_TYPE_LINE;
+	pipelineStateDesc.NumRenderTargets = 1;
+	pipelineStateDesc.RTVFormats[0] = m_settings.colorBufferFormat;
+	pipelineStateDesc.DSVFormat = DXGI_FORMAT_UNKNOWN;
+	pipelineStateDesc.SampleDesc.Count = 1;
+
+	CheckHResult(
+		m_device->CreateGraphicsPipelineState(
+			&pipelineStateDesc,
+			IID_PPV_ARGS(&m_physicsDebugPipelineState)),
+		"CreateGraphicsPipelineState Physics Debug");
 
 }
 

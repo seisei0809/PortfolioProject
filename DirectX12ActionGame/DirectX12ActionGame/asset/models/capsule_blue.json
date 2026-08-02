@@ -1,0 +1,8 @@
+{
+  "defaultModel": "Capsule",
+  "materials": {
+    "Default": {
+      "diffuseColor": [0.0, 0.0, 1.0, 1.0]
+    }
+  }
+}

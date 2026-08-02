@@ -7,6 +7,7 @@
 #include "InputManager.h"
 #include "ModelLoader.h"
 #include "ParticleEffectSystem.h"
+#include "PhysicsSystem.h"
 #include "PipelineStateManager.h"
 #include "SceneLightManager.h"
 #include "TimeManager.h"
@@ -49,11 +50,24 @@ constexpr float ParticleTrailBaseAlpha = 0.08f;
 constexpr float ParticleTrailFadeAlphaScale = 0.28f;
 constexpr float ParticleTrailBaseSizeScale = 0.5f;
 constexpr float ParticleTrailFadeSizeScale = 0.7f;
+constexpr char PhysicsTriggerName[] = "physics_trigger";
+constexpr char PhysicsMovingBoxName[] = "physics_moving_box";
+constexpr char PhysicsMovingCapsuleName[] = "physics_moving_capsule";
+constexpr float PhysicsDemoCenterX = 0.0f;
+constexpr float PhysicsDemoCenterY = 3.0f;
+constexpr float PhysicsDemoCenterZ = 2.0f;
+constexpr float PhysicsDemoAmplitude = 3.2f;
+constexpr float PhysicsDemoAngularSpeed = 1.0f;
+constexpr UINT InvalidModelIndex = std::numeric_limits<UINT>::max();
 constexpr UINT ParticleMaxVertexCount =
 	ParticleEffectMaxInstances *
 	ParticleEffectMaxParticlesPerInstance *
 	(1 + ParticleEffectTrailSampleCount) *
 	6;
+constexpr UINT PhysicsDebugMaxVertexCount = 4096;
+constexpr UINT PhysicsDebugCurveSegmentCount = 24;
+constexpr UINT ParticleVertexBufferMaxVertexCount =
+	ParticleMaxVertexCount + PhysicsDebugMaxVertexCount;
 constexpr std::array<D3D_FEATURE_LEVEL, 5> FeatureLevels = {
 
 	D3D_FEATURE_LEVEL_12_2,
@@ -588,6 +602,7 @@ public:
 		CreateShadowMap();
 		CreateMeshPipeline();
 		CreateMeshBuffers();
+		InitializePhysics();
 		CreateDrawItemLists();
 		CreateInstanceBuffers();
 		CreateConstantBuffer();
@@ -599,6 +614,7 @@ public:
 
 	void Update(double deltaSeconds){
 
+		UpdatePhysics(deltaSeconds);
 		UpdateCamera(deltaSeconds);
 		UpdateRenderModeInput();
 		UpdateAnimationInput();
@@ -634,6 +650,7 @@ public:
 		// GPUがまだこのFrameContextのCommandAllocatorを使っているなら、Reset前に待つ。
 		FrameContext& frameContext = m_frameContexts[m_frameIndex];
 		WaitForFrame(frameContext);
+		BuildParticleVertices();
 		UpdateConstantBuffer();
 		return frameContext;
 
@@ -805,6 +822,7 @@ public:
 		m_commandList->OMSetRenderTargets(1, &rtvHandle, FALSE, nullptr);
 		m_commandList->ClearRenderTargetView(rtvHandle, clearColor, 0, nullptr);
 		DrawFullscreenPass();
+		DrawPhysicsDebugPass();
 
 		TransitionResource(
 			m_renderTargets[m_frameIndex].Get(),
@@ -856,7 +874,7 @@ public:
 
 	void DrawParticlePass(){
 
-		if (m_particleVertexCount == 0){
+		if (m_particleDrawBatches.empty()){
 
 			return;
 
@@ -866,7 +884,10 @@ public:
 		m_commandList->SetGraphicsRootConstantBufferView(
 			0,
 			m_particleConstantBuffers[m_frameIndex]->GetGPUVirtualAddress());
-		m_commandList->IASetVertexBuffers(0, 1, &m_particleVertexBufferView);
+		m_commandList->IASetVertexBuffers(
+			0,
+			1,
+			&m_particleVertexBufferViews[m_frameIndex]);
 		m_commandList->IASetIndexBuffer(nullptr);
 		m_commandList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
 
@@ -884,6 +905,38 @@ public:
 			m_commandList->DrawInstanced(batch.vertexCount, 1, batch.startVertex, 0);
 
 		}
+
+	}
+
+	void DrawPhysicsDebugPass(){
+
+		if (!m_physicsDebugDrawEnabled ||
+			m_physicsDebugVertexCount == 0 ||
+			m_whiteTextureIndex == InvalidTextureIndex){
+
+			return;
+
+		}
+
+		m_commandList->SetPipelineState(
+			m_pipelineStateManager.GetPhysicsDebugPipelineState());
+		m_commandList->SetGraphicsRootConstantBufferView(
+			0,
+			m_particleConstantBuffers[m_frameIndex]->GetGPUVirtualAddress());
+		m_commandList->SetGraphicsRootDescriptorTable(
+			1,
+			m_textures[m_whiteTextureIndex].srvGpuHandle);
+		m_commandList->IASetVertexBuffers(
+			0,
+			1,
+			&m_particleVertexBufferViews[m_frameIndex]);
+		m_commandList->IASetIndexBuffer(nullptr);
+		m_commandList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_LINELIST);
+		m_commandList->DrawInstanced(
+			m_physicsDebugVertexCount,
+			1,
+			m_physicsDebugStartVertex,
+			0);
 
 	}
 
@@ -1653,6 +1706,7 @@ public:
 		}
 
 		UnmapConstantBuffers();
+		m_physicsSystem.Shutdown();
 
 		if (m_fenceEvent != nullptr){
 
@@ -2676,6 +2730,28 @@ private:
 
 		for (const ModelLoadSettings& setting : modelSettings){
 
+			if (setting.physics.bodyType != PhysicsBodyType::None && setting.useInstancing){
+
+				throw std::runtime_error("PhysX bodies must be non-instanced.");
+
+			}
+
+			if (setting.physics.bodyType != PhysicsBodyType::None &&
+				setting.physics.shapeType == PhysicsShapeType::Box &&
+				setting.defaultModel != DefaultModelType::Cube){
+
+				throw std::runtime_error("PhysX box bodies require a default cube.");
+
+			}
+
+			if (setting.physics.bodyType != PhysicsBodyType::None &&
+				setting.physics.shapeType == PhysicsShapeType::Capsule &&
+				setting.defaultModel != DefaultModelType::Capsule){
+
+				throw std::runtime_error("PhysX capsule bodies require a default capsule.");
+
+			}
+
 			LoadedModelInfo loadedModel{};
 			const auto loadedModelIterator = loadedModels.find(setting.modelKey);
 			if (loadedModelIterator != loadedModels.end()){
@@ -2733,7 +2809,9 @@ private:
 			}
 
 			ModelInstance model;
+			model.name = setting.name;
 			model.transform = setting.transform;
+			model.physics = setting.physics;
 			if (loadedModel.defaultModel == DefaultModelType::None){
 
 				model.transform.position.y -= loadedModel.boundsMinY * setting.transform.scale.y;
@@ -3187,7 +3265,8 @@ private:
 
 	void CreateParticleBuffers(){
 
-		const UINT particleVertexBufferSize = sizeof(ParticleVertex) * ParticleMaxVertexCount;
+		const UINT particleVertexBufferSize =
+			sizeof(ParticleVertex) * ParticleVertexBufferMaxVertexCount;
 
 		D3D12_HEAP_PROPERTIES heapProperties{};
 		heapProperties.Type = D3D12_HEAP_TYPE_UPLOAD;
@@ -3209,23 +3288,32 @@ private:
 		vertexBufferDesc.Layout = D3D12_TEXTURE_LAYOUT_ROW_MAJOR;
 		vertexBufferDesc.Flags = D3D12_RESOURCE_FLAG_NONE;
 
-		ThrowIfFailed(m_device->CreateCommittedResource(
-			&heapProperties,
-			D3D12_HEAP_FLAG_NONE,
-			&vertexBufferDesc,
-			D3D12_RESOURCE_STATE_GENERIC_READ,
-			nullptr,
-			IID_PPV_ARGS(&m_particleVertexBuffer)), "CreateCommittedResource ParticleVertexBuffer");
+		for (UINT frameIndex = 0; frameIndex < FrameBufferCount; ++frameIndex){
 
-		void* mappedVertexData = nullptr;
-		ThrowIfFailed(
-			m_particleVertexBuffer->Map(0, nullptr, &mappedVertexData),
-			"ParticleVertexBuffer Map");
-		m_particleVertexMappedData = static_cast<ParticleVertex*>(mappedVertexData);
+			ThrowIfFailed(m_device->CreateCommittedResource(
+				&heapProperties,
+				D3D12_HEAP_FLAG_NONE,
+				&vertexBufferDesc,
+				D3D12_RESOURCE_STATE_GENERIC_READ,
+				nullptr,
+				IID_PPV_ARGS(&m_particleVertexBuffers[frameIndex])),
+				"CreateCommittedResource ParticleVertexBuffer");
 
-		m_particleVertexBufferView.BufferLocation = m_particleVertexBuffer->GetGPUVirtualAddress();
-		m_particleVertexBufferView.SizeInBytes = particleVertexBufferSize;
-		m_particleVertexBufferView.StrideInBytes = sizeof(ParticleVertex);
+			void* mappedVertexData = nullptr;
+			ThrowIfFailed(
+				m_particleVertexBuffers[frameIndex]->Map(0, nullptr, &mappedVertexData),
+				"ParticleVertexBuffer Map");
+			m_particleVertexMappedData[frameIndex] =
+				static_cast<ParticleVertex*>(mappedVertexData);
+
+			m_particleVertexBufferViews[frameIndex].BufferLocation =
+				m_particleVertexBuffers[frameIndex]->GetGPUVirtualAddress();
+			m_particleVertexBufferViews[frameIndex].SizeInBytes =
+				particleVertexBufferSize;
+			m_particleVertexBufferViews[frameIndex].StrideInBytes =
+				sizeof(ParticleVertex);
+
+		}
 
 		const UINT constantBufferSize = (sizeof(SceneConstantBuffer) + 255) & ~255;
 
@@ -3343,6 +3431,169 @@ private:
 
 	}
 
+	void InitializePhysics(){
+
+		m_physicsSystem.Initialize();
+		m_physicsTriggerModelIndex = InvalidModelIndex;
+		m_physicsMovingBoxModelIndex = InvalidModelIndex;
+		m_physicsMovingCapsuleModelIndex = InvalidModelIndex;
+		m_physicsFallingCubeModelIndex = InvalidModelIndex;
+		m_physicsDemoTimeSeconds = 0.0;
+
+		for (UINT modelIndex = 0;
+			modelIndex < static_cast<UINT>(m_modelInstances.size());
+			++modelIndex){
+
+			ModelInstance& model = m_modelInstances[modelIndex];
+			if (model.physics.bodyType == PhysicsBodyType::Dynamic &&
+				m_physicsFallingCubeModelIndex == InvalidModelIndex){
+
+				m_physicsFallingCubeModelIndex = modelIndex;
+				m_physicsFallingCubeInitialTransform = model.transform;
+
+			}
+
+			model.physicsBodyHandle =
+				m_physicsSystem.AddBody(model.transform, model.physics);
+
+			if (model.name == PhysicsTriggerName){
+
+				m_physicsTriggerModelIndex = modelIndex;
+
+			}
+			else if (model.name == PhysicsMovingBoxName){
+
+				m_physicsMovingBoxModelIndex = modelIndex;
+
+			}
+			else if (model.name == PhysicsMovingCapsuleName){
+
+				m_physicsMovingCapsuleModelIndex = modelIndex;
+
+			}
+
+		}
+
+		if (m_physicsTriggerModelIndex == InvalidModelIndex ||
+			m_physicsMovingBoxModelIndex == InvalidModelIndex ||
+			m_physicsMovingCapsuleModelIndex == InvalidModelIndex){
+
+			throw std::runtime_error("Physics trigger demo models were not found.");
+
+		}
+
+	}
+
+	void UpdatePhysics(double deltaSeconds){
+
+		if (InputManager::IsKeyPressed('P')){
+
+			m_physicsDebugDrawEnabled = !m_physicsDebugDrawEnabled;
+
+		}
+
+		if (InputManager::IsKeyPressed('F') &&
+			m_physicsFallingCubeModelIndex != InvalidModelIndex){
+
+			ModelInstance& fallingCube =
+				m_modelInstances[m_physicsFallingCubeModelIndex];
+			m_physicsSystem.ResetDynamicBody(
+				fallingCube.physicsBodyHandle,
+				m_physicsFallingCubeInitialTransform);
+
+		}
+
+		m_physicsDemoTimeSeconds += deltaSeconds;
+		const float motionAngle =
+			static_cast<float>(m_physicsDemoTimeSeconds) * PhysicsDemoAngularSpeed;
+
+		if (m_physicsMovingBoxModelIndex != InvalidModelIndex){
+
+			ModelInstance& movingBox = m_modelInstances[m_physicsMovingBoxModelIndex];
+			Transform targetTransform = movingBox.transform;
+			targetTransform.position = {
+				PhysicsDemoCenterX + std::sin(motionAngle) * PhysicsDemoAmplitude,
+				PhysicsDemoCenterY,
+				PhysicsDemoCenterZ
+			};
+			m_physicsSystem.SetKinematicTarget(
+				movingBox.physicsBodyHandle,
+				targetTransform);
+
+		}
+
+		if (m_physicsMovingCapsuleModelIndex != InvalidModelIndex){
+
+			ModelInstance& movingCapsule =
+				m_modelInstances[m_physicsMovingCapsuleModelIndex];
+			Transform targetTransform = movingCapsule.transform;
+			targetTransform.position = {
+				PhysicsDemoCenterX +
+					std::cos(motionAngle) * PhysicsDemoAmplitude,
+				PhysicsDemoCenterY,
+				PhysicsDemoCenterZ
+			};
+			m_physicsSystem.SetKinematicTarget(
+				movingCapsule.physicsBodyHandle,
+				targetTransform);
+
+		}
+
+		m_physicsSystem.Update(deltaSeconds);
+		UpdatePhysicsTriggerColor();
+
+	}
+
+	void UpdatePhysicsTriggerColor(){
+
+		if (m_physicsTriggerModelIndex == InvalidModelIndex){
+
+			return;
+
+		}
+
+		const ModelInstance& trigger = m_modelInstances[m_physicsTriggerModelIndex];
+		const bool overlapsBox =
+			m_physicsMovingBoxModelIndex != InvalidModelIndex &&
+			m_physicsSystem.IsTriggerOverlapping(
+				trigger.physicsBodyHandle,
+				m_modelInstances[m_physicsMovingBoxModelIndex].physicsBodyHandle);
+		const bool overlapsCapsule =
+			m_physicsMovingCapsuleModelIndex != InvalidModelIndex &&
+			m_physicsSystem.IsTriggerOverlapping(
+				trigger.physicsBodyHandle,
+				m_modelInstances[m_physicsMovingCapsuleModelIndex].physicsBodyHandle);
+
+		DirectX::XMFLOAT3 color = { 1.0f, 1.0f, 1.0f };
+		if (overlapsBox){
+
+			color = { 1.0f, 0.0f, 0.0f };
+
+		}
+		if (overlapsCapsule){
+
+			color = { 0.0f, 0.0f, 1.0f };
+
+		}
+
+		for (UINT subMeshOffset = 0;
+			subMeshOffset < trigger.subMeshCount;
+			++subMeshOffset){
+
+			const SubMesh& subMesh =
+				m_subMeshes[trigger.subMeshStart + subMeshOffset];
+			Material& material = m_materials[subMesh.materialIndex];
+			material.constants.diffuseColor[0] = color.x;
+			material.constants.diffuseColor[1] = color.y;
+			material.constants.diffuseColor[2] = color.z;
+			material.constants.ambientColor[0] = color.x * 0.25f;
+			material.constants.ambientColor[1] = color.y * 0.25f;
+			material.constants.ambientColor[2] = color.z * 0.25f;
+
+		}
+
+	}
+
 	DirectX::XMMATRIX CreateWorldMatrix(const Transform& transform) const{
 
 		// Transformのscale、rotation、positionをWorld行列にまとめる。
@@ -3351,10 +3602,23 @@ private:
 			transform.scale.y,
 			transform.scale.z);
 
-		const DirectX::XMMATRIX rotation = DirectX::XMMatrixRotationRollPitchYaw(
-			transform.rotation.x,
-			transform.rotation.y,
-			transform.rotation.z);
+		DirectX::XMMATRIX rotation;
+		if (transform.useQuaternion){
+
+			const DirectX::XMVECTOR rotationQuaternion =
+				DirectX::XMLoadFloat4(&transform.rotationQuaternion);
+			rotation = DirectX::XMMatrixRotationQuaternion(
+				DirectX::XMQuaternionNormalize(rotationQuaternion));
+
+		}
+		else{
+
+			rotation = DirectX::XMMatrixRotationRollPitchYaw(
+				transform.rotation.x,
+				transform.rotation.y,
+				transform.rotation.z);
+
+		}
 
 		const DirectX::XMMATRIX translation = DirectX::XMMatrixTranslation(
 			transform.position.x,
@@ -3550,20 +3814,18 @@ private:
 		}
 
 		m_particleEffectManager.Update(0.0f);
-		BuildParticleVertices();
 
 	}
 
 	void UpdateParticles(double deltaSeconds){
 
 		m_particleEffectManager.Update(static_cast<float>(deltaSeconds));
-		BuildParticleVertices();
 
 	}
 
 	void BuildParticleVertices(){
 
-		if (m_particleVertexMappedData == nullptr){
+		if (m_particleVertexMappedData[m_frameIndex] == nullptr){
 
 			return;
 
@@ -3641,6 +3903,195 @@ private:
 				m_particleDrawBatches.push_back({ textureIndex, batchStartVertex, batchVertexCount });
 
 			}
+
+		}
+
+		BuildPhysicsDebugVertices();
+
+	}
+
+	void BuildPhysicsDebugVertices(){
+
+		m_physicsDebugStartVertex = m_particleVertexCount;
+		m_physicsDebugVertexCount = 0;
+		if (!m_physicsDebugDrawEnabled){
+
+			return;
+
+		}
+
+		m_physicsSystem.GetDebugShapes(m_physicsDebugShapes);
+		for (const PhysicsDebugShape& debugShape : m_physicsDebugShapes){
+
+			if (debugShape.shapeType == PhysicsShapeType::Box){
+
+				AppendPhysicsDebugBox(debugShape);
+
+			}
+			else{
+
+				AppendPhysicsDebugCapsule(debugShape);
+
+			}
+
+		}
+
+		m_physicsDebugVertexCount =
+			m_particleVertexCount - m_physicsDebugStartVertex;
+
+	}
+
+	void AppendPhysicsDebugBox(const PhysicsDebugShape& debugShape){
+
+		const DirectX::XMFLOAT3 half = debugShape.boxHalfExtents;
+		const std::array<DirectX::XMFLOAT3, 8> corners = { {
+			{ -half.x, -half.y, -half.z },
+			{ half.x, -half.y, -half.z },
+			{ half.x, half.y, -half.z },
+			{ -half.x, half.y, -half.z },
+			{ -half.x, -half.y, half.z },
+			{ half.x, -half.y, half.z },
+			{ half.x, half.y, half.z },
+			{ -half.x, half.y, half.z }
+		} };
+		const std::array<std::array<UINT, 2>, 12> edges = { {
+			{ 0, 1 }, { 1, 5 }, { 5, 4 }, { 4, 0 },
+			{ 3, 2 }, { 2, 6 }, { 6, 7 }, { 7, 3 },
+			{ 0, 3 }, { 1, 2 }, { 5, 6 }, { 4, 7 }
+		} };
+
+		const DirectX::XMMATRIX world = CreateWorldMatrix(debugShape.transform);
+		const DirectX::XMFLOAT4 color = debugShape.isTrigger
+			? DirectX::XMFLOAT4{ 1.0f, 1.0f, 0.0f, 1.0f }
+			: DirectX::XMFLOAT4{ 0.0f, 1.0f, 0.0f, 1.0f };
+		for (const std::array<UINT, 2>& edge : edges){
+
+			AppendPhysicsDebugLine(
+				corners[edge[0]],
+				corners[edge[1]],
+				world,
+				color);
+
+		}
+
+	}
+
+	void AppendPhysicsDebugCapsule(const PhysicsDebugShape& debugShape){
+
+		const float radius = debugShape.capsuleRadius;
+		const float halfHeight = debugShape.capsuleHalfHeight;
+		const float segmentCount = static_cast<float>(PhysicsDebugCurveSegmentCount);
+		const DirectX::XMMATRIX world = CreateWorldMatrix(debugShape.transform);
+		const DirectX::XMFLOAT4 color = debugShape.isTrigger
+			? DirectX::XMFLOAT4{ 1.0f, 1.0f, 0.0f, 1.0f }
+			: DirectX::XMFLOAT4{ 0.0f, 1.0f, 0.0f, 1.0f };
+
+		for (UINT segmentIndex = 0;
+			segmentIndex < PhysicsDebugCurveSegmentCount;
+			++segmentIndex){
+
+			const float angleA =
+				DirectX::XM_2PI * static_cast<float>(segmentIndex) / segmentCount;
+			const float angleB =
+				DirectX::XM_2PI * static_cast<float>(segmentIndex + 1) / segmentCount;
+
+			AppendPhysicsDebugLine(
+				{ std::cos(angleA) * radius, halfHeight, std::sin(angleA) * radius },
+				{ std::cos(angleB) * radius, halfHeight, std::sin(angleB) * radius },
+				world,
+				color);
+			AppendPhysicsDebugLine(
+				{ std::cos(angleA) * radius, -halfHeight, std::sin(angleA) * radius },
+				{ std::cos(angleB) * radius, -halfHeight, std::sin(angleB) * radius },
+				world,
+				color);
+
+			const float arcAngleA =
+				DirectX::XM_PI * static_cast<float>(segmentIndex) / segmentCount;
+			const float arcAngleB =
+				DirectX::XM_PI * static_cast<float>(segmentIndex + 1) / segmentCount;
+			const float bottomArcAngleA = DirectX::XM_PI + arcAngleA;
+			const float bottomArcAngleB = DirectX::XM_PI + arcAngleB;
+
+			AppendPhysicsDebugLine(
+				{ std::cos(arcAngleA) * radius, halfHeight + std::sin(arcAngleA) * radius, 0.0f },
+				{ std::cos(arcAngleB) * radius, halfHeight + std::sin(arcAngleB) * radius, 0.0f },
+				world,
+				color);
+			AppendPhysicsDebugLine(
+				{ std::cos(bottomArcAngleA) * radius, -halfHeight + std::sin(bottomArcAngleA) * radius, 0.0f },
+				{ std::cos(bottomArcAngleB) * radius, -halfHeight + std::sin(bottomArcAngleB) * radius, 0.0f },
+				world,
+				color);
+			AppendPhysicsDebugLine(
+				{ 0.0f, halfHeight + std::sin(arcAngleA) * radius, std::cos(arcAngleA) * radius },
+				{ 0.0f, halfHeight + std::sin(arcAngleB) * radius, std::cos(arcAngleB) * radius },
+				world,
+				color);
+			AppendPhysicsDebugLine(
+				{ 0.0f, -halfHeight + std::sin(bottomArcAngleA) * radius, std::cos(bottomArcAngleA) * radius },
+				{ 0.0f, -halfHeight + std::sin(bottomArcAngleB) * radius, std::cos(bottomArcAngleB) * radius },
+				world,
+				color);
+
+		}
+
+		AppendPhysicsDebugLine(
+			{ radius, -halfHeight, 0.0f },
+			{ radius, halfHeight, 0.0f },
+			world,
+			color);
+		AppendPhysicsDebugLine(
+			{ -radius, -halfHeight, 0.0f },
+			{ -radius, halfHeight, 0.0f },
+			world,
+			color);
+		AppendPhysicsDebugLine(
+			{ 0.0f, -halfHeight, radius },
+			{ 0.0f, halfHeight, radius },
+			world,
+			color);
+		AppendPhysicsDebugLine(
+			{ 0.0f, -halfHeight, -radius },
+			{ 0.0f, halfHeight, -radius },
+			world,
+			color);
+
+	}
+
+	void AppendPhysicsDebugLine(
+		const DirectX::XMFLOAT3& localStart,
+		const DirectX::XMFLOAT3& localEnd,
+		const DirectX::XMMATRIX& world,
+		const DirectX::XMFLOAT4& color){
+
+		if (m_particleVertexCount + 2 > ParticleVertexBufferMaxVertexCount){
+
+			return;
+
+		}
+
+		const DirectX::XMVECTOR start =
+			DirectX::XMVector3TransformCoord(DirectX::XMLoadFloat3(&localStart), world);
+		const DirectX::XMVECTOR end =
+			DirectX::XMVector3TransformCoord(DirectX::XMLoadFloat3(&localEnd), world);
+		const std::array<DirectX::XMVECTOR, 2> positions = { start, end };
+		for (DirectX::XMVECTOR position : positions){
+
+			ParticleVertex& vertex =
+				m_particleVertexMappedData[m_frameIndex][m_particleVertexCount];
+			DirectX::XMFLOAT3 storedPosition;
+			DirectX::XMStoreFloat3(&storedPosition, position);
+			vertex.position[0] = storedPosition.x;
+			vertex.position[1] = storedPosition.y;
+			vertex.position[2] = storedPosition.z;
+			vertex.color[0] = color.x;
+			vertex.color[1] = color.y;
+			vertex.color[2] = color.z;
+			vertex.color[3] = color.w;
+			vertex.texcoord[0] = 0.0f;
+			vertex.texcoord[1] = 0.0f;
+			++m_particleVertexCount;
 
 		}
 
@@ -3722,7 +4173,8 @@ private:
 
 		for (size_t vertexIndex = 0; vertexIndex < positions.size(); ++vertexIndex){
 
-			ParticleVertex& vertex = m_particleVertexMappedData[m_particleVertexCount];
+			ParticleVertex& vertex =
+				m_particleVertexMappedData[m_frameIndex][m_particleVertexCount];
 			DirectX::XMFLOAT3 storedPosition{};
 			DirectX::XMStoreFloat3(&storedPosition, positions[vertexIndex]);
 			vertex.position[0] = storedPosition.x;
@@ -4017,14 +4469,15 @@ private:
 
 		}
 
-		if (m_particleVertexBuffer != nullptr && m_particleVertexMappedData != nullptr){
-
-			m_particleVertexBuffer->Unmap(0, nullptr);
-			m_particleVertexMappedData = nullptr;
-
-		}
-
 		for (UINT frameIndex = 0; frameIndex < FrameBufferCount; ++frameIndex){
+
+			if (m_particleVertexBuffers[frameIndex] != nullptr &&
+				m_particleVertexMappedData[frameIndex] != nullptr){
+
+				m_particleVertexBuffers[frameIndex]->Unmap(0, nullptr);
+				m_particleVertexMappedData[frameIndex] = nullptr;
+
+			}
 
 			if (m_particleConstantBuffers[frameIndex] != nullptr &&
 				m_particleConstantBufferMappedData[frameIndex] != nullptr){
@@ -4095,7 +4548,7 @@ private:
 	PipelineStateManager m_pipelineStateManager;
 	ComPtr<ID3D12Resource> m_vertexBuffer;
 	ComPtr<ID3D12Resource> m_indexBuffer;
-	ComPtr<ID3D12Resource> m_particleVertexBuffer;
+	std::array<ComPtr<ID3D12Resource>, FrameBufferCount> m_particleVertexBuffers;
 	std::array<ComPtr<ID3D12Resource>, FrameBufferCount> m_particleConstantBuffers;
 	ComPtr<ID3D12Resource> m_sceneColorTexture;
 	ComPtr<ID3D12Resource> m_bloomExtractTexture;
@@ -4120,11 +4573,14 @@ private:
 	std::vector<uint8_t> m_bloomBlurPixelShader;
 	std::vector<uint8_t> m_bloomCompositePixelShader;
 	D3D12_VERTEX_BUFFER_VIEW m_vertexBufferView{};
-	D3D12_VERTEX_BUFFER_VIEW m_particleVertexBufferView{};
+	std::array<D3D12_VERTEX_BUFFER_VIEW, FrameBufferCount> m_particleVertexBufferViews{};
 	D3D12_INDEX_BUFFER_VIEW m_indexBufferView{};
 	UINT m_indexCount = 0;
 	UINT m_particleVertexCount = 0;
+	UINT m_physicsDebugStartVertex = 0;
+	UINT m_physicsDebugVertexCount = 0;
 	std::vector<ParticleDrawBatch> m_particleDrawBatches;
+	std::vector<PhysicsDebugShape> m_physicsDebugShapes;
 	D3D12_VIEWPORT m_viewport{};
 	D3D12_VIEWPORT m_shadowViewport{};
 	D3D12_RECT m_scissorRect{};
@@ -4146,6 +4602,11 @@ private:
 	std::vector<SubMesh> m_subMeshes;
 	std::vector<ModelInstance> m_modelInstances;
 	std::vector<InstancedModelGroup> m_instancedModelGroups;
+	UINT m_physicsTriggerModelIndex = InvalidModelIndex;
+	UINT m_physicsMovingBoxModelIndex = InvalidModelIndex;
+	UINT m_physicsMovingCapsuleModelIndex = InvalidModelIndex;
+	UINT m_physicsFallingCubeModelIndex = InvalidModelIndex;
+	Transform m_physicsFallingCubeInitialTransform;
 	std::vector<ModelSubMeshDrawItem> m_shadowModelDrawItems;
 	std::vector<ModelSubMeshDrawItem> m_opaqueModelDrawItems;
 	std::vector<ModelSubMeshDrawItem> m_transparentModelDrawItems;
@@ -4153,8 +4614,9 @@ private:
 	std::vector<InstancedSubMeshDrawItem> m_opaqueInstancedDrawItems;
 	std::vector<InstancedSubMeshDrawItem> m_transparentInstancedDrawItems;
 	std::array<uint8_t*, FrameBufferCount> m_particleConstantBufferMappedData{};
-	ParticleVertex* m_particleVertexMappedData = nullptr;
+	std::array<ParticleVertex*, FrameBufferCount> m_particleVertexMappedData{};
 	Camera m_camera;
+	PhysicsSystem m_physicsSystem;
 	SceneLightManager m_sceneLightManager;
 	ParticleEffectManager m_particleEffectManager;
 	HANDLE m_fenceEvent = nullptr;
@@ -4163,11 +4625,13 @@ private:
 	UINT m_srvDescriptorSize = 0;
 	UINT m_frameIndex = 0;
 	uint64_t m_nextFenceValue = 1;
+	double m_physicsDemoTimeSeconds = 0.0;
 	RenderMode m_renderMode = RenderMode::Phong;
 	bool m_normalTextureEnabled = false;
 	bool m_gpuInstancingEnabled = true;
 	bool m_bloomEnabled = true;
 	bool m_particleTrailEnabled = true;
+	bool m_physicsDebugDrawEnabled = true;
 	bool m_vsyncEnabled = true;
 	bool m_tearingSupported = false;
 	bool m_chargeKeyWasDown = false;

@@ -3,9 +3,49 @@
     {
       "config": "models/cube_gray.json",
       "instances": [
-        { "position": [0.0, -0.1, 0.0], "rotation": [0.0, 0.0, 0.0], "scale": [12.0, 0.2, 12.0] },
-        { "position": [12.0, -0.1, 0.0], "rotation": [0.0, 0.0, 0.0], "scale": [6.0, 0.2, 6.0] }
+        { "position": [0.0, -0.1, 0.0], "rotation": [0.0, 0.0, 0.0], "scale": [12.0, 0.2, 12.0], "physics": { "bodyType": "static" } },
+        { "position": [12.0, -0.1, 0.0], "rotation": [0.0, 0.0, 0.0], "scale": [6.0, 0.2, 6.0], "physics": { "bodyType": "static" } }
       ]
+    },
+    {
+      "name": "physics_trigger",
+      "config": "models/cube_trigger.json",
+      "position": [0.0, 3.0, 2.0],
+      "rotation": [0.0, 0.0, 0.0],
+      "scale": [2.0, 1.5, 1.5],
+      "physics": {
+        "bodyType": "static",
+        "shape": "box",
+        "size": [1.0, 1.0, 1.0],
+        "trigger": true,
+        "debugDraw": true
+      }
+    },
+    {
+      "name": "physics_moving_box",
+      "config": "models/cube_red.json",
+      "position": [0.0, 3.0, 2.0],
+      "rotation": [0.0, 0.0, 0.0],
+      "scale": [0.6, 0.6, 0.6],
+      "physics": {
+        "bodyType": "kinematic",
+        "shape": "box",
+        "size": [1.0, 1.0, 1.0],
+        "debugDraw": true
+      }
+    },
+    {
+      "name": "physics_moving_capsule",
+      "config": "models/capsule_blue.json",
+      "position": [3.2, 3.0, 2.0],
+      "rotation": [0.0, 0.0, 0.0],
+      "scale": [0.6, 0.6, 0.6],
+      "physics": {
+        "bodyType": "kinematic",
+        "shape": "capsule",
+        "size": [1.0, 1.0, 1.0],
+        "debugDraw": true
+      }
     },
     {
       "config": "models/cube_red.json",
@@ -15,9 +55,16 @@
     },
     {
       "config": "models/cube_blue.json",
-      "position": [2.1, 0.25, -2.0],
+      "position": [2.1, 4.0, -2.0],
       "rotation": [0.0, -0.4, 0.0],
-      "scale": [0.5, 0.5, 0.5]
+      "scale": [0.5, 0.5, 0.5],
+      "physics": {
+        "bodyType": "dynamic",
+        "shape": "box",
+        "size": [1.2, 1.2, 1.2],
+        "debugDraw": true,
+        "density": 1.0
+      }
     },
     {
       "config": "models/cube_green.json",
