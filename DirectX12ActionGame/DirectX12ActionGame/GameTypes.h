@@ -78,6 +78,20 @@ enum class PhysicsShapeType{
 
 };
 
+enum class SwayColliderGroup{
+
+	Head,
+	Body
+
+};
+
+constexpr std::uint32_t PhysicsCollisionLayerDefault = 1u << 0;
+constexpr std::uint32_t PhysicsCollisionLayerSway = 1u << 1;
+constexpr std::uint32_t PhysicsCollisionLayerSwayHeadCollider = 1u << 2;
+constexpr std::uint32_t PhysicsCollisionLayerSwayBodyCollider = 1u << 3;
+constexpr std::uint32_t PhysicsCollisionMaskAll = ~std::uint32_t{ 0 };
+constexpr UINT SwayColliderMaximumCount = 32;
+
 struct Light{
 
 	LightType type = LightType::Directional;
@@ -309,8 +323,84 @@ struct PhysicsSettings{
 	PhysicsShapeType shapeType = PhysicsShapeType::Box;
 	DirectX::XMFLOAT3 size = { 1.0f, 1.0f, 1.0f };
 	float density = 1.0f;
+	float gravityScale = 1.0f;
 	bool isTrigger = false;
 	bool debugDraw = false;
+	bool disableGravity = false;
+	bool disableCollision = false;
+	bool enableSpeculativeCcd = false;
+	std::uint32_t solverPositionIterations = 4;
+	std::uint32_t solverVelocityIterations = 1;
+	float maximumDepenetrationVelocity = 0.0f;
+	std::uint32_t collisionLayer = PhysicsCollisionLayerDefault;
+	std::uint32_t collisionMask = PhysicsCollisionMaskAll;
+	std::uint32_t collisionId = 0;
+	std::uint32_t ignoredCollisionIds = 0;
+
+};
+
+struct SwayBoneSettings{
+
+	std::string boneName;
+	std::vector<std::string> ignoredColliderNames;
+
+};
+
+struct SwayChainSettings{
+
+	std::string attachBoneName;
+	std::vector<SwayBoneSettings> bones;
+	PhysicsShapeType shapeType = PhysicsShapeType::Capsule;
+	DirectX::XMFLOAT3 size = { 0.04f, 0.1f, 0.04f };
+	float density = 1.0f;
+	float driveStiffness = 80.0f;
+	float driveDamping = 8.0f;
+	float linearDamping = 2.0f;
+	float angularDamping = 2.0f;
+	float gravityScale = 1.0f;
+	float twistLimit = 0.5f;
+	float swingLimit = 0.7f;
+	bool collideWithHeadCollider = false;
+	bool collideWithBodyCollider = false;
+	bool debugDraw = true;
+
+};
+
+struct SwayColliderSettings{
+
+	std::string name;
+	std::string boneName;
+	SwayColliderGroup group = SwayColliderGroup::Head;
+	PhysicsShapeType shapeType = PhysicsShapeType::Capsule;
+	DirectX::XMFLOAT3 localPosition = { 0.0f, 0.0f, 0.0f };
+	DirectX::XMFLOAT3 size = { 0.16f, 0.1f, 0.16f };
+	bool debugDraw = true;
+
+};
+
+struct SwayColliderRuntime{
+
+	int nodeIndex = -1;
+	int physicsBodyHandle = -1;
+	DirectX::XMFLOAT3 localPosition = { 0.0f, 0.0f, 0.0f };
+	Transform bodyTransform;
+
+};
+
+struct SwayBoneRuntime{
+
+	int nodeIndex = -1;
+	int physicsBodyHandle = -1;
+	Transform bodyTransform;
+
+};
+
+struct SwayChainRuntime{
+
+	int attachNodeIndex = -1;
+	int attachBodyHandle = -1;
+	Transform attachTransform;
+	std::vector<SwayBoneRuntime> bones;
 
 };
 
@@ -377,6 +467,8 @@ struct ModelLoadSettings{
 	std::unordered_map<std::string, MaterialOverride> materialOverrides;
 	std::string modelKey;
 	PhysicsSettings physics;
+	std::vector<SwayChainSettings> swayChains;
+	std::vector<SwayColliderSettings> swayColliders;
 	bool useInstancing = false;
 	bool useSkinning = false;
 
@@ -396,6 +488,12 @@ struct ModelInstance{
 	std::vector<SkeletonNode> skeletonNodes;
 	std::vector<AnimationClip> animationClips;
 	AnimationPlaybackState animationPlayback;
+	std::vector<SwayChainSettings> swayChainSettings;
+	std::vector<SwayColliderSettings> swayColliderSettings;
+	std::vector<SwayChainRuntime> swayChains;
+	std::vector<SwayColliderRuntime> swayColliders;
+	std::vector<char> swayLocalOverrideEnabled;
+	std::vector<DirectX::XMFLOAT4X4> swayLocalOverrides;
 	DirectX::XMFLOAT4X4 rootInverseTransform = {
 		1.0f, 0.0f, 0.0f, 0.0f,
 		0.0f, 1.0f, 0.0f, 0.0f,

@@ -58,6 +58,10 @@ constexpr float PhysicsDemoCenterY = 3.0f;
 constexpr float PhysicsDemoCenterZ = 2.0f;
 constexpr float PhysicsDemoAmplitude = 3.2f;
 constexpr float PhysicsDemoAngularSpeed = 1.0f;
+constexpr float SwayModelMoveSpeed = 2.0f;
+constexpr std::uint32_t SwaySolverPositionIterationCount = 8;
+constexpr std::uint32_t SwaySolverVelocityIterationCount = 2;
+constexpr float SwayMaximumDepenetrationVelocity = 3.0f;
 constexpr UINT InvalidModelIndex = std::numeric_limits<UINT>::max();
 constexpr UINT ParticleMaxVertexCount =
 	ParticleEffectMaxInstances *
@@ -103,6 +107,8 @@ struct InstancedModelGroup{
 	std::vector<SkeletonNode> skeletonNodes;
 	std::vector<AnimationClip> animationClips;
 	AnimationPlaybackState animationPlayback;
+	std::vector<char> swayLocalOverrideEnabled;
+	std::vector<DirectX::XMFLOAT4X4> swayLocalOverrides;
 	DirectX::XMFLOAT4X4 rootInverseTransform;
 	DirectX::XMFLOAT4X4 normalizationTransform;
 	std::vector<ComPtr<ID3D12Resource>> constantBuffers;
@@ -255,9 +261,7 @@ DirectX::XMMATRIX SampleAnimationLocalTransform(
 }
 
 template<typename SkinningSource>
-void BuildSkinningConstantBuffer(
-	const SkinningSource& model,
-	SkinningConstantBuffer& skinningConstantBuffer){
+std::vector<DirectX::XMMATRIX> EvaluateAnimatedLocalTransforms(const SkinningSource& model){
 
 	std::vector<DirectX::XMMATRIX> localNodeTransforms;
 	localNodeTransforms.reserve(model.skeletonNodes.size());
@@ -303,6 +307,31 @@ void BuildSkinningConstantBuffer(
 
 	}
 
+	if (model.swayLocalOverrideEnabled.size() == model.skeletonNodes.size() &&
+		model.swayLocalOverrides.size() == model.skeletonNodes.size()){
+
+		for (size_t nodeIndex = 0; nodeIndex < model.skeletonNodes.size(); ++nodeIndex){
+
+			if (model.swayLocalOverrideEnabled[nodeIndex]){
+
+				localNodeTransforms[nodeIndex] =
+					DirectX::XMLoadFloat4x4(&model.swayLocalOverrides[nodeIndex]);
+
+			}
+
+		}
+
+	}
+
+	return localNodeTransforms;
+
+}
+
+template<typename SkinningSource>
+std::vector<DirectX::XMMATRIX> BuildGlobalNodeTransforms(
+	const SkinningSource& model,
+	const std::vector<DirectX::XMMATRIX>& localNodeTransforms){
+
 	std::vector<DirectX::XMMATRIX> globalNodeTransforms(model.skeletonNodes.size());
 	for (size_t nodeIndex = 0; nodeIndex < model.skeletonNodes.size(); ++nodeIndex){
 
@@ -315,6 +344,96 @@ void BuildSkinningConstantBuffer(
 		}
 
 	}
+
+	return globalNodeTransforms;
+
+}
+
+int FindSkeletonNodeIndex(
+	const std::vector<SkeletonNode>& skeletonNodes,
+	const std::string& nodeName){
+
+	for (size_t nodeIndex = 0; nodeIndex < skeletonNodes.size(); ++nodeIndex){
+
+		if (skeletonNodes[nodeIndex].name == nodeName){
+
+			return static_cast<int>(nodeIndex);
+
+		}
+
+	}
+
+	return -1;
+
+}
+
+Transform CreateTransformFromMatrix(DirectX::FXMMATRIX matrix){
+
+	DirectX::XMVECTOR scale{};
+	DirectX::XMVECTOR rotation{};
+	DirectX::XMVECTOR translation{};
+	if (!DirectX::XMMatrixDecompose(&scale, &rotation, &translation, matrix)){
+
+		throw std::runtime_error("Failed to decompose bone transform matrix.");
+
+	}
+
+	Transform transform;
+	DirectX::XMStoreFloat3(&transform.position, translation);
+	DirectX::XMStoreFloat4(&transform.rotationQuaternion, DirectX::XMQuaternionNormalize(rotation));
+	DirectX::XMStoreFloat3(&transform.scale, scale);
+	transform.useQuaternion = true;
+	return transform;
+
+}
+
+DirectX::XMMATRIX CreateSwayLocalTransform(
+	DirectX::FXMMATRIX animatedLocalTransform,
+	DirectX::CXMMATRIX simulatedLocalTransform){
+
+	DirectX::XMVECTOR animatedScale{};
+	DirectX::XMVECTOR animatedRotation{};
+	DirectX::XMVECTOR animatedTranslation{};
+	if (!DirectX::XMMatrixDecompose(
+		&animatedScale,
+		&animatedRotation,
+		&animatedTranslation,
+		animatedLocalTransform)){
+
+		throw std::runtime_error("Failed to decompose animated sway bone transform.");
+
+	}
+
+	DirectX::XMVECTOR simulatedScale{};
+	DirectX::XMVECTOR simulatedRotation{};
+	DirectX::XMVECTOR simulatedTranslation{};
+	if (!DirectX::XMMatrixDecompose(
+		&simulatedScale,
+		&simulatedRotation,
+		&simulatedTranslation,
+		simulatedLocalTransform)){
+
+		throw std::runtime_error("Failed to decompose simulated sway bone transform.");
+
+	}
+
+	return
+		DirectX::XMMatrixScalingFromVector(animatedScale) *
+		DirectX::XMMatrixRotationQuaternion(
+			DirectX::XMQuaternionNormalize(simulatedRotation)) *
+		DirectX::XMMatrixTranslationFromVector(animatedTranslation);
+
+}
+
+template<typename SkinningSource>
+void BuildSkinningConstantBuffer(
+	const SkinningSource& model,
+	SkinningConstantBuffer& skinningConstantBuffer){
+
+	const std::vector<DirectX::XMMATRIX> localNodeTransforms =
+		EvaluateAnimatedLocalTransforms(model);
+	const std::vector<DirectX::XMMATRIX> globalNodeTransforms =
+		BuildGlobalNodeTransforms(model, localNodeTransforms);
 
 	const DirectX::XMMATRIX rootInverseTransform =
 		DirectX::XMLoadFloat4x4(&model.rootInverseTransform);
@@ -516,7 +635,8 @@ void UpdateWindowTitle(
 	bool bloomEnabled,
 	bool particleTrailEnabled,
 	LightType lightType,
-	const std::string& animationClipName){
+	const std::string& animationClipName,
+	bool swayEnabled){
 
 	std::wstring renderModeLabel = L"Phong";
 	if (renderMode == RenderMode::Normal){
@@ -570,6 +690,10 @@ void UpdateWindowTitle(
 	}
 
 	titleStream
+		<< L" Sway: "
+		<< (swayEnabled ? L"ON" : L"OFF");
+
+	titleStream
 		<< L" FPS: "
 		<< static_cast<int>(fps)
 		<< L" VSync: "
@@ -614,11 +738,11 @@ public:
 
 	void Update(double deltaSeconds){
 
-		UpdatePhysics(deltaSeconds);
 		UpdateCamera(deltaSeconds);
 		UpdateRenderModeInput();
 		UpdateAnimationInput();
 		UpdateAnimations(deltaSeconds);
+		UpdatePhysics(deltaSeconds);
 		m_sceneLightManager.UpdateInput();
 		UpdateParticleEffectInput();
 		UpdateParticles(deltaSeconds);
@@ -1658,6 +1782,12 @@ public:
 	bool IsParticleTrailEnabled() const{
 
 		return m_particleTrailEnabled;
+
+	}
+
+	bool IsSwayEnabled() const{
+
+		return m_swayEnabled;
 
 	}
 
@@ -2812,6 +2942,8 @@ private:
 			model.name = setting.name;
 			model.transform = setting.transform;
 			model.physics = setting.physics;
+			model.swayChainSettings = setting.swayChains;
+			model.swayColliderSettings = setting.swayColliders;
 			if (loadedModel.defaultModel == DefaultModelType::None){
 
 				model.transform.position.y -= loadedModel.boundsMinY * setting.transform.scale.y;
@@ -2828,6 +2960,13 @@ private:
 			model.normalizationTransform = loadedModel.normalizationTransform;
 
 			if (setting.useInstancing){
+
+				if (!setting.swayChains.empty() || !setting.swayColliders.empty()){
+
+					throw std::runtime_error(
+						"Sway chains and colliders require a non-instanced skinned model.");
+
+				}
 
 				AddInstancedModelInstance(setting, model);
 
@@ -3482,6 +3621,417 @@ private:
 
 		}
 
+		InitializeSwayChains();
+
+	}
+
+	DirectX::XMMATRIX CreateBoneModelMatrix(
+		const ModelInstance& model,
+		const DirectX::XMMATRIX& globalNodeTransform) const{
+
+		const DirectX::XMMATRIX rootInverseTransform =
+			DirectX::XMLoadFloat4x4(&model.rootInverseTransform);
+		const DirectX::XMMATRIX normalizationTransform =
+			DirectX::XMLoadFloat4x4(&model.normalizationTransform);
+		return globalNodeTransform * rootInverseTransform * normalizationTransform;
+
+	}
+
+	DirectX::XMMATRIX CreateBoneWorldMatrix(
+		const ModelInstance& model,
+		const DirectX::XMMATRIX& globalNodeTransform) const{
+
+		return CreateBoneModelMatrix(model, globalNodeTransform) *
+			CreateWorldMatrix(model.transform);
+
+	}
+
+	Transform CreateSwayColliderTransform(
+		const ModelInstance& model,
+		const DirectX::XMMATRIX& globalNodeTransform,
+		const DirectX::XMFLOAT3& localPosition) const{
+
+		Transform transform = CreateTransformFromMatrix(
+			CreateBoneWorldMatrix(model, globalNodeTransform));
+		const DirectX::XMVECTOR scaledLocalPosition = DirectX::XMVectorSet(
+			localPosition.x * model.transform.scale.x,
+			localPosition.y * model.transform.scale.y,
+			localPosition.z * model.transform.scale.z,
+			0.0f);
+		const DirectX::XMVECTOR rotation =
+			DirectX::XMLoadFloat4(&transform.rotationQuaternion);
+		const DirectX::XMVECTOR rotatedOffset =
+			DirectX::XMVector3Rotate(scaledLocalPosition, rotation);
+		const DirectX::XMVECTOR position =
+			DirectX::XMVectorAdd(
+				DirectX::XMLoadFloat3(&transform.position),
+				rotatedOffset);
+		DirectX::XMStoreFloat3(&transform.position, position);
+		transform.scale = { 1.0f, 1.0f, 1.0f };
+		return transform;
+
+	}
+
+	void InitializeSwayChains(){
+
+		UINT nextSwayColliderId = 0;
+		for (ModelInstance& model : m_modelInstances){
+
+			if (model.swayChainSettings.empty() &&
+				model.swayColliderSettings.empty()){
+
+				continue;
+
+			}
+
+			if (!model.useSkinning){
+
+				throw std::runtime_error("Sway chains require a skinned model.");
+
+			}
+
+			model.swayLocalOverrideEnabled.assign(model.skeletonNodes.size(), 0);
+			model.swayLocalOverrides.resize(model.skeletonNodes.size());
+			for (DirectX::XMFLOAT4X4& overrideMatrix : model.swayLocalOverrides){
+
+				DirectX::XMStoreFloat4x4(&overrideMatrix, DirectX::XMMatrixIdentity());
+
+			}
+
+			const std::vector<DirectX::XMMATRIX> localNodeTransforms =
+				EvaluateAnimatedLocalTransforms(model);
+			const std::vector<DirectX::XMMATRIX> globalNodeTransforms =
+				BuildGlobalNodeTransforms(model, localNodeTransforms);
+			if (nextSwayColliderId + model.swayColliderSettings.size() >
+				SwayColliderMaximumCount){
+
+				throw std::runtime_error("Too many sway colliders for collision filtering.");
+
+			}
+
+			std::unordered_map<std::string, std::uint32_t> swayColliderIds;
+			for (UINT colliderIndex = 0;
+				colliderIndex < static_cast<UINT>(model.swayColliderSettings.size());
+				++colliderIndex){
+
+				const std::string& colliderName =
+					model.swayColliderSettings[colliderIndex].name;
+				const bool inserted = swayColliderIds.emplace(
+					colliderName,
+					1u << nextSwayColliderId).second;
+				if (!inserted){
+
+					throw std::runtime_error(
+						"Sway collider name is configured more than once: " +
+						colliderName);
+
+				}
+				++nextSwayColliderId;
+
+			}
+
+			// AddBody は渡した Transform へのポインタを保持するため、
+			// ベクタへ後から移動させると不正参照になる。あらかじめ領域を確保し、
+			// その場で確定した要素へ AddBody するようにする。
+			model.swayChains.reserve(model.swayChainSettings.size());
+			std::vector<char> configuredSwayNodes(model.skeletonNodes.size(), 0);
+
+			for (const SwayChainSettings& chainSettings : model.swayChainSettings){
+
+				model.swayChains.push_back(SwayChainRuntime{});
+				SwayChainRuntime& chain = model.swayChains.back();
+				chain.attachNodeIndex = FindSkeletonNodeIndex(
+					model.skeletonNodes,
+					chainSettings.attachBoneName);
+				if (chain.attachNodeIndex < 0){
+
+					throw std::runtime_error(
+						"Sway attachBone was not found: " + chainSettings.attachBoneName);
+
+				}
+
+				chain.attachTransform = CreateTransformFromMatrix(
+					CreateBoneWorldMatrix(
+						model,
+						globalNodeTransforms[chain.attachNodeIndex]));
+				chain.attachTransform.scale = { 1.0f, 1.0f, 1.0f };
+
+				PhysicsSettings attachPhysics;
+				attachPhysics.bodyType = PhysicsBodyType::Kinematic;
+				attachPhysics.shapeType = chainSettings.shapeType;
+				attachPhysics.size = chainSettings.size;
+				attachPhysics.debugDraw = chainSettings.debugDraw;
+				attachPhysics.disableCollision = true;
+				chain.attachBodyHandle =
+					m_physicsSystem.AddBody(chain.attachTransform, attachPhysics);
+
+				PhysicsSystem::BodyHandle previousBodyHandle = chain.attachBodyHandle;
+				int expectedParentNodeIndex = chain.attachNodeIndex;
+				chain.bones.reserve(chainSettings.bones.size());
+				for (const SwayBoneSettings& boneSettings : chainSettings.bones){
+
+					SwayBoneRuntime& swayBone = chain.bones.emplace_back();
+					swayBone.nodeIndex = FindSkeletonNodeIndex(
+						model.skeletonNodes,
+						boneSettings.boneName);
+					if (swayBone.nodeIndex < 0){
+
+						throw std::runtime_error(
+							"Sway bone was not found: " + boneSettings.boneName);
+
+					}
+					if (model.skeletonNodes[swayBone.nodeIndex].parentIndex !=
+						expectedParentNodeIndex){
+
+						throw std::runtime_error(
+							"Sway bones must be listed in direct parent-child order: " +
+							boneSettings.boneName);
+
+					}
+					if (configuredSwayNodes[swayBone.nodeIndex]){
+
+						throw std::runtime_error(
+							"Sway bone is configured more than once: " +
+							boneSettings.boneName);
+
+					}
+					configuredSwayNodes[swayBone.nodeIndex] = 1;
+
+					swayBone.bodyTransform = CreateTransformFromMatrix(
+						CreateBoneWorldMatrix(
+							model,
+							globalNodeTransforms[swayBone.nodeIndex]));
+					swayBone.bodyTransform.scale = { 1.0f, 1.0f, 1.0f };
+
+					PhysicsSettings bonePhysics;
+					bonePhysics.bodyType = PhysicsBodyType::Dynamic;
+					bonePhysics.shapeType = chainSettings.shapeType;
+					bonePhysics.size = chainSettings.size;
+					bonePhysics.density = chainSettings.density;
+					bonePhysics.gravityScale = chainSettings.gravityScale;
+					bonePhysics.debugDraw = chainSettings.debugDraw;
+					bonePhysics.enableSpeculativeCcd = true;
+					bonePhysics.solverPositionIterations =
+						SwaySolverPositionIterationCount;
+					bonePhysics.solverVelocityIterations =
+						SwaySolverVelocityIterationCount;
+					bonePhysics.maximumDepenetrationVelocity =
+						SwayMaximumDepenetrationVelocity;
+					std::uint32_t collisionMask = 0;
+					if (chainSettings.collideWithHeadCollider){
+
+						collisionMask |= PhysicsCollisionLayerSwayHeadCollider;
+
+					}
+					if (chainSettings.collideWithBodyCollider){
+
+						collisionMask |= PhysicsCollisionLayerSwayBodyCollider;
+
+					}
+					bonePhysics.disableCollision = collisionMask == 0;
+					if (collisionMask != 0){
+
+						bonePhysics.collisionLayer = PhysicsCollisionLayerSway;
+						bonePhysics.collisionMask = collisionMask;
+
+					}
+					for (const std::string& ignoredColliderName :
+						boneSettings.ignoredColliderNames){
+
+						const auto colliderIterator =
+							swayColliderIds.find(ignoredColliderName);
+						if (colliderIterator == swayColliderIds.end()){
+
+							throw std::runtime_error(
+								"Ignored sway collider was not found: " +
+								ignoredColliderName);
+
+						}
+
+						bonePhysics.ignoredCollisionIds |= colliderIterator->second;
+
+					}
+					swayBone.physicsBodyHandle =
+						m_physicsSystem.AddBody(swayBone.bodyTransform, bonePhysics);
+					m_physicsSystem.SetBodyDamping(
+						swayBone.physicsBodyHandle,
+						chainSettings.linearDamping,
+						chainSettings.angularDamping);
+					m_physicsSystem.CreateD6SwayJoint(
+						previousBodyHandle,
+						swayBone.physicsBodyHandle,
+						chainSettings.driveStiffness,
+						chainSettings.driveDamping,
+						chainSettings.twistLimit,
+						chainSettings.swingLimit);
+
+					previousBodyHandle = swayBone.physicsBodyHandle;
+					expectedParentNodeIndex = swayBone.nodeIndex;
+
+				}
+
+			}
+
+			model.swayColliders.reserve(model.swayColliderSettings.size());
+			for (UINT colliderIndex = 0;
+				colliderIndex < static_cast<UINT>(model.swayColliderSettings.size());
+				++colliderIndex){
+
+				const SwayColliderSettings& colliderSettings =
+					model.swayColliderSettings[colliderIndex];
+
+				const int nodeIndex = FindSkeletonNodeIndex(
+					model.skeletonNodes,
+					colliderSettings.boneName);
+				if (nodeIndex < 0){
+
+					throw std::runtime_error(
+						"Sway collider bone was not found: " + colliderSettings.boneName);
+
+				}
+				SwayColliderRuntime& collider = model.swayColliders.emplace_back();
+				collider.nodeIndex = nodeIndex;
+				collider.localPosition = colliderSettings.localPosition;
+				collider.bodyTransform = CreateSwayColliderTransform(
+					model,
+					globalNodeTransforms[nodeIndex],
+					collider.localPosition);
+
+				PhysicsSettings colliderPhysics;
+				colliderPhysics.bodyType = PhysicsBodyType::Kinematic;
+				colliderPhysics.shapeType = colliderSettings.shapeType;
+				colliderPhysics.size = colliderSettings.size;
+				colliderPhysics.debugDraw = colliderSettings.debugDraw;
+				colliderPhysics.enableSpeculativeCcd = true;
+				colliderPhysics.collisionLayer =
+					colliderSettings.group == SwayColliderGroup::Head
+					? PhysicsCollisionLayerSwayHeadCollider
+					: PhysicsCollisionLayerSwayBodyCollider;
+				colliderPhysics.collisionMask = PhysicsCollisionLayerSway;
+				colliderPhysics.collisionId = swayColliderIds.at(
+					colliderSettings.name);
+				collider.physicsBodyHandle =
+					m_physicsSystem.AddBody(collider.bodyTransform, colliderPhysics);
+
+			}
+
+		}
+
+	}
+
+	void UpdateSwayChains(){
+
+		for (ModelInstance& model : m_modelInstances){
+
+			if (model.swayChains.empty()){
+
+				continue;
+
+			}
+
+			const DirectX::XMMATRIX characterWorld = CreateWorldMatrix(model.transform);
+			DirectX::XMVECTOR worldDeterminant{};
+			const DirectX::XMMATRIX inverseCharacterWorld =
+				DirectX::XMMatrixInverse(&worldDeterminant, characterWorld);
+			const DirectX::XMMATRIX rootInverseTransform =
+				DirectX::XMLoadFloat4x4(&model.rootInverseTransform);
+			const DirectX::XMMATRIX normalizationTransform =
+				DirectX::XMLoadFloat4x4(&model.normalizationTransform);
+			DirectX::XMVECTOR modelSpaceDeterminant{};
+			const DirectX::XMMATRIX inverseModelSpace =
+				DirectX::XMMatrixInverse(
+					&modelSpaceDeterminant,
+					rootInverseTransform * normalizationTransform);
+
+			std::vector<DirectX::XMMATRIX> localNodeTransforms =
+				EvaluateAnimatedLocalTransforms(model);
+			std::vector<DirectX::XMMATRIX> globalNodeTransforms =
+				BuildGlobalNodeTransforms(model, localNodeTransforms);
+
+			for (SwayChainRuntime& chain : model.swayChains){
+
+				for (SwayBoneRuntime& swayBone : chain.bones){
+
+					const DirectX::XMMATRIX boneWorld =
+						CreateWorldMatrix(swayBone.bodyTransform);
+					const DirectX::XMMATRIX boneGlobal =
+						boneWorld * inverseCharacterWorld * inverseModelSpace;
+
+					DirectX::XMMATRIX parentGlobal = DirectX::XMMatrixIdentity();
+					const int parentIndex =
+						model.skeletonNodes[swayBone.nodeIndex].parentIndex;
+					if (parentIndex >= 0){
+
+						parentGlobal = globalNodeTransforms[parentIndex];
+
+					}
+
+					DirectX::XMVECTOR parentDeterminant{};
+					const DirectX::XMMATRIX simulatedLocalTransform =
+						boneGlobal * DirectX::XMMatrixInverse(&parentDeterminant, parentGlobal);
+					const DirectX::XMMATRIX localTransform = CreateSwayLocalTransform(
+						localNodeTransforms[swayBone.nodeIndex],
+						simulatedLocalTransform);
+					DirectX::XMStoreFloat4x4(
+						&model.swayLocalOverrides[swayBone.nodeIndex],
+						localTransform);
+					model.swayLocalOverrideEnabled[swayBone.nodeIndex] = 1;
+					localNodeTransforms[swayBone.nodeIndex] = localTransform;
+					globalNodeTransforms[swayBone.nodeIndex] = localTransform * parentGlobal;
+
+				}
+
+			}
+
+		}
+
+	}
+
+	void UpdateSwayModelMovement(double deltaSeconds){
+
+		DirectX::XMFLOAT3 move{};
+		const float moveSpeed = SwayModelMoveSpeed * static_cast<float>(deltaSeconds);
+		if (InputManager::IsKeyDown('I')){
+
+			move.z += moveSpeed;
+
+		}
+		if (InputManager::IsKeyDown('K')){
+
+			move.z -= moveSpeed;
+
+		}
+		if (InputManager::IsKeyDown('J')){
+
+			move.x -= moveSpeed;
+
+		}
+		if (InputManager::IsKeyDown('L')){
+
+			move.x += moveSpeed;
+
+		}
+
+		if (move.x == 0.0f && move.z == 0.0f){
+
+			return;
+
+		}
+
+		for (ModelInstance& model : m_modelInstances){
+
+			if (model.swayChainSettings.empty()){
+
+				continue;
+
+			}
+
+			model.transform.position.x += move.x;
+			model.transform.position.z += move.z;
+			break;
+
+		}
+
 	}
 
 	void UpdatePhysics(double deltaSeconds){
@@ -3491,6 +4041,14 @@ private:
 			m_physicsDebugDrawEnabled = !m_physicsDebugDrawEnabled;
 
 		}
+
+		if (InputManager::IsKeyPressed('O')){
+
+			m_swayEnabled = !m_swayEnabled;
+
+		}
+
+		UpdateSwayModelMovement(deltaSeconds);
 
 		if (InputManager::IsKeyPressed('F') &&
 			m_physicsFallingCubeModelIndex != InvalidModelIndex){
@@ -3539,7 +4097,56 @@ private:
 
 		}
 
+		for (ModelInstance& model : m_modelInstances){
+
+			if (model.swayChains.empty() && model.swayColliders.empty()){
+
+				continue;
+
+			}
+
+			std::fill(
+				model.swayLocalOverrideEnabled.begin(),
+				model.swayLocalOverrideEnabled.end(),
+				0);
+			const std::vector<DirectX::XMMATRIX> animatedLocalTransforms =
+				EvaluateAnimatedLocalTransforms(model);
+			const std::vector<DirectX::XMMATRIX> animatedGlobalTransforms =
+				BuildGlobalNodeTransforms(model, animatedLocalTransforms);
+
+			for (SwayChainRuntime& chain : model.swayChains){
+
+				chain.attachTransform = CreateTransformFromMatrix(
+					CreateBoneWorldMatrix(
+						model,
+						animatedGlobalTransforms[chain.attachNodeIndex]));
+				chain.attachTransform.scale = { 1.0f, 1.0f, 1.0f };
+				m_physicsSystem.SetKinematicTarget(
+					chain.attachBodyHandle,
+					chain.attachTransform);
+
+			}
+
+			for (SwayColliderRuntime& collider : model.swayColliders){
+
+				collider.bodyTransform = CreateSwayColliderTransform(
+					model,
+					animatedGlobalTransforms[collider.nodeIndex],
+					collider.localPosition);
+				m_physicsSystem.SetKinematicTarget(
+					collider.physicsBodyHandle,
+					collider.bodyTransform);
+
+			}
+
+		}
+
 		m_physicsSystem.Update(deltaSeconds);
+		if (m_swayEnabled){
+
+			UpdateSwayChains();
+
+		}
 		UpdatePhysicsTriggerColor();
 
 	}
@@ -4632,6 +5239,7 @@ private:
 	bool m_bloomEnabled = true;
 	bool m_particleTrailEnabled = true;
 	bool m_physicsDebugDrawEnabled = true;
+	bool m_swayEnabled = true;
 	bool m_vsyncEnabled = true;
 	bool m_tearingSupported = false;
 	bool m_chargeKeyWasDown = false;
@@ -4718,7 +5326,8 @@ int Run(int commandShow){
 				if (InputManager::IsKeyPressed('1') ||
 					InputManager::IsKeyPressed('B') ||
 					InputManager::IsKeyPressed('T') ||
-					InputManager::IsKeyPressed('N')){
+					InputManager::IsKeyPressed('N') ||
+					InputManager::IsKeyPressed('O')){
 
 					shouldUpdateTitle = true;
 
@@ -4739,7 +5348,8 @@ int Run(int commandShow){
 						renderer.IsBloomEnabled(),
 						renderer.IsParticleTrailEnabled(),
 						renderer.GetLightType(),
-						renderer.GetActiveAnimationClipName());
+						renderer.GetActiveAnimationClipName(),
+						renderer.IsSwayEnabled());
 					shouldUpdateTitle = false;
 
 				}

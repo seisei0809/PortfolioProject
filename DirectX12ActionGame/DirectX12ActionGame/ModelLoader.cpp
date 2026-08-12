@@ -203,6 +203,25 @@ PhysicsShapeType ParsePhysicsShapeType(const std::string& value){
 
 }
 
+SwayColliderGroup ParseSwayColliderGroup(const std::string& value){
+
+	const std::string group = ToLowerString(value);
+	if (group == "head"){
+
+		return SwayColliderGroup::Head;
+
+	}
+
+	if (group == "body"){
+
+		return SwayColliderGroup::Body;
+
+	}
+
+	throw std::runtime_error("Unknown sway collider group: " + value);
+
+}
+
 void ReadPhysicsSettings(const Json& modelJson, PhysicsSettings& settings){
 
 	const auto physics = modelJson.find("physics");
@@ -236,6 +255,233 @@ void ReadPhysicsSettings(const Json& modelJson, PhysicsSettings& settings){
 
 	JsonHelpers::TryReadBool(*physics, "trigger", settings.isTrigger);
 	JsonHelpers::TryReadBool(*physics, "debugDraw", settings.debugDraw);
+	JsonHelpers::TryReadBool(*physics, "disableGravity", settings.disableGravity);
+	JsonHelpers::TryReadBool(*physics, "disableCollision", settings.disableCollision);
+
+}
+
+void ReadSwayChains(const Json& modelJson, std::vector<SwayChainSettings>& swayChains){
+
+	const auto swayChainsJson = modelJson.find("swayChains");
+	if (swayChainsJson == modelJson.end()){
+
+		return;
+
+	}
+
+	if (!swayChainsJson->is_array()){
+
+		throw std::runtime_error("Model swayChains must be an array.");
+
+	}
+	swayChains.clear();
+
+	for (const Json& chainJson : *swayChainsJson){
+
+		if (!chainJson.is_object()){
+
+			throw std::runtime_error("Each swayChains entry must be an object.");
+
+		}
+
+		SwayChainSettings settings;
+		if (!JsonHelpers::TryReadString(chainJson, "attachBone", settings.attachBoneName) ||
+			settings.attachBoneName.empty()){
+
+			throw std::runtime_error("swayChains entry needs attachBone.");
+
+		}
+
+		const auto bonesJson = chainJson.find("bones");
+		if (bonesJson == chainJson.end() || !bonesJson->is_array() || bonesJson->empty()){
+
+			throw std::runtime_error("swayChains entry needs a non-empty bones array.");
+
+		}
+
+		for (const Json& boneJson : *bonesJson){
+
+			SwayBoneSettings boneSettings;
+			if (boneJson.is_string()){
+
+				boneSettings.boneName = boneJson.get<std::string>();
+
+			}
+			else if (boneJson.is_object()){
+
+				if (!JsonHelpers::TryReadString(
+					boneJson,
+					"name",
+					boneSettings.boneName) ||
+					boneSettings.boneName.empty()){
+
+					throw std::runtime_error("swayChains bone object needs name.");
+
+				}
+
+				const auto ignoreCollidersJson = boneJson.find("ignoreColliders");
+				if (ignoreCollidersJson != boneJson.end()){
+
+					if (!ignoreCollidersJson->is_array()){
+
+						throw std::runtime_error(
+							"swayChains bone ignoreColliders must be an array.");
+
+					}
+
+					for (const Json& colliderJson : *ignoreCollidersJson){
+
+						if (!colliderJson.is_string()){
+
+							throw std::runtime_error(
+								"swayChains bone ignoreColliders entries must be strings.");
+
+						}
+
+						boneSettings.ignoredColliderNames.push_back(
+							colliderJson.get<std::string>());
+
+					}
+
+				}
+
+			}
+			else{
+
+				throw std::runtime_error(
+					"swayChains bones entries must be strings or objects.");
+
+			}
+
+			if (boneSettings.boneName.empty()){
+
+				throw std::runtime_error("swayChains bone name must not be empty.");
+
+			}
+
+			settings.bones.push_back(std::move(boneSettings));
+
+		}
+
+		std::string shapeType;
+		if (JsonHelpers::TryReadString(chainJson, "shape", shapeType)){
+
+			settings.shapeType = ParsePhysicsShapeType(shapeType);
+
+		}
+
+		JsonHelpers::TryReadFloat3(chainJson, "size", settings.size);
+		JsonHelpers::TryReadFloat(chainJson, "density", settings.density);
+		JsonHelpers::TryReadFloat(chainJson, "driveStiffness", settings.driveStiffness);
+		JsonHelpers::TryReadFloat(chainJson, "driveDamping", settings.driveDamping);
+		JsonHelpers::TryReadFloat(chainJson, "linearDamping", settings.linearDamping);
+		JsonHelpers::TryReadFloat(chainJson, "angularDamping", settings.angularDamping);
+		JsonHelpers::TryReadFloat(chainJson, "gravityScale", settings.gravityScale);
+		JsonHelpers::TryReadFloat(chainJson, "twistLimit", settings.twistLimit);
+		JsonHelpers::TryReadFloat(chainJson, "swingLimit", settings.swingLimit);
+		JsonHelpers::TryReadBool(
+			chainJson,
+			"collideWithHeadCollider",
+			settings.collideWithHeadCollider);
+		JsonHelpers::TryReadBool(
+			chainJson,
+			"collideWithBodyCollider",
+			settings.collideWithBodyCollider);
+		JsonHelpers::TryReadBool(chainJson, "debugDraw", settings.debugDraw);
+		if (settings.size.x <= 0.0f ||
+			settings.size.y <= 0.0f ||
+			settings.size.z <= 0.0f ||
+			settings.density <= 0.0f ||
+			settings.driveStiffness < 0.0f ||
+			settings.driveDamping < 0.0f ||
+			settings.linearDamping < 0.0f ||
+			settings.angularDamping < 0.0f ||
+			settings.gravityScale < 0.0f ||
+			settings.twistLimit <= 0.0f ||
+			settings.twistLimit >= DirectX::XM_PI ||
+			settings.swingLimit <= 0.0f ||
+			settings.swingLimit >= DirectX::XM_PI){
+
+			throw std::runtime_error("swayChains contains an invalid physical value.");
+
+		}
+		swayChains.push_back(std::move(settings));
+
+	}
+
+}
+
+void ReadSwayColliders(
+	const Json& modelJson,
+	std::vector<SwayColliderSettings>& swayColliders){
+
+	const auto swayCollidersJson = modelJson.find("swayColliders");
+	if (swayCollidersJson == modelJson.end()){
+
+		return;
+
+	}
+
+	if (!swayCollidersJson->is_array()){
+
+		throw std::runtime_error("Model swayColliders must be an array.");
+
+	}
+	swayColliders.clear();
+
+	for (const Json& colliderJson : *swayCollidersJson){
+
+		if (!colliderJson.is_object()){
+
+			throw std::runtime_error("Each swayColliders entry must be an object.");
+
+		}
+
+		SwayColliderSettings settings;
+		if (!JsonHelpers::TryReadString(colliderJson, "bone", settings.boneName) ||
+			settings.boneName.empty()){
+
+			throw std::runtime_error("swayColliders entry needs bone.");
+
+		}
+		if (!JsonHelpers::TryReadString(colliderJson, "name", settings.name)){
+
+			settings.name = settings.boneName;
+
+		}
+		if (settings.name.empty()){
+
+			throw std::runtime_error("swayColliders entry contains an empty name.");
+
+		}
+
+		std::string group;
+		if (JsonHelpers::TryReadString(colliderJson, "group", group)){
+
+			settings.group = ParseSwayColliderGroup(group);
+
+		}
+
+		std::string shapeType;
+		if (JsonHelpers::TryReadString(colliderJson, "shape", shapeType)){
+
+			settings.shapeType = ParsePhysicsShapeType(shapeType);
+
+		}
+
+		JsonHelpers::TryReadFloat3(colliderJson, "localPosition", settings.localPosition);
+		JsonHelpers::TryReadFloat3(colliderJson, "size", settings.size);
+		JsonHelpers::TryReadBool(colliderJson, "debugDraw", settings.debugDraw);
+		if (settings.size.x <= 0.0f ||
+			settings.size.y <= 0.0f ||
+			settings.size.z <= 0.0f){
+
+			throw std::runtime_error("swayColliders contains an invalid size.");
+
+		}
+		swayColliders.push_back(std::move(settings));
+
+	}
 
 }
 
@@ -1085,6 +1331,8 @@ ModelLoadSettings ReadModelLoadSettings(
 		JsonHelpers::TryReadBool(modelJson, "instancing", setting.useInstancing);
 		JsonHelpers::TryReadBool(modelJson, "skinning", setting.useSkinning);
 		ReadPhysicsSettings(modelJson, setting.physics);
+		ReadSwayChains(modelJson, setting.swayChains);
+		ReadSwayColliders(modelJson, setting.swayColliders);
 		if (setting.useSkinning){
 
 			setting.modelKey += ":skinning";
@@ -1100,6 +1348,8 @@ ModelLoadSettings ReadModelLoadSettings(
 	JsonHelpers::TryReadBool(modelJson, "instancing", setting.useInstancing);
 	JsonHelpers::TryReadBool(modelJson, "skinning", setting.useSkinning);
 	ReadPhysicsSettings(modelJson, setting.physics);
+	ReadSwayChains(modelJson, setting.swayChains);
+	ReadSwayColliders(modelJson, setting.swayColliders);
 
 	const auto pathIterator = modelJson.find("path");
 	const auto defaultModelIterator = modelJson.find("defaultModel");
@@ -1179,6 +1429,8 @@ void AppendModelLoadSettings(
 		JsonHelpers::TryReadBool(instanceJson, "instancing", instanceSetting.useInstancing);
 		JsonHelpers::TryReadBool(instanceJson, "skinning", instanceSetting.useSkinning);
 		ReadPhysicsSettings(instanceJson, instanceSetting.physics);
+		ReadSwayChains(instanceJson, instanceSetting.swayChains);
+		ReadSwayColliders(instanceJson, instanceSetting.swayColliders);
 		settings.push_back(instanceSetting);
 
 	}

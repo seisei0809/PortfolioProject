@@ -8,7 +8,9 @@ class PhysicsSystem : private physx::PxSimulationEventCallback{
 
 public:
 	using BodyHandle = int;
+	using JointHandle = int;
 	static constexpr BodyHandle InvalidBodyHandle = -1;
+	static constexpr JointHandle InvalidJointHandle = -1;
 
 	PhysicsSystem() = default;
 	~PhysicsSystem();
@@ -18,6 +20,14 @@ public:
 
 	void Initialize();
 	BodyHandle AddBody(Transform& transform, const PhysicsSettings& settings);
+	JointHandle CreateD6SwayJoint(
+		BodyHandle parentHandle,
+		BodyHandle childHandle,
+		float driveStiffness,
+		float driveDamping,
+		float twistLimit,
+		float swingLimit);
+	void SetBodyDamping(BodyHandle handle, float linearDamping, float angularDamping);
 	void SetKinematicTarget(BodyHandle handle, const Transform& targetTransform);
 	void ResetDynamicBody(BodyHandle handle, const Transform& resetTransform);
 	bool IsTriggerOverlapping(BodyHandle triggerHandle, BodyHandle otherHandle) const;
@@ -31,6 +41,10 @@ private:
 		physx::PxRigidActor* actor = nullptr;
 		Transform* transform = nullptr;
 		PhysicsSettings settings;
+		physx::PxTransform previousSimulationPose = physx::PxTransform(physx::PxIdentity);
+		physx::PxTransform currentSimulationPose = physx::PxTransform(physx::PxIdentity);
+		physx::PxTransform pendingKinematicTarget = physx::PxTransform(physx::PxIdentity);
+		bool hasPendingKinematicTarget = false;
 
 	};
 
@@ -49,7 +63,11 @@ private:
 		const Transform& transform,
 		const PhysicsSettings& settings,
 		physx::PxRigidActor& actor);
-	void SynchronizeMovingBodies();
+	void DisableBodyCollision(physx::PxRigidActor& actor);
+	void ApplyGravityScales();
+	void ApplyKinematicTargets(float interpolationAmount);
+	void CaptureSimulationPoses();
+	void SynchronizeMovingBodies(float interpolationAmount);
 	const Body& GetBody(BodyHandle handle) const;
 	Body& GetBody(BodyHandle handle);
 
@@ -76,6 +94,7 @@ private:
 	physx::PxScene* m_scene = nullptr;
 	physx::PxMaterial* m_material = nullptr;
 	std::vector<Body> m_bodies;
+	std::vector<physx::PxJoint*> m_joints;
 	std::vector<TriggerOverlap> m_triggerOverlaps;
 	double m_accumulatorSeconds = 0.0;
 

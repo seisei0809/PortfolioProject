@@ -5,11 +5,63 @@
 namespace{
 
 constexpr physx::PxU32 PhysicsWorkerThreadCount = 2;
-constexpr double PhysicsFixedDeltaSeconds = 1.0 / 60.0;
+constexpr double PhysicsFixedDeltaSeconds = 1.0 / 120.0;
 constexpr double PhysicsMaximumFrameDeltaSeconds = 0.25;
 constexpr float PhysicsStaticFriction = 0.5f;
 constexpr float PhysicsDynamicFriction = 0.5f;
 constexpr float PhysicsRestitution = 0.1f;
+constexpr float PhysicsContactOffsetSizeScale = 0.1f;
+constexpr float PhysicsMinimumContactOffset = 0.001f;
+constexpr float PhysicsMaximumContactOffset = 0.02f;
+
+physx::PxTransform InterpolatePhysicsTransform(
+	const physx::PxTransform& start,
+	const physx::PxTransform& end,
+	float amount){
+
+	const float clampedAmount = std::clamp(amount, 0.0f, 1.0f);
+	return physx::PxTransform(
+		start.p + (end.p - start.p) * clampedAmount,
+		physx::PxSlerp(clampedAmount, start.q, end.q));
+
+}
+
+physx::PxFilterFlags PhysicsSimulationFilterShader(
+	physx::PxFilterObjectAttributes attributes0,
+	physx::PxFilterData filterData0,
+	physx::PxFilterObjectAttributes attributes1,
+	physx::PxFilterData filterData1,
+	physx::PxPairFlags& pairFlags,
+	const void*,
+	physx::PxU32){
+
+	const bool layerMatches =
+		(filterData0.word0 & filterData1.word1) != 0 &&
+		(filterData1.word0 & filterData0.word1) != 0;
+	const bool pairIsIgnored =
+		(filterData0.word3 & filterData1.word2) != 0 ||
+		(filterData1.word3 & filterData0.word2) != 0;
+	if (!layerMatches || pairIsIgnored){
+
+		return physx::PxFilterFlag::eSUPPRESS;
+
+	}
+
+	if (physx::PxFilterObjectIsTrigger(attributes0) ||
+		physx::PxFilterObjectIsTrigger(attributes1)){
+
+		pairFlags = physx::PxPairFlag::eTRIGGER_DEFAULT;
+
+	}
+	else{
+
+		pairFlags = physx::PxPairFlag::eCONTACT_DEFAULT;
+
+	}
+
+	return physx::PxFilterFlag::eDEFAULT;
+
+}
 
 }
 
@@ -62,7 +114,7 @@ void PhysicsSystem::Initialize(){
 		physx::PxSceneDesc sceneDesc(m_physics->getTolerancesScale());
 		sceneDesc.gravity = physx::PxVec3(0.0f, -9.81f, 0.0f);
 		sceneDesc.cpuDispatcher = m_cpuDispatcher;
-		sceneDesc.filterShader = physx::PxDefaultSimulationFilterShader;
+		sceneDesc.filterShader = PhysicsSimulationFilterShader;
 		sceneDesc.simulationEventCallback = this;
 
 		m_scene = m_physics->createScene(sceneDesc);
@@ -99,6 +151,23 @@ PhysicsSystem::BodyHandle PhysicsSystem::AddBody(
 	if (settings.bodyType == PhysicsBodyType::None){
 
 		return InvalidBodyHandle;
+
+	}
+	if (settings.gravityScale < 0.0f){
+
+		throw std::runtime_error("PhysX gravity scale must be zero or greater.");
+
+	}
+	if (settings.solverPositionIterations == 0 ||
+		settings.solverVelocityIterations == 0){
+
+		throw std::runtime_error("PhysX solver iteration counts must be greater than zero.");
+
+	}
+	if (settings.maximumDepenetrationVelocity < 0.0f){
+
+		throw std::runtime_error(
+			"PhysX maximum depenetration velocity must be zero or greater.");
 
 	}
 
@@ -164,13 +233,128 @@ PhysicsSystem::BodyHandle PhysicsSystem::AddBody(
 
 		}
 
+		if (settings.disableGravity){
+
+			dynamicActor->setActorFlag(physx::PxActorFlag::eDISABLE_GRAVITY, true);
+
+		}
+		if (settings.enableSpeculativeCcd){
+
+			dynamicActor->setRigidBodyFlag(
+				physx::PxRigidBodyFlag::eENABLE_SPECULATIVE_CCD,
+				true);
+
+		}
+
+		dynamicActor->setSolverIterationCounts(
+			settings.solverPositionIterations,
+			settings.solverVelocityIterations);
+		if (settings.maximumDepenetrationVelocity > 0.0f){
+
+			dynamicActor->setMaxDepenetrationVelocity(
+				settings.maximumDepenetrationVelocity);
+
+		}
+
+	}
+
+	// 質量計算のあとに接触を切る。先に切ると updateMassAndInertia が失敗する。
+	if (settings.disableCollision && !settings.isTrigger){
+
+		DisableBodyCollision(*actor);
+
 	}
 
 	m_scene->addActor(*actor);
 	const BodyHandle handle = static_cast<BodyHandle>(m_bodies.size());
-	m_bodies.push_back({ actor, &transform, settings });
+	Body body;
+	body.actor = actor;
+	body.transform = &transform;
+	body.settings = settings;
+	body.previousSimulationPose = actor->getGlobalPose();
+	body.currentSimulationPose = actor->getGlobalPose();
+	body.pendingKinematicTarget = actor->getGlobalPose();
+	m_bodies.push_back(body);
 
 	return handle;
+
+}
+
+PhysicsSystem::JointHandle PhysicsSystem::CreateD6SwayJoint(
+	BodyHandle parentHandle,
+	BodyHandle childHandle,
+	float driveStiffness,
+	float driveDamping,
+	float twistLimit,
+	float swingLimit){
+
+	Body& parentBody = GetBody(parentHandle);
+	Body& childBody = GetBody(childHandle);
+	if (parentBody.actor == nullptr || childBody.actor == nullptr){
+
+		throw std::runtime_error("PhysX sway joint needs valid actors.");
+
+	}
+
+	const physx::PxTransform parentPose = parentBody.actor->getGlobalPose();
+	const physx::PxTransform childPose = childBody.actor->getGlobalPose();
+	const physx::PxTransform localFrame0 = parentPose.transformInv(childPose);
+	const physx::PxTransform localFrame1(physx::PxIdentity);
+
+	physx::PxD6Joint* joint = physx::PxD6JointCreate(
+		*m_physics,
+		parentBody.actor,
+		localFrame0,
+		childBody.actor,
+		localFrame1);
+	if (joint == nullptr){
+
+		throw std::runtime_error("Failed to create PhysX D6 sway joint.");
+
+	}
+
+	joint->setMotion(physx::PxD6Axis::eX, physx::PxD6Motion::eLOCKED);
+	joint->setMotion(physx::PxD6Axis::eY, physx::PxD6Motion::eLOCKED);
+	joint->setMotion(physx::PxD6Axis::eZ, physx::PxD6Motion::eLOCKED);
+	joint->setMotion(physx::PxD6Axis::eTWIST, physx::PxD6Motion::eLIMITED);
+	joint->setMotion(physx::PxD6Axis::eSWING1, physx::PxD6Motion::eLIMITED);
+	joint->setMotion(physx::PxD6Axis::eSWING2, physx::PxD6Motion::eLIMITED);
+
+	const physx::PxJointAngularLimitPair twistLimitPair(-twistLimit, twistLimit);
+	joint->setTwistLimit(twistLimitPair);
+	joint->setSwingLimit(physx::PxJointLimitCone(swingLimit, swingLimit));
+
+	joint->setAngularDriveConfig(physx::PxD6AngularDriveConfig::eSLERP);
+	const physx::PxD6JointDrive drive(
+		driveStiffness,
+		driveDamping,
+		PX_MAX_F32,
+		true);
+	joint->setDrive(physx::PxD6Drive::eSLERP, drive);
+	joint->setDrivePosition(physx::PxTransform(physx::PxIdentity));
+
+	const JointHandle handle = static_cast<JointHandle>(m_joints.size());
+	m_joints.push_back(joint);
+	return handle;
+
+}
+
+void PhysicsSystem::SetBodyDamping(
+	BodyHandle handle,
+	float linearDamping,
+	float angularDamping){
+
+	Body& body = GetBody(handle);
+	if (body.settings.bodyType != PhysicsBodyType::Dynamic){
+
+		throw std::runtime_error("PhysX damping requires a dynamic body.");
+
+	}
+
+	physx::PxRigidDynamic* actor =
+		static_cast<physx::PxRigidDynamic*>(body.actor);
+	actor->setLinearDamping(linearDamping);
+	actor->setAngularDamping(angularDamping);
 
 }
 
@@ -185,9 +369,8 @@ void PhysicsSystem::SetKinematicTarget(
 
 	}
 
-	physx::PxRigidDynamic* actor =
-		static_cast<physx::PxRigidDynamic*>(body.actor);
-	actor->setKinematicTarget(CreatePhysicsTransform(targetTransform));
+	body.pendingKinematicTarget = CreatePhysicsTransform(targetTransform);
+	body.hasPendingKinematicTarget = true;
 
 }
 
@@ -210,6 +393,9 @@ void PhysicsSystem::ResetDynamicBody(
 	actor->clearForce();
 	actor->clearTorque();
 	actor->wakeUp();
+	const physx::PxTransform resetPose = CreatePhysicsTransform(resetTransform);
+	body.previousSimulationPose = resetPose;
+	body.currentSimulationPose = resetPose;
 
 	*body.transform = resetTransform;
 
@@ -277,6 +463,33 @@ bool PhysicsSystem::IsTriggerOverlapping(
 
 }
 
+void PhysicsSystem::ApplyGravityScales(){
+
+	const physx::PxVec3 gravity = m_scene->getGravity();
+	for (Body& body : m_bodies){
+
+		if (body.actor == nullptr ||
+			body.settings.bodyType != PhysicsBodyType::Dynamic ||
+			body.settings.disableGravity ||
+			body.settings.gravityScale == 1.0f){
+
+			continue;
+
+		}
+
+		physx::PxRigidDynamic* dynamicActor =
+			static_cast<physx::PxRigidDynamic*>(body.actor);
+		// 通常重力との差分だけを加え、合計を Gravity * gravityScale にする。
+		const physx::PxVec3 gravityCorrection =
+			gravity * (body.settings.gravityScale - 1.0f);
+		dynamicActor->addForce(
+			gravityCorrection,
+			physx::PxForceMode::eACCELERATION);
+
+	}
+
+}
+
 void PhysicsSystem::Update(double deltaSeconds){
 
 	if (m_scene == nullptr){
@@ -286,21 +499,53 @@ void PhysicsSystem::Update(double deltaSeconds){
 	}
 
 	m_accumulatorSeconds += std::min(deltaSeconds, PhysicsMaximumFrameDeltaSeconds);
-	while (m_accumulatorSeconds >= PhysicsFixedDeltaSeconds){
+	const physx::PxU32 fixedStepCount = static_cast<physx::PxU32>(
+		m_accumulatorSeconds / PhysicsFixedDeltaSeconds);
+	for (physx::PxU32 fixedStepIndex = 0;
+		fixedStepIndex < fixedStepCount;
+		++fixedStepIndex){
 
+		// Catch-up時もKinematicを1Step目で最終位置へ飛ばさず、残りStepへ分ける。
+		const physx::PxU32 remainingStepCount = fixedStepCount - fixedStepIndex;
+		ApplyKinematicTargets(1.0f / static_cast<float>(remainingStepCount));
+		ApplyGravityScales();
 		m_scene->simulate(static_cast<float>(PhysicsFixedDeltaSeconds));
 		m_scene->fetchResults(true);
+		CaptureSimulationPoses();
 		m_accumulatorSeconds -= PhysicsFixedDeltaSeconds;
 
 	}
+	if (fixedStepCount > 0){
 
-	SynchronizeMovingBodies();
+		for (Body& body : m_bodies){
+
+			body.hasPendingKinematicTarget = false;
+
+		}
+
+	}
+
+	// 描画時刻を直前と現在のSimulation Poseの間へ置く。
+	const float interpolationAmount = static_cast<float>(
+		m_accumulatorSeconds / PhysicsFixedDeltaSeconds);
+	SynchronizeMovingBodies(interpolationAmount);
 
 }
 
 void PhysicsSystem::Shutdown(){
 
 	m_triggerOverlaps.clear();
+	for (physx::PxJoint* joint : m_joints){
+
+		if (joint != nullptr){
+
+			joint->release();
+
+		}
+
+	}
+	m_joints.clear();
+
 	for (const Body& body : m_bodies){
 
 		if (body.actor != nullptr){
@@ -456,6 +701,21 @@ physx::PxShape* PhysicsSystem::CreateShape(
 
 	}
 
+	const float minimumSize =
+		std::min(scaledSize.x, std::min(scaledSize.y, scaledSize.z));
+	const float contactOffset = std::clamp(
+		minimumSize * PhysicsContactOffsetSizeScale,
+		PhysicsMinimumContactOffset,
+		PhysicsMaximumContactOffset);
+	shape->setRestOffset(0.0f);
+	shape->setContactOffset(contactOffset);
+
+	shape->setSimulationFilterData(physx::PxFilterData(
+		settings.collisionLayer,
+		settings.collisionMask,
+		settings.collisionId,
+		settings.ignoredCollisionIds));
+
 	if (settings.isTrigger){
 
 		shape->setFlag(physx::PxShapeFlag::eSIMULATION_SHAPE, false);
@@ -474,7 +734,71 @@ physx::PxShape* PhysicsSystem::CreateShape(
 
 }
 
-void PhysicsSystem::SynchronizeMovingBodies(){
+void PhysicsSystem::DisableBodyCollision(physx::PxRigidActor& actor){
+
+	physx::PxU32 shapeCount = actor.getNbShapes();
+	if (shapeCount == 0){
+
+		return;
+
+	}
+
+	std::vector<physx::PxShape*> shapes(shapeCount);
+	shapeCount = actor.getShapes(shapes.data(), shapeCount);
+	for (physx::PxU32 shapeIndex = 0; shapeIndex < shapeCount; ++shapeIndex){
+
+		if (shapes[shapeIndex] != nullptr){
+
+			shapes[shapeIndex]->setFlag(physx::PxShapeFlag::eSIMULATION_SHAPE, false);
+
+		}
+
+	}
+
+}
+
+void PhysicsSystem::ApplyKinematicTargets(float interpolationAmount){
+
+	for (Body& body : m_bodies){
+
+		if (body.settings.bodyType != PhysicsBodyType::Kinematic ||
+			!body.hasPendingKinematicTarget){
+
+			continue;
+
+		}
+
+		physx::PxRigidDynamic* actor =
+			static_cast<physx::PxRigidDynamic*>(body.actor);
+		const physx::PxTransform target = InterpolatePhysicsTransform(
+			actor->getGlobalPose(),
+			body.pendingKinematicTarget,
+			interpolationAmount);
+		actor->setKinematicTarget(target);
+
+	}
+
+}
+
+void PhysicsSystem::CaptureSimulationPoses(){
+
+	for (Body& body : m_bodies){
+
+		if (body.settings.bodyType != PhysicsBodyType::Dynamic &&
+			body.settings.bodyType != PhysicsBodyType::Kinematic){
+
+			continue;
+
+		}
+
+		body.previousSimulationPose = body.currentSimulationPose;
+		body.currentSimulationPose = body.actor->getGlobalPose();
+
+	}
+
+}
+
+void PhysicsSystem::SynchronizeMovingBodies(float interpolationAmount){
 
 	for (const Body& body : m_bodies){
 
@@ -485,7 +809,10 @@ void PhysicsSystem::SynchronizeMovingBodies(){
 
 		}
 
-		const physx::PxTransform pose = body.actor->getGlobalPose();
+		const physx::PxTransform pose = InterpolatePhysicsTransform(
+			body.previousSimulationPose,
+			body.currentSimulationPose,
+			interpolationAmount);
 		body.transform->position = {
 			pose.p.x,
 			pose.p.y,
