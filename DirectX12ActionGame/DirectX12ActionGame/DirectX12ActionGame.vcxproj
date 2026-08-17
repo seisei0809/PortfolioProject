@@ -335,6 +335,7 @@ xcopy /Y /I /E "$(ProjectDir)asset" "$(OutDir)asset\"</Command>
     <ClInclude Include="TimeManager.h" />
   </ItemGroup>
   <ItemGroup>
+    <None Include="Shaders\MorphTarget.hlsli" />
     <None Include="asset\Icon.png" />
     <None Include="asset\models.json" />
     <None Include="asset\particles.json" />

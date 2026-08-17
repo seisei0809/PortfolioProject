@@ -5,7 +5,6 @@
 namespace{
 
 constexpr physx::PxU32 PhysicsWorkerThreadCount = 2;
-constexpr double PhysicsFixedDeltaSeconds = 1.0 / 120.0;
 constexpr double PhysicsMaximumFrameDeltaSeconds = 0.25;
 constexpr float PhysicsStaticFriction = 0.5f;
 constexpr float PhysicsDynamicFriction = 0.5f;
@@ -273,6 +272,7 @@ PhysicsSystem::BodyHandle PhysicsSystem::AddBody(
 	body.settings = settings;
 	body.previousSimulationPose = actor->getGlobalPose();
 	body.currentSimulationPose = actor->getGlobalPose();
+	body.previousKinematicTarget = actor->getGlobalPose();
 	body.pendingKinematicTarget = actor->getGlobalPose();
 	m_bodies.push_back(body);
 
@@ -490,44 +490,60 @@ void PhysicsSystem::ApplyGravityScales(){
 
 }
 
-void PhysicsSystem::Update(double deltaSeconds){
+void PhysicsSystem::Update(double deltaSeconds, double fixedDeltaSeconds){
 
-	if (m_scene == nullptr){
+	if (m_scene == nullptr || fixedDeltaSeconds <= 0.0){
 
 		return;
 
 	}
 
-	m_accumulatorSeconds += std::min(deltaSeconds, PhysicsMaximumFrameDeltaSeconds);
+	const double frameDeltaSeconds = std::clamp(
+		deltaSeconds,
+		0.0,
+		PhysicsMaximumFrameDeltaSeconds);
+	const double accumulatorBeforeFrame = m_accumulatorSeconds;
+	m_accumulatorSeconds += frameDeltaSeconds;
 	const physx::PxU32 fixedStepCount = static_cast<physx::PxU32>(
-		m_accumulatorSeconds / PhysicsFixedDeltaSeconds);
+		m_accumulatorSeconds / fixedDeltaSeconds);
 	for (physx::PxU32 fixedStepIndex = 0;
 		fixedStepIndex < fixedStepCount;
 		++fixedStepIndex){
 
-		// Catch-up時もKinematicを1Step目で最終位置へ飛ばさず、残りStepへ分ける。
-		const physx::PxU32 remainingStepCount = fixedStepCount - fixedStepIndex;
-		ApplyKinematicTargets(1.0f / static_cast<float>(remainingStepCount));
+		// Render Frame内のFixed Step時刻に合わせてKinematic Targetを補間する。
+		const double stepTimeInFrame =
+			fixedDeltaSeconds * static_cast<double>(fixedStepIndex + 1) -
+			accumulatorBeforeFrame;
+		const float kinematicTargetAmount = frameDeltaSeconds > 0.0
+			? static_cast<float>(std::clamp(
+				stepTimeInFrame / frameDeltaSeconds,
+				0.0,
+				1.0))
+			: 1.0f;
+		ApplyKinematicTargets(kinematicTargetAmount);
 		ApplyGravityScales();
-		m_scene->simulate(static_cast<float>(PhysicsFixedDeltaSeconds));
+		m_scene->simulate(static_cast<float>(fixedDeltaSeconds));
 		m_scene->fetchResults(true);
 		CaptureSimulationPoses();
-		m_accumulatorSeconds -= PhysicsFixedDeltaSeconds;
+		m_accumulatorSeconds -= fixedDeltaSeconds;
 
 	}
-	if (fixedStepCount > 0){
+	for (Body& body : m_bodies){
 
-		for (Body& body : m_bodies){
+		if (!body.hasPendingKinematicTarget){
 
-			body.hasPendingKinematicTarget = false;
+			continue;
 
 		}
+
+		body.previousKinematicTarget = body.pendingKinematicTarget;
+		body.hasPendingKinematicTarget = false;
 
 	}
 
 	// 描画時刻を直前と現在のSimulation Poseの間へ置く。
 	const float interpolationAmount = static_cast<float>(
-		m_accumulatorSeconds / PhysicsFixedDeltaSeconds);
+		m_accumulatorSeconds / fixedDeltaSeconds);
 	SynchronizeMovingBodies(interpolationAmount);
 
 }
@@ -771,7 +787,7 @@ void PhysicsSystem::ApplyKinematicTargets(float interpolationAmount){
 		physx::PxRigidDynamic* actor =
 			static_cast<physx::PxRigidDynamic*>(body.actor);
 		const physx::PxTransform target = InterpolatePhysicsTransform(
-			actor->getGlobalPose(),
+			body.previousKinematicTarget,
 			body.pendingKinematicTarget,
 			interpolationAmount);
 		actor->setKinematicTarget(target);

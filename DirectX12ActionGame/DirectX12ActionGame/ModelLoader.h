@@ -15,7 +15,8 @@ public:
 	static MeshData LoadModelFile(
 		const std::filesystem::path& path,
 		const std::unordered_map<std::string, MaterialOverride>& materialOverrides,
-		bool useSkinning);
+		bool useSkinning,
+		bool useMorphTargets);
 
 	static MeshData LoadDefaultModel(
 		DefaultModelType defaultModel,

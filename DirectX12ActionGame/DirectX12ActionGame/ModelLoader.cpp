@@ -106,6 +106,30 @@ std::string GetAssimpMaterialName(const aiMaterial* material){
 
 }
 
+std::string GetMorphTargetName(
+	const aiMesh* mesh,
+	const aiAnimMesh* animMesh,
+	unsigned int morphIndex){
+
+	std::string name = animMesh->mName.C_Str();
+	if (name.empty()){
+
+		name = std::string(mesh->mName.C_Str()) + "_Morph_" + std::to_string(morphIndex);
+
+	}
+
+	const size_t separatorPosition = name.find('.');
+	if (separatorPosition != std::string::npos &&
+		name.substr(0, separatorPosition) == name.substr(separatorPosition + 1)){
+
+		name.erase(separatorPosition);
+
+	}
+
+	return name;
+
+}
+
 bool TryReadBlendMode(const Json& json, const char* key, BlendMode& destination){
 
 	const auto iterator = json.find(key);
@@ -1330,12 +1354,17 @@ ModelLoadSettings ReadModelLoadSettings(
 		JsonHelpers::TryReadString(modelJson, "name", setting.name);
 		JsonHelpers::TryReadBool(modelJson, "instancing", setting.useInstancing);
 		JsonHelpers::TryReadBool(modelJson, "skinning", setting.useSkinning);
+		JsonHelpers::TryReadBool(modelJson, "morphTargets", setting.useMorphTargets);
+		JsonHelpers::TryReadBool(modelJson, "sway", setting.useSway);
 		ReadPhysicsSettings(modelJson, setting.physics);
-		ReadSwayChains(modelJson, setting.swayChains);
-		ReadSwayColliders(modelJson, setting.swayColliders);
 		if (setting.useSkinning){
 
 			setting.modelKey += ":skinning";
+
+		}
+		if (setting.useMorphTargets){
+
+			setting.modelKey += ":morphTargets";
 
 		}
 		return setting;
@@ -1347,6 +1376,8 @@ ModelLoadSettings ReadModelLoadSettings(
 	JsonHelpers::TryReadString(modelJson, "name", setting.name);
 	JsonHelpers::TryReadBool(modelJson, "instancing", setting.useInstancing);
 	JsonHelpers::TryReadBool(modelJson, "skinning", setting.useSkinning);
+	JsonHelpers::TryReadBool(modelJson, "morphTargets", setting.useMorphTargets);
+	JsonHelpers::TryReadBool(modelJson, "sway", setting.useSway);
 	ReadPhysicsSettings(modelJson, setting.physics);
 	ReadSwayChains(modelJson, setting.swayChains);
 	ReadSwayColliders(modelJson, setting.swayColliders);
@@ -1362,6 +1393,11 @@ ModelLoadSettings ReadModelLoadSettings(
 			setting.modelKey += ":skinning";
 
 		}
+		if (setting.useMorphTargets){
+
+			setting.modelKey += ":morphTargets";
+
+		}
 
 	}
 	else if (defaultModelIterator != modelJson.end() && defaultModelIterator->is_string()){
@@ -1371,6 +1407,11 @@ ModelLoadSettings ReadModelLoadSettings(
 		if (setting.useSkinning){
 
 			setting.modelKey += ":skinning";
+
+		}
+		if (setting.useMorphTargets){
+
+			setting.modelKey += ":morphTargets";
 
 		}
 
@@ -1428,9 +1469,9 @@ void AppendModelLoadSettings(
 		JsonHelpers::TryReadString(instanceJson, "name", instanceSetting.name);
 		JsonHelpers::TryReadBool(instanceJson, "instancing", instanceSetting.useInstancing);
 		JsonHelpers::TryReadBool(instanceJson, "skinning", instanceSetting.useSkinning);
+		JsonHelpers::TryReadBool(instanceJson, "morphTargets", instanceSetting.useMorphTargets);
+		JsonHelpers::TryReadBool(instanceJson, "sway", instanceSetting.useSway);
 		ReadPhysicsSettings(instanceJson, instanceSetting.physics);
-		ReadSwayChains(instanceJson, instanceSetting.swayChains);
-		ReadSwayColliders(instanceJson, instanceSetting.swayColliders);
 		settings.push_back(instanceSetting);
 
 	}
@@ -1482,7 +1523,11 @@ MeshData ModelLoader::LoadModel(const ModelLoadSettings& settings){
 
 	}
 
-	return LoadModelFile(settings.modelPath, settings.materialOverrides, settings.useSkinning);
+	return LoadModelFile(
+		settings.modelPath,
+		settings.materialOverrides,
+		settings.useSkinning,
+		settings.useMorphTargets);
 
 }
 
@@ -1515,7 +1560,14 @@ MeshData ModelLoader::LoadDefaultModel(
 MeshData ModelLoader::LoadModelFile(
 	const std::filesystem::path& path,
 	const std::unordered_map<std::string, MaterialOverride>& materialOverrides,
-	bool useSkinning){
+	bool useSkinning,
+	bool useMorphTargets){
+
+	if (useMorphTargets && !useSkinning){
+
+		throw std::runtime_error("Morph Targets require skinning in the current mesh pipeline.");
+
+	}
 
 	Assimp::Importer importer;
 	unsigned int importFlags =
@@ -1810,6 +1862,110 @@ MeshData ModelLoader::LoadModelFile(
 
 		}
 
+		int morphTargetSetIndex = -1;
+		if (useMorphTargets && mesh->mNumAnimMeshes > 0){
+
+			MorphTargetSet morphTargetSet;
+			morphTargetSet.vertexOffset = baseVertex;
+			morphTargetSet.vertexCount = mesh->mNumVertices;
+			morphTargetSet.targets.reserve(mesh->mNumAnimMeshes);
+
+			for (unsigned int morphIndex = 0; morphIndex < mesh->mNumAnimMeshes; ++morphIndex){
+
+				const aiAnimMesh* animMesh = mesh->mAnimMeshes[morphIndex];
+				if (animMesh == nullptr || animMesh->mNumVertices != mesh->mNumVertices){
+
+					throw std::runtime_error("Morph Target vertex count does not match its mesh.");
+
+				}
+
+				MorphTarget morphTarget;
+				morphTarget.name = GetMorphTargetName(mesh, animMesh, morphIndex);
+				morphTarget.vertexDeltas.resize(mesh->mNumVertices);
+
+				for (unsigned int vertexIndex = 0; vertexIndex < mesh->mNumVertices; ++vertexIndex){
+
+					const Vertex& baseVertexData = meshData.vertices[baseVertex + vertexIndex];
+					DirectX::XMFLOAT3 targetPosition = {
+						baseVertexData.position[0],
+						baseVertexData.position[1],
+						baseVertexData.position[2]
+					};
+					DirectX::XMFLOAT3 targetNormal = {
+						baseVertexData.normal[0],
+						baseVertexData.normal[1],
+						baseVertexData.normal[2]
+					};
+
+					if (animMesh->mVertices != nullptr){
+
+						targetPosition = {
+							animMesh->mVertices[vertexIndex].x,
+							animMesh->mVertices[vertexIndex].y,
+							animMesh->mVertices[vertexIndex].z
+						};
+						if (useSkinning){
+
+							DirectX::XMStoreFloat3(
+								&targetPosition,
+								DirectX::XMVector3TransformCoord(
+									DirectX::XMLoadFloat3(&targetPosition),
+									meshModelTransform));
+
+						}
+
+					}
+
+					if (animMesh->mNormals != nullptr){
+
+						targetNormal = {
+							animMesh->mNormals[vertexIndex].x,
+							animMesh->mNormals[vertexIndex].y,
+							animMesh->mNormals[vertexIndex].z
+						};
+						if (useSkinning){
+
+							DirectX::XMStoreFloat3(
+								&targetNormal,
+								DirectX::XMVector3Normalize(DirectX::XMVector3TransformNormal(
+									DirectX::XMLoadFloat3(&targetNormal),
+									meshModelTransform)));
+
+						}
+
+					}
+
+					MorphVertexDelta& vertexDelta = morphTarget.vertexDeltas[vertexIndex];
+					vertexDelta.position = {
+						targetPosition.x - baseVertexData.position[0],
+						targetPosition.y - baseVertexData.position[1],
+						targetPosition.z - baseVertexData.position[2]
+					};
+					vertexDelta.normal = {
+						targetNormal.x - baseVertexData.normal[0],
+						targetNormal.y - baseVertexData.normal[1],
+						targetNormal.z - baseVertexData.normal[2]
+					};
+
+				}
+
+				if (std::find(
+					meshData.morphTargetNames.begin(),
+					meshData.morphTargetNames.end(),
+					morphTarget.name) == meshData.morphTargetNames.end()){
+
+					meshData.morphTargetNames.push_back(morphTarget.name);
+
+				}
+				morphTargetSet.targets.push_back(std::move(morphTarget));
+
+			}
+
+			morphTargetSetIndex = static_cast<int>(meshData.morphTargetSets.size());
+			meshData.morphTargetSets.push_back(std::move(morphTargetSet));
+
+		}
+
 		if (useSkinning){
 
 			for (unsigned int boneIndex = 0; boneIndex < mesh->mNumBones; ++boneIndex){
@@ -1921,6 +2077,7 @@ MeshData ModelLoader::LoadModelFile(
 		SubMesh subMesh;
 		subMesh.startIndex = static_cast<UINT>(meshData.indices.size());
 		subMesh.materialIndex = materialIndex;
+		subMesh.morphTargetSetIndex = morphTargetSetIndex;
 
 		for (unsigned int faceIndex = 0; faceIndex < mesh->mNumFaces; ++faceIndex){
 
@@ -2079,6 +2236,22 @@ MeshData ModelLoader::LoadModelFile(
 		vertex.position[0] = (vertex.position[0] - center.x) * scale;
 		vertex.position[1] = (vertex.position[1] - center.y) * scale;
 		vertex.position[2] = (vertex.position[2] - center.z) * scale;
+
+	}
+
+	for (MorphTargetSet& morphTargetSet : meshData.morphTargetSets){
+
+		for (MorphTarget& morphTarget : morphTargetSet.targets){
+
+			for (MorphVertexDelta& vertexDelta : morphTarget.vertexDeltas){
+
+				vertexDelta.position.x *= scale;
+				vertexDelta.position.y *= scale;
+				vertexDelta.position.z *= scale;
+
+			}
+
+		}
 
 	}
 

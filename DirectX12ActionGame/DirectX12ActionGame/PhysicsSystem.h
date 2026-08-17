@@ -32,7 +32,7 @@ public:
 	void ResetDynamicBody(BodyHandle handle, const Transform& resetTransform);
 	bool IsTriggerOverlapping(BodyHandle triggerHandle, BodyHandle otherHandle) const;
 	void GetDebugShapes(std::vector<PhysicsDebugShape>& debugShapes) const;
-	void Update(double deltaSeconds);
+	void Update(double deltaSeconds, double fixedDeltaSeconds);
 	void Shutdown();
 
 private:
@@ -43,6 +43,7 @@ private:
 		PhysicsSettings settings;
 		physx::PxTransform previousSimulationPose = physx::PxTransform(physx::PxIdentity);
 		physx::PxTransform currentSimulationPose = physx::PxTransform(physx::PxIdentity);
+		physx::PxTransform previousKinematicTarget = physx::PxTransform(physx::PxIdentity);
 		physx::PxTransform pendingKinematicTarget = physx::PxTransform(physx::PxIdentity);
 		bool hasPendingKinematicTarget = false;
 

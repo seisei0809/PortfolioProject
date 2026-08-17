@@ -21,6 +21,7 @@ constexpr int ClientWidth = 1280;
 constexpr int ClientHeight = 720;
 constexpr UINT FrameBufferCount = 2;
 constexpr UINT MaxTextureCount = 256;
+constexpr UINT MorphTargetSrvIndex = MaxTextureCount - 6;
 constexpr UINT BloomExtractSrvIndex = MaxTextureCount - 5;
 constexpr UINT BloomHorizontalBlurSrvIndex = MaxTextureCount - 4;
 constexpr UINT BloomVerticalBlurSrvIndex = MaxTextureCount - 3;
@@ -95,6 +96,7 @@ struct InstancedModelGroup{
 	UINT subMeshStart = 0;
 	UINT subMeshCount = 0;
 	bool useSkinning = false;
+	bool useMorphTargets = false;
 	bool hasTransparentSubMeshes = false;
 	std::vector<InstanceData> instances;
 	std::vector<InstanceData> drawInstances;
@@ -107,6 +109,8 @@ struct InstancedModelGroup{
 	std::vector<SkeletonNode> skeletonNodes;
 	std::vector<AnimationClip> animationClips;
 	AnimationPlaybackState animationPlayback;
+	std::vector<std::string> morphTargetNames;
+	MorphPlaybackState morphPlayback;
 	std::vector<char> swayLocalOverrideEnabled;
 	std::vector<DirectX::XMFLOAT4X4> swayLocalOverrides;
 	DirectX::XMFLOAT4X4 rootInverseTransform;
@@ -128,9 +132,11 @@ struct LoadedModelInfo{
 	float boundsMinY = 0.0f;
 	DefaultModelType defaultModel = DefaultModelType::None;
 	bool useSkinning = false;
+	bool useMorphTargets = false;
 	std::vector<BoneInfo> bones;
 	std::vector<SkeletonNode> skeletonNodes;
 	std::vector<AnimationClip> animationClips;
+	std::vector<std::string> morphTargetNames;
 	DirectX::XMFLOAT4X4 rootInverseTransform;
 	DirectX::XMFLOAT4X4 normalizationTransform;
 
@@ -532,6 +538,310 @@ bool SelectNextAnimationClip(AnimationSource& source){
 
 }
 
+struct MorphTargetVariant{
+
+	std::string name;
+	std::array<size_t, MaxMorphTargetsPerCategory> targetIndices = {
+		InvalidMorphTargetIndex,
+		InvalidMorphTargetIndex
+	};
+	UINT targetCount = 0;
+
+};
+
+size_t GetMorphTargetCategoryIndex(MorphTargetCategory category){
+
+	return static_cast<size_t>(category);
+
+}
+
+MorphTargetCategory GetMorphTargetCategory(const std::string& targetName){
+
+	if (targetName.find("_Eye") != std::string::npos){
+
+		return MorphTargetCategory::Eye;
+
+	}
+	if (targetName.find("_BR_") != std::string::npos){
+
+		return MorphTargetCategory::Brow;
+
+	}
+	if (targetName.find("_Tongue_") != std::string::npos){
+
+		return MorphTargetCategory::Tongue;
+
+	}
+
+	return MorphTargetCategory::Mouth;
+
+}
+
+std::string GetMorphTargetVariantName(const std::string& targetName){
+
+	if (targetName.size() > 2){
+
+		const std::string suffix = targetName.substr(targetName.size() - 2);
+		if (suffix == "_L" || suffix == "_R"){
+
+			return targetName.substr(0, targetName.size() - 2);
+
+		}
+
+	}
+
+	return targetName;
+
+}
+
+std::vector<MorphTargetVariant> BuildMorphTargetVariants(
+	const std::vector<std::string>& targetNames,
+	MorphTargetCategory category){
+
+	std::vector<MorphTargetVariant> variants;
+	for (size_t targetIndex = 0; targetIndex < targetNames.size(); ++targetIndex){
+
+		if (GetMorphTargetCategory(targetNames[targetIndex]) != category){
+
+			continue;
+
+		}
+
+		const std::string variantName = GetMorphTargetVariantName(targetNames[targetIndex]);
+		auto variantIterator = std::find_if(
+			variants.begin(),
+			variants.end(),
+			[&variantName](const MorphTargetVariant& variant){
+
+				return variant.name == variantName;
+
+			});
+		if (variantIterator == variants.end()){
+
+			MorphTargetVariant variant;
+			variant.name = variantName;
+			variants.push_back(variant);
+			variantIterator = variants.end() - 1;
+
+		}
+		if (variantIterator->targetCount < MaxMorphTargetsPerCategory){
+
+			variantIterator->targetIndices[variantIterator->targetCount] = targetIndex;
+			++variantIterator->targetCount;
+
+		}
+
+	}
+
+	return variants;
+
+}
+
+void ClearMorphCategory(MorphCategoryPlaybackState& categoryState){
+
+	categoryState.activeVariantIndex = InvalidMorphTargetIndex;
+	categoryState.targetIndices.fill(InvalidMorphTargetIndex);
+	categoryState.targetCount = 0;
+
+}
+
+void SetMorphCategoryVariant(
+	MorphCategoryPlaybackState& categoryState,
+	const MorphTargetVariant& variant,
+	size_t variantIndex){
+
+	categoryState.activeVariantIndex = variantIndex;
+	categoryState.targetIndices = variant.targetIndices;
+	categoryState.targetCount = variant.targetCount;
+
+}
+
+template<typename MorphSource>
+void EnsureMouthIsOpenForTongue(MorphSource& source){
+
+	MorphPlaybackState& playback = source.morphPlayback;
+	MorphCategoryPlaybackState& tongueState = playback.categories[
+		GetMorphTargetCategoryIndex(MorphTargetCategory::Tongue)];
+	MorphCategoryPlaybackState& mouthState = playback.categories[
+		GetMorphTargetCategoryIndex(MorphTargetCategory::Mouth)];
+	if (tongueState.targetCount == 0 || mouthState.targetCount > 0){
+
+		return;
+
+	}
+
+	const std::vector<MorphTargetVariant> mouthVariants = BuildMorphTargetVariants(
+		source.morphTargetNames,
+		MorphTargetCategory::Mouth);
+	for (size_t variantIndex = 0; variantIndex < mouthVariants.size(); ++variantIndex){
+
+		const MorphTargetVariant& variant = mouthVariants[variantIndex];
+		if (variant.name == "Head_Mth_A"){
+
+			SetMorphCategoryVariant(mouthState, variant, variantIndex);
+			mouthState.weight = 1.0f;
+			playback.mouthOpenedForTongue = true;
+			return;
+
+		}
+
+	}
+
+}
+
+template<typename MorphSource>
+bool SelectNextMorphTarget(MorphSource& source, MorphTargetCategory category){
+
+	if (source.morphTargetNames.empty()){
+
+		return false;
+
+	}
+
+	MorphPlaybackState& playback = source.morphPlayback;
+	playback.selectedCategory = category;
+	if (category == MorphTargetCategory::Tongue && playback.mouthOpenedForTongue){
+
+		ClearMorphCategory(playback.categories[
+			GetMorphTargetCategoryIndex(MorphTargetCategory::Mouth)]);
+		playback.mouthOpenedForTongue = false;
+
+	}
+	else if (category == MorphTargetCategory::Mouth){
+
+		playback.mouthOpenedForTongue = false;
+
+	}
+
+	const std::vector<MorphTargetVariant> variants = BuildMorphTargetVariants(
+		source.morphTargetNames,
+		category);
+	if (variants.empty()){
+
+		return false;
+
+	}
+
+	MorphCategoryPlaybackState& categoryState = playback.categories[
+		GetMorphTargetCategoryIndex(category)];
+	if (categoryState.activeVariantIndex == InvalidMorphTargetIndex){
+
+		SetMorphCategoryVariant(categoryState, variants[0], 0);
+
+	}
+	else if (categoryState.activeVariantIndex + 1 >= variants.size()){
+
+		ClearMorphCategory(categoryState);
+
+	}
+	else{
+
+		const size_t nextVariantIndex = categoryState.activeVariantIndex + 1;
+		SetMorphCategoryVariant(categoryState, variants[nextVariantIndex], nextVariantIndex);
+
+	}
+
+	EnsureMouthIsOpenForTongue(source);
+	return true;
+
+}
+
+template<typename MorphSource>
+bool AdjustMorphTargetWeight(MorphSource& source, float amount){
+
+	MorphCategoryPlaybackState& categoryState = source.morphPlayback.categories[
+		GetMorphTargetCategoryIndex(source.morphPlayback.selectedCategory)];
+	if (categoryState.targetCount == 0){
+
+		return false;
+
+	}
+
+	const float previousWeight = categoryState.weight;
+	categoryState.weight = std::clamp(previousWeight + amount, 0.0f, 1.0f);
+	return categoryState.weight != previousWeight;
+
+}
+
+template<typename MorphSource>
+void ClearMorphTargets(MorphSource& source){
+
+	for (MorphCategoryPlaybackState& categoryState : source.morphPlayback.categories){
+
+		ClearMorphCategory(categoryState);
+
+	}
+	source.morphPlayback.selectedCategory = MorphTargetCategory::Mouth;
+	source.morphPlayback.mouthOpenedForTongue = false;
+
+}
+
+const char* GetMorphTargetCategoryName(MorphTargetCategory category){
+
+	switch (category){
+
+	case MorphTargetCategory::Mouth:
+		return "Mouth";
+
+	case MorphTargetCategory::Eye:
+		return "Eye";
+
+	case MorphTargetCategory::Brow:
+		return "Brow";
+
+	case MorphTargetCategory::Tongue:
+		return "Tongue";
+
+	default:
+		return "Morph";
+
+	}
+
+}
+
+template<typename MorphSource>
+std::string GetSelectedMorphTargetName(const MorphSource& source){
+
+	const MorphTargetCategory selectedCategory = source.morphPlayback.selectedCategory;
+	const MorphCategoryPlaybackState& categoryState = source.morphPlayback.categories[
+		GetMorphTargetCategoryIndex(selectedCategory)];
+	std::string displayName = GetMorphTargetCategoryName(selectedCategory);
+	displayName += ": ";
+	if (categoryState.targetCount == 0 ||
+		categoryState.targetIndices[0] >= source.morphTargetNames.size()){
+
+		return displayName + "Neutral";
+
+	}
+
+	return displayName + GetMorphTargetVariantName(
+		source.morphTargetNames[categoryState.targetIndices[0]]);
+
+}
+
+template<typename MorphSource>
+float GetSelectedMorphTargetWeight(const MorphSource& source){
+
+	const MorphCategoryPlaybackState& categoryState = source.morphPlayback.categories[
+		GetMorphTargetCategoryIndex(source.morphPlayback.selectedCategory)];
+	return categoryState.targetCount == 0 ? 0.0f : categoryState.weight;
+
+}
+
+template<typename MorphSource>
+UINT CountActiveMorphTargets(const MorphSource& source){
+
+	UINT activeTargetCount = 0;
+	for (const MorphCategoryPlaybackState& categoryState : source.morphPlayback.categories){
+
+		activeTargetCount += categoryState.targetCount;
+
+	}
+
+	return activeTargetCount;
+
+}
+
 struct ParticleDrawBatch{
 
 	UINT textureIndex = InvalidTextureIndex;
@@ -636,6 +946,9 @@ void UpdateWindowTitle(
 	bool particleTrailEnabled,
 	LightType lightType,
 	const std::string& animationClipName,
+	const std::string& morphTargetName,
+	float morphTargetWeight,
+	UINT activeMorphTargetCount,
 	bool swayEnabled){
 
 	std::wstring renderModeLabel = L"Phong";
@@ -686,6 +999,18 @@ void UpdateWindowTitle(
 		titleStream
 			<< L" Animation: "
 			<< std::wstring(animationClipName.begin(), animationClipName.end());
+
+	}
+
+	if (!morphTargetName.empty()){
+
+		titleStream
+			<< L" Morph: "
+			<< std::wstring(morphTargetName.begin(), morphTargetName.end())
+			<< L" Weight: "
+			<< static_cast<int>(std::lround(morphTargetWeight * 100.0f))
+			<< L"% Active: "
+			<< activeMorphTargetCount;
 
 	}
 
@@ -741,6 +1066,7 @@ public:
 		UpdateCamera(deltaSeconds);
 		UpdateRenderModeInput();
 		UpdateAnimationInput();
+		UpdateMorphTargetInput();
 		UpdateAnimations(deltaSeconds);
 		UpdatePhysics(deltaSeconds);
 		m_sceneLightManager.UpdateInput();
@@ -796,6 +1122,7 @@ public:
 		ID3D12DescriptorHeap* descriptorHeaps[] = { m_srvHeap.Get() };
 		m_commandList->SetDescriptorHeaps(1, descriptorHeaps);
 		m_commandList->SetGraphicsRootSignature(m_rootSignature.Get());
+		m_commandList->SetGraphicsRootDescriptorTable(9, m_morphTargetSrvGpuHandle);
 		m_commandList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
 		m_commandList->IASetVertexBuffers(0, 1, &m_vertexBufferView);
 		m_commandList->IASetIndexBuffer(&m_indexBufferView);
@@ -881,6 +1208,14 @@ public:
 
 			}
 			const SubMesh& subMesh = m_subMeshes[drawItem.subMeshIndex];
+			if (model.useSkinning){
+
+				SetMorphTargetConstants(
+					subMesh,
+					model.morphTargetNames,
+					model.morphPlayback);
+
+			}
 			m_commandList->DrawIndexedInstanced(subMesh.indexCount, 1, subMesh.startIndex, 0, 0);
 
 		}
@@ -1124,7 +1459,11 @@ public:
 					model.skinningConstantBuffers[m_frameIndex]->GetGPUVirtualAddress());
 
 			}
-			DrawSubMesh(m_subMeshes[drawItem.subMeshIndex], model.useSkinning);
+			DrawSubMesh(
+				m_subMeshes[drawItem.subMeshIndex],
+				model.useSkinning,
+				model.morphTargetNames,
+				model.morphPlayback);
 
 		}
 
@@ -1171,7 +1510,11 @@ public:
 						model.skinningConstantBuffers[m_frameIndex]->GetGPUVirtualAddress());
 
 				}
-				DrawSubMesh(m_subMeshes[drawItem.subMeshIndex], model.useSkinning);
+				DrawSubMesh(
+					m_subMeshes[drawItem.subMeshIndex],
+					model.useSkinning,
+					model.morphTargetNames,
+					model.morphPlayback);
 
 			}
 
@@ -1181,7 +1524,79 @@ public:
 
 	}
 
-	void DrawSubMesh(const SubMesh& subMesh, bool useSkinning){
+	void SetMorphTargetConstants(
+		const SubMesh& subMesh,
+		const std::vector<std::string>& morphTargetNames,
+		const MorphPlaybackState& morphPlayback){
+
+		MorphConstants morphConstants{};
+		if (subMesh.morphVertexCount > 0){
+
+			for (const MorphCategoryPlaybackState& categoryState : morphPlayback.categories){
+
+				for (UINT categoryTargetIndex = 0;
+					categoryTargetIndex < categoryState.targetCount;
+					++categoryTargetIndex){
+
+					if (morphConstants.activeTargetCount >= MorphTargetSlotCount){
+
+						break;
+
+					}
+
+					const size_t sourceTargetIndex =
+						categoryState.targetIndices[categoryTargetIndex];
+					if (sourceTargetIndex >= morphTargetNames.size()){
+
+						continue;
+
+					}
+
+					const auto targetIterator = std::find(
+						subMesh.morphTargetNames.begin(),
+						subMesh.morphTargetNames.end(),
+						morphTargetNames[sourceTargetIndex]);
+					if (targetIterator == subMesh.morphTargetNames.end()){
+
+						continue;
+
+					}
+
+					const UINT targetIndex = static_cast<UINT>(std::distance(
+						subMesh.morphTargetNames.begin(),
+						targetIterator));
+					const UINT activeTargetIndex = morphConstants.activeTargetCount;
+					morphConstants.targetDataOffsets[activeTargetIndex] =
+						subMesh.morphTargetDataOffset + targetIndex * subMesh.morphVertexCount;
+					morphConstants.weights[activeTargetIndex] = categoryState.weight;
+					++morphConstants.activeTargetCount;
+
+				}
+
+			}
+
+			if (morphConstants.activeTargetCount > 0){
+
+				morphConstants.vertexOffset = subMesh.morphVertexOffset;
+				morphConstants.vertexCount = subMesh.morphVertexCount;
+
+			}
+
+		}
+
+		m_commandList->SetGraphicsRoot32BitConstants(
+			10,
+			static_cast<UINT>(sizeof(MorphConstants) / sizeof(UINT)),
+			&morphConstants,
+			0);
+
+	}
+
+	void DrawSubMesh(
+		const SubMesh& subMesh,
+		bool useSkinning,
+		const std::vector<std::string>& morphTargetNames,
+		const MorphPlaybackState& morphPlayback){
 
 		const Material& material = m_materials[subMesh.materialIndex];
 		const BlendMode drawBlendMode = m_renderMode == RenderMode::Normal ? BlendMode::Opaque : material.blendMode;
@@ -1212,6 +1627,11 @@ public:
 			static_cast<UINT>(sizeof(MaterialConstants) / sizeof(float)),
 			&material.constants,
 			0);
+		if (useSkinning){
+
+			SetMorphTargetConstants(subMesh, morphTargetNames, morphPlayback);
+
+		}
 
 		m_commandList->DrawIndexedInstanced(subMesh.indexCount, 1, subMesh.startIndex, 0, 0);
 
@@ -1273,6 +1693,14 @@ public:
 				}
 
 				const SubMesh& subMesh = m_subMeshes[drawItem.subMeshIndex];
+				if (group.useSkinning){
+
+					SetMorphTargetConstants(
+						subMesh,
+						group.morphTargetNames,
+						group.morphPlayback);
+
+				}
 				m_commandList->DrawIndexedInstanced(
 					subMesh.indexCount,
 					static_cast<UINT>(group.instances.size()),
@@ -1369,6 +1797,14 @@ public:
 					static_cast<UINT>(sizeof(MaterialConstants) / sizeof(float)),
 					&material.constants,
 					0);
+				if (group.useSkinning){
+
+					SetMorphTargetConstants(
+						subMesh,
+						group.morphTargetNames,
+						group.morphPlayback);
+
+				}
 				m_commandList->DrawIndexedInstanced(
 					subMesh.indexCount,
 					static_cast<UINT>(group.instances.size()),
@@ -1468,6 +1904,14 @@ public:
 					static_cast<UINT>(sizeof(MaterialConstants) / sizeof(float)),
 					&material.constants,
 					0);
+				if (group.useSkinning){
+
+					SetMorphTargetConstants(
+						subMesh,
+						group.morphTargetNames,
+						group.morphPlayback);
+
+				}
 				m_commandList->DrawIndexedInstanced(
 					subMesh.indexCount,
 					static_cast<UINT>(group.instances.size()),
@@ -1517,6 +1961,14 @@ public:
 					}
 
 					const SubMesh& subMesh = m_subMeshes[drawItem.subMeshIndex];
+					if (group.useSkinning){
+
+						SetMorphTargetConstants(
+							subMesh,
+							group.morphTargetNames,
+							group.morphPlayback);
+
+					}
 
 					m_commandList->DrawIndexedInstanced(subMesh.indexCount, 1, subMesh.startIndex, 0, 0);
 
@@ -1563,7 +2015,11 @@ public:
 
 					const SubMesh& subMesh = m_subMeshes[drawItem.subMeshIndex];
 
-					DrawSubMesh(subMesh, group.useSkinning);
+					DrawSubMesh(
+						subMesh,
+						group.useSkinning,
+						group.morphTargetNames,
+						group.morphPlayback);
 
 				}
 
@@ -1616,7 +2072,7 @@ public:
 
 	void UpdateRenderModeInput(){
 
-		if (InputManager::IsKeyPressed('1')){
+		if (InputManager::IsKeyPressed('G')){
 
 			m_gpuInstancingEnabled = !m_gpuInstancingEnabled;
 
@@ -1665,6 +2121,123 @@ public:
 			for (InstancedModelGroup& group : m_instancedModelGroups){
 
 				group.animationPlayback.timeSeconds = 0.0;
+
+			}
+
+		}
+
+	}
+
+	void UpdateMorphTargetInput(){
+
+		bool categoryChanged = false;
+		MorphTargetCategory category = MorphTargetCategory::Mouth;
+		if (InputManager::IsKeyPressed('1')){
+
+			categoryChanged = true;
+			category = MorphTargetCategory::Mouth;
+
+		}
+		else if (InputManager::IsKeyPressed('2')){
+
+			categoryChanged = true;
+			category = MorphTargetCategory::Eye;
+
+		}
+		else if (InputManager::IsKeyPressed('3')){
+
+			categoryChanged = true;
+			category = MorphTargetCategory::Brow;
+
+		}
+		else if (InputManager::IsKeyPressed('4')){
+
+			categoryChanged = true;
+			category = MorphTargetCategory::Tongue;
+
+		}
+
+		if (categoryChanged){
+
+			for (ModelInstance& model : m_modelInstances){
+
+				if (model.useMorphTargets){
+
+					SelectNextMorphTarget(model, category);
+
+				}
+
+			}
+
+			for (InstancedModelGroup& group : m_instancedModelGroups){
+
+				if (group.useMorphTargets){
+
+					SelectNextMorphTarget(group, category);
+
+				}
+
+			}
+
+		}
+
+		if (InputManager::IsKeyPressed('0')){
+
+			for (ModelInstance& model : m_modelInstances){
+
+				if (model.useMorphTargets){
+
+					ClearMorphTargets(model);
+
+				}
+
+			}
+
+			for (InstancedModelGroup& group : m_instancedModelGroups){
+
+				if (group.useMorphTargets){
+
+					ClearMorphTargets(group);
+
+				}
+
+			}
+
+		}
+
+		float weightAdjustment = 0.0f;
+		if (InputManager::IsKeyPressed(VK_OEM_4)){
+
+			weightAdjustment -= 0.1f;
+
+		}
+		if (InputManager::IsKeyPressed(VK_OEM_6)){
+
+			weightAdjustment += 0.1f;
+
+		}
+
+		if (weightAdjustment == 0.0f){
+
+			return;
+
+		}
+
+		for (ModelInstance& model : m_modelInstances){
+
+			if (model.useMorphTargets){
+
+				AdjustMorphTargetWeight(model, weightAdjustment);
+
+			}
+
+		}
+
+		for (InstancedModelGroup& group : m_instancedModelGroups){
+
+			if (group.useMorphTargets){
+
+				AdjustMorphTargetWeight(group, weightAdjustment);
 
 			}
 
@@ -1824,6 +2397,88 @@ public:
 		}
 
 		return {};
+
+	}
+
+	std::string GetActiveMorphTargetName() const{
+
+		for (const ModelInstance& model : m_modelInstances){
+
+			if (!model.useMorphTargets || model.morphTargetNames.empty()){
+
+				continue;
+
+			}
+
+			return GetSelectedMorphTargetName(model);
+
+		}
+
+		for (const InstancedModelGroup& group : m_instancedModelGroups){
+
+			if (!group.useMorphTargets || group.morphTargetNames.empty()){
+
+				continue;
+
+			}
+
+			return GetSelectedMorphTargetName(group);
+
+		}
+
+		return {};
+
+	}
+
+	float GetActiveMorphTargetWeight() const{
+
+		for (const ModelInstance& model : m_modelInstances){
+
+			if (model.useMorphTargets && !model.morphTargetNames.empty()){
+
+				return GetSelectedMorphTargetWeight(model);
+
+			}
+
+		}
+
+		for (const InstancedModelGroup& group : m_instancedModelGroups){
+
+			if (group.useMorphTargets && !group.morphTargetNames.empty()){
+
+				return GetSelectedMorphTargetWeight(group);
+
+			}
+
+		}
+
+		return 0.0f;
+
+	}
+
+	UINT GetActiveMorphTargetCount() const{
+
+		for (const ModelInstance& model : m_modelInstances){
+
+			if (model.useMorphTargets && !model.morphTargetNames.empty()){
+
+				return CountActiveMorphTargets(model);
+
+			}
+
+		}
+
+		for (const InstancedModelGroup& group : m_instancedModelGroups){
+
+			if (group.useMorphTargets && !group.morphTargetNames.empty()){
+
+				return CountActiveMorphTargets(group);
+
+			}
+
+		}
+
+		return 0;
 
 	}
 
@@ -2388,6 +3043,11 @@ private:
 	UINT CreateTextureFromImage(const ImageData& image){
 
 		const UINT textureIndex = static_cast<UINT>(m_textures.size());
+		if (textureIndex >= MorphTargetSrvIndex){
+
+			throw std::runtime_error("Texture descriptor heap is full.");
+
+		}
 		const UINT bytesPerPixel = 4;
 		const UINT sourceRowPitch = image.width * bytesPerPixel;
 
@@ -2552,7 +3212,7 @@ private:
 		m_bloomBlurPixelShader = FileLoader::LoadBinaryFile(L"Shaders/BloomBlurPixelShader.cso");
 		m_bloomCompositePixelShader = FileLoader::LoadBinaryFile(L"Shaders/BloomCompositePixelShader.cso");
 
-		D3D12_DESCRIPTOR_RANGE srvRanges[6]{};
+		D3D12_DESCRIPTOR_RANGE srvRanges[7]{};
 		for (UINT rangeIndex = 0; rangeIndex < _countof(srvRanges); ++rangeIndex){
 
 			srvRanges[rangeIndex].RangeType = D3D12_DESCRIPTOR_RANGE_TYPE_SRV;
@@ -2563,7 +3223,7 @@ private:
 
 		}
 
-		D3D12_ROOT_PARAMETER rootParameters[9]{};
+		D3D12_ROOT_PARAMETER rootParameters[11]{};
 		rootParameters[0].ParameterType = D3D12_ROOT_PARAMETER_TYPE_CBV;
 		rootParameters[0].Descriptor.ShaderRegister = 0;
 		rootParameters[0].Descriptor.RegisterSpace = 0;
@@ -2618,6 +3278,20 @@ private:
 		rootParameters[8].Descriptor.RegisterSpace = 0;
 		rootParameters[8].ShaderVisibility = D3D12_SHADER_VISIBILITY_VERTEX;
 
+		// VertexShaderへMorph Targetの頂点差分を渡す。
+		rootParameters[9].ParameterType = D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE;
+		rootParameters[9].DescriptorTable.NumDescriptorRanges = 1;
+		rootParameters[9].DescriptorTable.pDescriptorRanges = &srvRanges[6];
+		rootParameters[9].ShaderVisibility = D3D12_SHADER_VISIBILITY_VERTEX;
+
+		// VertexShaderへ選択中のMorph TargetとWeightを渡す。
+		rootParameters[10].ParameterType = D3D12_ROOT_PARAMETER_TYPE_32BIT_CONSTANTS;
+		rootParameters[10].Constants.ShaderRegister = 3;
+		rootParameters[10].Constants.RegisterSpace = 0;
+		rootParameters[10].Constants.Num32BitValues =
+			static_cast<UINT>(sizeof(MorphConstants) / sizeof(UINT));
+		rootParameters[10].ShaderVisibility = D3D12_SHADER_VISIBILITY_VERTEX;
+
 		D3D12_STATIC_SAMPLER_DESC samplerDescs[3]{};
 		samplerDescs[0].Filter = D3D12_FILTER_MIN_MAG_MIP_POINT;
 		samplerDescs[0].AddressU = D3D12_TEXTURE_ADDRESS_MODE_WRAP;
@@ -2644,7 +3318,7 @@ private:
 		samplerDescs[2].ShaderRegister = 2;
 
 		// RootSignatureには、シェーダーへ渡すリソースの受け口を登録する。
-		// 今回はb0のシーン用ConstantBuffer、b1のMaterial、t0からt5のTexture、s0からs2のSamplerを設定する。
+		// 今回はb0からb3、t0からt6、s0からs2を設定する。
 		D3D12_ROOT_SIGNATURE_DESC rootSignatureDesc{};
 		rootSignatureDesc.NumParameters = _countof(rootParameters);
 		rootSignatureDesc.pParameters = rootParameters;
@@ -2829,6 +3503,7 @@ private:
 		std::unordered_map<std::wstring, UINT> textureCache;
 		std::vector<Vertex> vertices;
 		std::vector<uint32_t> indices;
+		std::vector<MorphVertexDelta> morphVertexDeltas;
 		std::unordered_map<std::string, LoadedModelInfo> loadedModels;
 		m_subMeshes.clear();
 		m_materials.clear();
@@ -2896,6 +3571,7 @@ private:
 				const UINT baseIndex = static_cast<UINT>(indices.size());
 				const UINT materialBase = static_cast<UINT>(m_materials.size());
 				const UINT subMeshStart = static_cast<UINT>(m_subMeshes.size());
+				std::vector<UINT> morphTargetDataOffsets(meshData.morphTargetSets.size(), 0);
 
 				vertices.insert(vertices.end(), meshData.vertices.begin(), meshData.vertices.end());
 				for (const uint32_t index : meshData.indices){
@@ -2915,10 +3591,47 @@ private:
 
 				}
 
+				for (size_t morphTargetSetIndex = 0;
+					morphTargetSetIndex < meshData.morphTargetSets.size();
+					++morphTargetSetIndex){
+
+					const MorphTargetSet& morphTargetSet =
+						meshData.morphTargetSets[morphTargetSetIndex];
+					morphTargetDataOffsets[morphTargetSetIndex] =
+						static_cast<UINT>(morphVertexDeltas.size());
+
+					for (const MorphTarget& morphTarget : morphTargetSet.targets){
+
+						morphVertexDeltas.insert(
+							morphVertexDeltas.end(),
+							morphTarget.vertexDeltas.begin(),
+							morphTarget.vertexDeltas.end());
+
+					}
+
+				}
+
 				for (SubMesh subMesh : meshData.subMeshes){
 
 					subMesh.startIndex += baseIndex;
 					subMesh.materialIndex += materialBase;
+					if (subMesh.morphTargetSetIndex >= 0){
+
+						const size_t morphTargetSetIndex =
+							static_cast<size_t>(subMesh.morphTargetSetIndex);
+						const MorphTargetSet& morphTargetSet =
+							meshData.morphTargetSets[morphTargetSetIndex];
+						subMesh.morphTargetDataOffset =
+							morphTargetDataOffsets[morphTargetSetIndex];
+						subMesh.morphVertexOffset = baseVertex + morphTargetSet.vertexOffset;
+						subMesh.morphVertexCount = morphTargetSet.vertexCount;
+						for (const MorphTarget& morphTarget : morphTargetSet.targets){
+
+							subMesh.morphTargetNames.push_back(morphTarget.name);
+
+						}
+
+					}
 					m_subMeshes.push_back(subMesh);
 
 				}
@@ -2929,9 +3642,11 @@ private:
 				loadedModel.boundsMinY = meshData.boundsMinY;
 				loadedModel.defaultModel = setting.defaultModel;
 				loadedModel.useSkinning = setting.useSkinning;
+				loadedModel.useMorphTargets = setting.useMorphTargets;
 				loadedModel.bones = std::move(meshData.bones);
 				loadedModel.skeletonNodes = std::move(meshData.skeletonNodes);
 				loadedModel.animationClips = std::move(meshData.animationClips);
+				loadedModel.morphTargetNames = std::move(meshData.morphTargetNames);
 				loadedModel.rootInverseTransform = meshData.rootInverseTransform;
 				loadedModel.normalizationTransform = meshData.normalizationTransform;
 				loadedModels.emplace(setting.modelKey, loadedModel);
@@ -2942,8 +3657,12 @@ private:
 			model.name = setting.name;
 			model.transform = setting.transform;
 			model.physics = setting.physics;
-			model.swayChainSettings = setting.swayChains;
-			model.swayColliderSettings = setting.swayColliders;
+			if (setting.useSway){
+
+				model.swayChainSettings = setting.swayChains;
+				model.swayColliderSettings = setting.swayColliders;
+
+			}
 			if (loadedModel.defaultModel == DefaultModelType::None){
 
 				model.transform.position.y -= loadedModel.boundsMinY * setting.transform.scale.y;
@@ -2953,15 +3672,17 @@ private:
 			model.subMeshCount = loadedModel.subMeshCount;
 			model.boneCount = loadedModel.boneCount;
 			model.useSkinning = loadedModel.useSkinning;
+			model.useMorphTargets = loadedModel.useMorphTargets;
 			model.bones = loadedModel.bones;
 			model.skeletonNodes = loadedModel.skeletonNodes;
 			model.animationClips = loadedModel.animationClips;
+			model.morphTargetNames = loadedModel.morphTargetNames;
 			model.rootInverseTransform = loadedModel.rootInverseTransform;
 			model.normalizationTransform = loadedModel.normalizationTransform;
 
 			if (setting.useInstancing){
 
-				if (!setting.swayChains.empty() || !setting.swayColliders.empty()){
+				if (setting.useSway){
 
 					throw std::runtime_error(
 						"Sway chains and colliders require a non-instanced skinned model.");
@@ -3037,6 +3758,49 @@ private:
 		m_indexBufferView.BufferLocation = m_indexBuffer->GetGPUVirtualAddress();
 		m_indexBufferView.SizeInBytes = indexBufferSize;
 		m_indexBufferView.Format = DXGI_FORMAT_R32_UINT;
+
+		CreateMorphTargetBuffer(std::move(morphVertexDeltas));
+
+	}
+
+	void CreateMorphTargetBuffer(std::vector<MorphVertexDelta> morphVertexDeltas){
+
+		if (morphVertexDeltas.empty()){
+
+			morphVertexDeltas.push_back(MorphVertexDelta{});
+
+		}
+
+		const size_t bufferSize = morphVertexDeltas.size() * sizeof(MorphVertexDelta);
+		if (bufferSize > std::numeric_limits<UINT>::max()){
+
+			throw std::runtime_error("Morph Target buffer is too large.");
+
+		}
+
+		CreateStaticBuffer(
+			morphVertexDeltas.data(),
+			static_cast<UINT>(bufferSize),
+			D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE,
+			m_morphTargetBuffer,
+			"MorphTargetBuffer");
+
+		D3D12_SHADER_RESOURCE_VIEW_DESC srvDesc{};
+		srvDesc.Format = DXGI_FORMAT_UNKNOWN;
+		srvDesc.ViewDimension = D3D12_SRV_DIMENSION_BUFFER;
+		srvDesc.Shader4ComponentMapping = D3D12_DEFAULT_SHADER_4_COMPONENT_MAPPING;
+		srvDesc.Buffer.FirstElement = 0;
+		srvDesc.Buffer.NumElements = static_cast<UINT>(morphVertexDeltas.size());
+		srvDesc.Buffer.StructureByteStride = sizeof(MorphVertexDelta);
+		srvDesc.Buffer.Flags = D3D12_BUFFER_SRV_FLAG_NONE;
+
+		D3D12_CPU_DESCRIPTOR_HANDLE srvCpuHandle =
+			m_srvHeap->GetCPUDescriptorHandleForHeapStart();
+		srvCpuHandle.ptr += static_cast<SIZE_T>(MorphTargetSrvIndex) * m_srvDescriptorSize;
+		m_morphTargetSrvGpuHandle = m_srvHeap->GetGPUDescriptorHandleForHeapStart();
+		m_morphTargetSrvGpuHandle.ptr +=
+			static_cast<UINT64>(MorphTargetSrvIndex) * m_srvDescriptorSize;
+		m_device->CreateShaderResourceView(m_morphTargetBuffer.Get(), &srvDesc, srvCpuHandle);
 
 	}
 
@@ -3142,10 +3906,13 @@ private:
 			group.subMeshStart = model.subMeshStart;
 			group.subMeshCount = model.subMeshCount;
 			group.useSkinning = model.useSkinning;
+			group.useMorphTargets = model.useMorphTargets;
 			group.bones = model.bones;
 			group.skeletonNodes = model.skeletonNodes;
 			group.animationClips = model.animationClips;
 			group.animationPlayback = model.animationPlayback;
+			group.morphTargetNames = model.morphTargetNames;
+			group.morphPlayback = model.morphPlayback;
 			group.rootInverseTransform = model.rootInverseTransform;
 			group.normalizationTransform = model.normalizationTransform;
 			m_instancedModelGroups.push_back(std::move(group));
@@ -4141,7 +4908,7 @@ private:
 
 		}
 
-		m_physicsSystem.Update(deltaSeconds);
+		m_physicsSystem.Update(deltaSeconds, TimeManager::FixedDeltaTime());
 		if (m_swayEnabled){
 
 			UpdateSwayChains();
@@ -5155,6 +5922,7 @@ private:
 	PipelineStateManager m_pipelineStateManager;
 	ComPtr<ID3D12Resource> m_vertexBuffer;
 	ComPtr<ID3D12Resource> m_indexBuffer;
+	ComPtr<ID3D12Resource> m_morphTargetBuffer;
 	std::array<ComPtr<ID3D12Resource>, FrameBufferCount> m_particleVertexBuffers;
 	std::array<ComPtr<ID3D12Resource>, FrameBufferCount> m_particleConstantBuffers;
 	ComPtr<ID3D12Resource> m_sceneColorTexture;
@@ -5202,6 +5970,7 @@ private:
 	D3D12_GPU_DESCRIPTOR_HANDLE m_bloomVerticalBlurSrvGpuHandle{};
 	D3D12_CPU_DESCRIPTOR_HANDLE m_shadowDsvHandle{};
 	D3D12_GPU_DESCRIPTOR_HANDLE m_shadowMapSrvGpuHandle{};
+	D3D12_GPU_DESCRIPTOR_HANDLE m_morphTargetSrvGpuHandle{};
 	std::vector<TextureResource> m_textures;
 	UINT m_whiteTextureIndex = InvalidTextureIndex;
 	std::unordered_map<std::wstring, UINT> m_particleTextureIndices;
@@ -5282,7 +6051,7 @@ int Run(int commandShow){
 
 		using Clock = std::chrono::steady_clock;
 		TimeManager::Reset();
-		TimeManager::SetFixedDeltaTime(1.0 / 60.0);
+		TimeManager::SetFixedDeltaTime(1.0 / 120.0);
 
 		auto previousTime = Clock::now();
 		FpsCounter fpsCounter;
@@ -5323,10 +6092,17 @@ int Run(int commandShow){
 
 				}
 
-				if (InputManager::IsKeyPressed('1') ||
+				if (InputManager::IsKeyPressed('G') ||
 					InputManager::IsKeyPressed('B') ||
 					InputManager::IsKeyPressed('T') ||
 					InputManager::IsKeyPressed('N') ||
+					InputManager::IsKeyPressed('1') ||
+					InputManager::IsKeyPressed('2') ||
+					InputManager::IsKeyPressed('3') ||
+					InputManager::IsKeyPressed('4') ||
+					InputManager::IsKeyPressed('0') ||
+					InputManager::IsKeyPressed(VK_OEM_4) ||
+					InputManager::IsKeyPressed(VK_OEM_6) ||
 					InputManager::IsKeyPressed('O')){
 
 					shouldUpdateTitle = true;
@@ -5349,6 +6125,9 @@ int Run(int commandShow){
 						renderer.IsParticleTrailEnabled(),
 						renderer.GetLightType(),
 						renderer.GetActiveAnimationClipName(),
+						renderer.GetActiveMorphTargetName(),
+						renderer.GetActiveMorphTargetWeight(),
+						renderer.GetActiveMorphTargetCount(),
 						renderer.IsSwayEnabled());
 					shouldUpdateTitle = false;
 

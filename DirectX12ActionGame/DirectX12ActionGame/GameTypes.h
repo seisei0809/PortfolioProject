@@ -10,8 +10,10 @@
 #include <d3d12.h>
 #include <wrl/client.h>
 
+#include <array>
 #include <cstdint>
 #include <filesystem>
+#include <limits>
 #include <string>
 #include <unordered_map>
 #include <vector>
@@ -30,6 +32,9 @@ inline constexpr UINT DemoPointLightCount = SceneLightCount;
 inline constexpr UINT DemoSpotLightCount = 1;
 inline constexpr UINT MaxSkinInfluenceCount = 4;
 inline constexpr UINT MaxSkinBoneCount = 512;
+inline constexpr size_t InvalidMorphTargetIndex = std::numeric_limits<size_t>::max();
+inline constexpr UINT MaxMorphTargetsPerCategory = 2;
+inline constexpr UINT MorphTargetSlotCount = 8;
 
 enum class BlendMode{
 
@@ -172,6 +177,33 @@ struct SubMesh{
 	UINT startIndex = 0;
 	UINT indexCount = 0;
 	UINT materialIndex = 0;
+	int morphTargetSetIndex = -1;
+	UINT morphTargetDataOffset = 0;
+	UINT morphVertexOffset = 0;
+	UINT morphVertexCount = 0;
+	std::vector<std::string> morphTargetNames;
+
+};
+
+struct MorphVertexDelta{
+
+	DirectX::XMFLOAT3 position;
+	DirectX::XMFLOAT3 normal;
+
+};
+
+struct MorphTarget{
+
+	std::string name;
+	std::vector<MorphVertexDelta> vertexDeltas;
+
+};
+
+struct MorphTargetSet{
+
+	UINT vertexOffset = 0;
+	UINT vertexCount = 0;
+	std::vector<MorphTarget> targets;
 
 };
 
@@ -232,6 +264,39 @@ struct AnimationPlaybackState{
 
 };
 
+enum class MorphTargetCategory : UINT{
+
+	Mouth,
+	Eye,
+	Brow,
+	Tongue,
+	Count
+
+};
+
+inline constexpr UINT MorphTargetCategoryCount =
+	static_cast<UINT>(MorphTargetCategory::Count);
+
+struct MorphCategoryPlaybackState{
+
+	size_t activeVariantIndex = InvalidMorphTargetIndex;
+	std::array<size_t, MaxMorphTargetsPerCategory> targetIndices = {
+		InvalidMorphTargetIndex,
+		InvalidMorphTargetIndex
+	};
+	UINT targetCount = 0;
+	float weight = 1.0f;
+
+};
+
+struct MorphPlaybackState{
+
+	std::array<MorphCategoryPlaybackState, MorphTargetCategoryCount> categories;
+	MorphTargetCategory selectedCategory = MorphTargetCategory::Mouth;
+	bool mouthOpenedForTongue = false;
+
+};
+
 struct MeshData{
 
 	std::vector<Vertex> vertices;
@@ -241,6 +306,8 @@ struct MeshData{
 	std::vector<BoneInfo> bones;
 	std::vector<SkeletonNode> skeletonNodes;
 	std::vector<AnimationClip> animationClips;
+	std::vector<MorphTargetSet> morphTargetSets;
+	std::vector<std::string> morphTargetNames;
 	DirectX::XMFLOAT4X4 rootInverseTransform = {
 		1.0f, 0.0f, 0.0f, 0.0f,
 		0.0f, 1.0f, 0.0f, 0.0f,
@@ -304,6 +371,17 @@ struct SceneConstantBuffer{
 struct SkinningConstantBuffer{
 
 	DirectX::XMFLOAT4X4 boneMatrices[MaxSkinBoneCount];
+
+};
+
+struct MorphConstants{
+
+	UINT targetDataOffsets[MorphTargetSlotCount]{};
+	float weights[MorphTargetSlotCount]{};
+	UINT vertexOffset = 0;
+	UINT vertexCount = 0;
+	UINT activeTargetCount = 0;
+	UINT padding = 0;
 
 };
 
@@ -471,6 +549,8 @@ struct ModelLoadSettings{
 	std::vector<SwayColliderSettings> swayColliders;
 	bool useInstancing = false;
 	bool useSkinning = false;
+	bool useMorphTargets = false;
+	bool useSway = false;
 
 };
 
@@ -484,10 +564,13 @@ struct ModelInstance{
 	UINT subMeshCount = 0;
 	UINT boneCount = 0;
 	bool useSkinning = false;
+	bool useMorphTargets = false;
 	std::vector<BoneInfo> bones;
 	std::vector<SkeletonNode> skeletonNodes;
 	std::vector<AnimationClip> animationClips;
 	AnimationPlaybackState animationPlayback;
+	std::vector<std::string> morphTargetNames;
+	MorphPlaybackState morphPlayback;
 	std::vector<SwayChainSettings> swayChainSettings;
 	std::vector<SwayColliderSettings> swayColliderSettings;
 	std::vector<SwayChainRuntime> swayChains;

@@ -1,3 +1,5 @@
+#include "MorphTarget.hlsli"
+
 struct GpuSceneLight{
 
 	float4 positionRange;
@@ -44,6 +46,7 @@ struct VSInput{
 	float4 instanceWorld1 : INSTANCEWORLD1;
 	float4 instanceWorld2 : INSTANCEWORLD2;
 	float4 instanceWorld3 : INSTANCEWORLD3;
+	uint vertexId : SV_VertexID;
 
 };
 
@@ -71,6 +74,7 @@ float4x4 CreateSkinMatrix(uint4 boneIndices, float4 boneWeights){
 
 PSInput VSMain(VSInput input){
 
+	ApplyMorphTarget(input.vertexId, input.position, input.normal);
 	const float4x4 skinMatrix = CreateSkinMatrix(input.boneIndices, input.boneWeights);
 	const float4x4 instanceWorld = float4x4(
 		input.instanceWorld0,

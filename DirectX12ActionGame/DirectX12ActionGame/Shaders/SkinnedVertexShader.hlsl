@@ -1,3 +1,5 @@
+#include "MorphTarget.hlsli"
+
 cbuffer SceneConstantBuffer : register(b0){
 
 	float4x4 worldViewProjection;
@@ -29,6 +31,7 @@ struct VSInput{
 	float2 texcoord : TEXCOORD;
 	uint4 boneIndices : BONEINDICES;
 	float4 boneWeights : BONEWEIGHTS;
+	uint vertexId : SV_VertexID;
 
 };
 
@@ -56,6 +59,7 @@ float4x4 CreateSkinMatrix(uint4 boneIndices, float4 boneWeights){
 
 PSInput VSMain(VSInput input){
 
+	ApplyMorphTarget(input.vertexId, input.position, input.normal);
 	float4x4 skinMatrix = CreateSkinMatrix(input.boneIndices, input.boneWeights);
 	float4 localPosition = mul(float4(input.position, 1.0f), skinMatrix);
 	float3 localNormal = normalize(mul(float4(input.normal, 0.0f), skinMatrix).xyz);
