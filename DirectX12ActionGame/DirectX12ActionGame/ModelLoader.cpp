@@ -1649,36 +1649,43 @@ MeshData ModelLoader::LoadModelFile(
 
 		}
 
-		aiString texturePath;
-		assimpMaterial->GetTexture(aiTextureType_DIFFUSE, 0, &texturePath);
-
-		if (texturePath.length > 0){
-
-			const std::filesystem::path materialTexturePath = texturePath.C_Str();
-
-			material.baseTexturePath = FindTextureFile(modelDirectory, materialTexturePath);
-
-		}
-
-		aiString normalTexturePath;
-		assimpMaterial->GetTexture(aiTextureType_NORMALS, 0, &normalTexturePath);
-		if (normalTexturePath.length == 0){
-
-			assimpMaterial->GetTexture(aiTextureType_HEIGHT, 0, &normalTexturePath);
-
-		}
-
-		if (normalTexturePath.length > 0){
-
-			const std::filesystem::path materialNormalTexturePath = normalTexturePath.C_Str();
-			material.normalTexturePath = FindTextureFile(modelDirectory, materialNormalTexturePath);
-
-		}
-
 		const auto materialOverride = materialOverrides.find(ToLowerString(materialName));
 		if (materialOverride != materialOverrides.end()){
 
 			ApplyMaterialOverride(materialOverride->second, material);
+
+		}
+
+		if (material.baseTexturePath.empty()){
+
+			aiString texturePath;
+			assimpMaterial->GetTexture(aiTextureType_DIFFUSE, 0, &texturePath);
+			if (texturePath.length > 0){
+
+				const std::filesystem::path materialTexturePath = texturePath.C_Str();
+
+				material.baseTexturePath = FindTextureFile(modelDirectory, materialTexturePath);
+
+			}
+
+		}
+
+		if (material.normalTexturePath.empty()){
+
+			aiString normalTexturePath;
+			assimpMaterial->GetTexture(aiTextureType_NORMALS, 0, &normalTexturePath);
+			if (normalTexturePath.length == 0){
+
+				assimpMaterial->GetTexture(aiTextureType_HEIGHT, 0, &normalTexturePath);
+
+			}
+
+			if (normalTexturePath.length > 0){
+
+				const std::filesystem::path materialNormalTexturePath = normalTexturePath.C_Str();
+				material.normalTexturePath = FindTextureFile(modelDirectory, materialNormalTexturePath);
+
+			}
 
 		}
 

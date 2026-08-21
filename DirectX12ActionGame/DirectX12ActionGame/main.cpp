@@ -1,5 +1,6 @@
 ﻿#include "pch.h"
 
+#include "DebugUi.h"
 #include "FileLoader.h"
 #include "FpsCounter.h"
 #include "GameTypes.h"
@@ -887,6 +888,12 @@ void CheckHResult(HRESULT result, const char* message){
 
 LRESULT CALLBACK WindowProc(HWND hwnd, UINT message, WPARAM wparam, LPARAM lparam){
 
+	if (DebugUi::HandleWindowMessage(hwnd, message, wparam, lparam)){
+
+		return 1;
+
+	}
+
 	switch (message){
 
 	case WM_DESTROY:
@@ -1035,43 +1042,170 @@ class D3D12Renderer{
 public:
 	void Initialize(HWND hwnd){
 
-		EnableDebugLayer();
-		CreateFactory();
-		CheckTearingSupport();
-		CreateDevice();
-		CreateCommandQueue();
-		CreateSwapChain(hwnd);
-		CreateRenderTargetViews();
-		CreateDepthBuffer();
-		CreateCommandObjects();
-		CreateFence();
-		CreateTextureDescriptorHeap();
-		CreateSceneColorTexture();
-		CreateBloomTextures();
-		CreateShadowMap();
-		CreateMeshPipeline();
-		CreateMeshBuffers();
-		InitializePhysics();
-		CreateDrawItemLists();
-		CreateInstanceBuffers();
-		CreateConstantBuffer();
-		CreateParticleBuffers();
-		InitializeParticleEffects();
-		m_sceneLightManager.Initialize();
+		using Clock = std::chrono::steady_clock;
+
+		m_startupTimings.clear();
+		m_modelImportTimeMilliseconds = 0.0f;
+		m_textureDecodeTimeMilliseconds = 0.0f;
+		m_textureResourceTimeMilliseconds = 0.0f;
+		const auto startupStartTime = Clock::now();
+		const auto measureInitializationStep =
+			[this](const char* name, auto&& initializeStep){
+
+			const auto stepStartTime = Clock::now();
+			initializeStep();
+			const float elapsedMilliseconds =
+				std::chrono::duration<float, std::milli>(
+					Clock::now() - stepStartTime).count();
+			m_startupTimings.push_back({ name, elapsedMilliseconds });
+			return elapsedMilliseconds;
+
+		};
+
+		measureInitializationStep("DirectX12 setup", [this, hwnd](){
+
+			EnableDebugLayer();
+			CreateFactory();
+			CheckTearingSupport();
+			CreateDevice();
+			CreateCommandQueue();
+			CreateSwapChain(hwnd);
+			CreateRenderTargetViews();
+			CreateDepthBuffer();
+			CreateCommandObjects();
+			CreateFence();
+			CreateTextureDescriptorHeap();
+
+		});
+
+		measureInitializationStep("Render resources", [this](){
+
+			CreateSceneColorTexture();
+			CreateBloomTextures();
+			CreateShadowMap();
+			CreateMeshPipeline();
+
+		});
+
+		BeginResourceUploadBatch();
+		const float modelAndTextureTimeMilliseconds =
+			measureInitializationStep("Models and textures", [this](){
+
+			CreateMeshBuffers();
+
+		});
+		m_startupTimings.push_back({ "  Model import", m_modelImportTimeMilliseconds });
+		m_startupTimings.push_back({ "  Texture decode", m_textureDecodeTimeMilliseconds });
+		m_startupTimings.push_back({ "  Texture GPU setup", m_textureResourceTimeMilliseconds });
+		const float meshAndInstanceTimeMilliseconds = std::max(
+			modelAndTextureTimeMilliseconds -
+			m_modelImportTimeMilliseconds -
+			m_textureDecodeTimeMilliseconds -
+			m_textureResourceTimeMilliseconds,
+			0.0f);
+		m_startupTimings.push_back({ "  Mesh and instance setup", meshAndInstanceTimeMilliseconds });
+
+		measureInitializationStep("Physics and draw lists", [this](){
+
+			InitializePhysics();
+			CreateDrawItemLists();
+
+		});
+
+		measureInitializationStep("Frame resources", [this](){
+
+			CreateInstanceBuffers();
+			CreateConstantBuffer();
+			CreateParticleBuffers();
+
+		});
+
+		measureInitializationStep("Particle effects", [this](){
+
+			InitializeParticleEffects();
+
+		});
+
+		measureInitializationStep("GPU upload wait", [this](){
+
+			EndResourceUploadBatch();
+
+		});
+
+		measureInitializationStep("Scene light", [this](){
+
+			m_sceneLightManager.Initialize();
+
+		});
+
+		measureInitializationStep("Debug UI", [this, hwnd](){
+
+			m_debugUi.Initialize(
+				hwnd,
+				m_device.Get(),
+				m_commandQueue.Get(),
+				FrameBufferCount,
+				ColorBufferFormat);
+
+		});
+
+		m_startupTimeMilliseconds =
+			std::chrono::duration<float, std::milli>(
+				Clock::now() - startupStartTime).count();
 
 	}
 
 	void Update(double deltaSeconds){
 
-		UpdateCamera(deltaSeconds);
-		UpdateRenderModeInput();
-		UpdateAnimationInput();
-		UpdateMorphTargetInput();
+		m_debugUi.BeginFrame();
+		if (InputManager::IsKeyPressed(VK_F1)){
+
+			m_debugUi.ToggleVisibility();
+
+		}
+
+		const bool processInput = !m_debugUi.WantsKeyboard();
+		if (processInput){
+
+			if (InputManager::IsKeyPressed('V')){
+
+				ToggleVSync();
+
+			}
+
+			UpdateCamera(deltaSeconds);
+			UpdateRenderModeInput();
+			UpdateAnimationInput();
+			UpdateMorphTargetInput();
+			m_sceneLightManager.UpdateInput();
+			UpdateParticleEffectInput();
+
+		}
+
 		UpdateAnimations(deltaSeconds);
-		UpdatePhysics(deltaSeconds);
-		m_sceneLightManager.UpdateInput();
-		UpdateParticleEffectInput();
+		UpdatePhysics(deltaSeconds, processInput);
 		UpdateParticles(deltaSeconds);
+
+		DebugUiFrameData frameData{};
+		frameData.frameTimeMilliseconds = static_cast<float>(deltaSeconds * 1000.0);
+		frameData.startupTimeMilliseconds = m_startupTimeMilliseconds;
+		frameData.startupTimings = &m_startupTimings;
+
+		DebugUiControls controls{};
+		controls.vsyncEnabled = m_vsyncEnabled;
+		controls.gpuInstancingEnabled = m_gpuInstancingEnabled;
+		controls.bloomEnabled = m_bloomEnabled;
+		controls.particleTrailEnabled = m_particleTrailEnabled;
+		controls.physicsDebugDrawEnabled = m_physicsDebugDrawEnabled;
+		controls.swayEnabled = m_swayEnabled;
+		m_debugUi.Build(frameData, controls);
+
+		m_vsyncEnabled = controls.vsyncEnabled;
+		m_gpuInstancingEnabled = controls.gpuInstancingEnabled;
+		m_bloomEnabled = controls.bloomEnabled;
+		m_particleTrailEnabled = controls.particleTrailEnabled;
+		m_physicsDebugDrawEnabled = controls.physicsDebugDrawEnabled;
+		m_swayEnabled = controls.swayEnabled;
 
 	}
 
@@ -1282,6 +1416,7 @@ public:
 		m_commandList->ClearRenderTargetView(rtvHandle, clearColor, 0, nullptr);
 		DrawFullscreenPass();
 		DrawPhysicsDebugPass();
+		m_debugUi.Render(m_commandList.Get());
 
 		TransitionResource(
 			m_renderTargets[m_frameIndex].Get(),
@@ -2490,6 +2625,7 @@ public:
 
 		}
 
+		m_debugUi.Shutdown();
 		UnmapConstantBuffers();
 		m_physicsSystem.Shutdown();
 
@@ -3002,7 +3138,11 @@ private:
 
 	UINT CreateTextureFromFile(const std::filesystem::path& path){
 
+		const auto decodeStartTime = std::chrono::steady_clock::now();
 		const ImageData image = ImageLoader::LoadImageFile(path);
+		m_textureDecodeTimeMilliseconds +=
+			std::chrono::duration<float, std::milli>(
+				std::chrono::steady_clock::now() - decodeStartTime).count();
 		return CreateTextureFromImage(image);
 
 	}
@@ -3042,10 +3182,18 @@ private:
 
 	UINT CreateTextureFromImage(const ImageData& image){
 
+		const auto textureResourceStartTime = std::chrono::steady_clock::now();
 		const UINT textureIndex = static_cast<UINT>(m_textures.size());
 		if (textureIndex >= MorphTargetSrvIndex){
 
 			throw std::runtime_error("Texture descriptor heap is full.");
+
+		}
+
+		const bool finishUploadBatch = !m_resourceUploadBatchActive;
+		if (finishUploadBatch){
+
+			BeginResourceUploadBatch();
 
 		}
 		const UINT bytesPerPixel = 4;
@@ -3140,10 +3288,6 @@ private:
 
 		uploadResource->Unmap(0, nullptr);
 
-		FrameContext& frameContext = m_frameContexts[m_frameIndex];
-		ThrowIfFailed(frameContext.commandAllocator->Reset(), "TextureUpload CommandAllocator Reset");
-		ThrowIfFailed(m_commandList->Reset(frameContext.commandAllocator.Get(), nullptr), "TextureUpload CommandList Reset");
-
 		D3D12_TEXTURE_COPY_LOCATION sourceLocation{};
 		sourceLocation.pResource = uploadResource.Get();
 		sourceLocation.Type = D3D12_TEXTURE_COPY_TYPE_PLACED_FOOTPRINT;
@@ -3163,12 +3307,7 @@ private:
 		barrier.Transition.StateBefore = D3D12_RESOURCE_STATE_COPY_DEST;
 		barrier.Transition.StateAfter = D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE;
 		m_commandList->ResourceBarrier(1, &barrier);
-
-		ThrowIfFailed(m_commandList->Close(), "TextureUpload CommandList Close");
-
-		ID3D12CommandList* commandLists[] = { m_commandList.Get() };
-		m_commandQueue->ExecuteCommandLists(1, commandLists);
-		WaitForGpu();
+		m_resourceUploadBuffers.push_back(uploadResource);
 
 		D3D12_SHADER_RESOURCE_VIEW_DESC srvDesc{};
 		srvDesc.Shader4ComponentMapping = D3D12_DEFAULT_SHADER_4_COMPONENT_MAPPING;
@@ -3184,6 +3323,15 @@ private:
 
 		m_device->CreateShaderResourceView(texture.resource.Get(), &srvDesc, srvCpuHandle);
 		m_textures.push_back(texture);
+		m_textureResourceTimeMilliseconds +=
+			std::chrono::duration<float, std::milli>(
+				std::chrono::steady_clock::now() - textureResourceStartTime).count();
+
+		if (finishUploadBatch){
+
+			EndResourceUploadBatch();
+
+		}
 
 		return textureIndex;
 
@@ -3566,7 +3714,11 @@ private:
 			}
 			else{
 
+				const auto modelImportStartTime = std::chrono::steady_clock::now();
 				MeshData meshData = ModelLoader::LoadModel(setting);
+				m_modelImportTimeMilliseconds +=
+					std::chrono::duration<float, std::milli>(
+						std::chrono::steady_clock::now() - modelImportStartTime).count();
 				const uint32_t baseVertex = static_cast<uint32_t>(vertices.size());
 				const UINT baseIndex = static_cast<UINT>(indices.size());
 				const UINT materialBase = static_cast<UINT>(m_materials.size());
@@ -4246,6 +4398,44 @@ private:
 
 	}
 
+	void BeginResourceUploadBatch(){
+
+		if (m_resourceUploadBatchActive){
+
+			return;
+
+		}
+
+		FrameContext& frameContext = m_frameContexts[m_frameIndex];
+		ThrowIfFailed(
+			frameContext.commandAllocator->Reset(),
+			"ResourceUpload CommandAllocator Reset");
+		ThrowIfFailed(
+			m_commandList->Reset(frameContext.commandAllocator.Get(), nullptr),
+			"ResourceUpload CommandList Reset");
+		m_resourceUploadBuffers.clear();
+		m_resourceUploadBatchActive = true;
+
+	}
+
+	void EndResourceUploadBatch(){
+
+		if (!m_resourceUploadBatchActive){
+
+			return;
+
+		}
+
+		ThrowIfFailed(m_commandList->Close(), "ResourceUpload CommandList Close");
+		ID3D12CommandList* commandLists[] = { m_commandList.Get() };
+		m_commandQueue->ExecuteCommandLists(1, commandLists);
+		WaitForGpu();
+
+		m_resourceUploadBuffers.clear();
+		m_resourceUploadBatchActive = false;
+
+	}
+
 	void CreateStaticBuffer(
 		const void* sourceData,
 		UINT bufferSize,
@@ -4256,6 +4446,13 @@ private:
 		if (bufferSize == 0){
 
 			return;
+
+		}
+
+		const bool finishUploadBatch = !m_resourceUploadBatchActive;
+		if (finishUploadBatch){
+
+			BeginResourceUploadBatch();
 
 		}
 
@@ -4308,12 +4505,6 @@ private:
 		std::memcpy(mappedData, sourceData, bufferSize);
 		uploadBuffer->Unmap(0, nullptr);
 
-		FrameContext& frameContext = m_frameContexts[m_frameIndex];
-		ThrowIfFailed(frameContext.commandAllocator->Reset(), "StaticBuffer CommandAllocator Reset");
-		ThrowIfFailed(
-			m_commandList->Reset(frameContext.commandAllocator.Get(), nullptr),
-			"StaticBuffer CommandList Reset");
-
 		m_commandList->CopyBufferRegion(
 			destinationBuffer.Get(),
 			0,
@@ -4328,12 +4519,13 @@ private:
 		barrier.Transition.StateBefore = D3D12_RESOURCE_STATE_COPY_DEST;
 		barrier.Transition.StateAfter = finalState;
 		m_commandList->ResourceBarrier(1, &barrier);
+		m_resourceUploadBuffers.push_back(uploadBuffer);
 
-		ThrowIfFailed(m_commandList->Close(), "StaticBuffer CommandList Close");
+		if (finishUploadBatch){
 
-		ID3D12CommandList* commandLists[] = { m_commandList.Get() };
-		m_commandQueue->ExecuteCommandLists(1, commandLists);
-		WaitForGpu();
+			EndResourceUploadBatch();
+
+		}
 
 	}
 
@@ -4801,23 +4993,28 @@ private:
 
 	}
 
-	void UpdatePhysics(double deltaSeconds){
+	void UpdatePhysics(double deltaSeconds, bool processInput){
 
-		if (InputManager::IsKeyPressed('P')){
+		if (processInput && InputManager::IsKeyPressed('P')){
 
 			m_physicsDebugDrawEnabled = !m_physicsDebugDrawEnabled;
 
 		}
 
-		if (InputManager::IsKeyPressed('O')){
+		if (processInput && InputManager::IsKeyPressed('O')){
 
 			m_swayEnabled = !m_swayEnabled;
 
 		}
 
-		UpdateSwayModelMovement(deltaSeconds);
+		if (processInput){
 
-		if (InputManager::IsKeyPressed('F') &&
+			UpdateSwayModelMovement(deltaSeconds);
+
+		}
+
+		if (processInput &&
+			InputManager::IsKeyPressed('F') &&
 			m_physicsFallingCubeModelIndex != InvalidModelIndex){
 
 			ModelInstance& fallingCube =
@@ -5918,6 +6115,7 @@ private:
 	ComPtr<ID3D12Resource> m_depthBuffer;
 	ComPtr<ID3D12GraphicsCommandList> m_commandList;
 	ComPtr<ID3D12Fence> m_fence;
+	std::vector<ComPtr<ID3D12Resource>> m_resourceUploadBuffers;
 	ComPtr<ID3D12RootSignature> m_rootSignature;
 	PipelineStateManager m_pipelineStateManager;
 	ComPtr<ID3D12Resource> m_vertexBuffer;
@@ -5995,6 +6193,8 @@ private:
 	PhysicsSystem m_physicsSystem;
 	SceneLightManager m_sceneLightManager;
 	ParticleEffectManager m_particleEffectManager;
+	DebugUi m_debugUi;
+	std::vector<StartupTiming> m_startupTimings;
 	HANDLE m_fenceEvent = nullptr;
 	D3D_FEATURE_LEVEL m_featureLevel = D3D_FEATURE_LEVEL_11_0;
 	UINT m_rtvDescriptorSize = 0;
@@ -6002,6 +6202,10 @@ private:
 	UINT m_frameIndex = 0;
 	uint64_t m_nextFenceValue = 1;
 	double m_physicsDemoTimeSeconds = 0.0;
+	float m_startupTimeMilliseconds = 0.0f;
+	float m_modelImportTimeMilliseconds = 0.0f;
+	float m_textureDecodeTimeMilliseconds = 0.0f;
+	float m_textureResourceTimeMilliseconds = 0.0f;
 	RenderMode m_renderMode = RenderMode::Phong;
 	bool m_normalTextureEnabled = false;
 	bool m_gpuInstancingEnabled = true;
@@ -6013,6 +6217,7 @@ private:
 	bool m_tearingSupported = false;
 	bool m_chargeKeyWasDown = false;
 	bool m_chargeReleased = false;
+	bool m_resourceUploadBatchActive = false;
 	int m_chargeEffectHandle = -1;
 
 };
@@ -6085,14 +6290,8 @@ int Run(int commandShow){
 
 				}
 
-				if (InputManager::IsKeyPressed('V')){
-
-					renderer.ToggleVSync();
-					shouldUpdateTitle = true;
-
-				}
-
 				if (InputManager::IsKeyPressed('G') ||
+					InputManager::IsKeyPressed('V') ||
 					InputManager::IsKeyPressed('B') ||
 					InputManager::IsKeyPressed('T') ||
 					InputManager::IsKeyPressed('N') ||
