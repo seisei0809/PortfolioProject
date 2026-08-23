@@ -125,15 +125,12 @@ void DebugUi::Build(const DebugUiFrameData& frameData, DebugUiControls& controls
 
 	}
 
-	const float fps = m_displayFrameData.frameTimeMilliseconds > 0.0f
-		? 1000.0f / m_displayFrameData.frameTimeMilliseconds
-		: 0.0f;
-#if defined(_DEBUG)
+#ifdef _DEBUG
 	ImGui::TextUnformatted("Build               Debug");
 #else
 	ImGui::TextUnformatted("Build               Release");
 #endif
-	ImGui::Text("FPS                 %.1f", fps);
+	ImGui::Text("FPS                 %.1f", m_displayFrameData.fps);
 	ImGui::Text("Frame Time          %.2f ms", m_displayFrameData.frameTimeMilliseconds);
 	ImGui::SetNextItemWidth(100.0f);
 	if (ImGui::InputFloat(

@@ -18,6 +18,7 @@ struct StartupTiming{
 
 struct DebugUiFrameData{
 
+	float fps = 0.0f;
 	float frameTimeMilliseconds = 0.0f;
 	float startupTimeMilliseconds = 0.0f;
 	const std::vector<StartupTiming>* startupTimings = nullptr;

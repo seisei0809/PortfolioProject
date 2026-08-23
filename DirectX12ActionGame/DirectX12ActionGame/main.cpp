@@ -21,7 +21,10 @@ constexpr wchar_t AssetDirectory[] = L"asset";
 constexpr int ClientWidth = 1280;
 constexpr int ClientHeight = 720;
 constexpr UINT FrameBufferCount = 2;
+constexpr UINT ResourceUploadContextCount = 2;
 constexpr UINT MaxTextureCount = 256;
+// 8K Textureを同時に展開しすぎないよう、CPU Decodeは2枚ずつ進める。
+constexpr size_t ModelTextureDecodeBatchSize = 2;
 constexpr UINT MorphTargetSrvIndex = MaxTextureCount - 6;
 constexpr UINT BloomExtractSrvIndex = MaxTextureCount - 5;
 constexpr UINT BloomHorizontalBlurSrvIndex = MaxTextureCount - 4;
@@ -88,6 +91,26 @@ struct FrameContext{
 
 	ComPtr<ID3D12CommandAllocator> commandAllocator;
 	uint64_t fenceValue = 0;
+
+};
+
+struct ResourceUploadContext{
+
+	ComPtr<ID3D12CommandAllocator> commandAllocator;
+	ComPtr<ID3D12GraphicsCommandList> commandList;
+	std::vector<ComPtr<ID3D12Resource>> uploadBuffers;
+	uint64_t fenceValue = 0;
+
+};
+
+struct PreparedTextureUpload{
+
+	TextureResource texture;
+	ComPtr<ID3D12Resource> uploadResource;
+	D3D12_PLACED_SUBRESOURCE_FOOTPRINT layout{};
+	UINT rowCount = 0;
+	UINT64 uploadBufferSize = 0;
+	std::uint8_t* mappedData = nullptr;
 
 };
 
@@ -1097,11 +1120,11 @@ public:
 		m_startupTimings.push_back({ "  Model import", m_modelImportTimeMilliseconds });
 		m_startupTimings.push_back({ "  Texture decode", m_textureDecodeTimeMilliseconds });
 		m_startupTimings.push_back({ "  Texture GPU setup", m_textureResourceTimeMilliseconds });
+		const float overlappedLoadTimeMilliseconds = std::max(
+			m_modelImportTimeMilliseconds,
+			m_textureDecodeTimeMilliseconds + m_textureResourceTimeMilliseconds);
 		const float meshAndInstanceTimeMilliseconds = std::max(
-			modelAndTextureTimeMilliseconds -
-			m_modelImportTimeMilliseconds -
-			m_textureDecodeTimeMilliseconds -
-			m_textureResourceTimeMilliseconds,
+			modelAndTextureTimeMilliseconds - overlappedLoadTimeMilliseconds,
 			0.0f);
 		m_startupTimings.push_back({ "  Mesh and instance setup", meshAndInstanceTimeMilliseconds });
 
@@ -1155,7 +1178,7 @@ public:
 
 	}
 
-	void Update(double deltaSeconds){
+	void Update(double deltaSeconds, double fps){
 
 		m_debugUi.BeginFrame();
 		if (InputManager::IsKeyPressed(VK_F1)){
@@ -1187,6 +1210,7 @@ public:
 		UpdateParticles(deltaSeconds);
 
 		DebugUiFrameData frameData{};
+		frameData.fps = static_cast<float>(fps);
 		frameData.frameTimeMilliseconds = static_cast<float>(deltaSeconds * 1000.0);
 		frameData.startupTimeMilliseconds = m_startupTimeMilliseconds;
 		frameData.startupTimings = &m_startupTimings;
@@ -3035,6 +3059,25 @@ private:
 
 		ThrowIfFailed(m_commandList->Close(), "CommandList Close");
 
+		for (ResourceUploadContext& uploadContext : m_resourceUploadContexts){
+
+			ThrowIfFailed(m_device->CreateCommandAllocator(
+				D3D12_COMMAND_LIST_TYPE_DIRECT,
+				IID_PPV_ARGS(&uploadContext.commandAllocator)),
+				"CreateCommandAllocator ResourceUpload");
+			ThrowIfFailed(m_device->CreateCommandList(
+				0,
+				D3D12_COMMAND_LIST_TYPE_DIRECT,
+				uploadContext.commandAllocator.Get(),
+				nullptr,
+				IID_PPV_ARGS(&uploadContext.commandList)),
+				"CreateCommandList ResourceUpload");
+			ThrowIfFailed(
+				uploadContext.commandList->Close(),
+				"ResourceUpload CommandList Close");
+
+		}
+
 	}
 
 	void CreateFence(){
@@ -3138,12 +3181,62 @@ private:
 
 	UINT CreateTextureFromFile(const std::filesystem::path& path){
 
+		const bool finishUploadBatch = !m_resourceUploadBatchActive;
+		if (finishUploadBatch){
+
+			BeginResourceUploadBatch();
+
+		}
+
+		const auto infoStartTime = std::chrono::steady_clock::now();
+		const ImageFileInfo imageInfo = ImageLoader::ReadImageFileInfo(path);
+		m_textureDecodeTimeMilliseconds +=
+			std::chrono::duration<float, std::milli>(
+				std::chrono::steady_clock::now() - infoStartTime).count();
+
+		const auto prepareStartTime = std::chrono::steady_clock::now();
+		PreparedTextureUpload preparedUpload = PrepareTextureUpload(
+			imageInfo.width,
+			imageInfo.height);
+		m_textureResourceTimeMilliseconds +=
+			std::chrono::duration<float, std::milli>(
+				std::chrono::steady_clock::now() - prepareStartTime).count();
+
 		const auto decodeStartTime = std::chrono::steady_clock::now();
-		const ImageData image = ImageLoader::LoadImageFile(path);
+		try{
+
+			ImageLoader::DecodeImageFile(
+				path,
+				imageInfo,
+				preparedUpload.layout.Footprint.RowPitch,
+				static_cast<size_t>(preparedUpload.uploadBufferSize),
+				preparedUpload.mappedData);
+
+		}
+		catch (...){
+
+			UnmapPreparedTextureUpload(preparedUpload);
+			throw;
+
+		}
 		m_textureDecodeTimeMilliseconds +=
 			std::chrono::duration<float, std::milli>(
 				std::chrono::steady_clock::now() - decodeStartTime).count();
-		return CreateTextureFromImage(image);
+
+		const auto finishStartTime = std::chrono::steady_clock::now();
+		UnmapPreparedTextureUpload(preparedUpload);
+		const UINT textureIndex = RecordPreparedTextureUpload(std::move(preparedUpload));
+		m_textureResourceTimeMilliseconds +=
+			std::chrono::duration<float, std::milli>(
+				std::chrono::steady_clock::now() - finishStartTime).count();
+
+		if (finishUploadBatch){
+
+			EndResourceUploadBatch();
+
+		}
+
+		return textureIndex;
 
 	}
 
@@ -3298,7 +3391,14 @@ private:
 		destinationLocation.Type = D3D12_TEXTURE_COPY_TYPE_SUBRESOURCE_INDEX;
 		destinationLocation.SubresourceIndex = 0;
 
-		m_commandList->CopyTextureRegion(&destinationLocation, 0, 0, 0, &sourceLocation, nullptr);
+		ID3D12GraphicsCommandList* uploadCommandList = GetResourceUploadCommandList();
+		uploadCommandList->CopyTextureRegion(
+			&destinationLocation,
+			0,
+			0,
+			0,
+			&sourceLocation,
+			nullptr);
 
 		D3D12_RESOURCE_BARRIER barrier{};
 		barrier.Type = D3D12_RESOURCE_BARRIER_TYPE_TRANSITION;
@@ -3306,8 +3406,8 @@ private:
 		barrier.Transition.Subresource = D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES;
 		barrier.Transition.StateBefore = D3D12_RESOURCE_STATE_COPY_DEST;
 		barrier.Transition.StateAfter = D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE;
-		m_commandList->ResourceBarrier(1, &barrier);
-		m_resourceUploadBuffers.push_back(uploadResource);
+		uploadCommandList->ResourceBarrier(1, &barrier);
+		KeepResourceUploadBuffer(uploadResource);
 
 		D3D12_SHADER_RESOURCE_VIEW_DESC srvDesc{};
 		srvDesc.Shader4ComponentMapping = D3D12_DEFAULT_SHADER_4_COMPONENT_MAPPING;
@@ -3333,6 +3433,177 @@ private:
 
 		}
 
+		return textureIndex;
+
+	}
+
+	PreparedTextureUpload PrepareTextureUpload(UINT width, UINT height){
+
+		if (width == 0 || height == 0){
+
+			throw std::runtime_error("Texture size is zero.");
+
+		}
+
+		PreparedTextureUpload preparedUpload;
+
+		D3D12_HEAP_PROPERTIES defaultHeapProperties{};
+		defaultHeapProperties.Type = D3D12_HEAP_TYPE_DEFAULT;
+		defaultHeapProperties.CPUPageProperty = D3D12_CPU_PAGE_PROPERTY_UNKNOWN;
+		defaultHeapProperties.MemoryPoolPreference = D3D12_MEMORY_POOL_UNKNOWN;
+		defaultHeapProperties.CreationNodeMask = 1;
+		defaultHeapProperties.VisibleNodeMask = 1;
+
+		D3D12_RESOURCE_DESC textureDesc{};
+		textureDesc.Dimension = D3D12_RESOURCE_DIMENSION_TEXTURE2D;
+		textureDesc.Alignment = 0;
+		textureDesc.Width = width;
+		textureDesc.Height = height;
+		textureDesc.DepthOrArraySize = 1;
+		textureDesc.MipLevels = 1;
+		textureDesc.Format = ColorBufferFormat;
+		textureDesc.SampleDesc.Count = 1;
+		textureDesc.SampleDesc.Quality = 0;
+		textureDesc.Layout = D3D12_TEXTURE_LAYOUT_UNKNOWN;
+		textureDesc.Flags = D3D12_RESOURCE_FLAG_NONE;
+
+		ThrowIfFailed(m_device->CreateCommittedResource(
+			&defaultHeapProperties,
+			D3D12_HEAP_FLAG_NONE,
+			&textureDesc,
+			D3D12_RESOURCE_STATE_COPY_DEST,
+			nullptr,
+			IID_PPV_ARGS(&preparedUpload.texture.resource)),
+			"CreateCommittedResource Texture");
+
+		UINT64 rowSizeInBytes = 0;
+		m_device->GetCopyableFootprints(
+			&textureDesc,
+			0,
+			1,
+			0,
+			&preparedUpload.layout,
+			&preparedUpload.rowCount,
+			&rowSizeInBytes,
+			&preparedUpload.uploadBufferSize);
+		if (preparedUpload.uploadBufferSize > std::numeric_limits<UINT>::max()){
+
+			throw std::runtime_error("Texture upload buffer is too large for WIC.");
+
+		}
+
+		D3D12_HEAP_PROPERTIES uploadHeapProperties{};
+		uploadHeapProperties.Type = D3D12_HEAP_TYPE_UPLOAD;
+		uploadHeapProperties.CPUPageProperty = D3D12_CPU_PAGE_PROPERTY_UNKNOWN;
+		uploadHeapProperties.MemoryPoolPreference = D3D12_MEMORY_POOL_UNKNOWN;
+		uploadHeapProperties.CreationNodeMask = 1;
+		uploadHeapProperties.VisibleNodeMask = 1;
+
+		D3D12_RESOURCE_DESC uploadDesc{};
+		uploadDesc.Dimension = D3D12_RESOURCE_DIMENSION_BUFFER;
+		uploadDesc.Alignment = 0;
+		uploadDesc.Width = preparedUpload.uploadBufferSize;
+		uploadDesc.Height = 1;
+		uploadDesc.DepthOrArraySize = 1;
+		uploadDesc.MipLevels = 1;
+		uploadDesc.Format = DXGI_FORMAT_UNKNOWN;
+		uploadDesc.SampleDesc.Count = 1;
+		uploadDesc.SampleDesc.Quality = 0;
+		uploadDesc.Layout = D3D12_TEXTURE_LAYOUT_ROW_MAJOR;
+		uploadDesc.Flags = D3D12_RESOURCE_FLAG_NONE;
+
+		ThrowIfFailed(m_device->CreateCommittedResource(
+			&uploadHeapProperties,
+			D3D12_HEAP_FLAG_NONE,
+			&uploadDesc,
+			D3D12_RESOURCE_STATE_GENERIC_READ,
+			nullptr,
+			IID_PPV_ARGS(&preparedUpload.uploadResource)),
+			"CreateCommittedResource TextureUpload");
+
+		void* mappedData = nullptr;
+		const D3D12_RANGE readRange{ 0, 0 };
+		ThrowIfFailed(
+			preparedUpload.uploadResource->Map(0, &readRange, &mappedData),
+			"TextureUpload Map");
+		preparedUpload.mappedData =
+			static_cast<std::uint8_t*>(mappedData) + preparedUpload.layout.Offset;
+		return preparedUpload;
+
+	}
+
+	void UnmapPreparedTextureUpload(PreparedTextureUpload& preparedUpload){
+
+		if (preparedUpload.uploadResource == nullptr || preparedUpload.mappedData == nullptr){
+
+			return;
+
+		}
+
+		const SIZE_T writtenStart = static_cast<SIZE_T>(preparedUpload.layout.Offset);
+		const SIZE_T writtenEnd = static_cast<SIZE_T>(preparedUpload.uploadBufferSize);
+		const D3D12_RANGE writtenRange{ writtenStart, writtenEnd };
+		preparedUpload.uploadResource->Unmap(0, &writtenRange);
+		preparedUpload.mappedData = nullptr;
+
+	}
+
+	UINT RecordPreparedTextureUpload(PreparedTextureUpload&& preparedUpload){
+
+		const UINT textureIndex = static_cast<UINT>(m_textures.size());
+		if (textureIndex >= MorphTargetSrvIndex){
+
+			throw std::runtime_error("Texture descriptor heap is full.");
+
+		}
+
+		ID3D12GraphicsCommandList* uploadCommandList = GetResourceUploadCommandList();
+
+		D3D12_TEXTURE_COPY_LOCATION sourceLocation{};
+		sourceLocation.pResource = preparedUpload.uploadResource.Get();
+		sourceLocation.Type = D3D12_TEXTURE_COPY_TYPE_PLACED_FOOTPRINT;
+		sourceLocation.PlacedFootprint = preparedUpload.layout;
+
+		D3D12_TEXTURE_COPY_LOCATION destinationLocation{};
+		destinationLocation.pResource = preparedUpload.texture.resource.Get();
+		destinationLocation.Type = D3D12_TEXTURE_COPY_TYPE_SUBRESOURCE_INDEX;
+		destinationLocation.SubresourceIndex = 0;
+
+		uploadCommandList->CopyTextureRegion(
+			&destinationLocation,
+			0,
+			0,
+			0,
+			&sourceLocation,
+			nullptr);
+
+		D3D12_RESOURCE_BARRIER barrier{};
+		barrier.Type = D3D12_RESOURCE_BARRIER_TYPE_TRANSITION;
+		barrier.Transition.pResource = preparedUpload.texture.resource.Get();
+		barrier.Transition.Subresource = D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES;
+		barrier.Transition.StateBefore = D3D12_RESOURCE_STATE_COPY_DEST;
+		barrier.Transition.StateAfter = D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE;
+		uploadCommandList->ResourceBarrier(1, &barrier);
+		KeepResourceUploadBuffer(preparedUpload.uploadResource);
+
+		D3D12_SHADER_RESOURCE_VIEW_DESC srvDesc{};
+		srvDesc.Shader4ComponentMapping = D3D12_DEFAULT_SHADER_4_COMPONENT_MAPPING;
+		srvDesc.Format = ColorBufferFormat;
+		srvDesc.ViewDimension = D3D12_SRV_DIMENSION_TEXTURE2D;
+		srvDesc.Texture2D.MipLevels = 1;
+
+		D3D12_CPU_DESCRIPTOR_HANDLE srvCpuHandle = m_srvHeap->GetCPUDescriptorHandleForHeapStart();
+		srvCpuHandle.ptr += static_cast<SIZE_T>(textureIndex) * m_srvDescriptorSize;
+
+		preparedUpload.texture.srvGpuHandle = m_srvHeap->GetGPUDescriptorHandleForHeapStart();
+		preparedUpload.texture.srvGpuHandle.ptr +=
+			static_cast<UINT64>(textureIndex) * m_srvDescriptorSize;
+
+		m_device->CreateShaderResourceView(
+			preparedUpload.texture.resource.Get(),
+			&srvDesc,
+			srvCpuHandle);
+		m_textures.push_back(std::move(preparedUpload.texture));
 		return textureIndex;
 
 	}
@@ -3635,6 +3906,264 @@ private:
 
 	}
 
+	void CreateModelTextureCache(
+		const std::vector<std::filesystem::path>& texturePaths,
+		std::unordered_map<std::wstring, UINT>& textureCache){
+
+		std::vector<std::filesystem::path> pendingTexturePaths;
+		pendingTexturePaths.reserve(texturePaths.size());
+		for (const std::filesystem::path& texturePath : texturePaths){
+
+			const std::wstring cacheKey = texturePath.lexically_normal().wstring();
+			if (!textureCache.contains(cacheKey)){
+
+				pendingTexturePaths.push_back(texturePath);
+
+			}
+
+		}
+
+		textureCache.reserve(textureCache.size() + pendingTexturePaths.size());
+		for (size_t batchStart = 0;
+			batchStart < pendingTexturePaths.size();
+			batchStart += ModelTextureDecodeBatchSize){
+
+			const size_t batchEnd = std::min(
+				batchStart + ModelTextureDecodeBatchSize,
+				pendingTexturePaths.size());
+			const size_t batchTextureCount = batchEnd - batchStart;
+
+			const auto infoStartTime = std::chrono::steady_clock::now();
+			std::vector<ImageFileInfo> imageInfos(batchTextureCount);
+			std::vector<std::exception_ptr> infoExceptions(batchTextureCount);
+			std::vector<std::thread> infoThreads;
+			infoThreads.reserve(batchTextureCount);
+			try{
+
+				for (size_t batchTextureIndex = 0;
+					batchTextureIndex < batchTextureCount;
+					++batchTextureIndex){
+
+					infoThreads.emplace_back(
+						[&, batchTextureIndex,
+						texturePath = pendingTexturePaths[batchStart + batchTextureIndex]](){
+
+						try{
+
+							imageInfos[batchTextureIndex] =
+								ImageLoader::ReadImageFileInfo(texturePath);
+
+						}
+						catch (...){
+
+							infoExceptions[batchTextureIndex] = std::current_exception();
+
+						}
+
+					});
+
+				}
+
+			}
+			catch (...){
+
+				for (std::thread& infoThread : infoThreads){
+
+					infoThread.join();
+
+				}
+				throw;
+
+			}
+
+			for (std::thread& infoThread : infoThreads){
+
+				infoThread.join();
+
+			}
+			for (const std::exception_ptr& infoException : infoExceptions){
+
+				if (infoException){
+
+					std::rethrow_exception(infoException);
+
+				}
+
+			}
+			m_textureDecodeTimeMilliseconds +=
+				std::chrono::duration<float, std::milli>(
+					std::chrono::steady_clock::now() - infoStartTime).count();
+
+			const auto prepareStartTime = std::chrono::steady_clock::now();
+			std::vector<PreparedTextureUpload> preparedUploads;
+			preparedUploads.reserve(batchTextureCount);
+			try{
+
+				for (const ImageFileInfo& imageInfo : imageInfos){
+
+					preparedUploads.push_back(PrepareTextureUpload(
+						imageInfo.width,
+						imageInfo.height));
+
+				}
+
+			}
+			catch (...){
+
+				for (PreparedTextureUpload& preparedUpload : preparedUploads){
+
+					UnmapPreparedTextureUpload(preparedUpload);
+
+				}
+				throw;
+
+			}
+			m_textureResourceTimeMilliseconds +=
+				std::chrono::duration<float, std::milli>(
+					std::chrono::steady_clock::now() - prepareStartTime).count();
+
+			const auto decodeStartTime = std::chrono::steady_clock::now();
+			std::vector<std::exception_ptr> decodeExceptions(batchTextureCount);
+			std::vector<std::thread> decodeThreads;
+			decodeThreads.reserve(batchTextureCount);
+			try{
+
+				for (size_t batchTextureIndex = 0;
+					batchTextureIndex < batchTextureCount;
+					++batchTextureIndex){
+
+					decodeThreads.emplace_back(
+						[&, batchTextureIndex,
+						texturePath = pendingTexturePaths[batchStart + batchTextureIndex]](){
+
+						PreparedTextureUpload& preparedUpload =
+							preparedUploads[batchTextureIndex];
+						try{
+
+							ImageLoader::DecodeImageFile(
+								texturePath,
+								imageInfos[batchTextureIndex],
+								preparedUpload.layout.Footprint.RowPitch,
+								static_cast<size_t>(preparedUpload.uploadBufferSize),
+								preparedUpload.mappedData);
+
+						}
+						catch (...){
+
+							decodeExceptions[batchTextureIndex] = std::current_exception();
+
+						}
+
+					});
+
+				}
+
+			}
+			catch (...){
+
+				for (std::thread& decodeThread : decodeThreads){
+
+					decodeThread.join();
+
+				}
+				for (PreparedTextureUpload& preparedUpload : preparedUploads){
+
+					UnmapPreparedTextureUpload(preparedUpload);
+
+				}
+				throw;
+
+			}
+
+			for (std::thread& decodeThread : decodeThreads){
+
+				decodeThread.join();
+
+			}
+			m_textureDecodeTimeMilliseconds +=
+				std::chrono::duration<float, std::milli>(
+					std::chrono::steady_clock::now() - decodeStartTime).count();
+
+			for (const std::exception_ptr& decodeException : decodeExceptions){
+
+				if (decodeException){
+
+					for (PreparedTextureUpload& preparedUpload : preparedUploads){
+
+						UnmapPreparedTextureUpload(preparedUpload);
+
+					}
+					std::rethrow_exception(decodeException);
+
+				}
+
+			}
+
+			const auto recordStartTime = std::chrono::steady_clock::now();
+			for (size_t batchTextureIndex = 0;
+				batchTextureIndex < preparedUploads.size();
+				++batchTextureIndex){
+
+				const size_t texturePathIndex = batchStart + batchTextureIndex;
+				const std::wstring cacheKey =
+					pendingTexturePaths[texturePathIndex].lexically_normal().wstring();
+				UnmapPreparedTextureUpload(preparedUploads[batchTextureIndex]);
+				const UINT textureIndex = RecordPreparedTextureUpload(
+					std::move(preparedUploads[batchTextureIndex]));
+				textureCache.emplace(cacheKey, textureIndex);
+
+			}
+			SubmitResourceUploadContext();
+			m_textureResourceTimeMilliseconds +=
+				std::chrono::duration<float, std::milli>(
+					std::chrono::steady_clock::now() - recordStartTime).count();
+
+		}
+
+	}
+
+	std::vector<std::filesystem::path> CollectOverrideTexturePaths(
+		const std::vector<ModelLoadSettings>& modelSettings){
+
+		std::vector<std::filesystem::path> texturePaths;
+		std::unordered_map<std::wstring, bool> collectedTexturePaths;
+		const auto appendTexturePath = [&texturePaths, &collectedTexturePaths](
+			const std::filesystem::path& texturePath){
+
+			if (texturePath.empty()){
+
+				return;
+
+			}
+
+			const std::wstring cacheKey = texturePath.lexically_normal().wstring();
+			if (collectedTexturePaths.emplace(cacheKey, true).second){
+
+				texturePaths.push_back(texturePath);
+
+			}
+
+		};
+
+		for (const ModelLoadSettings& setting : modelSettings){
+
+			for (const auto& materialOverrideEntry : setting.materialOverrides){
+
+				const MaterialOverride& materialOverride = materialOverrideEntry.second;
+				appendTexturePath(materialOverride.baseTexturePath);
+				appendTexturePath(materialOverride.shadowTexturePath);
+				appendTexturePath(materialOverride.specularTexturePath);
+				appendTexturePath(materialOverride.emissionTexturePath);
+				appendTexturePath(materialOverride.normalTexturePath);
+
+			}
+
+		}
+
+		return texturePaths;
+
+	}
+
 	void CreateMeshBuffers(){
 
 		const std::vector<ModelLoadSettings> modelSettings = ModelLoader::LoadSceneConfig(SceneConfigPath);
@@ -3644,19 +4173,209 @@ private:
 
 		}
 
+		std::unordered_map<std::string, size_t> uniqueModelIndices;
+		uniqueModelIndices.reserve(modelSettings.size());
+		std::vector<const ModelLoadSettings*> uniqueModelSettings;
+		uniqueModelSettings.reserve(modelSettings.size());
+		for (const ModelLoadSettings& setting : modelSettings){
+
+			const bool inserted = uniqueModelIndices.emplace(
+				setting.modelKey,
+				uniqueModelSettings.size()).second;
+			if (inserted){
+
+				uniqueModelSettings.push_back(&setting);
+
+			}
+
+		}
+
+		std::vector<MeshData> importedModelData(uniqueModelSettings.size());
+		std::vector<float> modelImportTimes(uniqueModelSettings.size(), 0.0f);
+		std::vector<std::exception_ptr> modelImportExceptions(uniqueModelSettings.size());
+		std::vector<std::thread> modelImportThreads;
+		modelImportThreads.reserve(uniqueModelSettings.size());
+		// Modelごとに独立したAssimp::Importerを使うLoadModelを並列実行する。
+		try{
+
+			for (size_t modelIndex = 0;
+				modelIndex < uniqueModelSettings.size();
+				++modelIndex){
+
+				modelImportThreads.emplace_back([&, modelIndex](){
+
+					const auto modelImportStartTime = std::chrono::steady_clock::now();
+					try{
+
+						importedModelData[modelIndex] =
+							ModelLoader::LoadModel(*uniqueModelSettings[modelIndex]);
+
+					}
+					catch (...){
+
+						modelImportExceptions[modelIndex] = std::current_exception();
+
+					}
+					modelImportTimes[modelIndex] =
+						std::chrono::duration<float, std::milli>(
+							std::chrono::steady_clock::now() - modelImportStartTime).count();
+
+				});
+
+			}
+
+		}
+		catch (...){
+
+			for (std::thread& modelImportThread : modelImportThreads){
+
+				modelImportThread.join();
+
+			}
+
+			throw;
+
+		}
+
+		std::unordered_map<std::wstring, UINT> textureCache;
+		try{
+
+			// JSONから確定するTextureを、Assimpの読み込みと同時に準備する。
+			CreateModelTextureCache(
+				CollectOverrideTexturePaths(modelSettings),
+				textureCache);
+
+		}
+		catch (...){
+
+			for (std::thread& modelImportThread : modelImportThreads){
+
+				modelImportThread.join();
+
+			}
+
+			throw;
+
+		}
+
+		for (std::thread& modelImportThread : modelImportThreads){
+
+			modelImportThread.join();
+
+		}
+		for (const std::exception_ptr& modelImportException : modelImportExceptions){
+
+			if (modelImportException){
+
+				std::rethrow_exception(modelImportException);
+
+			}
+
+		}
+		m_modelImportTimeMilliseconds = modelImportTimes.empty()
+			? 0.0f
+			: *std::max_element(modelImportTimes.begin(), modelImportTimes.end());
+
+		std::vector<Vertex> vertices;
+		std::vector<uint32_t> indices;
+		std::vector<MorphVertexDelta> morphVertexDeltas;
+		std::unordered_map<std::string, MeshData> importedModels;
+		importedModels.reserve(uniqueModelSettings.size());
+		for (size_t modelIndex = 0; modelIndex < uniqueModelSettings.size(); ++modelIndex){
+
+			importedModels.emplace(
+				uniqueModelSettings[modelIndex]->modelKey,
+				std::move(importedModelData[modelIndex]));
+
+		}
+
 		m_whiteTextureIndex = CreateWhiteTexture();
 		const UINT whiteTextureIndex = m_whiteTextureIndex;
 		const UINT blackTextureIndex = CreateBlackTexture();
 		const UINT flatNormalTextureIndex = CreateFlatNormalTexture();
-		std::unordered_map<std::wstring, UINT> textureCache;
-		std::vector<Vertex> vertices;
-		std::vector<uint32_t> indices;
-		std::vector<MorphVertexDelta> morphVertexDeltas;
+
+		size_t totalVertexCount = 0;
+		size_t totalIndexCount = 0;
+		size_t totalMaterialCount = 0;
+		size_t totalSubMeshCount = 0;
+		size_t totalMorphVertexCount = 0;
+		for (const auto& importedModel : importedModels){
+
+			const MeshData& meshData = importedModel.second;
+
+			totalVertexCount += meshData.vertices.size();
+			totalIndexCount += meshData.indices.size();
+			totalMaterialCount += meshData.materials.size();
+			totalSubMeshCount += meshData.subMeshes.size();
+			for (const MorphTargetSet& morphTargetSet : meshData.morphTargetSets){
+
+				for (const MorphTarget& morphTarget : morphTargetSet.targets){
+
+					totalMorphVertexCount += morphTarget.vertexDeltas.size();
+
+				}
+
+			}
+
+		}
+		vertices.reserve(totalVertexCount);
+		indices.reserve(totalIndexCount);
+		morphVertexDeltas.reserve(totalMorphVertexCount);
+
 		std::unordered_map<std::string, LoadedModelInfo> loadedModels;
+		loadedModels.reserve(uniqueModelSettings.size());
 		m_subMeshes.clear();
+		m_subMeshes.reserve(totalSubMeshCount);
 		m_materials.clear();
+		m_materials.reserve(totalMaterialCount);
 		m_modelInstances.clear();
 		m_instancedModelGroups.clear();
+
+		std::vector<std::filesystem::path> modelTexturePaths;
+		modelTexturePaths.reserve(totalMaterialCount * 5);
+		std::unordered_map<std::wstring, size_t> texturePathIndices;
+		texturePathIndices.reserve(totalMaterialCount * 5);
+		const auto appendTexturePath =
+			[&modelTexturePaths, &texturePathIndices](const std::filesystem::path& texturePath){
+
+			if (texturePath.empty()){
+
+				return;
+
+			}
+
+			const std::wstring cacheKey = texturePath.lexically_normal().wstring();
+			if (texturePathIndices.emplace(cacheKey, modelTexturePaths.size()).second){
+
+				modelTexturePaths.push_back(texturePath);
+
+			}
+
+		};
+		std::unordered_map<std::string, bool> collectedModelTextures;
+		collectedModelTextures.reserve(uniqueModelSettings.size());
+		for (const ModelLoadSettings& setting : modelSettings){
+
+			if (!collectedModelTextures.emplace(setting.modelKey, true).second){
+
+				continue;
+
+			}
+
+			const MeshData& meshData = importedModels.at(setting.modelKey);
+			for (const Material& material : meshData.materials){
+
+				appendTexturePath(material.baseTexturePath);
+				appendTexturePath(material.shadowTexturePath);
+				appendTexturePath(material.specularTexturePath);
+				appendTexturePath(material.emissionTexturePath);
+				appendTexturePath(material.normalTexturePath);
+
+			}
+
+		}
+
+		CreateModelTextureCache(modelTexturePaths, textureCache);
 
 		const auto loadTexture = [&](const std::filesystem::path& texturePath, UINT fallbackTextureIndex){
 
@@ -3668,16 +4387,13 @@ private:
 
 			const std::wstring cacheKey = texturePath.lexically_normal().wstring();
 			const auto iterator = textureCache.find(cacheKey);
-			if (iterator != textureCache.end()){
+			if (iterator == textureCache.end()){
 
-				return iterator->second;
+				throw std::runtime_error("Predecoded model texture was not found.");
 
 			}
 
-			const UINT textureIndex = CreateTextureFromFile(texturePath);
-			textureCache.emplace(cacheKey, textureIndex);
-
-			return textureIndex;
+			return iterator->second;
 
 		};
 
@@ -3705,20 +4421,10 @@ private:
 
 			}
 
-			LoadedModelInfo loadedModel{};
-			const auto loadedModelIterator = loadedModels.find(setting.modelKey);
-			if (loadedModelIterator != loadedModels.end()){
+			auto loadedModelIterator = loadedModels.find(setting.modelKey);
+			if (loadedModelIterator == loadedModels.end()){
 
-				loadedModel = loadedModelIterator->second;
-
-			}
-			else{
-
-				const auto modelImportStartTime = std::chrono::steady_clock::now();
-				MeshData meshData = ModelLoader::LoadModel(setting);
-				m_modelImportTimeMilliseconds +=
-					std::chrono::duration<float, std::milli>(
-						std::chrono::steady_clock::now() - modelImportStartTime).count();
+				MeshData meshData = std::move(importedModels.at(setting.modelKey));
 				const uint32_t baseVertex = static_cast<uint32_t>(vertices.size());
 				const UINT baseIndex = static_cast<UINT>(indices.size());
 				const UINT materialBase = static_cast<UINT>(m_materials.size());
@@ -3739,7 +4445,7 @@ private:
 					material.specularTextureIndex = loadTexture(material.specularTexturePath, blackTextureIndex);
 					material.emissionTextureIndex = loadTexture(material.emissionTexturePath, blackTextureIndex);
 					material.normalTextureIndex = loadTexture(material.normalTexturePath, flatNormalTextureIndex);
-					m_materials.push_back(material);
+					m_materials.push_back(std::move(material));
 
 				}
 
@@ -3788,6 +4494,7 @@ private:
 
 				}
 
+				LoadedModelInfo loadedModel{};
 				loadedModel.subMeshStart = subMeshStart;
 				loadedModel.subMeshCount = static_cast<UINT>(m_subMeshes.size()) - subMeshStart;
 				loadedModel.boneCount = static_cast<UINT>(meshData.bones.size());
@@ -3801,9 +4508,12 @@ private:
 				loadedModel.morphTargetNames = std::move(meshData.morphTargetNames);
 				loadedModel.rootInverseTransform = meshData.rootInverseTransform;
 				loadedModel.normalizationTransform = meshData.normalizationTransform;
-				loadedModels.emplace(setting.modelKey, loadedModel);
+				loadedModelIterator = loadedModels.emplace(
+					setting.modelKey,
+					std::move(loadedModel)).first;
 
 			}
+			const LoadedModelInfo& loadedModel = loadedModelIterator->second;
 
 			ModelInstance model;
 			model.name = setting.name;
@@ -4405,16 +5115,84 @@ private:
 			return;
 
 		}
+		m_resourceUploadBatchActive = true;
+		BeginResourceUploadContext();
 
-		FrameContext& frameContext = m_frameContexts[m_frameIndex];
+	}
+
+	void BeginResourceUploadContext(){
+
+		if (m_activeResourceUploadContextIndex < ResourceUploadContextCount){
+
+			return;
+
+		}
+
+		ResourceUploadContext& uploadContext =
+			m_resourceUploadContexts[m_nextResourceUploadContextIndex];
+		if (uploadContext.fenceValue != 0){
+
+			WaitForFenceValue(uploadContext.fenceValue);
+			uploadContext.fenceValue = 0;
+
+		}
+		uploadContext.uploadBuffers.clear();
 		ThrowIfFailed(
-			frameContext.commandAllocator->Reset(),
+			uploadContext.commandAllocator->Reset(),
 			"ResourceUpload CommandAllocator Reset");
 		ThrowIfFailed(
-			m_commandList->Reset(frameContext.commandAllocator.Get(), nullptr),
+			uploadContext.commandList->Reset(
+				uploadContext.commandAllocator.Get(),
+				nullptr),
 			"ResourceUpload CommandList Reset");
-		m_resourceUploadBuffers.clear();
-		m_resourceUploadBatchActive = true;
+
+		m_activeResourceUploadContextIndex = m_nextResourceUploadContextIndex;
+		m_nextResourceUploadContextIndex =
+			(m_nextResourceUploadContextIndex + 1) % ResourceUploadContextCount;
+
+	}
+
+	ID3D12GraphicsCommandList* GetResourceUploadCommandList(){
+
+		if (!m_resourceUploadBatchActive){
+
+			BeginResourceUploadBatch();
+
+		}
+		else{
+
+			BeginResourceUploadContext();
+
+		}
+		return m_resourceUploadContexts[m_activeResourceUploadContextIndex].commandList.Get();
+
+	}
+
+	void KeepResourceUploadBuffer(const ComPtr<ID3D12Resource>& uploadBuffer){
+
+		GetResourceUploadCommandList();
+		m_resourceUploadContexts[m_activeResourceUploadContextIndex]
+			.uploadBuffers.push_back(uploadBuffer);
+
+	}
+
+	void SubmitResourceUploadContext(){
+
+		if (m_activeResourceUploadContextIndex >= ResourceUploadContextCount){
+
+			return;
+
+		}
+
+		ResourceUploadContext& uploadContext =
+			m_resourceUploadContexts[m_activeResourceUploadContextIndex];
+		ThrowIfFailed(
+			uploadContext.commandList->Close(),
+			"ResourceUpload CommandList Close");
+		ID3D12CommandList* commandLists[] = { uploadContext.commandList.Get() };
+		m_commandQueue->ExecuteCommandLists(1, commandLists);
+		uploadContext.fenceValue = Signal();
+		m_activeResourceUploadContextIndex = ResourceUploadContextCount;
 
 	}
 
@@ -4426,12 +5204,18 @@ private:
 
 		}
 
-		ThrowIfFailed(m_commandList->Close(), "ResourceUpload CommandList Close");
-		ID3D12CommandList* commandLists[] = { m_commandList.Get() };
-		m_commandQueue->ExecuteCommandLists(1, commandLists);
-		WaitForGpu();
+		SubmitResourceUploadContext();
+		for (ResourceUploadContext& uploadContext : m_resourceUploadContexts){
 
-		m_resourceUploadBuffers.clear();
+			if (uploadContext.fenceValue != 0){
+
+				WaitForFenceValue(uploadContext.fenceValue);
+				uploadContext.fenceValue = 0;
+
+			}
+			uploadContext.uploadBuffers.clear();
+
+		}
 		m_resourceUploadBatchActive = false;
 
 	}
@@ -4505,7 +5289,8 @@ private:
 		std::memcpy(mappedData, sourceData, bufferSize);
 		uploadBuffer->Unmap(0, nullptr);
 
-		m_commandList->CopyBufferRegion(
+		ID3D12GraphicsCommandList* uploadCommandList = GetResourceUploadCommandList();
+		uploadCommandList->CopyBufferRegion(
 			destinationBuffer.Get(),
 			0,
 			uploadBuffer.Get(),
@@ -4518,8 +5303,8 @@ private:
 		barrier.Transition.Subresource = D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES;
 		barrier.Transition.StateBefore = D3D12_RESOURCE_STATE_COPY_DEST;
 		barrier.Transition.StateAfter = finalState;
-		m_commandList->ResourceBarrier(1, &barrier);
-		m_resourceUploadBuffers.push_back(uploadBuffer);
+		uploadCommandList->ResourceBarrier(1, &barrier);
+		KeepResourceUploadBuffer(uploadBuffer);
 
 		if (finishUploadBatch){
 
@@ -6112,10 +6897,10 @@ private:
 	ComPtr<ID3D12DescriptorHeap> m_srvHeap;
 	std::array<ComPtr<ID3D12Resource>, FrameBufferCount> m_renderTargets;
 	std::array<FrameContext, FrameBufferCount> m_frameContexts;
+	std::array<ResourceUploadContext, ResourceUploadContextCount> m_resourceUploadContexts;
 	ComPtr<ID3D12Resource> m_depthBuffer;
 	ComPtr<ID3D12GraphicsCommandList> m_commandList;
 	ComPtr<ID3D12Fence> m_fence;
-	std::vector<ComPtr<ID3D12Resource>> m_resourceUploadBuffers;
 	ComPtr<ID3D12RootSignature> m_rootSignature;
 	PipelineStateManager m_pipelineStateManager;
 	ComPtr<ID3D12Resource> m_vertexBuffer;
@@ -6200,6 +6985,8 @@ private:
 	UINT m_rtvDescriptorSize = 0;
 	UINT m_srvDescriptorSize = 0;
 	UINT m_frameIndex = 0;
+	UINT m_activeResourceUploadContextIndex = ResourceUploadContextCount;
+	UINT m_nextResourceUploadContextIndex = 0;
 	uint64_t m_nextFenceValue = 1;
 	double m_physicsDemoTimeSeconds = 0.0;
 	float m_startupTimeMilliseconds = 0.0f;
@@ -6308,10 +7095,11 @@ int Run(int commandShow){
 
 				}
 
-				renderer.Update(TimeManager::DeltaTime());
+				const bool fpsUpdated = fpsCounter.Update(TimeManager::DeltaTime());
+				renderer.Update(TimeManager::DeltaTime(), fpsCounter.Fps());
 				renderer.Render();
 
-				if (fpsCounter.Update(TimeManager::DeltaTime()) || shouldUpdateTitle){
+				if (fpsUpdated || shouldUpdateTitle){
 
 					UpdateWindowTitle(
 						hwnd,
