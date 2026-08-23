@@ -206,6 +206,7 @@ xcopy /Y /I /E "$(ProjectDir)asset" "$(OutDir)asset\"</Command>
     <ClCompile Include="pch.cpp">
       <PrecompiledHeader>Create</PrecompiledHeader>
     </ClCompile>
+    <ClCompile Include="BitmapFont.cpp" />
     <ClCompile Include="DebugUi.cpp" />
     <ClCompile Include="FileLoader.cpp" />
     <ClCompile Include="FpsCounter.cpp" />
@@ -218,6 +219,7 @@ xcopy /Y /I /E "$(ProjectDir)asset" "$(OutDir)asset\"</Command>
     <ClCompile Include="PhysicsSystem.cpp" />
     <ClCompile Include="PipelineStateManager.cpp" />
     <ClCompile Include="SceneLightManager.cpp" />
+    <ClCompile Include="SpriteRenderer.cpp" />
     <ClCompile Include="TimeManager.cpp" />
     <ClCompile Include="ThirdParty\ImGui\imgui.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
@@ -321,6 +323,18 @@ xcopy /Y /I /E "$(ProjectDir)asset" "$(OutDir)asset\"</Command>
       <ShaderModel>5.0</ShaderModel>
       <ObjectFileOutput>$(OutDir)Shaders\ParticlePixelShader.cso</ObjectFileOutput>
     </FxCompile>
+    <FxCompile Include="Shaders\SpriteVertexShader.hlsl">
+      <ShaderType>Vertex</ShaderType>
+      <EntryPointName>VSMain</EntryPointName>
+      <ShaderModel>5.0</ShaderModel>
+      <ObjectFileOutput>$(OutDir)Shaders\SpriteVertexShader.cso</ObjectFileOutput>
+    </FxCompile>
+    <FxCompile Include="Shaders\SpritePixelShader.hlsl">
+      <ShaderType>Pixel</ShaderType>
+      <EntryPointName>PSMain</EntryPointName>
+      <ShaderModel>5.0</ShaderModel>
+      <ObjectFileOutput>$(OutDir)Shaders\SpritePixelShader.cso</ObjectFileOutput>
+    </FxCompile>
     <FxCompile Include="Shaders\BloomExtractPixelShader.hlsl">
       <ShaderType>Pixel</ShaderType>
       <EntryPointName>PSMain</EntryPointName>
@@ -341,6 +355,7 @@ xcopy /Y /I /E "$(ProjectDir)asset" "$(OutDir)asset\"</Command>
     </FxCompile>
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="BitmapFont.h" />
     <ClInclude Include="pch.h" />
     <ClInclude Include="DebugUi.h" />
     <ClInclude Include="FileLoader.h" />
@@ -354,11 +369,15 @@ xcopy /Y /I /E "$(ProjectDir)asset" "$(OutDir)asset\"</Command>
     <ClInclude Include="PhysicsSystem.h" />
     <ClInclude Include="PipelineStateManager.h" />
     <ClInclude Include="SceneLightManager.h" />
+    <ClInclude Include="SpriteRenderer.h" />
     <ClInclude Include="TimeManager.h" />
   </ItemGroup>
   <ItemGroup>
     <None Include="Shaders\MorphTarget.hlsli" />
+    <None Include="ThirdParty\Stb\stb_truetype.h" />
     <None Include="asset\Icon.png" />
+    <None Include="asset\Fonts\SourceHanSerif-LICENSE.txt" />
+    <None Include="asset\Fonts\SourceHanSerif-VF.ttf" />
     <None Include="asset\models.json" />
     <None Include="asset\particles.json" />
     <None Include="asset\particles\ambient_orbit.json" />
@@ -370,6 +389,7 @@ xcopy /Y /I /E "$(ProjectDir)asset" "$(OutDir)asset\"</Command>
     <None Include="asset\particles\hit_spark.json" />
     <None Include="asset\particles\spiral_fountain.json" />
     <None Include="asset\Textures\Fairy.png" />
+    <None Include="asset\Textures\ScreenIcon.png" />
     <None Include="asset\UnityChanKAGURA\UnityCHanKAGURA.fbx" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />

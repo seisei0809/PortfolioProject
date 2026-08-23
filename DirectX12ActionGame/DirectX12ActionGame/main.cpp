@@ -1,5 +1,6 @@
 ﻿#include "pch.h"
 
+#include "BitmapFont.h"
 #include "DebugUi.h"
 #include "FileLoader.h"
 #include "FpsCounter.h"
@@ -11,18 +12,26 @@
 #include "PhysicsSystem.h"
 #include "PipelineStateManager.h"
 #include "SceneLightManager.h"
+#include "SpriteRenderer.h"
 #include "TimeManager.h"
 
 constexpr wchar_t WindowClassName[] = L"DirectX12ActionGameWindowClass";
 constexpr wchar_t WindowTitle[] = L"DirectX12 Test";
 constexpr wchar_t SceneConfigPath[] = L"asset/models.json";
 constexpr wchar_t ParticleConfigPath[] = L"asset/particles.json";
+constexpr wchar_t ScreenIconPath[] = L"asset/Textures/ScreenIcon.png";
+constexpr wchar_t ScreenFontPath[] = L"asset/Fonts/SourceHanSerif-VF.ttf";
 constexpr wchar_t AssetDirectory[] = L"asset";
+constexpr char ScreenFontCharacters[] = "画像と文字をスクリーン座標で表示";
 constexpr int ClientWidth = 1280;
 constexpr int ClientHeight = 720;
 constexpr UINT FrameBufferCount = 2;
 constexpr UINT ResourceUploadContextCount = 2;
 constexpr UINT MaxTextureCount = 256;
+constexpr UINT MaximumSpriteCount = 4096;
+constexpr UINT FontAtlasWidth = 1024;
+constexpr UINT FontAtlasHeight = 1024;
+constexpr float FontPixelHeight = 32.0f;
 // 8K Textureを同時に展開しすぎないよう、CPU Decodeは2枚ずつ進める。
 constexpr size_t ModelTextureDecodeBatchSize = 2;
 constexpr UINT MorphTargetSrvIndex = MaxTextureCount - 6;
@@ -1140,12 +1149,23 @@ public:
 			CreateInstanceBuffers();
 			CreateConstantBuffer();
 			CreateParticleBuffers();
+			m_spriteRenderer.Initialize(
+				m_device.Get(),
+				ColorBufferFormat,
+				FrameBufferCount,
+				MaximumSpriteCount);
 
 		});
 
 		measureInitializationStep("Particle effects", [this](){
 
 			InitializeParticleEffects();
+
+		});
+
+		measureInitializationStep("Screen UI", [this](){
+
+			InitializeScreenUi();
 
 		});
 
@@ -1208,6 +1228,7 @@ public:
 		UpdateAnimations(deltaSeconds);
 		UpdatePhysics(deltaSeconds, processInput);
 		UpdateParticles(deltaSeconds);
+		BuildScreenUi();
 
 		DebugUiFrameData frameData{};
 		frameData.fps = static_cast<float>(fps);
@@ -1259,6 +1280,7 @@ public:
 		FrameContext& frameContext = m_frameContexts[m_frameIndex];
 		WaitForFrame(frameContext);
 		BuildParticleVertices();
+		m_spriteRenderer.Upload(m_frameIndex);
 		UpdateConstantBuffer();
 		return frameContext;
 
@@ -1440,6 +1462,12 @@ public:
 		m_commandList->ClearRenderTargetView(rtvHandle, clearColor, 0, nullptr);
 		DrawFullscreenPass();
 		DrawPhysicsDebugPass();
+		m_spriteRenderer.Render(
+			m_commandList.Get(),
+			m_frameIndex,
+			m_srvHeap.Get(),
+			m_srvHeap->GetGPUDescriptorHandleForHeapStart(),
+			m_srvDescriptorSize);
 		m_debugUi.Render(m_commandList.Get());
 
 		TransitionResource(
@@ -2650,6 +2678,7 @@ public:
 		}
 
 		m_debugUi.Shutdown();
+		m_spriteRenderer.Shutdown();
 		UnmapConstantBuffers();
 		m_physicsSystem.Shutdown();
 
@@ -6173,6 +6202,81 @@ private:
 
 	}
 
+	void InitializeScreenUi(){
+
+		m_screenIconTextureIndex = CreateTextureFromFile(ScreenIconPath);
+		m_screenFont = CreateBitmapFont(
+			ScreenFontPath,
+			FontPixelHeight,
+			ScreenFontCharacters,
+			FontAtlasWidth,
+			FontAtlasHeight);
+		m_screenFontTextureIndex = CreateTextureFromImage(m_screenFont.atlasImage);
+		m_screenFont.atlasImage = {};
+
+	}
+
+	void BuildScreenUi(){
+
+		m_spriteRenderer.BeginFrame(
+			static_cast<float>(ClientWidth),
+			static_cast<float>(ClientHeight));
+
+		SpriteDrawData panel;
+		panel.textureIndex = m_whiteTextureIndex;
+		panel.position = { 790.0f, 24.0f };
+		panel.size = { 466.0f, 156.0f };
+		panel.color = { 0.0f, 0.0f, 0.0f, 0.75f };
+		panel.layer = 0.0f;
+		m_spriteRenderer.DrawSprite(panel);
+
+		SpriteDrawData icon;
+		icon.textureIndex = m_screenIconTextureIndex;
+		icon.position = { 1112.0f, 38.0f };
+		icon.size = { 128.0f, 128.0f };
+		icon.layer = 1.0f;
+		m_spriteRenderer.DrawSprite(icon);
+
+		SpriteDrawData healthBarBackground;
+		healthBarBackground.textureIndex = m_whiteTextureIndex;
+		healthBarBackground.position = { 814.0f, 126.0f };
+		healthBarBackground.size = { 270.0f, 20.0f };
+		healthBarBackground.color = { 0.5f, 0.5f, 0.5f, 1.0f };
+		healthBarBackground.layer = 1.0f;
+		m_spriteRenderer.DrawSprite(healthBarBackground);
+
+		SpriteDrawData healthBar;
+		healthBar.textureIndex = m_whiteTextureIndex;
+		healthBar.position = { 818.0f, 130.0f };
+		healthBar.size = { 262.0f, 12.0f };
+		healthBar.color = { 1.0f, 0.0f, 0.0f, 1.0f };
+		healthBar.layer = 2.0f;
+		m_spriteRenderer.DrawSprite(healthBar);
+
+		TextDrawData title;
+		title.text = ScreenFontCharacters;
+		title.position = { 814.0f, 42.0f };
+		title.color = { 1.0f, 1.0f, 1.0f, 1.0f };
+		title.scale = 0.75f;
+		title.layer = 3.0f;
+		m_spriteRenderer.DrawText(
+			m_screenFont,
+			m_screenFontTextureIndex,
+			title);
+
+		TextDrawData healthText;
+		healthText.text = "HP 100 / 100";
+		healthText.position = { 814.0f, 82.0f };
+		healthText.color = { 1.0f, 1.0f, 0.0f, 1.0f };
+		healthText.scale = 0.75f;
+		healthText.layer = 3.0f;
+		m_spriteRenderer.DrawText(
+			m_screenFont,
+			m_screenFontTextureIndex,
+			healthText);
+
+	}
+
 	void UpdateParticles(double deltaSeconds){
 
 		m_particleEffectManager.Update(static_cast<float>(deltaSeconds));
@@ -6978,6 +7082,8 @@ private:
 	PhysicsSystem m_physicsSystem;
 	SceneLightManager m_sceneLightManager;
 	ParticleEffectManager m_particleEffectManager;
+	SpriteRenderer m_spriteRenderer;
+	BitmapFont m_screenFont;
 	DebugUi m_debugUi;
 	std::vector<StartupTiming> m_startupTimings;
 	HANDLE m_fenceEvent = nullptr;
@@ -6985,6 +7091,8 @@ private:
 	UINT m_rtvDescriptorSize = 0;
 	UINT m_srvDescriptorSize = 0;
 	UINT m_frameIndex = 0;
+	UINT m_screenIconTextureIndex = InvalidTextureIndex;
+	UINT m_screenFontTextureIndex = InvalidTextureIndex;
 	UINT m_activeResourceUploadContextIndex = ResourceUploadContextCount;
 	UINT m_nextResourceUploadContextIndex = 0;
 	uint64_t m_nextFenceValue = 1;

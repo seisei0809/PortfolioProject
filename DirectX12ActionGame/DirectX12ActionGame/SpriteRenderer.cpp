@@ -1,0 +1,641 @@
+﻿#include "pch.h"
+
+#include "SpriteRenderer.h"
+
+#include "FileLoader.h"
+
+namespace{
+
+constexpr wchar_t SpriteVertexShaderPath[] = L"Shaders/SpriteVertexShader.cso";
+constexpr wchar_t SpritePixelShaderPath[] = L"Shaders/SpritePixelShader.cso";
+constexpr UINT SpriteVertexCount = 6;
+
+void CheckHResult(HRESULT result, const char* message){
+
+	if (FAILED(result)){
+
+		std::stringstream stream;
+		stream << message << ": HRESULT = 0x"
+			<< std::hex << std::uppercase << static_cast<unsigned long>(result);
+		throw std::runtime_error(stream.str());
+
+	}
+
+}
+
+}
+
+void SpriteRenderer::Initialize(
+	ID3D12Device* device,
+	DXGI_FORMAT renderTargetFormat,
+	UINT frameCount,
+	UINT maximumSpriteCount){
+
+	if (device == nullptr || frameCount == 0 || maximumSpriteCount == 0){
+
+		throw std::runtime_error("SpriteRenderer initialization settings are invalid.");
+
+	}
+
+	m_maximumSpriteCount = maximumSpriteCount;
+	m_commands.reserve(maximumSpriteCount);
+	m_vertices.reserve(static_cast<size_t>(maximumSpriteCount) * SpriteVertexCount);
+	m_batches.reserve(maximumSpriteCount);
+
+	CreateRootSignature(device);
+	CreatePipelineState(device, renderTargetFormat);
+	CreateVertexBuffers(device, frameCount, maximumSpriteCount);
+
+}
+
+void SpriteRenderer::BeginFrame(float viewportWidth, float viewportHeight){
+
+	if (viewportWidth <= 0.0f || viewportHeight <= 0.0f){
+
+		throw std::runtime_error("SpriteRenderer viewport size is invalid.");
+
+	}
+
+	m_viewportWidth = viewportWidth;
+	m_viewportHeight = viewportHeight;
+	m_commands.clear();
+	m_vertices.clear();
+	m_batches.clear();
+
+}
+
+void SpriteRenderer::DrawSprite(const SpriteDrawData& drawData){
+
+	if (drawData.textureIndex == InvalidTextureIndex ||
+		drawData.size.x <= 0.0f ||
+		drawData.size.y <= 0.0f){
+
+		return;
+
+	}
+	if (m_commands.size() >= m_maximumSpriteCount){
+
+		throw std::runtime_error("Sprite command count exceeded the configured maximum.");
+
+	}
+
+	m_commands.push_back({ drawData });
+
+}
+
+void SpriteRenderer::DrawText(
+	const BitmapFont& font,
+	UINT fontTextureIndex,
+	const TextDrawData& drawData){
+
+	if (drawData.text.empty() || drawData.scale <= 0.0f){
+
+		return;
+
+	}
+
+	const std::u32string codePoints = DecodeUtf8String(drawData.text);
+	size_t lineStartIndex = 0;
+	float baselineY = drawData.position.y + font.ascent * drawData.scale;
+
+	while (lineStartIndex <= codePoints.size()){
+
+		size_t lineEndIndex = lineStartIndex;
+		while (lineEndIndex < codePoints.size() && codePoints[lineEndIndex] != U'\n'){
+
+			++lineEndIndex;
+
+		}
+
+		const float lineWidth = MeasureLineWidth(
+			font,
+			codePoints,
+			lineStartIndex,
+			lineEndIndex,
+			drawData.scale);
+		float penX = drawData.position.x;
+		if (drawData.alignment == TextHorizontalAlignment::Center){
+
+			penX -= lineWidth * 0.5f;
+
+		}
+		else if (drawData.alignment == TextHorizontalAlignment::Right){
+
+			penX -= lineWidth;
+
+		}
+
+		std::uint32_t previousCodePoint = 0;
+		for (size_t characterIndex = lineStartIndex;
+			characterIndex < lineEndIndex;
+			++characterIndex){
+
+			const std::uint32_t codePoint =
+				static_cast<std::uint32_t>(codePoints[characterIndex]);
+			if (codePoint == U'\r'){
+
+				continue;
+
+			}
+			if (previousCodePoint != 0){
+
+				penX += font.GetKerning(previousCodePoint, codePoint) * drawData.scale;
+
+			}
+
+			const BitmapGlyph* glyph = font.FindGlyph(codePoint);
+			if (glyph != nullptr){
+
+				SpriteDrawData glyphDrawData;
+				glyphDrawData.textureIndex = fontTextureIndex;
+				glyphDrawData.position = {
+					penX + glyph->offsetX * drawData.scale,
+					baselineY + glyph->offsetY * drawData.scale
+				};
+				glyphDrawData.size = {
+					glyph->width * drawData.scale,
+					glyph->height * drawData.scale
+				};
+				glyphDrawData.uvRect = {
+					glyph->uvLeft,
+					glyph->uvTop,
+					glyph->uvRight,
+					glyph->uvBottom
+				};
+				glyphDrawData.color = drawData.color;
+				glyphDrawData.layer = drawData.layer;
+				DrawSprite(glyphDrawData);
+				penX += glyph->advanceX * drawData.scale;
+
+			}
+			previousCodePoint = codePoint;
+
+		}
+
+		if (lineEndIndex == codePoints.size()){
+
+			break;
+
+		}
+
+		lineStartIndex = lineEndIndex + 1;
+		baselineY += font.lineHeight * drawData.scale;
+
+	}
+
+}
+
+DirectX::XMFLOAT2 SpriteRenderer::MeasureText(
+	const BitmapFont& font,
+	const std::string& text,
+	float scale) const{
+
+	if (text.empty() || scale <= 0.0f){
+
+		return { 0.0f, 0.0f };
+
+	}
+
+	const std::u32string codePoints = DecodeUtf8String(text);
+	float maximumLineWidth = 0.0f;
+	UINT lineCount = 0;
+	size_t lineStartIndex = 0;
+	while (lineStartIndex <= codePoints.size()){
+
+		size_t lineEndIndex = lineStartIndex;
+		while (lineEndIndex < codePoints.size() && codePoints[lineEndIndex] != U'\n'){
+
+			++lineEndIndex;
+
+		}
+
+		maximumLineWidth = std::max(
+			maximumLineWidth,
+			MeasureLineWidth(font, codePoints, lineStartIndex, lineEndIndex, scale));
+		++lineCount;
+		if (lineEndIndex == codePoints.size()){
+
+			break;
+
+		}
+
+		lineStartIndex = lineEndIndex + 1;
+
+	}
+
+	return {
+		maximumLineWidth,
+		font.lineHeight * static_cast<float>(lineCount) * scale
+	};
+
+}
+
+void SpriteRenderer::Upload(UINT frameIndex){
+
+	if (frameIndex >= m_mappedVertices.size()){
+
+		throw std::runtime_error("SpriteRenderer frame index is out of range.");
+
+	}
+
+	BuildVertices();
+	if (!m_vertices.empty()){
+
+		std::memcpy(
+			m_mappedVertices[frameIndex],
+			m_vertices.data(),
+			m_vertices.size() * sizeof(SpriteVertex));
+
+	}
+
+}
+
+void SpriteRenderer::Render(
+	ID3D12GraphicsCommandList* commandList,
+	UINT frameIndex,
+	ID3D12DescriptorHeap* textureDescriptorHeap,
+	D3D12_GPU_DESCRIPTOR_HANDLE textureHeapStart,
+	UINT textureDescriptorSize){
+
+	if (commandList == nullptr ||
+		textureDescriptorHeap == nullptr ||
+		m_batches.empty()){
+
+		return;
+
+	}
+	if (frameIndex >= m_vertexBufferViews.size()){
+
+		throw std::runtime_error("SpriteRenderer frame index is out of range.");
+
+	}
+
+	ID3D12DescriptorHeap* descriptorHeaps[] = { textureDescriptorHeap };
+	commandList->SetDescriptorHeaps(1, descriptorHeaps);
+	commandList->SetGraphicsRootSignature(m_rootSignature.Get());
+	commandList->SetPipelineState(m_pipelineState.Get());
+	const float viewportSize[2] = { m_viewportWidth, m_viewportHeight };
+	commandList->SetGraphicsRoot32BitConstants(0, 2, viewportSize, 0);
+	commandList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
+	commandList->IASetVertexBuffers(0, 1, &m_vertexBufferViews[frameIndex]);
+
+	for (const SpriteBatch& batch : m_batches){
+
+		D3D12_GPU_DESCRIPTOR_HANDLE textureHandle = textureHeapStart;
+		textureHandle.ptr +=
+			static_cast<UINT64>(batch.textureIndex) * textureDescriptorSize;
+		commandList->SetGraphicsRootDescriptorTable(1, textureHandle);
+		commandList->DrawInstanced(
+			batch.vertexCount,
+			1,
+			batch.startVertex,
+			0);
+
+	}
+
+}
+
+void SpriteRenderer::Shutdown(){
+
+	for (size_t frameIndex = 0;
+		frameIndex < m_vertexBuffers.size();
+		++frameIndex){
+
+		if (m_vertexBuffers[frameIndex] != nullptr && m_mappedVertices[frameIndex] != nullptr){
+
+			m_vertexBuffers[frameIndex]->Unmap(0, nullptr);
+			m_mappedVertices[frameIndex] = nullptr;
+
+		}
+
+	}
+
+	m_vertexBuffers.clear();
+	m_vertexBufferViews.clear();
+	m_mappedVertices.clear();
+	m_pipelineState.Reset();
+	m_rootSignature.Reset();
+	m_commands.clear();
+	m_vertices.clear();
+	m_batches.clear();
+
+}
+
+void SpriteRenderer::CreateRootSignature(ID3D12Device* device){
+
+	D3D12_DESCRIPTOR_RANGE textureRange{};
+	textureRange.RangeType = D3D12_DESCRIPTOR_RANGE_TYPE_SRV;
+	textureRange.NumDescriptors = 1;
+	textureRange.BaseShaderRegister = 0;
+	textureRange.RegisterSpace = 0;
+	textureRange.OffsetInDescriptorsFromTableStart = D3D12_DESCRIPTOR_RANGE_OFFSET_APPEND;
+
+	D3D12_ROOT_PARAMETER rootParameters[2]{};
+	rootParameters[0].ParameterType = D3D12_ROOT_PARAMETER_TYPE_32BIT_CONSTANTS;
+	rootParameters[0].Constants.ShaderRegister = 0;
+	rootParameters[0].Constants.RegisterSpace = 0;
+	rootParameters[0].Constants.Num32BitValues = 2;
+	rootParameters[0].ShaderVisibility = D3D12_SHADER_VISIBILITY_VERTEX;
+
+	rootParameters[1].ParameterType = D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE;
+	rootParameters[1].DescriptorTable.NumDescriptorRanges = 1;
+	rootParameters[1].DescriptorTable.pDescriptorRanges = &textureRange;
+	rootParameters[1].ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
+
+	D3D12_STATIC_SAMPLER_DESC samplerDesc{};
+	samplerDesc.Filter = D3D12_FILTER_MIN_MAG_MIP_LINEAR;
+	samplerDesc.AddressU = D3D12_TEXTURE_ADDRESS_MODE_CLAMP;
+	samplerDesc.AddressV = D3D12_TEXTURE_ADDRESS_MODE_CLAMP;
+	samplerDesc.AddressW = D3D12_TEXTURE_ADDRESS_MODE_CLAMP;
+	samplerDesc.MipLODBias = 0.0f;
+	samplerDesc.MaxAnisotropy = 1;
+	samplerDesc.ComparisonFunc = D3D12_COMPARISON_FUNC_ALWAYS;
+	samplerDesc.BorderColor = D3D12_STATIC_BORDER_COLOR_TRANSPARENT_BLACK;
+	samplerDesc.MinLOD = 0.0f;
+	samplerDesc.MaxLOD = D3D12_FLOAT32_MAX;
+	samplerDesc.ShaderRegister = 0;
+	samplerDesc.RegisterSpace = 0;
+	samplerDesc.ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
+
+	D3D12_ROOT_SIGNATURE_DESC rootSignatureDesc{};
+	rootSignatureDesc.NumParameters = _countof(rootParameters);
+	rootSignatureDesc.pParameters = rootParameters;
+	rootSignatureDesc.NumStaticSamplers = 1;
+	rootSignatureDesc.pStaticSamplers = &samplerDesc;
+	rootSignatureDesc.Flags = D3D12_ROOT_SIGNATURE_FLAG_ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT;
+
+	Microsoft::WRL::ComPtr<ID3DBlob> rootSignatureBlob;
+	Microsoft::WRL::ComPtr<ID3DBlob> errorBlob;
+	const HRESULT serializeResult = D3D12SerializeRootSignature(
+		&rootSignatureDesc,
+		D3D_ROOT_SIGNATURE_VERSION_1,
+		&rootSignatureBlob,
+		&errorBlob);
+	if (FAILED(serializeResult)){
+
+		if (errorBlob != nullptr){
+
+			throw std::runtime_error(static_cast<const char*>(errorBlob->GetBufferPointer()));
+
+		}
+
+		CheckHResult(serializeResult, "D3D12SerializeRootSignature Sprite");
+
+	}
+
+	CheckHResult(device->CreateRootSignature(
+		0,
+		rootSignatureBlob->GetBufferPointer(),
+		rootSignatureBlob->GetBufferSize(),
+		IID_PPV_ARGS(&m_rootSignature)), "CreateRootSignature Sprite");
+
+}
+
+void SpriteRenderer::CreatePipelineState(
+	ID3D12Device* device,
+	DXGI_FORMAT renderTargetFormat){
+
+	const std::vector<std::uint8_t> vertexShader =
+		FileLoader::LoadBinaryFile(SpriteVertexShaderPath);
+	const std::vector<std::uint8_t> pixelShader =
+		FileLoader::LoadBinaryFile(SpritePixelShaderPath);
+
+	D3D12_INPUT_ELEMENT_DESC inputElements[] = {
+
+		{ "POSITION", 0, DXGI_FORMAT_R32G32_FLOAT, 0, static_cast<UINT>(offsetof(SpriteVertex, position)), D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 },
+		{ "COLOR", 0, DXGI_FORMAT_R32G32B32A32_FLOAT, 0, static_cast<UINT>(offsetof(SpriteVertex, color)), D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 },
+		{ "TEXCOORD", 0, DXGI_FORMAT_R32G32_FLOAT, 0, static_cast<UINT>(offsetof(SpriteVertex, texcoord)), D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 }
+
+	};
+
+	D3D12_GRAPHICS_PIPELINE_STATE_DESC pipelineStateDesc{};
+	pipelineStateDesc.pRootSignature = m_rootSignature.Get();
+	pipelineStateDesc.VS = { vertexShader.data(), vertexShader.size() };
+	pipelineStateDesc.PS = { pixelShader.data(), pixelShader.size() };
+	pipelineStateDesc.BlendState.AlphaToCoverageEnable = FALSE;
+	pipelineStateDesc.BlendState.IndependentBlendEnable = FALSE;
+	D3D12_RENDER_TARGET_BLEND_DESC& renderTargetBlend =
+		pipelineStateDesc.BlendState.RenderTarget[0];
+	renderTargetBlend.BlendEnable = TRUE;
+	renderTargetBlend.LogicOpEnable = FALSE;
+	renderTargetBlend.SrcBlend = D3D12_BLEND_SRC_ALPHA;
+	renderTargetBlend.DestBlend = D3D12_BLEND_INV_SRC_ALPHA;
+	renderTargetBlend.BlendOp = D3D12_BLEND_OP_ADD;
+	renderTargetBlend.SrcBlendAlpha = D3D12_BLEND_ONE;
+	renderTargetBlend.DestBlendAlpha = D3D12_BLEND_INV_SRC_ALPHA;
+	renderTargetBlend.BlendOpAlpha = D3D12_BLEND_OP_ADD;
+	renderTargetBlend.LogicOp = D3D12_LOGIC_OP_NOOP;
+	renderTargetBlend.RenderTargetWriteMask = D3D12_COLOR_WRITE_ENABLE_ALL;
+
+	pipelineStateDesc.SampleMask = UINT_MAX;
+	pipelineStateDesc.RasterizerState.FillMode = D3D12_FILL_MODE_SOLID;
+	pipelineStateDesc.RasterizerState.CullMode = D3D12_CULL_MODE_NONE;
+	pipelineStateDesc.RasterizerState.FrontCounterClockwise = FALSE;
+	pipelineStateDesc.RasterizerState.DepthBias = D3D12_DEFAULT_DEPTH_BIAS;
+	pipelineStateDesc.RasterizerState.DepthBiasClamp = D3D12_DEFAULT_DEPTH_BIAS_CLAMP;
+	pipelineStateDesc.RasterizerState.SlopeScaledDepthBias = D3D12_DEFAULT_SLOPE_SCALED_DEPTH_BIAS;
+	pipelineStateDesc.RasterizerState.DepthClipEnable = TRUE;
+	pipelineStateDesc.RasterizerState.MultisampleEnable = FALSE;
+	pipelineStateDesc.RasterizerState.AntialiasedLineEnable = FALSE;
+	pipelineStateDesc.RasterizerState.ForcedSampleCount = 0;
+	pipelineStateDesc.RasterizerState.ConservativeRaster = D3D12_CONSERVATIVE_RASTERIZATION_MODE_OFF;
+
+	pipelineStateDesc.DepthStencilState.DepthEnable = FALSE;
+	pipelineStateDesc.DepthStencilState.DepthWriteMask = D3D12_DEPTH_WRITE_MASK_ZERO;
+	pipelineStateDesc.DepthStencilState.DepthFunc = D3D12_COMPARISON_FUNC_ALWAYS;
+	pipelineStateDesc.DepthStencilState.StencilEnable = FALSE;
+	pipelineStateDesc.InputLayout = { inputElements, _countof(inputElements) };
+	pipelineStateDesc.IBStripCutValue = D3D12_INDEX_BUFFER_STRIP_CUT_VALUE_DISABLED;
+	pipelineStateDesc.PrimitiveTopologyType = D3D12_PRIMITIVE_TOPOLOGY_TYPE_TRIANGLE;
+	pipelineStateDesc.NumRenderTargets = 1;
+	pipelineStateDesc.RTVFormats[0] = renderTargetFormat;
+	pipelineStateDesc.DSVFormat = DXGI_FORMAT_UNKNOWN;
+	pipelineStateDesc.SampleDesc.Count = 1;
+	pipelineStateDesc.SampleDesc.Quality = 0;
+
+	CheckHResult(
+		device->CreateGraphicsPipelineState(
+			&pipelineStateDesc,
+			IID_PPV_ARGS(&m_pipelineState)),
+		"CreateGraphicsPipelineState Sprite");
+
+}
+
+void SpriteRenderer::CreateVertexBuffers(
+	ID3D12Device* device,
+	UINT frameCount,
+	UINT maximumSpriteCount){
+
+	m_vertexBuffers.resize(frameCount);
+	m_mappedVertices.resize(frameCount, nullptr);
+	m_vertexBufferViews.resize(frameCount);
+
+	const UINT64 vertexBufferSize =
+		static_cast<UINT64>(maximumSpriteCount) *
+		SpriteVertexCount *
+		sizeof(SpriteVertex);
+
+	D3D12_HEAP_PROPERTIES uploadHeapProperties{};
+	uploadHeapProperties.Type = D3D12_HEAP_TYPE_UPLOAD;
+	uploadHeapProperties.CPUPageProperty = D3D12_CPU_PAGE_PROPERTY_UNKNOWN;
+	uploadHeapProperties.MemoryPoolPreference = D3D12_MEMORY_POOL_UNKNOWN;
+	uploadHeapProperties.CreationNodeMask = 1;
+	uploadHeapProperties.VisibleNodeMask = 1;
+
+	D3D12_RESOURCE_DESC bufferDesc{};
+	bufferDesc.Dimension = D3D12_RESOURCE_DIMENSION_BUFFER;
+	bufferDesc.Alignment = 0;
+	bufferDesc.Width = vertexBufferSize;
+	bufferDesc.Height = 1;
+	bufferDesc.DepthOrArraySize = 1;
+	bufferDesc.MipLevels = 1;
+	bufferDesc.Format = DXGI_FORMAT_UNKNOWN;
+	bufferDesc.SampleDesc.Count = 1;
+	bufferDesc.SampleDesc.Quality = 0;
+	bufferDesc.Layout = D3D12_TEXTURE_LAYOUT_ROW_MAJOR;
+	bufferDesc.Flags = D3D12_RESOURCE_FLAG_NONE;
+
+	for (UINT frameIndex = 0; frameIndex < frameCount; ++frameIndex){
+
+		CheckHResult(device->CreateCommittedResource(
+			&uploadHeapProperties,
+			D3D12_HEAP_FLAG_NONE,
+			&bufferDesc,
+			D3D12_RESOURCE_STATE_GENERIC_READ,
+			nullptr,
+			IID_PPV_ARGS(&m_vertexBuffers[frameIndex])),
+			"CreateCommittedResource SpriteVertexBuffer");
+
+		const D3D12_RANGE readRange{ 0, 0 };
+		CheckHResult(
+			m_vertexBuffers[frameIndex]->Map(
+				0,
+				&readRange,
+				reinterpret_cast<void**>(&m_mappedVertices[frameIndex])),
+			"SpriteVertexBuffer Map");
+
+		m_vertexBufferViews[frameIndex].BufferLocation =
+			m_vertexBuffers[frameIndex]->GetGPUVirtualAddress();
+		m_vertexBufferViews[frameIndex].SizeInBytes = static_cast<UINT>(vertexBufferSize);
+		m_vertexBufferViews[frameIndex].StrideInBytes = sizeof(SpriteVertex);
+
+	}
+
+}
+
+void SpriteRenderer::BuildVertices(){
+
+	std::stable_sort(
+		m_commands.begin(),
+		m_commands.end(),
+		[](const SpriteCommand& left, const SpriteCommand& right){
+
+			return left.drawData.layer < right.drawData.layer;
+
+		});
+
+	m_vertices.clear();
+	m_batches.clear();
+	for (const SpriteCommand& command : m_commands){
+
+		if (m_batches.empty() ||
+			m_batches.back().textureIndex != command.drawData.textureIndex){
+
+			SpriteBatch batch;
+			batch.textureIndex = command.drawData.textureIndex;
+			batch.startVertex = static_cast<UINT>(m_vertices.size());
+			m_batches.push_back(batch);
+
+		}
+
+		AppendSpriteVertices(command.drawData);
+		m_batches.back().vertexCount += SpriteVertexCount;
+
+	}
+
+}
+
+void SpriteRenderer::AppendSpriteVertices(const SpriteDrawData& drawData){
+
+	const float originX = drawData.origin.x * drawData.size.x;
+	const float originY = drawData.origin.y * drawData.size.y;
+	const float cosine = std::cos(drawData.rotation);
+	const float sine = std::sin(drawData.rotation);
+
+	const DirectX::XMFLOAT2 localCorners[4] = {
+
+		{ -originX, -originY },
+		{ drawData.size.x - originX, -originY },
+		{ -originX, drawData.size.y - originY },
+		{ drawData.size.x - originX, drawData.size.y - originY }
+
+	};
+	const DirectX::XMFLOAT2 texcoords[4] = {
+
+		{ drawData.uvRect.x, drawData.uvRect.y },
+		{ drawData.uvRect.z, drawData.uvRect.y },
+		{ drawData.uvRect.x, drawData.uvRect.w },
+		{ drawData.uvRect.z, drawData.uvRect.w }
+
+	};
+	constexpr UINT CornerIndices[SpriteVertexCount] = { 0, 1, 2, 2, 1, 3 };
+
+	for (const UINT cornerIndex : CornerIndices){
+
+		const DirectX::XMFLOAT2& localCorner = localCorners[cornerIndex];
+		SpriteVertex vertex{};
+		vertex.position[0] =
+			drawData.position.x + localCorner.x * cosine - localCorner.y * sine;
+		vertex.position[1] =
+			drawData.position.y + localCorner.x * sine + localCorner.y * cosine;
+		vertex.color[0] = drawData.color.x;
+		vertex.color[1] = drawData.color.y;
+		vertex.color[2] = drawData.color.z;
+		vertex.color[3] = drawData.color.w;
+		vertex.texcoord[0] = texcoords[cornerIndex].x;
+		vertex.texcoord[1] = texcoords[cornerIndex].y;
+		m_vertices.push_back(vertex);
+
+	}
+
+}
+
+float SpriteRenderer::MeasureLineWidth(
+	const BitmapFont& font,
+	const std::u32string& codePoints,
+	size_t startIndex,
+	size_t endIndex,
+	float scale) const{
+
+	float width = 0.0f;
+	std::uint32_t previousCodePoint = 0;
+	for (size_t characterIndex = startIndex;
+		characterIndex < endIndex;
+		++characterIndex){
+
+		const std::uint32_t codePoint =
+			static_cast<std::uint32_t>(codePoints[characterIndex]);
+		if (codePoint == U'\r'){
+
+			continue;
+
+		}
+		if (previousCodePoint != 0){
+
+			width += font.GetKerning(previousCodePoint, codePoint) * scale;
+
+		}
+
+		const BitmapGlyph* glyph = font.FindGlyph(codePoint);
+		if (glyph != nullptr){
+
+			width += glyph->advanceX * scale;
+
+		}
+		previousCodePoint = codePoint;
+
+	}
+
+	return width;
+
+}
