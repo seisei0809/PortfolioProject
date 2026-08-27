@@ -2,8 +2,6 @@
 
 #include "GameTypes.h"
 
-#include <filesystem>
-
 struct ImageFileInfo{
 
 	UINT width = 0;

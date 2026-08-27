@@ -2,14 +2,6 @@
 
 #include "GameTypes.h"
 
-#include <d3d12.h>
-#include <wrl/client.h>
-
-#include <array>
-#include <cstddef>
-#include <cstdint>
-#include <vector>
-
 class PipelineStateManager{
 
 public:

@@ -1,25 +1,5 @@
 ﻿#pragma once
 
-#ifndef NOMINMAX
-#define NOMINMAX
-#endif
-
-#include <Windows.h>
-
-#include <DirectXMath.h>
-#include <d3d12.h>
-#include <wrl/client.h>
-
-#include <array>
-#include <cstdint>
-#include <filesystem>
-#include <limits>
-#include <string>
-#include <unordered_map>
-#include <vector>
-
-using Microsoft::WRL::ComPtr;
-
 inline constexpr float DefaultShininess = 32.0f;
 inline constexpr float DefaultShadowThreshold = 0.45f;
 inline constexpr float DefaultShadowSmoothness = 0.08f;

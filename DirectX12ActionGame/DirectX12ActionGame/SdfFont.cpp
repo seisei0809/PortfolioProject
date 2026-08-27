@@ -1,15 +1,13 @@
 ﻿#include "pch.h"
 
-#include "BitmapFont.h"
+#include "SdfFont.h"
 #include "FileLoader.h"
-
-#define STBTT_STATIC
-#define STB_TRUETYPE_IMPLEMENTATION
-#include "ThirdParty/Stb/stb_truetype.h"
 
 namespace{
 
 constexpr std::uint32_t ReplacementCodePoint = '?';
+constexpr std::uint8_t SdfOnEdgeValue = 128;
+constexpr UINT AtlasBorder = 1;
 
 std::uint64_t MakeKerningKey(
 	std::uint32_t leftCodePoint,
@@ -46,7 +44,7 @@ std::vector<int> CollectCodePoints(const std::string& registeredCharacters){
 
 }
 
-const BitmapGlyph* BitmapFont::FindGlyph(std::uint32_t codePoint) const{
+const SdfGlyph* SdfFont::FindGlyph(std::uint32_t codePoint) const{
 
 	const auto glyphIterator = glyphs.find(codePoint);
 	if (glyphIterator != glyphs.end()){
@@ -62,7 +60,7 @@ const BitmapGlyph* BitmapFont::FindGlyph(std::uint32_t codePoint) const{
 
 }
 
-float BitmapFont::GetKerning(
+float SdfFont::GetKerning(
 	std::uint32_t leftCodePoint,
 	std::uint32_t rightCodePoint) const{
 
@@ -163,16 +161,21 @@ std::u32string DecodeUtf8String(const std::string& text){
 
 }
 
-BitmapFont CreateBitmapFont(
+SdfFont CreateSdfFont(
 	const std::filesystem::path& fontPath,
-	float pixelHeight,
+	float sourcePixelHeight,
 	const std::string& registeredCharacters,
 	UINT atlasWidth,
-	UINT atlasHeight){
+	UINT atlasHeight,
+	UINT glyphPadding){
 
-	if (pixelHeight <= 0.0f || atlasWidth == 0 || atlasHeight == 0){
+	if (sourcePixelHeight <= 0.0f ||
+		atlasWidth <= AtlasBorder * 2 ||
+		atlasHeight <= AtlasBorder * 2 ||
+		glyphPadding == 0 ||
+		glyphPadding > static_cast<UINT>(std::numeric_limits<int>::max())){
 
-		throw std::runtime_error("Bitmap font settings are invalid.");
+		throw std::runtime_error("SDF font settings are invalid.");
 
 	}
 
@@ -194,57 +197,127 @@ BitmapFont CreateBitmapFont(
 	std::vector<int> codePoints = CollectCodePoints(registeredCharacters);
 	if (codePoints.empty()){
 
-		throw std::runtime_error("Bitmap font has no registered characters.");
+		throw std::runtime_error("SDF font has no registered characters.");
 
 	}
 
-	std::vector<stbtt_packedchar> packedCharacters(codePoints.size());
 	std::vector<std::uint8_t> atlasAlpha(
 		static_cast<size_t>(atlasWidth) * static_cast<size_t>(atlasHeight),
 		0);
 
-	stbtt_pack_context packContext{};
-	if (stbtt_PackBegin(
-		&packContext,
-		atlasAlpha.data(),
-		static_cast<int>(atlasWidth),
-		static_cast<int>(atlasHeight),
-		0,
-		1,
-		nullptr) == 0){
-
-		throw std::runtime_error("Bitmap font atlas initialization failed.");
-
-	}
-
-	stbtt_PackSetOversampling(&packContext, 2, 2);
-	stbtt_pack_range packRange{};
-	packRange.font_size = pixelHeight;
-	packRange.first_unicode_codepoint_in_range = 0;
-	packRange.array_of_unicode_codepoints = codePoints.data();
-	packRange.num_chars = static_cast<int>(codePoints.size());
-	packRange.chardata_for_range = packedCharacters.data();
-
-	const int packResult = stbtt_PackFontRanges(
-		&packContext,
-		fontFile.data(),
-		0,
-		&packRange,
-		1);
-	stbtt_PackEnd(&packContext);
-	if (packResult == 0){
-
-		throw std::runtime_error("Bitmap font atlas is too small.");
-
-	}
-
-	BitmapFont font;
-	font.pixelHeight = pixelHeight;
+	SdfFont font;
+	font.sourcePixelHeight = sourcePixelHeight;
 	font.atlasImage.width = atlasWidth;
 	font.atlasImage.height = atlasHeight;
+
+	int ascent = 0;
+	int descent = 0;
+	int lineGap = 0;
+	stbtt_GetFontVMetrics(&fontInfo, &ascent, &descent, &lineGap);
+	const float fontScale = stbtt_ScaleForPixelHeight(&fontInfo, sourcePixelHeight);
+	font.ascent = static_cast<float>(ascent) * fontScale;
+	font.lineHeight = static_cast<float>(ascent - descent + lineGap) * fontScale;
+
+	UINT atlasX = AtlasBorder;
+	UINT atlasY = AtlasBorder;
+	UINT rowHeight = 0;
+	const float pixelDistanceScale =
+		static_cast<float>(SdfOnEdgeValue) / static_cast<float>(glyphPadding);
+	font.glyphs.reserve(codePoints.size());
+	for (const int codePoint : codePoints){
+
+		int advanceWidth = 0;
+		stbtt_GetCodepointHMetrics(
+			&fontInfo,
+			codePoint,
+			&advanceWidth,
+			nullptr);
+
+		SdfGlyph glyph;
+		glyph.codePoint = static_cast<std::uint32_t>(codePoint);
+		glyph.advanceX = static_cast<float>(advanceWidth) * fontScale;
+
+		int glyphWidth = 0;
+		int glyphHeight = 0;
+		int glyphOffsetX = 0;
+		int glyphOffsetY = 0;
+		unsigned char* glyphSdf = stbtt_GetCodepointSDF(
+			&fontInfo,
+			fontScale,
+			codePoint,
+			static_cast<int>(glyphPadding),
+			SdfOnEdgeValue,
+			pixelDistanceScale,
+			&glyphWidth,
+			&glyphHeight,
+			&glyphOffsetX,
+			&glyphOffsetY);
+
+		if (glyphSdf != nullptr && glyphWidth > 0 && glyphHeight > 0){
+
+			const UINT unsignedGlyphWidth = static_cast<UINT>(glyphWidth);
+			const UINT unsignedGlyphHeight = static_cast<UINT>(glyphHeight);
+			if (unsignedGlyphWidth + AtlasBorder * 2 > atlasWidth){
+
+				stbtt_FreeSDF(glyphSdf, nullptr);
+				throw std::runtime_error("SDF glyph is wider than the font atlas.");
+
+			}
+			if (atlasX + unsignedGlyphWidth + AtlasBorder > atlasWidth){
+
+				atlasX = AtlasBorder;
+				atlasY += rowHeight + AtlasBorder;
+				rowHeight = 0;
+
+			}
+			if (atlasY + unsignedGlyphHeight + AtlasBorder > atlasHeight){
+
+				stbtt_FreeSDF(glyphSdf, nullptr);
+				throw std::runtime_error("SDF font atlas is too small.");
+
+			}
+
+			for (UINT row = 0; row < unsignedGlyphHeight; ++row){
+
+				const size_t destinationIndex =
+					static_cast<size_t>(atlasY + row) * atlasWidth + atlasX;
+				const size_t sourceIndex = static_cast<size_t>(row) * unsignedGlyphWidth;
+				std::memcpy(
+					atlasAlpha.data() + destinationIndex,
+					glyphSdf + sourceIndex,
+					unsignedGlyphWidth);
+
+			}
+
+			glyph.uvLeft = static_cast<float>(atlasX) / static_cast<float>(atlasWidth);
+			glyph.uvTop = static_cast<float>(atlasY) / static_cast<float>(atlasHeight);
+			glyph.uvRight =
+				static_cast<float>(atlasX + unsignedGlyphWidth) /
+				static_cast<float>(atlasWidth);
+			glyph.uvBottom =
+				static_cast<float>(atlasY + unsignedGlyphHeight) /
+				static_cast<float>(atlasHeight);
+			glyph.offsetX = static_cast<float>(glyphOffsetX);
+			glyph.offsetY = static_cast<float>(glyphOffsetY);
+			glyph.width = static_cast<float>(glyphWidth);
+			glyph.height = static_cast<float>(glyphHeight);
+
+			atlasX += unsignedGlyphWidth + AtlasBorder;
+			rowHeight = std::max(rowHeight, unsignedGlyphHeight);
+
+		}
+
+		if (glyphSdf != nullptr){
+
+			stbtt_FreeSDF(glyphSdf, nullptr);
+
+		}
+		font.glyphs.emplace(glyph.codePoint, glyph);
+
+	}
+
 	font.atlasImage.pixels.resize(
 		static_cast<size_t>(atlasWidth) * static_cast<size_t>(atlasHeight) * 4);
-
 	for (size_t pixelIndex = 0; pixelIndex < atlasAlpha.size(); ++pixelIndex){
 
 		const size_t destinationIndex = pixelIndex * 4;
@@ -252,33 +325,6 @@ BitmapFont CreateBitmapFont(
 		font.atlasImage.pixels[destinationIndex + 1] = 255;
 		font.atlasImage.pixels[destinationIndex + 2] = 255;
 		font.atlasImage.pixels[destinationIndex + 3] = atlasAlpha[pixelIndex];
-
-	}
-
-	int ascent = 0;
-	int descent = 0;
-	int lineGap = 0;
-	stbtt_GetFontVMetrics(&fontInfo, &ascent, &descent, &lineGap);
-	const float fontScale = stbtt_ScaleForPixelHeight(&fontInfo, pixelHeight);
-	font.ascent = static_cast<float>(ascent) * fontScale;
-	font.lineHeight = static_cast<float>(ascent - descent + lineGap) * fontScale;
-
-	font.glyphs.reserve(codePoints.size());
-	for (size_t glyphIndex = 0; glyphIndex < codePoints.size(); ++glyphIndex){
-
-		const stbtt_packedchar& packedCharacter = packedCharacters[glyphIndex];
-		BitmapGlyph glyph;
-		glyph.codePoint = static_cast<std::uint32_t>(codePoints[glyphIndex]);
-		glyph.uvLeft = static_cast<float>(packedCharacter.x0) / static_cast<float>(atlasWidth);
-		glyph.uvTop = static_cast<float>(packedCharacter.y0) / static_cast<float>(atlasHeight);
-		glyph.uvRight = static_cast<float>(packedCharacter.x1) / static_cast<float>(atlasWidth);
-		glyph.uvBottom = static_cast<float>(packedCharacter.y1) / static_cast<float>(atlasHeight);
-		glyph.offsetX = packedCharacter.xoff;
-		glyph.offsetY = packedCharacter.yoff;
-		glyph.width = packedCharacter.xoff2 - packedCharacter.xoff;
-		glyph.height = packedCharacter.yoff2 - packedCharacter.yoff;
-		glyph.advanceX = packedCharacter.xadvance;
-		font.glyphs.emplace(glyph.codePoint, glyph);
 
 	}
 

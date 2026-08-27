@@ -2,9 +2,6 @@
 
 #include "GameTypes.h"
 
-#include <filesystem>
-#include <vector>
-
 class ModelLoader{
 
 public:

@@ -1,14 +1,6 @@
 ﻿#pragma once
 
-#include "BitmapFont.h"
-
-#include <d3d12.h>
-#include <wrl/client.h>
-
-#include <cstddef>
-#include <cstdint>
-#include <string>
-#include <vector>
+#include "SdfFont.h"
 
 enum class TextHorizontalAlignment{
 
@@ -28,6 +20,7 @@ struct SpriteDrawData{
 	DirectX::XMFLOAT4 color = { 1.0f, 1.0f, 1.0f, 1.0f };
 	float rotation = 0.0f;
 	float layer = 0.0f;
+	bool usesSignedDistanceField = false;
 
 };
 
@@ -36,7 +29,7 @@ struct TextDrawData{
 	std::string text;
 	DirectX::XMFLOAT2 position = { 0.0f, 0.0f };
 	DirectX::XMFLOAT4 color = { 1.0f, 1.0f, 1.0f, 1.0f };
-	float scale = 1.0f;
+	float fontSize = 32.0f;
 	float layer = 0.0f;
 	TextHorizontalAlignment alignment = TextHorizontalAlignment::Left;
 
@@ -56,14 +49,14 @@ public:
 	void DrawSprite(const SpriteDrawData& drawData);
 
 	void DrawText(
-		const BitmapFont& font,
+		const SdfFont& font,
 		UINT fontTextureIndex,
 		const TextDrawData& drawData);
 
 	DirectX::XMFLOAT2 MeasureText(
-		const BitmapFont& font,
+		const SdfFont& font,
 		const std::string& text,
-		float scale) const;
+		float fontSize) const;
 
 	void Upload(UINT frameIndex);
 
@@ -82,6 +75,7 @@ private:
 		float position[2];
 		float color[4];
 		float texcoord[2];
+		float signedDistanceField;
 
 	};
 
@@ -115,7 +109,7 @@ private:
 	void AppendSpriteVertices(const SpriteDrawData& drawData);
 
 	float MeasureLineWidth(
-		const BitmapFont& font,
+		const SdfFont& font,
 		const std::u32string& codePoints,
 		size_t startIndex,
 		size_t endIndex,

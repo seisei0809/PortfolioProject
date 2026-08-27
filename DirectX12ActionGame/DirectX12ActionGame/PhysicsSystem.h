@@ -2,8 +2,6 @@
 
 #include "GameTypes.h"
 
-#include <PxPhysicsAPI.h>
-
 class PhysicsSystem : private physx::PxSimulationEventCallback{
 
 public:

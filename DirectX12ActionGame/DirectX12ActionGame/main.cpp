@@ -1,6 +1,6 @@
 ﻿#include "pch.h"
 
-#include "BitmapFont.h"
+#include "SdfFont.h"
 #include "DebugUi.h"
 #include "FileLoader.h"
 #include "FpsCounter.h"
@@ -22,19 +22,20 @@ constexpr wchar_t ParticleConfigPath[] = L"asset/particles.json";
 constexpr wchar_t ScreenIconPath[] = L"asset/Textures/ScreenIcon.png";
 constexpr wchar_t ScreenFontPath[] = L"asset/Fonts/SourceHanSerif-VF.ttf";
 constexpr wchar_t AssetDirectory[] = L"asset";
-constexpr char ScreenTitleText[] = "画像と文字をスクリーン座標で表示";
+constexpr char ScreenTitleText[] = "あいうえおアイウエオくぁｗせｄｒｆｔｇｙふじこｌｐ";
 constexpr char ScreenHealthText[] = "HP 100 / 100";
 constexpr char ScreenFontRegisteredCharacters[] =
-	"画像と文字をスクリーン座標で表示HP 0123456789/?";
+	"あいうえおアイウエオくぁｗせｄｒｆｔｇｙふじこｌｐHP 0123456789/?";
 constexpr int ClientWidth = 1280;
 constexpr int ClientHeight = 720;
 constexpr UINT FrameBufferCount = 2;
 constexpr UINT ResourceUploadContextCount = 2;
 constexpr UINT MaxTextureCount = 256;
 constexpr UINT MaximumSpriteCount = 4096;
-constexpr UINT FontAtlasWidth = 1024;
-constexpr UINT FontAtlasHeight = 1024;
-constexpr float FontPixelHeight = 32.0f;
+constexpr UINT FontAtlasWidth = 2048;
+constexpr UINT FontAtlasHeight = 2048;
+constexpr float SdfSourcePixelHeight = 128.0f;
+constexpr UINT SdfGlyphPadding = 16;
 // 8K Textureを同時に展開しすぎないよう、CPU Decodeは2枚ずつ進める。
 constexpr size_t ModelTextureDecodeBatchSize = 2;
 constexpr UINT MorphTargetSrvIndex = MaxTextureCount - 6;
@@ -6208,12 +6209,13 @@ private:
 	void InitializeScreenUi(){
 
 		m_screenIconTextureIndex = CreateTextureFromFile(ScreenIconPath);
-		m_screenFont = CreateBitmapFont(
+		m_screenFont = CreateSdfFont(
 			ScreenFontPath,
-			FontPixelHeight,
+			SdfSourcePixelHeight,
 			ScreenFontRegisteredCharacters,
 			FontAtlasWidth,
-			FontAtlasHeight);
+			FontAtlasHeight,
+			SdfGlyphPadding);
 		m_screenFontTextureIndex = CreateTextureFromImage(m_screenFont.atlasImage);
 		m_screenFont.atlasImage = {};
 
@@ -6229,7 +6231,7 @@ private:
 		panel.textureIndex = m_whiteTextureIndex;
 		panel.position = { 790.0f, 24.0f };
 		panel.size = { 466.0f, 156.0f };
-		panel.color = { 0.0f, 0.0f, 0.0f, 0.75f };
+		panel.color = { 1.0f, 1.0f, 1.0f, 1.0f };
 		panel.layer = 0.0f;
 		m_spriteRenderer.DrawSprite(panel);
 
@@ -6259,8 +6261,8 @@ private:
 		TextDrawData title;
 		title.text = ScreenTitleText;
 		title.position = { 814.0f, 42.0f };
-		title.color = { 1.0f, 1.0f, 1.0f, 1.0f };
-		title.scale = 0.75f;
+		title.color = { 0.0f, 0.0f, 0.0f, 1.0f };
+		title.fontSize = 24.0f;
 		title.layer = 3.0f;
 		m_spriteRenderer.DrawText(
 			m_screenFont,
@@ -6270,8 +6272,8 @@ private:
 		TextDrawData healthText;
 		healthText.text = ScreenHealthText;
 		healthText.position = { 814.0f, 82.0f };
-		healthText.color = { 1.0f, 1.0f, 0.0f, 1.0f };
-		healthText.scale = 0.75f;
+		healthText.color = { 0.0f, 0.0f, 0.0f, 1.0f };
+		healthText.fontSize = 32.0f;
 		healthText.layer = 3.0f;
 		m_spriteRenderer.DrawText(
 			m_screenFont,
@@ -7086,7 +7088,7 @@ private:
 	SceneLightManager m_sceneLightManager;
 	ParticleEffectManager m_particleEffectManager;
 	SpriteRenderer m_spriteRenderer;
-	BitmapFont m_screenFont;
+	SdfFont m_screenFont;
 	DebugUi m_debugUi;
 	std::vector<StartupTiming> m_startupTimings;
 	HANDLE m_fenceEvent = nullptr;

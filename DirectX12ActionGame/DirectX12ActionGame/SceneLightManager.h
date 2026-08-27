@@ -2,8 +2,6 @@
 
 #include "GameTypes.h"
 
-#include <array>
-
 // 第21回のBloom確認用に、中央上手前のPointを1灯だけ足す。
 inline constexpr UINT DemoNormalSceneLightCount = 1;
 inline constexpr float DemoPointLightColorScale = 1.2f;

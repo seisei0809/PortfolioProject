@@ -2,8 +2,6 @@
 
 #include "PipelineStateManager.h"
 
-#include <d3d12sdklayers.h>
-
 namespace{
 
 std::string GetInfoQueueMessages(ID3D12Device* device){

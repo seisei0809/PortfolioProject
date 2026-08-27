@@ -84,19 +84,22 @@ void SpriteRenderer::DrawSprite(const SpriteDrawData& drawData){
 }
 
 void SpriteRenderer::DrawText(
-	const BitmapFont& font,
+	const SdfFont& font,
 	UINT fontTextureIndex,
 	const TextDrawData& drawData){
 
-	if (drawData.text.empty() || drawData.scale <= 0.0f){
+	if (drawData.text.empty() ||
+		drawData.fontSize <= 0.0f ||
+		font.sourcePixelHeight <= 0.0f){
 
 		return;
 
 	}
 
+	const float textScale = drawData.fontSize / font.sourcePixelHeight;
 	const std::u32string codePoints = DecodeUtf8String(drawData.text);
 	size_t lineStartIndex = 0;
-	float baselineY = drawData.position.y + font.ascent * drawData.scale;
+	float baselineY = drawData.position.y + font.ascent * textScale;
 
 	while (lineStartIndex <= codePoints.size()){
 
@@ -112,7 +115,7 @@ void SpriteRenderer::DrawText(
 			codePoints,
 			lineStartIndex,
 			lineEndIndex,
-			drawData.scale);
+			textScale);
 		float penX = drawData.position.x;
 		if (drawData.alignment == TextHorizontalAlignment::Center){
 
@@ -139,22 +142,22 @@ void SpriteRenderer::DrawText(
 			}
 			if (previousCodePoint != 0){
 
-				penX += font.GetKerning(previousCodePoint, codePoint) * drawData.scale;
+				penX += font.GetKerning(previousCodePoint, codePoint) * textScale;
 
 			}
 
-			const BitmapGlyph* glyph = font.FindGlyph(codePoint);
+			const SdfGlyph* glyph = font.FindGlyph(codePoint);
 			if (glyph != nullptr){
 
 				SpriteDrawData glyphDrawData;
 				glyphDrawData.textureIndex = fontTextureIndex;
 				glyphDrawData.position = {
-					penX + glyph->offsetX * drawData.scale,
-					baselineY + glyph->offsetY * drawData.scale
+					penX + glyph->offsetX * textScale,
+					baselineY + glyph->offsetY * textScale
 				};
 				glyphDrawData.size = {
-					glyph->width * drawData.scale,
-					glyph->height * drawData.scale
+					glyph->width * textScale,
+					glyph->height * textScale
 				};
 				glyphDrawData.uvRect = {
 					glyph->uvLeft,
@@ -164,8 +167,9 @@ void SpriteRenderer::DrawText(
 				};
 				glyphDrawData.color = drawData.color;
 				glyphDrawData.layer = drawData.layer;
+				glyphDrawData.usesSignedDistanceField = true;
 				DrawSprite(glyphDrawData);
-				penX += glyph->advanceX * drawData.scale;
+				penX += glyph->advanceX * textScale;
 
 			}
 			previousCodePoint = codePoint;
@@ -179,23 +183,24 @@ void SpriteRenderer::DrawText(
 		}
 
 		lineStartIndex = lineEndIndex + 1;
-		baselineY += font.lineHeight * drawData.scale;
+		baselineY += font.lineHeight * textScale;
 
 	}
 
 }
 
 DirectX::XMFLOAT2 SpriteRenderer::MeasureText(
-	const BitmapFont& font,
+	const SdfFont& font,
 	const std::string& text,
-	float scale) const{
+	float fontSize) const{
 
-	if (text.empty() || scale <= 0.0f){
+	if (text.empty() || fontSize <= 0.0f || font.sourcePixelHeight <= 0.0f){
 
 		return { 0.0f, 0.0f };
 
 	}
 
+	const float textScale = fontSize / font.sourcePixelHeight;
 	const std::u32string codePoints = DecodeUtf8String(text);
 	float maximumLineWidth = 0.0f;
 	UINT lineCount = 0;
@@ -211,7 +216,7 @@ DirectX::XMFLOAT2 SpriteRenderer::MeasureText(
 
 		maximumLineWidth = std::max(
 			maximumLineWidth,
-			MeasureLineWidth(font, codePoints, lineStartIndex, lineEndIndex, scale));
+			MeasureLineWidth(font, codePoints, lineStartIndex, lineEndIndex, textScale));
 		++lineCount;
 		if (lineEndIndex == codePoints.size()){
 
@@ -225,7 +230,7 @@ DirectX::XMFLOAT2 SpriteRenderer::MeasureText(
 
 	return {
 		maximumLineWidth,
-		font.lineHeight * static_cast<float>(lineCount) * scale
+		font.lineHeight * static_cast<float>(lineCount) * textScale
 	};
 
 }
@@ -404,7 +409,8 @@ void SpriteRenderer::CreatePipelineState(
 
 		{ "POSITION", 0, DXGI_FORMAT_R32G32_FLOAT, 0, static_cast<UINT>(offsetof(SpriteVertex, position)), D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 },
 		{ "COLOR", 0, DXGI_FORMAT_R32G32B32A32_FLOAT, 0, static_cast<UINT>(offsetof(SpriteVertex, color)), D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 },
-		{ "TEXCOORD", 0, DXGI_FORMAT_R32G32_FLOAT, 0, static_cast<UINT>(offsetof(SpriteVertex, texcoord)), D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 }
+		{ "TEXCOORD", 0, DXGI_FORMAT_R32G32_FLOAT, 0, static_cast<UINT>(offsetof(SpriteVertex, texcoord)), D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 },
+		{ "SDF", 0, DXGI_FORMAT_R32_FLOAT, 0, static_cast<UINT>(offsetof(SpriteVertex, signedDistanceField)), D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 }
 
 	};
 
@@ -594,6 +600,7 @@ void SpriteRenderer::AppendSpriteVertices(const SpriteDrawData& drawData){
 		vertex.color[3] = drawData.color.w;
 		vertex.texcoord[0] = texcoords[cornerIndex].x;
 		vertex.texcoord[1] = texcoords[cornerIndex].y;
+		vertex.signedDistanceField = drawData.usesSignedDistanceField ? 1.0f : 0.0f;
 		m_vertices.push_back(vertex);
 
 	}
@@ -601,7 +608,7 @@ void SpriteRenderer::AppendSpriteVertices(const SpriteDrawData& drawData){
 }
 
 float SpriteRenderer::MeasureLineWidth(
-	const BitmapFont& font,
+	const SdfFont& font,
 	const std::u32string& codePoints,
 	size_t startIndex,
 	size_t endIndex,
@@ -626,7 +633,7 @@ float SpriteRenderer::MeasureLineWidth(
 
 		}
 
-		const BitmapGlyph* glyph = font.FindGlyph(codePoint);
+		const SdfGlyph* glyph = font.FindGlyph(codePoint);
 		if (glyph != nullptr){
 
 			width += glyph->advanceX * scale;
