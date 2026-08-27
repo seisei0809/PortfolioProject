@@ -22,7 +22,10 @@ constexpr wchar_t ParticleConfigPath[] = L"asset/particles.json";
 constexpr wchar_t ScreenIconPath[] = L"asset/Textures/ScreenIcon.png";
 constexpr wchar_t ScreenFontPath[] = L"asset/Fonts/SourceHanSerif-VF.ttf";
 constexpr wchar_t AssetDirectory[] = L"asset";
-constexpr char ScreenFontCharacters[] = "画像と文字をスクリーン座標で表示";
+constexpr char ScreenTitleText[] = "画像と文字をスクリーン座標で表示";
+constexpr char ScreenHealthText[] = "HP 100 / 100";
+constexpr char ScreenFontRegisteredCharacters[] =
+	"画像と文字をスクリーン座標で表示HP 0123456789/?";
 constexpr int ClientWidth = 1280;
 constexpr int ClientHeight = 720;
 constexpr UINT FrameBufferCount = 2;
@@ -6208,7 +6211,7 @@ private:
 		m_screenFont = CreateBitmapFont(
 			ScreenFontPath,
 			FontPixelHeight,
-			ScreenFontCharacters,
+			ScreenFontRegisteredCharacters,
 			FontAtlasWidth,
 			FontAtlasHeight);
 		m_screenFontTextureIndex = CreateTextureFromImage(m_screenFont.atlasImage);
@@ -6254,7 +6257,7 @@ private:
 		m_spriteRenderer.DrawSprite(healthBar);
 
 		TextDrawData title;
-		title.text = ScreenFontCharacters;
+		title.text = ScreenTitleText;
 		title.position = { 814.0f, 42.0f };
 		title.color = { 1.0f, 1.0f, 1.0f, 1.0f };
 		title.scale = 0.75f;
@@ -6265,7 +6268,7 @@ private:
 			title);
 
 		TextDrawData healthText;
-		healthText.text = "HP 100 / 100";
+		healthText.text = ScreenHealthText;
 		healthText.position = { 814.0f, 82.0f };
 		healthText.color = { 1.0f, 1.0f, 0.0f, 1.0f };
 		healthText.scale = 0.75f;

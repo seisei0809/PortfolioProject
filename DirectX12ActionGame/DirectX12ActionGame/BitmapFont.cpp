@@ -10,8 +10,6 @@
 namespace{
 
 constexpr std::uint32_t ReplacementCodePoint = '?';
-constexpr std::uint32_t FirstAsciiCodePoint = 32;
-constexpr std::uint32_t LastAsciiCodePoint = 126;
 
 std::uint64_t MakeKerningKey(
 	std::uint32_t leftCodePoint,
@@ -26,17 +24,7 @@ std::uint64_t MakeKerningKey(
 std::vector<int> CollectCodePoints(const std::string& registeredCharacters){
 
 	std::vector<int> codePoints;
-	codePoints.reserve(
-		static_cast<size_t>(LastAsciiCodePoint - FirstAsciiCodePoint + 1) +
-		registeredCharacters.size());
-
-	for (std::uint32_t codePoint = FirstAsciiCodePoint;
-		codePoint <= LastAsciiCodePoint;
-		++codePoint){
-
-		codePoints.push_back(static_cast<int>(codePoint));
-
-	}
+	codePoints.reserve(registeredCharacters.size());
 
 	for (const char32_t codePoint : DecodeUtf8String(registeredCharacters)){
 
@@ -204,6 +192,12 @@ BitmapFont CreateBitmapFont(
 	}
 
 	std::vector<int> codePoints = CollectCodePoints(registeredCharacters);
+	if (codePoints.empty()){
+
+		throw std::runtime_error("Bitmap font has no registered characters.");
+
+	}
+
 	std::vector<stbtt_packedchar> packedCharacters(codePoints.size());
 	std::vector<std::uint8_t> atlasAlpha(
 		static_cast<size_t>(atlasWidth) * static_cast<size_t>(atlasHeight),
