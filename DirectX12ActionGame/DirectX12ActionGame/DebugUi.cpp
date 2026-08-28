@@ -2,6 +2,35 @@
 
 #include "DebugUi.h"
 
+namespace{
+
+std::string GetAudioDeviceDisplayName(const std::string& deviceName){
+
+	constexpr std::string_view OpenAlDevicePrefix = "OpenAL Soft on ";
+	std::string_view displayName = deviceName;
+	if (displayName.starts_with(OpenAlDevicePrefix)){
+
+		displayName.remove_prefix(OpenAlDevicePrefix.size());
+
+	}
+
+	const size_t parenthesisStart = displayName.find('(');
+	const size_t parenthesisEnd = displayName.rfind(')');
+	if (parenthesisStart != std::string_view::npos &&
+		parenthesisEnd > parenthesisStart){
+
+		displayName = displayName.substr(
+			parenthesisStart + 1,
+			parenthesisEnd - parenthesisStart - 1);
+
+	}
+
+	return std::string(displayName);
+
+}
+
+}
+
 extern IMGUI_IMPL_API LRESULT ImGui_ImplWin32_WndProcHandler(
 	HWND hwnd,
 	UINT message,
@@ -32,7 +61,6 @@ void DebugUi::Initialize(
 	IMGUI_CHECKVERSION();
 	ImGui::CreateContext();
 	ImGuiIO& io = ImGui::GetIO();
-	io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;
 	io.IniFilename = nullptr;
 
 	ImGui::StyleColorsDark();
@@ -155,6 +183,102 @@ void DebugUi::Build(const DebugUiFrameData& frameData, DebugUiControls& controls
 		0.0f,
 		historyMaximum,
 		ImVec2(-1.0f, 80.0f));
+
+	if (ImGui::CollapsingHeader("Audio", ImGuiTreeNodeFlags_DefaultOpen)){
+
+		const std::string currentDeviceName =
+			frameData.currentAudioOutputDeviceName != nullptr
+			? GetAudioDeviceDisplayName(
+				*frameData.currentAudioOutputDeviceName)
+			: "Unknown";
+		const std::string defaultDeviceName =
+			frameData.defaultAudioOutputDeviceName != nullptr
+			? GetAudioDeviceDisplayName(
+				*frameData.defaultAudioOutputDeviceName)
+			: "Unknown";
+		ImGui::TextWrapped("Current Output: %s", currentDeviceName.c_str());
+		ImGui::TextWrapped("System Default: %s", defaultDeviceName.c_str());
+
+		const std::vector<std::string>* outputDeviceNames =
+			frameData.audioOutputDeviceNames;
+		const int outputDeviceCount = outputDeviceNames != nullptr
+			? static_cast<int>(outputDeviceNames->size())
+			: 0;
+		controls.selectedAudioOutputDeviceIndex = std::clamp(
+			controls.selectedAudioOutputDeviceIndex,
+			0,
+			outputDeviceCount);
+		std::string selectedDeviceName = "System Default";
+		if (controls.selectedAudioOutputDeviceIndex > 0 &&
+			outputDeviceNames != nullptr){
+
+			selectedDeviceName = GetAudioDeviceDisplayName(
+				(*outputDeviceNames)[static_cast<size_t>(
+					controls.selectedAudioOutputDeviceIndex - 1)]);
+
+		}
+
+		if (ImGui::BeginCombo("Output Device", selectedDeviceName.c_str())){
+
+			const bool defaultSelected =
+				controls.selectedAudioOutputDeviceIndex == 0;
+			if (ImGui::Selectable("System Default", defaultSelected)){
+
+				controls.selectedAudioOutputDeviceIndex = 0;
+
+			}
+			for (int deviceIndex = 0;
+				deviceIndex < outputDeviceCount;
+				++deviceIndex){
+
+				const bool selected =
+					controls.selectedAudioOutputDeviceIndex == deviceIndex + 1;
+				const std::string deviceDisplayName = GetAudioDeviceDisplayName(
+					(*outputDeviceNames)[static_cast<size_t>(deviceIndex)]);
+				if (ImGui::Selectable(
+					deviceDisplayName.c_str(),
+					selected)){
+
+					controls.selectedAudioOutputDeviceIndex = deviceIndex + 1;
+
+				}
+
+			}
+			ImGui::EndCombo();
+
+		}
+
+		const char* backgroundMusicState = "Stopped";
+		if (controls.backgroundMusicPlaying){
+
+			backgroundMusicState = "Playing";
+
+		}
+		else if (controls.backgroundMusicPaused){
+
+			backgroundMusicState = "Paused";
+
+		}
+
+		ImGui::Text("BGM                 %s", backgroundMusicState);
+		ImGui::Text(
+			"3D Source           %s",
+			controls.spatialAudioPlaying ? "Playing" : "Stopped");
+		ImGui::SliderFloat(
+			"BGM Gain",
+			&controls.backgroundMusicGain,
+			0.0f,
+			1.0f,
+			"%.2f");
+
+		controls.playBackgroundMusicRequested = ImGui::Button("Play BGM");
+		ImGui::SameLine();
+		controls.pauseBackgroundMusicRequested = ImGui::Button("Pause BGM");
+		ImGui::SameLine();
+		controls.stopBackgroundMusicRequested = ImGui::Button("Stop BGM");
+		controls.playSpatialAudioRequested = ImGui::Button("Play 3D Source");
+
+	}
 
 	if (ImGui::CollapsingHeader("Startup", ImGuiTreeNodeFlags_DefaultOpen)){
 

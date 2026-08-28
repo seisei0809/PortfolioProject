@@ -1,5 +1,6 @@
 ﻿#include "pch.h"
 
+#include "AudioSystem.h"
 #include "SdfFont.h"
 #include "DebugUi.h"
 #include "FileLoader.h"
@@ -21,6 +22,7 @@ constexpr wchar_t SceneConfigPath[] = L"asset/models.json";
 constexpr wchar_t ParticleConfigPath[] = L"asset/particles.json";
 constexpr wchar_t ScreenIconPath[] = L"asset/Textures/ScreenIcon.png";
 constexpr wchar_t ScreenFontPath[] = L"asset/Fonts/SourceHanSerif-VF.ttf";
+constexpr wchar_t BackgroundMusicPath[] = L"asset/Audio/BGM/昼下がり気分.mp3";
 constexpr wchar_t AssetDirectory[] = L"asset";
 constexpr char ScreenTitleText[] = "あいうえおアイウエオくぁｗせｄｒｆｔｇｙふじこｌｐ";
 constexpr char ScreenHealthText[] = "HP 100 / 100";
@@ -77,6 +79,9 @@ constexpr float PhysicsDemoCenterZ = 2.0f;
 constexpr float PhysicsDemoAmplitude = 3.2f;
 constexpr float PhysicsDemoAngularSpeed = 1.0f;
 constexpr float SwayModelMoveSpeed = 2.0f;
+constexpr float BackgroundMusicGain = 0.25f;
+constexpr float SpatialAudioGain = 0.5f;
+constexpr DirectX::XMFLOAT3 SpatialAudioPosition = { 0.0f, 2.0f, 0.0f };
 constexpr std::uint32_t SwaySolverPositionIterationCount = 8;
 constexpr std::uint32_t SwaySolverVelocityIterationCount = 2;
 constexpr float SwayMaximumDepenetrationVelocity = 3.0f;
@@ -1185,6 +1190,21 @@ public:
 
 		});
 
+		measureInitializationStep("Audio", [this](){
+
+			InitializeAudio();
+
+		});
+		m_startupTimings.push_back({
+			"  Device and context",
+			m_audioDeviceInitializationTimeMilliseconds });
+		m_startupTimings.push_back({
+			"  BGM decode and setup",
+			m_backgroundMusicSetupTimeMilliseconds });
+		m_startupTimings.push_back({
+			"  3D decode and setup",
+			m_spatialAudioSetupTimeMilliseconds });
+
 		measureInitializationStep("Debug UI", [this, hwnd](){
 
 			m_debugUi.Initialize(
@@ -1210,6 +1230,7 @@ public:
 			m_debugUi.ToggleVisibility();
 
 		}
+		UpdateAudioInput();
 
 		const bool processInput = !m_debugUi.WantsKeyboard();
 		if (processInput){
@@ -1229,6 +1250,17 @@ public:
 
 		}
 
+		UpdateAudioListener(deltaSeconds);
+		m_audioSystem.Update(static_cast<float>(deltaSeconds));
+		m_audioDeviceUiRefreshElapsedSeconds +=
+			static_cast<float>(std::max(deltaSeconds, 0.0));
+		if (m_audioDeviceUiRefreshElapsedSeconds >= 0.5f){
+
+			m_audioDeviceUiRefreshElapsedSeconds = 0.0f;
+			RefreshAudioOutputDevices();
+
+		}
+
 		UpdateAnimations(deltaSeconds);
 		UpdatePhysics(deltaSeconds, processInput);
 		UpdateParticles(deltaSeconds);
@@ -1239,6 +1271,11 @@ public:
 		frameData.frameTimeMilliseconds = static_cast<float>(deltaSeconds * 1000.0);
 		frameData.startupTimeMilliseconds = m_startupTimeMilliseconds;
 		frameData.startupTimings = &m_startupTimings;
+		frameData.audioOutputDeviceNames = &m_audioOutputDeviceNames;
+		frameData.defaultAudioOutputDeviceName =
+			&m_defaultAudioOutputDeviceName;
+		frameData.currentAudioOutputDeviceName =
+			&m_currentAudioOutputDeviceName;
 
 		DebugUiControls controls{};
 		controls.vsyncEnabled = m_vsyncEnabled;
@@ -1247,6 +1284,17 @@ public:
 		controls.particleTrailEnabled = m_particleTrailEnabled;
 		controls.physicsDebugDrawEnabled = m_physicsDebugDrawEnabled;
 		controls.swayEnabled = m_swayEnabled;
+		controls.backgroundMusicGain = m_backgroundMusicGain;
+		controls.selectedAudioOutputDeviceIndex =
+			m_selectedAudioOutputDeviceIndex;
+		const AudioPlaybackState backgroundMusicState =
+			m_audioSystem.GetPlaybackState(m_backgroundMusicSourceHandle);
+		controls.backgroundMusicPlaying =
+			backgroundMusicState == AudioPlaybackState::Playing;
+		controls.backgroundMusicPaused =
+			backgroundMusicState == AudioPlaybackState::Paused;
+		controls.spatialAudioPlaying =
+			m_audioSystem.IsPlaying(m_spatialAudioSourceHandle);
 		m_debugUi.Build(frameData, controls);
 
 		m_vsyncEnabled = controls.vsyncEnabled;
@@ -1255,6 +1303,45 @@ public:
 		m_particleTrailEnabled = controls.particleTrailEnabled;
 		m_physicsDebugDrawEnabled = controls.physicsDebugDrawEnabled;
 		m_swayEnabled = controls.swayEnabled;
+		const bool audioOutputDeviceChanged =
+			controls.selectedAudioOutputDeviceIndex !=
+			m_selectedAudioOutputDeviceIndex;
+		m_selectedAudioOutputDeviceIndex =
+			controls.selectedAudioOutputDeviceIndex;
+		if (audioOutputDeviceChanged){
+
+			ApplyAudioOutputDevice();
+
+		}
+		if (controls.backgroundMusicGain != m_backgroundMusicGain){
+
+			m_backgroundMusicGain = controls.backgroundMusicGain;
+			m_audioSystem.SetGain(
+				m_backgroundMusicSourceHandle,
+				m_backgroundMusicGain);
+
+		}
+		if (controls.playBackgroundMusicRequested){
+
+			m_audioSystem.Play(m_backgroundMusicSourceHandle);
+
+		}
+		if (controls.pauseBackgroundMusicRequested){
+
+			m_audioSystem.Pause(m_backgroundMusicSourceHandle);
+
+		}
+		if (controls.stopBackgroundMusicRequested){
+
+			m_audioSystem.Stop(m_backgroundMusicSourceHandle);
+
+		}
+		if (controls.playSpatialAudioRequested){
+
+			m_audioSystem.Stop(m_spatialAudioSourceHandle);
+			m_audioSystem.Play(m_spatialAudioSourceHandle);
+
+		}
 
 	}
 
@@ -2685,6 +2772,7 @@ public:
 		m_spriteRenderer.Shutdown();
 		UnmapConstantBuffers();
 		m_physicsSystem.Shutdown();
+		m_audioSystem.Shutdown();
 
 		if (m_fenceEvent != nullptr){
 
@@ -6206,6 +6294,214 @@ private:
 
 	}
 
+	void InitializeAudio(){
+
+		const auto deviceInitializationStartTime =
+			std::chrono::steady_clock::now();
+		m_audioSystem.Initialize();
+		RefreshAudioOutputDevices();
+		m_audioDeviceInitializationTimeMilliseconds =
+			std::chrono::duration<float, std::milli>(
+				std::chrono::steady_clock::now() -
+				deviceInitializationStartTime).count();
+
+		AudioSourceSettings backgroundMusicSettings;
+		backgroundMusicSettings.gain = m_backgroundMusicGain;
+		backgroundMusicSettings.loop = true;
+		const auto backgroundMusicSetupStartTime =
+			std::chrono::steady_clock::now();
+		const AudioBufferHandle backgroundMusicBufferHandle =
+			m_audioSystem.LoadBuffer(
+				BackgroundMusicPath,
+				AudioChannelMode::Preserve);
+		m_backgroundMusicSourceHandle = m_audioSystem.CreateSource(
+			backgroundMusicBufferHandle,
+			backgroundMusicSettings);
+		m_backgroundMusicSetupTimeMilliseconds =
+			std::chrono::duration<float, std::milli>(
+				std::chrono::steady_clock::now() -
+				backgroundMusicSetupStartTime).count();
+
+		AudioSourceSettings spatialAudioSettings;
+		spatialAudioSettings.position = SpatialAudioPosition;
+		spatialAudioSettings.gain = SpatialAudioGain;
+		spatialAudioSettings.referenceDistance = 2.0f;
+		spatialAudioSettings.maximumDistance = 30.0f;
+		spatialAudioSettings.spatial = true;
+		const auto spatialAudioSetupStartTime =
+			std::chrono::steady_clock::now();
+		const AudioBufferHandle spatialAudioBufferHandle =
+			m_audioSystem.LoadBuffer(
+				BackgroundMusicPath,
+				AudioChannelMode::Mono);
+		m_spatialAudioSourceHandle = m_audioSystem.CreateSource(
+			spatialAudioBufferHandle,
+			spatialAudioSettings);
+		m_spatialAudioSetupTimeMilliseconds =
+			std::chrono::duration<float, std::milli>(
+				std::chrono::steady_clock::now() -
+				spatialAudioSetupStartTime).count();
+
+		m_previousListenerPosition = m_camera.eye;
+		UpdateAudioListener(0.0);
+		m_audioSystem.Play(m_backgroundMusicSourceHandle);
+
+	}
+
+	void RefreshAudioOutputDevices(){
+
+		std::string selectedDeviceName;
+		if (m_selectedAudioOutputDeviceIndex > 0){
+
+			const size_t selectedDeviceIndex = static_cast<size_t>(
+				m_selectedAudioOutputDeviceIndex - 1);
+			if (selectedDeviceIndex < m_audioOutputDeviceNames.size()){
+
+				selectedDeviceName =
+					m_audioOutputDeviceNames[selectedDeviceIndex];
+
+			}
+
+		}
+
+		m_audioOutputDeviceNames = m_audioSystem.GetOutputDeviceNames();
+		m_defaultAudioOutputDeviceName =
+			m_audioSystem.GetDefaultOutputDeviceName();
+		m_currentAudioOutputDeviceName =
+			m_audioSystem.GetCurrentOutputDeviceName();
+		m_selectedAudioOutputDeviceIndex = 0;
+		if (!selectedDeviceName.empty()){
+
+			const auto selectedDeviceIterator = std::find(
+				m_audioOutputDeviceNames.begin(),
+				m_audioOutputDeviceNames.end(),
+				selectedDeviceName);
+			if (selectedDeviceIterator != m_audioOutputDeviceNames.end()){
+
+				m_selectedAudioOutputDeviceIndex =
+					static_cast<int>(std::distance(
+						m_audioOutputDeviceNames.begin(),
+						selectedDeviceIterator)) + 1;
+
+			}
+
+		}
+
+	}
+
+	void ApplyAudioOutputDevice(){
+
+		std::string deviceName;
+		if (m_selectedAudioOutputDeviceIndex > 0){
+
+			const size_t deviceIndex = static_cast<size_t>(
+				m_selectedAudioOutputDeviceIndex - 1);
+			if (deviceIndex < m_audioOutputDeviceNames.size()){
+
+				deviceName = m_audioOutputDeviceNames[deviceIndex];
+
+			}
+
+		}
+
+		if (!m_audioSystem.SetOutputDevice(deviceName)){
+
+			m_selectedAudioOutputDeviceIndex = 0;
+			m_audioSystem.SetOutputDevice("");
+
+		}
+		RefreshAudioOutputDevices();
+
+	}
+
+	void UpdateAudioInput(){
+
+		if (InputManager::IsKeyPressed(VK_F2)){
+
+			if (m_audioSystem.IsPlaying(m_backgroundMusicSourceHandle)){
+
+				m_audioSystem.Pause(m_backgroundMusicSourceHandle);
+
+			}
+			else{
+
+				m_audioSystem.Play(m_backgroundMusicSourceHandle);
+
+			}
+
+		}
+
+		if (InputManager::IsKeyPressed(VK_F3)){
+
+			m_audioSystem.Stop(m_spatialAudioSourceHandle);
+			m_audioSystem.Play(m_spatialAudioSourceHandle);
+
+		}
+
+		if (InputManager::IsKeyPressed(VK_F4)){
+
+			m_audioSystem.Stop(m_backgroundMusicSourceHandle);
+			m_audioSystem.Stop(m_spatialAudioSourceHandle);
+
+		}
+
+	}
+
+	void UpdateAudioListener(double deltaSeconds){
+
+		DirectX::XMVECTOR forward = DirectX::XMVectorSubtract(
+			DirectX::XMLoadFloat3(&m_camera.target),
+			DirectX::XMLoadFloat3(&m_camera.eye));
+		if (DirectX::XMVectorGetX(DirectX::XMVector3LengthSq(forward)) < 0.0001f){
+
+			forward = DirectX::XMVectorSet(0.0f, 0.0f, 1.0f, 0.0f);
+
+		}
+		else{
+
+			forward = DirectX::XMVector3Normalize(forward);
+
+		}
+
+		DirectX::XMVECTOR up = DirectX::XMLoadFloat3(&m_camera.up);
+		if (DirectX::XMVectorGetX(DirectX::XMVector3LengthSq(up)) < 0.0001f){
+
+			up = DirectX::XMVectorSet(0.0f, 1.0f, 0.0f, 0.0f);
+
+		}
+		else{
+
+			up = DirectX::XMVector3Normalize(up);
+
+		}
+
+		DirectX::XMFLOAT3 forwardFloat;
+		DirectX::XMFLOAT3 upFloat;
+		DirectX::XMStoreFloat3(&forwardFloat, forward);
+		DirectX::XMStoreFloat3(&upFloat, up);
+
+		DirectX::XMFLOAT3 velocity{};
+		if (deltaSeconds > 0.0){
+
+			const float inverseDeltaSeconds =
+				1.0f / static_cast<float>(deltaSeconds);
+			velocity = {
+				(m_camera.eye.x - m_previousListenerPosition.x) * inverseDeltaSeconds,
+				(m_camera.eye.y - m_previousListenerPosition.y) * inverseDeltaSeconds,
+				(m_camera.eye.z - m_previousListenerPosition.z) * inverseDeltaSeconds
+			};
+
+		}
+
+		m_audioSystem.SetListener(
+			m_camera.eye,
+			forwardFloat,
+			upFloat,
+			velocity);
+		m_previousListenerPosition = m_camera.eye;
+
+	}
+
 	void InitializeScreenUi(){
 
 		m_screenIconTextureIndex = CreateTextureFromFile(ScreenIconPath);
@@ -7084,6 +7380,7 @@ private:
 	std::array<uint8_t*, FrameBufferCount> m_particleConstantBufferMappedData{};
 	std::array<ParticleVertex*, FrameBufferCount> m_particleVertexMappedData{};
 	Camera m_camera;
+	AudioSystem m_audioSystem;
 	PhysicsSystem m_physicsSystem;
 	SceneLightManager m_sceneLightManager;
 	ParticleEffectManager m_particleEffectManager;
@@ -7091,6 +7388,9 @@ private:
 	SdfFont m_screenFont;
 	DebugUi m_debugUi;
 	std::vector<StartupTiming> m_startupTimings;
+	std::vector<std::string> m_audioOutputDeviceNames;
+	std::string m_defaultAudioOutputDeviceName;
+	std::string m_currentAudioOutputDeviceName;
 	HANDLE m_fenceEvent = nullptr;
 	D3D_FEATURE_LEVEL m_featureLevel = D3D_FEATURE_LEVEL_11_0;
 	UINT m_rtvDescriptorSize = 0;
@@ -7098,14 +7398,23 @@ private:
 	UINT m_frameIndex = 0;
 	UINT m_screenIconTextureIndex = InvalidTextureIndex;
 	UINT m_screenFontTextureIndex = InvalidTextureIndex;
+	AudioSourceHandle m_backgroundMusicSourceHandle = InvalidAudioSourceHandle;
+	AudioSourceHandle m_spatialAudioSourceHandle = InvalidAudioSourceHandle;
+	int m_selectedAudioOutputDeviceIndex = 0;
 	UINT m_activeResourceUploadContextIndex = ResourceUploadContextCount;
 	UINT m_nextResourceUploadContextIndex = 0;
 	uint64_t m_nextFenceValue = 1;
 	double m_physicsDemoTimeSeconds = 0.0;
+	DirectX::XMFLOAT3 m_previousListenerPosition{};
 	float m_startupTimeMilliseconds = 0.0f;
 	float m_modelImportTimeMilliseconds = 0.0f;
 	float m_textureDecodeTimeMilliseconds = 0.0f;
 	float m_textureResourceTimeMilliseconds = 0.0f;
+	float m_audioDeviceInitializationTimeMilliseconds = 0.0f;
+	float m_backgroundMusicSetupTimeMilliseconds = 0.0f;
+	float m_spatialAudioSetupTimeMilliseconds = 0.0f;
+	float m_backgroundMusicGain = BackgroundMusicGain;
+	float m_audioDeviceUiRefreshElapsedSeconds = 0.0f;
 	RenderMode m_renderMode = RenderMode::Phong;
 	bool m_normalTextureEnabled = false;
 	bool m_gpuInstancingEnabled = true;

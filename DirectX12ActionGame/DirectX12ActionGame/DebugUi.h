@@ -13,17 +13,29 @@ struct DebugUiFrameData{
 	float frameTimeMilliseconds = 0.0f;
 	float startupTimeMilliseconds = 0.0f;
 	const std::vector<StartupTiming>* startupTimings = nullptr;
+	const std::vector<std::string>* audioOutputDeviceNames = nullptr;
+	const std::string* defaultAudioOutputDeviceName = nullptr;
+	const std::string* currentAudioOutputDeviceName = nullptr;
 
 };
 
 struct DebugUiControls{
 
+	float backgroundMusicGain = 0.25f;
+	int selectedAudioOutputDeviceIndex = 0;
 	bool vsyncEnabled = true;
 	bool gpuInstancingEnabled = true;
 	bool bloomEnabled = true;
 	bool particleTrailEnabled = true;
 	bool physicsDebugDrawEnabled = true;
 	bool swayEnabled = true;
+	bool backgroundMusicPlaying = false;
+	bool backgroundMusicPaused = false;
+	bool spatialAudioPlaying = false;
+	bool playBackgroundMusicRequested = false;
+	bool pauseBackgroundMusicRequested = false;
+	bool stopBackgroundMusicRequested = false;
+	bool playSpatialAudioRequested = false;
 
 };
 

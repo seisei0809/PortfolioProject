@@ -76,7 +76,8 @@
 if not exist "$(OutDir)asset" mkdir "$(OutDir)asset"
 if exist "$(ProjectDir)ThirdParty\DirectXTex\lib\$(Platform)\$(Configuration)\DirectXTex.pdb" copy /Y "$(ProjectDir)ThirdParty\DirectXTex\lib\$(Platform)\$(Configuration)\DirectXTex.pdb" "$(OutDir)"
 if exist "$(ProjectDir)ThirdParty\Assimp\bin\$(Configuration)\assimp-vc143-mtd.dll" copy /Y "$(ProjectDir)ThirdParty\Assimp\bin\$(Configuration)\assimp-vc143-mtd.dll" "$(OutDir)"
-if exist "$(ProjectDir)ThirdParty\Assimp\bin\$(Configuration)\assimp-vc143-mtd.pdb" copy /Y "$(ProjectDir)ThirdParty\Assimp\bin\$(Configuration)\assimp-vc143-mtd.pdb" "$(OutDir)"</Command>
+if exist "$(ProjectDir)ThirdParty\Assimp\bin\$(Configuration)\assimp-vc143-mtd.pdb" copy /Y "$(ProjectDir)ThirdParty\Assimp\bin\$(Configuration)\assimp-vc143-mtd.pdb" "$(OutDir)"
+if exist "$(ProjectDir)ThirdParty\OpenALSoft\bin\$(Platform)\OpenAL32.dll" copy /Y "$(ProjectDir)ThirdParty\OpenALSoft\bin\$(Platform)\OpenAL32.dll" "$(OutDir)"</Command>
     </PreBuildEvent>
     <PostBuildEvent>
       <Command>copy /Y "$(OutDir)Shaders\*.cso" "$(ProjectDir)Shaders\"
@@ -91,13 +92,13 @@ xcopy /Y /I /E "$(ProjectDir)asset" "$(OutDir)asset\"</Command>
       <PrecompiledHeader>Use</PrecompiledHeader>
       <PrecompiledHeaderFile>pch.h</PrecompiledHeaderFile>
       <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
-      <AdditionalIncludeDirectories>ThirdParty;ThirdParty\DirectXTex\include;ThirdParty\Assimp\include;ThirdParty\ImGui;ThirdParty\ImGui\backends;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>ThirdParty;ThirdParty\DirectXTex\include;ThirdParty\Assimp\include;ThirdParty\OpenALSoft\include;ThirdParty\ImGui;ThirdParty\ImGui\backends;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
     </ClCompile>
     <Link>
       <SubSystem>Console</SubSystem>
       <GenerateDebugInformation>true</GenerateDebugInformation>
-      <AdditionalDependencies>d3d12.lib;dxgi.lib;DirectXTex.lib;assimp-vc143-mtd.lib;%(AdditionalDependencies)</AdditionalDependencies>
-      <AdditionalLibraryDirectories>ThirdParty\DirectXTex\lib\$(Platform)\$(Configuration);ThirdParty\Assimp\lib\$(Configuration);%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+      <AdditionalDependencies>d3d12.lib;dxgi.lib;DirectXTex.lib;assimp-vc143-mtd.lib;OpenAL32.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalLibraryDirectories>ThirdParty\DirectXTex\lib\$(Platform)\$(Configuration);ThirdParty\Assimp\lib\$(Configuration);ThirdParty\OpenALSoft\lib\$(Platform);%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
     </Link>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">
@@ -106,7 +107,8 @@ xcopy /Y /I /E "$(ProjectDir)asset" "$(OutDir)asset\"</Command>
 if not exist "$(OutDir)asset" mkdir "$(OutDir)asset"
 if exist "$(ProjectDir)ThirdParty\DirectXTex\lib\$(Platform)\$(Configuration)\DirectXTex.pdb" copy /Y "$(ProjectDir)ThirdParty\DirectXTex\lib\$(Platform)\$(Configuration)\DirectXTex.pdb" "$(OutDir)"
 if exist "$(ProjectDir)ThirdParty\Assimp\bin\$(Configuration)\assimp-vc143-mt.dll" copy /Y "$(ProjectDir)ThirdParty\Assimp\bin\$(Configuration)\assimp-vc143-mt.dll" "$(OutDir)"
-if exist "$(ProjectDir)ThirdParty\Assimp\bin\$(Configuration)\assimp-vc143-mt.pdb" copy /Y "$(ProjectDir)ThirdParty\Assimp\bin\$(Configuration)\assimp-vc143-mt.pdb" "$(OutDir)"</Command>
+if exist "$(ProjectDir)ThirdParty\Assimp\bin\$(Configuration)\assimp-vc143-mt.pdb" copy /Y "$(ProjectDir)ThirdParty\Assimp\bin\$(Configuration)\assimp-vc143-mt.pdb" "$(OutDir)"
+if exist "$(ProjectDir)ThirdParty\OpenALSoft\bin\$(Platform)\OpenAL32.dll" copy /Y "$(ProjectDir)ThirdParty\OpenALSoft\bin\$(Platform)\OpenAL32.dll" "$(OutDir)"</Command>
     </PreBuildEvent>
     <PostBuildEvent>
       <Command>copy /Y "$(OutDir)Shaders\*.cso" "$(ProjectDir)Shaders\"
@@ -123,13 +125,13 @@ xcopy /Y /I /E "$(ProjectDir)asset" "$(OutDir)asset\"</Command>
       <PrecompiledHeader>Use</PrecompiledHeader>
       <PrecompiledHeaderFile>pch.h</PrecompiledHeaderFile>
       <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
-      <AdditionalIncludeDirectories>ThirdParty;ThirdParty\DirectXTex\include;ThirdParty\Assimp\include;ThirdParty\ImGui;ThirdParty\ImGui\backends;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>ThirdParty;ThirdParty\DirectXTex\include;ThirdParty\Assimp\include;ThirdParty\OpenALSoft\include;ThirdParty\ImGui;ThirdParty\ImGui\backends;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
     </ClCompile>
     <Link>
       <SubSystem>Windows</SubSystem>
       <GenerateDebugInformation>true</GenerateDebugInformation>
-      <AdditionalDependencies>d3d12.lib;dxgi.lib;DirectXTex.lib;assimp-vc143-mt.lib;%(AdditionalDependencies)</AdditionalDependencies>
-      <AdditionalLibraryDirectories>ThirdParty\DirectXTex\lib\$(Platform)\$(Configuration);ThirdParty\Assimp\lib\$(Configuration);%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+      <AdditionalDependencies>d3d12.lib;dxgi.lib;DirectXTex.lib;assimp-vc143-mt.lib;OpenAL32.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalLibraryDirectories>ThirdParty\DirectXTex\lib\$(Platform)\$(Configuration);ThirdParty\Assimp\lib\$(Configuration);ThirdParty\OpenALSoft\lib\$(Platform);%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
     </Link>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
@@ -141,7 +143,8 @@ if exist "$(ProjectDir)ThirdParty\Assimp\bin\$(Configuration)\assimp-vc143-mtd.d
 if exist "$(ProjectDir)ThirdParty\Assimp\bin\$(Configuration)\assimp-vc143-mtd.pdb" copy /Y "$(ProjectDir)ThirdParty\Assimp\bin\$(Configuration)\assimp-vc143-mtd.pdb" "$(OutDir)"
 if exist "$(ProjectDir)ThirdParty\PhysX\bin\$(Configuration)\PhysX_64.dll" copy /Y "$(ProjectDir)ThirdParty\PhysX\bin\$(Configuration)\PhysX_64.dll" "$(OutDir)"
 if exist "$(ProjectDir)ThirdParty\PhysX\bin\$(Configuration)\PhysXCommon_64.dll" copy /Y "$(ProjectDir)ThirdParty\PhysX\bin\$(Configuration)\PhysXCommon_64.dll" "$(OutDir)"
-if exist "$(ProjectDir)ThirdParty\PhysX\bin\$(Configuration)\PhysXFoundation_64.dll" copy /Y "$(ProjectDir)ThirdParty\PhysX\bin\$(Configuration)\PhysXFoundation_64.dll" "$(OutDir)"</Command>
+if exist "$(ProjectDir)ThirdParty\PhysX\bin\$(Configuration)\PhysXFoundation_64.dll" copy /Y "$(ProjectDir)ThirdParty\PhysX\bin\$(Configuration)\PhysXFoundation_64.dll" "$(OutDir)"
+if exist "$(ProjectDir)ThirdParty\OpenALSoft\bin\$(Platform)\OpenAL32.dll" copy /Y "$(ProjectDir)ThirdParty\OpenALSoft\bin\$(Platform)\OpenAL32.dll" "$(OutDir)"</Command>
     </PreBuildEvent>
     <PostBuildEvent>
       <Command>copy /Y "$(OutDir)Shaders\*.cso" "$(ProjectDir)Shaders\"
@@ -156,15 +159,15 @@ xcopy /Y /I /E "$(ProjectDir)asset" "$(OutDir)asset\"</Command>
       <PrecompiledHeader>Use</PrecompiledHeader>
       <PrecompiledHeaderFile>pch.h</PrecompiledHeaderFile>
       <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
-      <AdditionalIncludeDirectories>ThirdParty;ThirdParty\DirectXTex\include;ThirdParty\Assimp\include;ThirdParty\PhysX\include;ThirdParty\ImGui;ThirdParty\ImGui\backends;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>ThirdParty;ThirdParty\DirectXTex\include;ThirdParty\Assimp\include;ThirdParty\PhysX\include;ThirdParty\OpenALSoft\include;ThirdParty\ImGui;ThirdParty\ImGui\backends;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <Optimization>MaxSpeed</Optimization>
       <BasicRuntimeChecks>Default</BasicRuntimeChecks>
     </ClCompile>
     <Link>
       <SubSystem>Console</SubSystem>
       <GenerateDebugInformation>true</GenerateDebugInformation>
-      <AdditionalDependencies>d3d12.lib;dxgi.lib;DirectXTex.lib;assimp-vc143-mtd.lib;PhysXExtensions_static_64.lib;PhysXPvdSDK_static_64.lib;PhysX_64.lib;PhysXCommon_64.lib;PhysXFoundation_64.lib;%(AdditionalDependencies)</AdditionalDependencies>
-      <AdditionalLibraryDirectories>ThirdParty\DirectXTex\lib\$(Platform)\$(Configuration);ThirdParty\Assimp\lib\$(Configuration);ThirdParty\PhysX\lib\$(Configuration);%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+      <AdditionalDependencies>d3d12.lib;dxgi.lib;DirectXTex.lib;assimp-vc143-mtd.lib;PhysXExtensions_static_64.lib;PhysXPvdSDK_static_64.lib;PhysX_64.lib;PhysXCommon_64.lib;PhysXFoundation_64.lib;OpenAL32.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalLibraryDirectories>ThirdParty\DirectXTex\lib\$(Platform)\$(Configuration);ThirdParty\Assimp\lib\$(Configuration);ThirdParty\PhysX\lib\$(Configuration);ThirdParty\OpenALSoft\lib\$(Platform);%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
     </Link>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
@@ -176,7 +179,8 @@ if exist "$(ProjectDir)ThirdParty\Assimp\bin\$(Configuration)\assimp-vc143-mt.dl
 if exist "$(ProjectDir)ThirdParty\Assimp\bin\$(Configuration)\assimp-vc143-mt.pdb" copy /Y "$(ProjectDir)ThirdParty\Assimp\bin\$(Configuration)\assimp-vc143-mt.pdb" "$(OutDir)"
 if exist "$(ProjectDir)ThirdParty\PhysX\bin\$(Configuration)\PhysX_64.dll" copy /Y "$(ProjectDir)ThirdParty\PhysX\bin\$(Configuration)\PhysX_64.dll" "$(OutDir)"
 if exist "$(ProjectDir)ThirdParty\PhysX\bin\$(Configuration)\PhysXCommon_64.dll" copy /Y "$(ProjectDir)ThirdParty\PhysX\bin\$(Configuration)\PhysXCommon_64.dll" "$(OutDir)"
-if exist "$(ProjectDir)ThirdParty\PhysX\bin\$(Configuration)\PhysXFoundation_64.dll" copy /Y "$(ProjectDir)ThirdParty\PhysX\bin\$(Configuration)\PhysXFoundation_64.dll" "$(OutDir)"</Command>
+if exist "$(ProjectDir)ThirdParty\PhysX\bin\$(Configuration)\PhysXFoundation_64.dll" copy /Y "$(ProjectDir)ThirdParty\PhysX\bin\$(Configuration)\PhysXFoundation_64.dll" "$(OutDir)"
+if exist "$(ProjectDir)ThirdParty\OpenALSoft\bin\$(Platform)\OpenAL32.dll" copy /Y "$(ProjectDir)ThirdParty\OpenALSoft\bin\$(Platform)\OpenAL32.dll" "$(OutDir)"</Command>
     </PreBuildEvent>
     <PostBuildEvent>
       <Command>copy /Y "$(OutDir)Shaders\*.cso" "$(ProjectDir)Shaders\"
@@ -193,19 +197,20 @@ xcopy /Y /I /E "$(ProjectDir)asset" "$(OutDir)asset\"</Command>
       <PrecompiledHeader>Use</PrecompiledHeader>
       <PrecompiledHeaderFile>pch.h</PrecompiledHeaderFile>
       <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
-      <AdditionalIncludeDirectories>ThirdParty;ThirdParty\DirectXTex\include;ThirdParty\Assimp\include;ThirdParty\PhysX\include;ThirdParty\ImGui;ThirdParty\ImGui\backends;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>ThirdParty;ThirdParty\DirectXTex\include;ThirdParty\Assimp\include;ThirdParty\PhysX\include;ThirdParty\OpenALSoft\include;ThirdParty\ImGui;ThirdParty\ImGui\backends;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
     </ClCompile>
     <Link>
       <SubSystem>Windows</SubSystem>
       <GenerateDebugInformation>true</GenerateDebugInformation>
-      <AdditionalDependencies>d3d12.lib;dxgi.lib;DirectXTex.lib;assimp-vc143-mt.lib;PhysXExtensions_static_64.lib;PhysXPvdSDK_static_64.lib;PhysX_64.lib;PhysXCommon_64.lib;PhysXFoundation_64.lib;%(AdditionalDependencies)</AdditionalDependencies>
-      <AdditionalLibraryDirectories>ThirdParty\DirectXTex\lib\$(Platform)\$(Configuration);ThirdParty\Assimp\lib\$(Configuration);ThirdParty\PhysX\lib\$(Configuration);%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+      <AdditionalDependencies>d3d12.lib;dxgi.lib;DirectXTex.lib;assimp-vc143-mt.lib;PhysXExtensions_static_64.lib;PhysXPvdSDK_static_64.lib;PhysX_64.lib;PhysXCommon_64.lib;PhysXFoundation_64.lib;OpenAL32.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalLibraryDirectories>ThirdParty\DirectXTex\lib\$(Platform)\$(Configuration);ThirdParty\Assimp\lib\$(Configuration);ThirdParty\PhysX\lib\$(Configuration);ThirdParty\OpenALSoft\lib\$(Platform);%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClCompile Include="pch.cpp">
       <PrecompiledHeader>Create</PrecompiledHeader>
     </ClCompile>
+    <ClCompile Include="AudioSystem.cpp" />
     <ClCompile Include="SdfFont.cpp" />
     <ClCompile Include="DebugUi.cpp" />
     <ClCompile Include="FileLoader.cpp" />
@@ -221,6 +226,9 @@ xcopy /Y /I /E "$(ProjectDir)asset" "$(OutDir)asset\"</Command>
     <ClCompile Include="SceneLightManager.cpp" />
     <ClCompile Include="SpriteRenderer.cpp" />
     <ClCompile Include="StbTrueTypeImplementation.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="MiniaudioImplementation.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="TimeManager.cpp" />
@@ -358,6 +366,7 @@ xcopy /Y /I /E "$(ProjectDir)asset" "$(OutDir)asset\"</Command>
     </FxCompile>
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="AudioSystem.h" />
     <ClInclude Include="SdfFont.h" />
     <ClInclude Include="pch.h" />
     <ClInclude Include="DebugUi.h" />
