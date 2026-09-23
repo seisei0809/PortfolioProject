@@ -1,0 +1,380 @@
+param(
+    [ValidateSet("Debug", "Release", "All")]
+    [string]$Configuration = "All",
+
+    [switch]$Clean
+)
+
+Set-StrictMode -Version Latest
+$ErrorActionPreference = "Stop"
+
+$AssimpRepository = "https://github.com/assimp/assimp.git"
+$AssimpTag = "v6.0.5"
+$AssimpCommit = "392a658f9c271be965271f45e7521a1b80ea4392"
+
+$OpenAlRepository = "https://github.com/kcat/openal-soft.git"
+$OpenAlTag = "1.24.3"
+$OpenAlCommit = "dc7d7054a5b4f3bec1dc23a42fd616a0847af948"
+
+$PhysXRepository = "https://github.com/NVIDIA-Omniverse/PhysX.git"
+$PhysXTag = "110.1-omni-and-physx-5.9.0"
+$PhysXCommit = "517a0073715120e114ee055b63b26c95e00d9039"
+
+$ThirdPartyDirectory = Split-Path -Parent $MyInvocation.MyCommand.Path
+$CoreDirectory = Split-Path -Parent $ThirdPartyDirectory
+$ProjectDirectory = Split-Path -Parent $CoreDirectory
+$ArtifactsDirectory = Join-Path $ProjectDirectory "artifacts"
+$SourceRoot = Join-Path $ArtifactsDirectory "thirdparty-static-src"
+$BuildRoot = Join-Path $ArtifactsDirectory "thirdparty-static-build"
+
+function Assert-PathUnderRoot {
+    param(
+        [Parameter(Mandatory = $true)]
+        [string]$Path,
+
+        [Parameter(Mandatory = $true)]
+        [string]$Root
+    )
+
+    $fullPath = [System.IO.Path]::GetFullPath($Path)
+    $fullRoot = [System.IO.Path]::GetFullPath($Root)
+    if (!$fullRoot.EndsWith([System.IO.Path]::DirectorySeparatorChar)) {
+        $fullRoot += [System.IO.Path]::DirectorySeparatorChar
+    }
+
+    if (!$fullPath.StartsWith($fullRoot, [System.StringComparison]::OrdinalIgnoreCase)) {
+        throw "Path is outside the expected root: $fullPath"
+    }
+}
+
+function Invoke-CheckedCommand {
+    param(
+        [Parameter(Mandatory = $true)]
+        [string]$Command,
+
+        [Parameter(Mandatory = $true)]
+        [string[]]$Arguments
+    )
+
+    Write-Host "> $Command $($Arguments -join ' ')"
+    & $Command @Arguments
+    if ($LASTEXITCODE -ne 0) {
+        throw "Command failed with exit code ${LASTEXITCODE}: $Command"
+    }
+}
+
+function Import-VisualStudioEnvironment {
+    $vsWhere = Join-Path ${env:ProgramFiles(x86)} "Microsoft Visual Studio\Installer\vswhere.exe"
+    if (!(Test-Path -LiteralPath $vsWhere)) {
+        throw "vswhere.exe was not found: $vsWhere"
+    }
+
+    $installationPath = & $vsWhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+    if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($installationPath)) {
+        throw "Visual Studio with the C++ x64 toolchain was not found."
+    }
+
+    $vsDevCmd = Join-Path $installationPath.Trim() "Common7\Tools\VsDevCmd.bat"
+    if (!(Test-Path -LiteralPath $vsDevCmd)) {
+        throw "VsDevCmd.bat was not found: $vsDevCmd"
+    }
+
+    $commandLine = "`"$vsDevCmd`" -arch=x64 -host_arch=x64 >nul && set"
+    $environmentLines = & $env:ComSpec /d /s /c $commandLine
+    if ($LASTEXITCODE -ne 0) {
+        throw "Failed to initialize the Visual Studio developer environment."
+    }
+
+    foreach ($line in $environmentLines) {
+        if ($line -match '^([^=]+)=(.*)$') {
+            Set-Item -Path "Env:$($matches[1])" -Value $matches[2]
+        }
+    }
+
+    if (!(Get-Command cl.exe -ErrorAction SilentlyContinue)) {
+        throw "cl.exe was not found after initializing Visual Studio."
+    }
+    if (!(Get-Command nmake.exe -ErrorAction SilentlyContinue)) {
+        throw "nmake.exe was not found after initializing Visual Studio."
+    }
+    if (!(Get-Command cmake.exe -ErrorAction SilentlyContinue)) {
+        throw "cmake.exe was not found. Install CMake or add it to PATH."
+    }
+}
+
+function Ensure-PinnedRepository {
+    param(
+        [Parameter(Mandatory = $true)]
+        [string]$Name,
+
+        [Parameter(Mandatory = $true)]
+        [string]$Repository,
+
+        [Parameter(Mandatory = $true)]
+        [string]$Tag,
+
+        [Parameter(Mandatory = $true)]
+        [string]$Commit,
+
+        [Parameter(Mandatory = $true)]
+        [string]$Destination
+    )
+
+    Assert-PathUnderRoot -Path $Destination -Root $SourceRoot
+
+    if (!(Test-Path -LiteralPath (Join-Path $Destination ".git"))) {
+        New-Item -ItemType Directory -Force -Path (Split-Path -Parent $Destination) | Out-Null
+        Invoke-CheckedCommand -Command "git" -Arguments @(
+            "clone",
+            "--branch", $Tag,
+            "--depth", "1",
+            $Repository,
+            $Destination
+        )
+    }
+
+    $actualRepository = (& git -C $Destination remote get-url origin).Trim()
+    if ($LASTEXITCODE -ne 0 -or $actualRepository -ne $Repository) {
+        throw "$Name source has an unexpected origin: $actualRepository"
+    }
+
+    $actualCommit = (& git -C $Destination rev-parse HEAD).Trim()
+    if ($LASTEXITCODE -ne 0 -or $actualCommit -ne $Commit) {
+        throw "$Name source is not the pinned commit. Expected $Commit, actual $actualCommit."
+    }
+
+    Write-Host "$Name source verified: $Tag ($Commit)"
+}
+
+function Prepare-BuildDirectory {
+    param(
+        [Parameter(Mandatory = $true)]
+        [string]$Directory
+    )
+
+    Assert-PathUnderRoot -Path $Directory -Root $BuildRoot
+
+    if ($Clean -and (Test-Path -LiteralPath $Directory)) {
+        $resolvedBuildRoot = [System.IO.Path]::GetFullPath($BuildRoot)
+        $resolvedDirectory = [System.IO.Path]::GetFullPath($Directory)
+        Write-Host "Removing generated build directory: $resolvedDirectory"
+        Remove-Item -LiteralPath $resolvedDirectory -Recurse -Force
+    }
+
+    New-Item -ItemType Directory -Force -Path $Directory | Out-Null
+}
+
+function Get-OnlyFile {
+    param(
+        [Parameter(Mandatory = $true)]
+        [string]$Root,
+
+        [Parameter(Mandatory = $true)]
+        [string]$Filter
+    )
+
+    $files = @(Get-ChildItem -LiteralPath $Root -Recurse -File -Filter $Filter)
+    if ($files.Count -ne 1) {
+        throw "Expected exactly one '$Filter' below '$Root', found $($files.Count)."
+    }
+    return $files[0].FullName
+}
+
+function Copy-Library {
+    param(
+        [Parameter(Mandatory = $true)]
+        [string]$Source,
+
+        [Parameter(Mandatory = $true)]
+        [string]$DestinationDirectory
+    )
+
+    New-Item -ItemType Directory -Force -Path $DestinationDirectory | Out-Null
+    Copy-Item -LiteralPath $Source -Destination (Join-Path $DestinationDirectory (Split-Path -Leaf $Source)) -Force
+    Write-Host "Copied: $(Split-Path -Leaf $Source) -> $DestinationDirectory"
+}
+
+function Build-Assimp {
+    param(
+        [Parameter(Mandatory = $true)]
+        [string]$SourceDirectory,
+
+        [Parameter(Mandatory = $true)]
+        [string]$BuildConfiguration
+    )
+
+    $configurationLower = $BuildConfiguration.ToLowerInvariant()
+    $buildDirectory = Join-Path $BuildRoot "assimp-$configurationLower-fbx-static"
+    Prepare-BuildDirectory -Directory $buildDirectory
+
+    Invoke-CheckedCommand -Command "cmake" -Arguments @(
+        "-S", $SourceDirectory,
+        "-B", $buildDirectory,
+        "-G", "NMake Makefiles",
+        "-DCMAKE_BUILD_TYPE=$BuildConfiguration",
+        "-DBUILD_SHARED_LIBS=OFF",
+        "-DASSIMP_BUILD_TESTS=OFF",
+        "-DASSIMP_BUILD_ASSIMP_TOOLS=OFF",
+        "-DASSIMP_BUILD_SAMPLES=OFF",
+        "-DASSIMP_BUILD_ALL_IMPORTERS_BY_DEFAULT=OFF",
+        "-DASSIMP_BUILD_FBX_IMPORTER=ON",
+        "-DASSIMP_BUILD_ALL_EXPORTERS_BY_DEFAULT=OFF",
+        "-DASSIMP_BUILD_ZLIB=ON"
+    )
+    Invoke-CheckedCommand -Command "cmake" -Arguments @("--build", $buildDirectory, "--target", "assimp")
+
+    $destination = Join-Path $ThirdPartyDirectory "Assimp\lib-static\$BuildConfiguration"
+    if ($BuildConfiguration -eq "Debug") {
+        Copy-Library -Source (Join-Path $buildDirectory "lib\assimp-vc143-mtd.lib") -DestinationDirectory $destination
+        Copy-Library -Source (Join-Path $buildDirectory "contrib\zlib\zlibstaticd.lib") -DestinationDirectory $destination
+    }
+    else {
+        Copy-Library -Source (Join-Path $buildDirectory "lib\assimp-vc143-mt.lib") -DestinationDirectory $destination
+        Copy-Library -Source (Join-Path $buildDirectory "contrib\zlib\zlibstatic.lib") -DestinationDirectory $destination
+    }
+
+    Copy-Item -LiteralPath (Join-Path $SourceDirectory "LICENSE") -Destination (Join-Path $ThirdPartyDirectory "Assimp\LICENSE") -Force
+    Copy-Item -LiteralPath (Join-Path $SourceDirectory "contrib\zlib\LICENSE") -Destination (Join-Path $ThirdPartyDirectory "Assimp\ZLIB-LICENSE") -Force
+}
+
+function Build-OpenAl {
+    param(
+        [Parameter(Mandatory = $true)]
+        [string]$SourceDirectory,
+
+        [Parameter(Mandatory = $true)]
+        [string]$BuildConfiguration
+    )
+
+    $configurationLower = $BuildConfiguration.ToLowerInvariant()
+    $buildDirectory = Join-Path $BuildRoot "openal-$configurationLower-static"
+    Prepare-BuildDirectory -Directory $buildDirectory
+
+    Invoke-CheckedCommand -Command "cmake" -Arguments @(
+        "-S", $SourceDirectory,
+        "-B", $buildDirectory,
+        "-G", "NMake Makefiles",
+        "-DCMAKE_BUILD_TYPE=$BuildConfiguration",
+        "-DLIBTYPE=STATIC",
+        "-DALSOFT_UTILS=OFF",
+        "-DALSOFT_EXAMPLES=OFF",
+        "-DALSOFT_TESTS=OFF",
+        "-DALSOFT_INSTALL=OFF",
+        "-DALSOFT_BACKEND_WASAPI=ON",
+        "-DALSOFT_BACKEND_WINMM=OFF",
+        "-DALSOFT_BACKEND_DSOUND=OFF",
+        "-DALSOFT_BACKEND_JACK=OFF",
+        "-DALSOFT_BACKEND_OBOE=OFF",
+        "-DALSOFT_BACKEND_OPENSL=OFF",
+        "-DALSOFT_BACKEND_OTHERIO=OFF",
+        "-DALSOFT_BACKEND_PIPEWIRE=OFF",
+        "-DALSOFT_BACKEND_PORTAUDIO=OFF",
+        "-DALSOFT_BACKEND_PULSEAUDIO=OFF",
+        "-DALSOFT_BACKEND_SDL2=OFF",
+        "-DALSOFT_BACKEND_SDL3=OFF",
+        "-DALSOFT_BACKEND_WAVE=OFF",
+        "-DALSOFT_BACKEND_COREAUDIO=OFF"
+    )
+    Invoke-CheckedCommand -Command "cmake" -Arguments @("--build", $buildDirectory, "--target", "OpenAL")
+
+    $destination = Join-Path $ThirdPartyDirectory "OpenALSoft\lib-static\$BuildConfiguration"
+    Copy-Library -Source (Join-Path $buildDirectory "OpenAL32.lib") -DestinationDirectory $destination
+
+    $sourceHeaders = Join-Path $SourceDirectory "include\AL\*"
+    $destinationHeaders = Join-Path $ThirdPartyDirectory "OpenALSoft\include\AL"
+    New-Item -ItemType Directory -Force -Path $destinationHeaders | Out-Null
+    Copy-Item -Path $sourceHeaders -Destination $destinationHeaders -Force
+    Write-Host "OpenAL Soft 1.24.3 public headers synchronized."
+}
+
+function Build-PhysX {
+    param(
+        [Parameter(Mandatory = $true)]
+        [string]$RepositoryDirectory,
+
+        [Parameter(Mandatory = $true)]
+        [string]$BuildConfiguration
+    )
+
+    $configurationLower = $BuildConfiguration.ToLowerInvariant()
+    $sourceDirectory = Join-Path $RepositoryDirectory "physx"
+    $buildDirectory = Join-Path $BuildRoot "physx-$configurationLower-static-nmake"
+    $outputLibraryDirectory = Join-Path $buildDirectory "out-lib"
+    $outputBinaryDirectory = Join-Path $buildDirectory "out-bin"
+    Prepare-BuildDirectory -Directory $buildDirectory
+
+    Invoke-CheckedCommand -Command "cmake" -Arguments @(
+        "-S", $sourceDirectory,
+        "-B", $buildDirectory,
+        "-G", "NMake Makefiles",
+        "-DCMAKE_BUILD_TYPE=$configurationLower",
+        '-DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded$<$<CONFIG:debug>:Debug>DLL',
+        "-DPX_GENERATE_STATIC_LIBRARIES=ON",
+        "-DNV_USE_STATIC_WINCRT=OFF",
+        "-DPX_BUILDSNIPPETS=OFF",
+        "-DPX_BUILDPVDRUNTIME=OFF",
+        "-DPX_GENERATE_GPU_PROJECTS=OFF",
+        "-DPX_OUTPUT_LIB_DIR:PATH=$outputLibraryDirectory",
+        "-DPX_OUTPUT_BIN_DIR:PATH=$outputBinaryDirectory"
+    )
+    Invoke-CheckedCommand -Command "cmake" -Arguments @(
+        "--build", $buildDirectory,
+        "--target",
+        "PhysX",
+        "PhysXCommon",
+        "PhysXFoundation",
+        "PhysXExtensions",
+        "PhysXPvdSDK"
+    )
+
+    $destination = Join-Path $ThirdPartyDirectory "PhysX\lib-static\$BuildConfiguration"
+    foreach ($libraryName in @(
+        "PhysX_static_64.lib",
+        "PhysXCommon_static_64.lib",
+        "PhysXFoundation_static_64.lib",
+        "PhysXExtensions_static_64.lib",
+        "PhysXPvdSDK_static_64.lib"
+    )) {
+        $library = Get-OnlyFile -Root $outputLibraryDirectory -Filter $libraryName
+        Copy-Library -Source $library -DestinationDirectory $destination
+    }
+}
+
+Import-VisualStudioEnvironment
+New-Item -ItemType Directory -Force -Path $SourceRoot, $BuildRoot | Out-Null
+
+$assimpSource = Join-Path $SourceRoot "assimp"
+$openAlSource = Join-Path $SourceRoot "openal-soft"
+$physXSource = Join-Path $SourceRoot "physx"
+
+Ensure-PinnedRepository -Name "Assimp" -Repository $AssimpRepository -Tag $AssimpTag -Commit $AssimpCommit -Destination $assimpSource
+Ensure-PinnedRepository -Name "OpenAL Soft" -Repository $OpenAlRepository -Tag $OpenAlTag -Commit $OpenAlCommit -Destination $openAlSource
+Ensure-PinnedRepository -Name "PhysX" -Repository $PhysXRepository -Tag $PhysXTag -Commit $PhysXCommit -Destination $physXSource
+
+$configurations = if ($Configuration -eq "All") {
+    @("Debug", "Release")
+}
+else {
+    @($Configuration)
+}
+
+foreach ($buildConfiguration in $configurations) {
+    Write-Host ""
+    Write-Host "=== Assimp $buildConfiguration ==="
+    Build-Assimp -SourceDirectory $assimpSource -BuildConfiguration $buildConfiguration
+
+    Write-Host ""
+    Write-Host "=== OpenAL Soft $buildConfiguration ==="
+    Build-OpenAl -SourceDirectory $openAlSource -BuildConfiguration $buildConfiguration
+
+    Write-Host ""
+    Write-Host "=== PhysX $buildConfiguration ==="
+    Build-PhysX -RepositoryDirectory $physXSource -BuildConfiguration $buildConfiguration
+}
+
+Write-Host ""
+Write-Host "Static ThirdParty build completed."
+Write-Host "Assimp:     $AssimpTag ($AssimpCommit)"
+Write-Host "OpenAL Soft: $OpenAlTag ($OpenAlCommit)"
+Write-Host "PhysX:       $PhysXTag ($PhysXCommit)"
+

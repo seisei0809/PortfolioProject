@@ -1,0 +1,9 @@
+{
+  "shader": {
+    "custom": "Shaders/MonochromePixelShader.cso"
+  },
+  "textures": {},
+  "parameters": {
+    "Strength": 0.25
+  }
+}

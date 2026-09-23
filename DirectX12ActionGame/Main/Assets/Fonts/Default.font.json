@@ -1,0 +1,8 @@
+{
+  "font": "Fonts/SourceHanSerif-VF.ttf",
+  "registeredCharacters": " !#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[]^_abcdefghijklmnopqrstuvwxyz{|}~ぁあぃいぅうぇえぉおかがきぎくぐけげこござさしじすずせぜそぞただちぢっつづてでとどなにぬねのはばぱひびぴふぶぷへべぺほぼぽまみむめもゃやゅゆょよらりるれろゎわをんーアイウエオカガキギクグケゲコゴサザシジスズセゼソゾタダチヂッツヅテデトドナニヌネノハバパヒビピフブプヘベペホボポマミムメモャヤュユョヨラリルレロワヲン勝利敗北体力残妖精攻撃防御回避再開終了開始設定決定戻る最大現在時間秒",
+  "sourcePixelHeight": 48.0,
+  "atlasWidth": 2048,
+  "atlasHeight": 2048,
+  "glyphPadding": 8
+}

@@ -23,6 +23,11 @@ mono_crash.*
 [Rr]elease/
 [Rr]eleases/
 
+# Core source subsystem folder. Keep source code even though Visual Studio build
+# output folders named Debug are ignored globally above.
+!DirectX12ActionGame/Core/Source/Debug/
+!DirectX12ActionGame/Core/Source/Debug/**
+
 [Dd]ebug/x64/
 [Dd]ebugPublic/x64/
 [Rr]elease/x64/
@@ -215,6 +220,7 @@ publish/
 # Note: Comment the next line if you want to checkin your web deploy settings,
 # but database connection strings (with potential passwords) will be unencrypted
 *.pubxml
+!DirectX12ActionGame/Main/Properties/PublishProfiles/FolderProfile.pubxml
 *.publishproj
 
 # Microsoft Azure Web App publish settings. Comment the next line if you want to
@@ -438,6 +444,9 @@ FodyWeavers.xsd
 # Shader build outputs (generated at build time)
 **/*.cso
 
+# ClangSharp C# bindings generated from CoreAPI.h.
+/DirectX12ActionGame/NativeMethods.cs
+
 # Article/debug scratch files
 debug_captures/
 tmp_*.png
@@ -445,4 +454,33 @@ tmp_*.jpeg
 capture_*.py
 tools/
 DirectX12ActionGame/DirectX12ActionGame/asset/Textures/5EEC676B-6584-4FDC-B4CD-CADDFE75B927.jpeg
-DirectX12ActionGame/DirectX12ActionGame/asset/Audio/BGM/昼下がり気分.mp3
+DirectX12ActionGame/DirectX12ActionGame/asset/Audio/BGM/譏ｼ荳九′繧頑ｰ怜・.mp3
+
+# Main post-build AssetPacker is a maintained build tool, not scratch tooling.
+!/DirectX12ActionGame/Main/Tools/
+!/DirectX12ActionGame/Main/Tools/AssetPacker/
+!/DirectX12ActionGame/Main/Tools/AssetPacker/AssetPacker.exe
+
+# Original C++ project kept locally as a migration reference.
+/DirectX12ActionGame/DirectX12ActionGame/
+
+# External/reference repositories used only to compare architecture and behavior.
+/.reference/
+
+# Core/Main are the maintained projects. Third-party source under Core is part of
+# the reproducible native build even though generic ThirdParty folders are ignored.
+!/DirectX12ActionGame/Core/ThirdParty/
+!/DirectX12ActionGame/Core/ThirdParty/**
+
+# Local documentation is not part of the maintained source tree.
+*.md
+/docs/
+
+
+# Old dynamic ThirdParty outputs are not part of the maintained static-link build.
+/DirectX12ActionGame/Core/ThirdParty/Assimp/bin/
+/DirectX12ActionGame/Core/ThirdParty/Assimp/lib/
+/DirectX12ActionGame/Core/ThirdParty/OpenALSoft/bin/
+/DirectX12ActionGame/Core/ThirdParty/OpenALSoft/lib/
+/DirectX12ActionGame/Core/ThirdParty/PhysX/bin/
+/DirectX12ActionGame/Core/ThirdParty/PhysX/lib/

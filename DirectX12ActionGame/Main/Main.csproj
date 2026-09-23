@@ -1,0 +1,34 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType Condition="'$(Configuration)'=='Debug'">Exe</OutputType>
+    <OutputType Condition="'$(Configuration)'=='Release'">WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <PlatformTarget>x64</PlatformTarget>
+    <RuntimeIdentifiers>win-x64</RuntimeIdentifiers>
+    <DebugType>embedded</DebugType>
+    <AssemblyName>Main</AssemblyName>
+    <RootNamespace>Seisei3DActionGame</RootNamespace>
+    <PostBuildEvent>"$(MSBuildProjectDirectory)\Tools\AssetPacker\AssetPacker.exe" "$(MSBuildProjectDirectory)\Assets" "$(MSBuildProjectDirectory)\..\Core\$(PlatformTarget)\$(Configuration)\Shaders" "$(MSBuildProjectDirectory)\..\MainShaders\$(PlatformTarget)\$(Configuration)\Shaders" "$(TargetDir)GameAssets.pack"</PostBuildEvent>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Config\BuildSetting.json" />
+    <Compile Include="..\NativeMethods.cs">
+      <Link>src\native\NativeMethods.cs</Link>
+    </Compile>
+    <ProjectReference Include="..\Core\Core.vcxproj" ReferenceOutputAssembly="false" SetPlatform="Platform=x64" />
+    <ProjectReference Include="..\MainShaders\MainShaders.vcxproj" ReferenceOutputAssembly="false" SetPlatform="Platform=x64" />
+    <None Include="..\Core\$(PlatformTarget)\$(Configuration)\Seisei3DActionCore.dll" Link="Seisei3DActionCore.dll" CopyToOutputDirectory="PreserveNewest" Visible="false" />
+    <UpToDateCheckInput Include="Assets\**\*" />
+    <UpToDateCheckInput Include="Config\BuildSetting.json" />
+    <UpToDateCheckInput Include="Tools\AssetPacker\AssetPacker.exe" />
+  </ItemGroup>
+  <Target Name="IncludeRuntimeFilesInPublish" AfterTargets="ComputeFilesToPublish">
+    <ItemGroup>
+      <ResolvedFileToPublish Include="$(TargetDir)GameAssets.pack" RelativePath="GameAssets.pack" CopyToPublishDirectory="Always" ExcludeFromSingleFile="true" />
+      <ResolvedFileToPublish Include="$(MSBuildProjectDirectory)\..\Core\$(PlatformTarget)\$(Configuration)\Seisei3DActionCore.dll" RelativePath="Seisei3DActionCore.dll" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
+    </ItemGroup>
+  </Target>
+</Project>

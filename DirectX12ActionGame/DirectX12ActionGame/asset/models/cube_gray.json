@@ -1,8 +1,0 @@
-{
-  "defaultModel": "Cube",
-  "materials": {
-    "Default": {
-      "diffuseColor": [0.4, 0.4, 0.4, 1.0]
-    }
-  }
-}

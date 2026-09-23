@@ -1,0 +1,1345 @@
+﻿#include "pch.h"
+
+#include "PhysicsSystem.h"
+
+namespace {
+
+// Physics Worker Thread Countを保持する。
+constexpr physx::PxU32 PhysicsWorkerThreadCount = 2;
+// Physics Maximum Frame Delta Secondsを保持する。
+constexpr double PhysicsMaximumFrameDeltaSeconds = 0.25;
+// Physics Contact Offset Size Scaleを保持する。
+constexpr float PhysicsContactOffsetSizeScale = 0.1f;
+// Physics Minimum Contact Offsetを保持する。
+constexpr float PhysicsMinimumContactOffset = 0.001f;
+// Physics Maximum Contact Offsetを保持する。
+constexpr float PhysicsMaximumContactOffset = 0.02f;
+
+/// <summary>
+/// 2つのPhysX PoseをPosition LerpとQuaternion Slerpで補間する。
+/// </summary>
+/// <param name="start">補間開始Transform</param>
+/// <param name="end">補間終了Transform</param>
+/// <param name="amount">0〜1へClampして使う補間率</param>
+/// <returns>位置を線形補間し、QuaternionをSlerpしたPhysX Transform</returns>
+physx::PxTransform InterpolatePhysicsTransform(
+	const physx::PxTransform& start,
+	const physx::PxTransform& end,
+	float amount) {
+
+	const float clampedAmount = std::clamp(amount, 0.0f, 1.0f);
+	return physx::PxTransform(
+		start.p + (end.p - start.p) * clampedAmount,
+		physx::PxSlerp(clampedAmount, start.q, end.q));
+
+}
+
+/// <summary>
+/// Collision Layer / Mask / Ignore IDからPhysX Pair FlagとFilter結果を決める。
+/// </summary>
+/// <param name="attributes0">1つ目のPhysX Filter Object属性</param>
+/// <param name="filterData0">1つ目のCollision Layer / Mask / ID Filter Data</param>
+/// <param name="attributes1">2つ目のPhysX Filter Object属性</param>
+/// <param name="filterData1">2つ目のCollision Layer / Mask / ID Filter Data</param>
+/// <param name="pairFlags">PhysXへ返すContact / Trigger通知Flag</param>
+/// <param name="constantBlock">Filter Shaderへ渡された任意定数領域。第32回では使用しない</param>
+/// <param name="constantBlockSize">constantBlockのByte数。第32回では使用しない</param>
+/// <returns>Layer / Mask / Ignore設定に応じたPhysX Filter結果</returns>
+physx::PxFilterFlags PhysicsSimulationFilterShader(
+	physx::PxFilterObjectAttributes attributes0,
+	physx::PxFilterData filterData0,
+	physx::PxFilterObjectAttributes attributes1,
+	physx::PxFilterData filterData1,
+	physx::PxPairFlags& pairFlags,
+	const void* constantBlock,
+	physx::PxU32 constantBlockSize) {
+
+	(void)constantBlock;
+	(void)constantBlockSize;
+	const bool layerMatches =
+		(filterData0.word0 & filterData1.word1) != 0 &&
+		(filterData1.word0 & filterData0.word1) != 0;
+	const bool pairIsIgnored =
+		(filterData0.word3 & filterData1.word2) != 0 ||
+		(filterData1.word3 & filterData0.word2) != 0;
+	if (!layerMatches || pairIsIgnored) {
+
+		return physx::PxFilterFlag::eSUPPRESS;
+
+	}
+
+	if (physx::PxFilterObjectIsTrigger(attributes0) ||
+		physx::PxFilterObjectIsTrigger(attributes1)) {
+
+		pairFlags = physx::PxPairFlag::eTRIGGER_DEFAULT;
+
+	}
+	else {
+
+		pairFlags = physx::PxPairFlag::eCONTACT_DEFAULT;
+
+	}
+
+	return physx::PxFilterFlag::eDEFAULT;
+
+}
+
+}
+
+/// <summary>
+/// Physics Systemを破棄する。
+/// </summary>
+PhysicsSystem::~PhysicsSystem() {
+
+	Shutdown();
+
+}
+
+/// <summary>
+/// 使用するResourceと初期状態を構築する。
+/// </summary>
+/// <param name="gravity">Worldへ適用するGravity Vector</param>
+void PhysicsSystem::Initialize(const DirectX::XMFLOAT3& gravity) {
+
+	if (m_foundation != nullptr) {
+
+		return;
+
+	}
+
+	try {
+
+		m_foundation = PxCreateFoundation(
+			PX_PHYSICS_VERSION,
+			m_allocator,
+			m_errorCallback);
+		if (m_foundation == nullptr) {
+
+			throw std::runtime_error("Failed to create PhysX Foundation.");
+
+		}
+
+		const physx::PxTolerancesScale tolerancesScale;
+		m_physics = PxCreatePhysics(
+			PX_PHYSICS_VERSION,
+			*m_foundation,
+			tolerancesScale,
+			true,
+			nullptr);
+		if (m_physics == nullptr) {
+
+			throw std::runtime_error("Failed to create PhysX Physics.");
+
+		}
+
+		m_cpuDispatcher = physx::PxDefaultCpuDispatcherCreate(PhysicsWorkerThreadCount);
+		if (m_cpuDispatcher == nullptr) {
+
+			throw std::runtime_error("Failed to create PhysX CPU Dispatcher.");
+
+		}
+
+			physx::PxSceneDesc sceneDesc(m_physics->getTolerancesScale());
+			sceneDesc.gravity = physx::PxVec3(gravity.x, gravity.y, gravity.z);
+		sceneDesc.cpuDispatcher = m_cpuDispatcher;
+		sceneDesc.filterShader = PhysicsSimulationFilterShader;
+		sceneDesc.simulationEventCallback = this;
+
+		m_scene = m_physics->createScene(sceneDesc);
+		if (m_scene == nullptr) {
+
+			throw std::runtime_error("Failed to create PhysX Scene.");
+
+		}
+
+		}
+	catch (...) {
+
+		Shutdown();
+		throw;
+
+	}
+
+}
+
+/// <summary>
+/// Bodyを追加する。
+/// </summary>
+/// <param name="transform">対象Objectへ適用するTransform</param>
+/// <param name="settings">AddBodyへ適用する設定Data</param>
+/// <returns>対象Resourceの現在Transformを返す。</returns>
+PhysicsSystem::BodyHandle PhysicsSystem::AddBody(
+	Transform& transform,
+	const PhysicsSettings& settings) {
+
+	if (settings.bodyType == PhysicsBodyType::None) {
+
+		return InvalidBodyHandle;
+
+	}
+	if (settings.gravityScale < 0.0f) {
+
+		throw std::runtime_error("PhysX gravity scale must be zero or greater.");
+
+	}
+	if (settings.solverPositionIterations == 0 ||
+		settings.solverVelocityIterations == 0) {
+
+		throw std::runtime_error("PhysX solver iteration counts must be greater than zero.");
+
+	}
+	if (settings.maximumDepenetrationVelocity < 0.0f) {
+
+		throw std::runtime_error(
+			"PhysX maximum depenetration velocity must be zero or greater.");
+
+	}
+
+		if (m_physics == nullptr || m_scene == nullptr) {
+
+		throw std::runtime_error("PhysX must be initialized before adding a body.");
+
+	}
+
+	physx::PxRigidActor* actor = nullptr;
+	physx::PxRigidDynamic* dynamicActor = nullptr;
+	if (settings.bodyType == PhysicsBodyType::Static) {
+
+		actor = m_physics->createRigidStatic(CreatePhysicsTransform(transform));
+
+	}
+	else {
+
+		dynamicActor = m_physics->createRigidDynamic(CreatePhysicsTransform(transform));
+		actor = dynamicActor;
+
+	}
+
+	if (actor == nullptr) {
+
+		throw std::runtime_error("Failed to create PhysX rigid actor.");
+
+	}
+
+	physx::PxShape* shape = nullptr;
+	try {
+
+		shape = CreateShape(transform, settings, *actor);
+
+	}
+	catch (...) {
+
+		actor->release();
+		throw;
+
+	}
+	shape->release();
+
+	if (dynamicActor != nullptr) {
+
+		if (settings.bodyType == PhysicsBodyType::Kinematic) {
+
+			dynamicActor->setRigidBodyFlag(
+				physx::PxRigidBodyFlag::eKINEMATIC,
+				true);
+
+		}
+		else if (settings.density <= 0.0f) {
+
+			actor->release();
+			throw std::runtime_error("PhysX dynamic body density must be greater than zero.");
+
+		}
+		else if (!physx::PxRigidBodyExt::updateMassAndInertia(*dynamicActor, settings.density)) {
+
+			actor->release();
+			throw std::runtime_error("Failed to update PhysX mass and inertia.");
+
+		}
+
+		if (settings.disableGravity) {
+
+			dynamicActor->setActorFlag(physx::PxActorFlag::eDISABLE_GRAVITY, true);
+
+		}
+		if (settings.enableSpeculativeCcd) {
+
+			dynamicActor->setRigidBodyFlag(
+				physx::PxRigidBodyFlag::eENABLE_SPECULATIVE_CCD,
+				true);
+
+		}
+
+		dynamicActor->setSolverIterationCounts(
+			settings.solverPositionIterations,
+			settings.solverVelocityIterations);
+		if (settings.maximumDepenetrationVelocity > 0.0f) {
+
+			dynamicActor->setMaxDepenetrationVelocity(
+				settings.maximumDepenetrationVelocity);
+
+		}
+
+	}
+
+
+	// Dynamic Bodyの質量計算にはSimulation Shapeが必要なので、
+	// Trigger / Collision無効化はupdateMassAndInertia完了後に適用する。
+	ApplyBodyCollisionSettings(*actor, settings);
+
+	m_scene->addActor(*actor);
+	const BodyHandle handle = static_cast<BodyHandle>(m_bodies.size());
+	Body body;
+	body.actor = actor;
+	body.transform = &transform;
+	body.settings = settings;
+	body.previousSimulationPose = actor->getGlobalPose();
+	body.currentSimulationPose = actor->getGlobalPose();
+	body.previousKinematicTarget = actor->getGlobalPose();
+	body.pendingKinematicTarget = actor->getGlobalPose();
+	m_bodies.push_back(body);
+
+	return handle;
+
+}
+
+/// <summary>
+/// Bodyを削除する。
+/// </summary>
+/// <param name="handle">操作対象ResourceのHandle</param>
+void PhysicsSystem::RemoveBody(BodyHandle handle) {
+
+	Body& body = GetBody(handle);
+	physx::PxActor* actor = body.actor;
+	m_triggerOverlaps.erase(
+		std::remove_if(
+			m_triggerOverlaps.begin(),
+			m_triggerOverlaps.end(),
+			[actor](const TriggerOverlap& overlap) {
+
+				return overlap.triggerActor == actor || overlap.otherActor == actor;
+
+			}),
+		m_triggerOverlaps.end());
+	actor->release();
+	body.actor = nullptr;
+	body.transform = nullptr;
+	body.settings.bodyType = PhysicsBodyType::None;
+
+}
+
+/// <summary>
+/// Body Enabledを設定する。
+/// </summary>
+/// <param name="handle">操作対象ResourceのHandle</param>
+/// <param name="enabled">有効にする場合はtrue</param>
+void PhysicsSystem::SetBodyEnabled(BodyHandle handle, bool enabled) {
+
+	Body& body = GetBody(handle);
+	if (body.enabled == enabled) {
+
+		return;
+
+	}
+	body.enabled = enabled;
+	body.actor->setActorFlag(physx::PxActorFlag::eDISABLE_SIMULATION, !enabled);
+	if (!enabled) {
+
+		const physx::PxActor* actor = body.actor;
+		m_triggerOverlaps.erase(
+			std::remove_if(
+				m_triggerOverlaps.begin(),
+				m_triggerOverlaps.end(),
+				[actor](const TriggerOverlap& overlap) {
+
+					return overlap.triggerActor == actor || overlap.otherActor == actor;
+
+				}),
+			m_triggerOverlaps.end());
+
+	}
+	else if (m_scene != nullptr) {
+
+		// Simulationへ戻したActorと既存ShapeのFilter Pairを再評価し、
+		// Trigger overlapのFOUND通知も再び生成できる状態へ戻す。
+		m_scene->resetFiltering(*body.actor);
+
+	}
+
+}
+
+/// <summary>
+/// D6 Sway Jointを生成する。
+/// </summary>
+/// <param name="parentHandle">操作対象parentのOpaque Handle</param>
+/// <param name="childHandle">操作対象childのOpaque Handle</param>
+/// <param name="driveStiffness">D6 Driveのばね強度</param>
+/// <param name="driveDamping">D6 Driveの減衰係数</param>
+/// <param name="twistLimit">D6 JointのTwist可動角制限</param>
+/// <param name="swingLimit">D6 JointのSwing可動角制限</param>
+/// <returns>生成したD6 Sway Jointを返す。</returns>
+PhysicsSystem::JointHandle PhysicsSystem::CreateD6SwayJoint(
+	BodyHandle parentHandle,
+	BodyHandle childHandle,
+	float driveStiffness,
+	float driveDamping,
+	float twistLimit,
+	float swingLimit) {
+
+	Body& parentBody = GetBody(parentHandle);
+	Body& childBody = GetBody(childHandle);
+	if (parentBody.actor == nullptr || childBody.actor == nullptr) {
+
+		throw std::runtime_error("PhysX sway joint needs valid actors.");
+
+	}
+
+	const physx::PxTransform parentPose = parentBody.actor->getGlobalPose();
+	const physx::PxTransform childPose = childBody.actor->getGlobalPose();
+	const physx::PxTransform localFrame0 = parentPose.transformInv(childPose);
+	const physx::PxTransform localFrame1(physx::PxIdentity);
+
+	physx::PxD6Joint* joint = physx::PxD6JointCreate(
+		*m_physics,
+		parentBody.actor,
+		localFrame0,
+		childBody.actor,
+		localFrame1);
+	if (joint == nullptr) {
+
+		throw std::runtime_error("Failed to create PhysX D6 sway joint.");
+
+	}
+
+	joint->setMotion(physx::PxD6Axis::eX, physx::PxD6Motion::eLOCKED);
+	joint->setMotion(physx::PxD6Axis::eY, physx::PxD6Motion::eLOCKED);
+	joint->setMotion(physx::PxD6Axis::eZ, physx::PxD6Motion::eLOCKED);
+	joint->setMotion(physx::PxD6Axis::eTWIST, physx::PxD6Motion::eLIMITED);
+	joint->setMotion(physx::PxD6Axis::eSWING1, physx::PxD6Motion::eLIMITED);
+	joint->setMotion(physx::PxD6Axis::eSWING2, physx::PxD6Motion::eLIMITED);
+
+	const physx::PxJointAngularLimitPair twistLimitPair(-twistLimit, twistLimit);
+	joint->setTwistLimit(twistLimitPair);
+	joint->setSwingLimit(physx::PxJointLimitCone(swingLimit, swingLimit));
+
+	joint->setAngularDriveConfig(physx::PxD6AngularDriveConfig::eSLERP);
+	const physx::PxD6JointDrive drive(
+		driveStiffness,
+		driveDamping,
+		PX_MAX_F32,
+		true);
+	joint->setDrive(physx::PxD6Drive::eSLERP, drive);
+	joint->setDrivePosition(physx::PxTransform(physx::PxIdentity));
+
+	const JointHandle handle = static_cast<JointHandle>(m_joints.size());
+	m_joints.push_back(joint);
+	return handle;
+
+}
+
+/// <summary>
+/// Jointを削除する。
+/// </summary>
+/// <param name="handle">操作対象ResourceのHandle</param>
+void PhysicsSystem::RemoveJoint(JointHandle handle) {
+
+	if (handle < 0 || handle >= static_cast<JointHandle>(m_joints.size())) {
+
+		throw std::runtime_error("Invalid PhysX joint handle.");
+
+	}
+	physx::PxJoint*& joint = m_joints[handle];
+	if (joint == nullptr) {
+
+		return;
+
+	}
+	joint->release();
+	joint = nullptr;
+
+}
+
+/// <summary>
+/// Body Dampingを設定する。
+/// </summary>
+/// <param name="handle">操作対象ResourceのHandle</param>
+/// <param name="linearDamping">Linear Velocityへ適用する減衰係数</param>
+/// <param name="angularDamping">Angular Velocityへ適用する減衰係数</param>
+void PhysicsSystem::SetBodyDamping(
+	BodyHandle handle,
+	float linearDamping,
+	float angularDamping) {
+
+	Body& body = GetBody(handle);
+	if (body.settings.bodyType != PhysicsBodyType::Dynamic) {
+
+		throw std::runtime_error("PhysX damping requires a dynamic body.");
+
+	}
+
+	physx::PxRigidDynamic* actor =
+		static_cast<physx::PxRigidDynamic*>(body.actor);
+	actor->setLinearDamping(linearDamping);
+	actor->setAngularDamping(angularDamping);
+
+}
+
+/// <summary>
+/// Body Transformを設定する。
+/// </summary>
+/// <param name="handle">操作対象ResourceのHandle</param>
+/// <param name="transform">対象Objectへ適用するTransform</param>
+void PhysicsSystem::SetBodyTransform(
+	BodyHandle handle,
+	const Transform& transform) {
+
+	Body& body = GetBody(handle);
+	const physx::PxTransform pose = CreatePhysicsTransform(transform);
+	body.actor->setGlobalPose(pose);
+	body.previousSimulationPose = pose;
+	body.currentSimulationPose = pose;
+	body.previousKinematicTarget = pose;
+	body.pendingKinematicTarget = pose;
+	body.hasPendingKinematicTarget = false;
+	*body.transform = transform;
+
+}
+
+/// <summary>
+/// Kinematic Targetを設定する。
+/// </summary>
+/// <param name="handle">操作対象ResourceのHandle</param>
+/// <param name="targetTransform">KinematicまたはSway Bodyへ適用する目標Transform</param>
+void PhysicsSystem::SetKinematicTarget(
+	BodyHandle handle,
+	const Transform& targetTransform) {
+
+	Body& body = GetBody(handle);
+	if (body.settings.bodyType != PhysicsBodyType::Kinematic) {
+
+		throw std::runtime_error("PhysX body is not kinematic.");
+
+	}
+
+	body.pendingKinematicTarget = CreatePhysicsTransform(targetTransform);
+	body.hasPendingKinematicTarget = true;
+
+}
+
+/// <summary>
+/// Dynamic Bodyを初期状態へ戻す。
+/// </summary>
+/// <param name="handle">操作対象ResourceのHandle</param>
+/// <param name="resetTransform">Dynamic BodyをTeleportで戻すTransform</param>
+void PhysicsSystem::ResetDynamicBody(
+	BodyHandle handle,
+	const Transform& resetTransform) {
+
+	Body& body = GetBody(handle);
+	if (body.settings.bodyType != PhysicsBodyType::Dynamic) {
+
+		throw std::runtime_error("PhysX body is not dynamic.");
+
+	}
+
+	physx::PxRigidDynamic* actor =
+		static_cast<physx::PxRigidDynamic*>(body.actor);
+	actor->setGlobalPose(CreatePhysicsTransform(resetTransform));
+	actor->setLinearVelocity(physx::PxVec3(0.0f));
+	actor->setAngularVelocity(physx::PxVec3(0.0f));
+	actor->clearForce();
+	actor->clearTorque();
+	actor->wakeUp();
+	const physx::PxTransform resetPose = CreatePhysicsTransform(resetTransform);
+	body.previousSimulationPose = resetPose;
+	body.currentSimulationPose = resetPose;
+
+	*body.transform = resetTransform;
+
+}
+
+/// <summary>
+/// Linear Velocityを設定する。
+/// </summary>
+/// <param name="handle">操作対象ResourceのHandle</param>
+/// <param name="velocity">PhysicsまたはAudioへ適用する速度</param>
+void PhysicsSystem::SetLinearVelocity(
+	BodyHandle handle,
+	const DirectX::XMFLOAT3& velocity) {
+
+	Body& body = GetBody(handle);
+	if (body.settings.bodyType != PhysicsBodyType::Dynamic) {
+
+		throw std::runtime_error("PhysX linear velocity requires a dynamic body.");
+
+	}
+	physx::PxRigidDynamic* actor = static_cast<physx::PxRigidDynamic*>(body.actor);
+	actor->setLinearVelocity(physx::PxVec3(velocity.x, velocity.y, velocity.z));
+	actor->wakeUp();
+
+}
+
+/// <summary>
+/// Linear Velocityを取得する。
+/// </summary>
+/// <param name="handle">操作対象ResourceのHandle</param>
+/// <returns>現在状態から求めたベクトル値を返す。</returns>
+DirectX::XMFLOAT3 PhysicsSystem::GetLinearVelocity(BodyHandle handle) const{
+
+	const Body& body = GetBody(handle);
+	if (body.settings.bodyType != PhysicsBodyType::Dynamic) {
+
+		throw std::runtime_error("PhysX linear velocity requires a dynamic body.");
+
+	}
+	const physx::PxRigidDynamic* actor =
+		static_cast<const physx::PxRigidDynamic*>(body.actor);
+	const physx::PxVec3 velocity = actor->getLinearVelocity();
+	return { velocity.x, velocity.y, velocity.z };
+
+}
+
+/// <summary>
+/// Impulseを追加する。
+/// </summary>
+/// <param name="handle">操作対象ResourceのHandle</param>
+/// <param name="impulse">Dynamic Bodyへ加えるImpulse</param>
+void PhysicsSystem::AddImpulse(
+	BodyHandle handle,
+	const DirectX::XMFLOAT3& impulse) {
+
+	Body& body = GetBody(handle);
+	if (body.settings.bodyType != PhysicsBodyType::Dynamic) {
+
+		throw std::runtime_error("PhysX impulse requires a dynamic body.");
+
+	}
+	physx::PxRigidDynamic* actor = static_cast<physx::PxRigidDynamic*>(body.actor);
+	actor->addForce(
+		physx::PxVec3(impulse.x, impulse.y, impulse.z),
+		physx::PxForceMode::eIMPULSE);
+	actor->wakeUp();
+
+}
+
+/// <summary>
+/// Debug Shapesを取得する。
+/// </summary>
+/// <param name="debugShapes">描画するPhysics Debug Shape一覧</param>
+void PhysicsSystem::GetDebugShapes(
+	std::vector<PhysicsDebugShape>& debugShapes) const{
+
+	debugShapes.clear();
+	debugShapes.reserve(m_bodies.size());
+	for (const Body& body : m_bodies) {
+
+		if (body.actor == nullptr || !body.enabled || !body.settings.debugDraw || body.transform == nullptr) {
+
+			continue;
+
+		}
+
+		PhysicsDebugShape debugShape;
+		debugShape.transform = *body.transform;
+		debugShape.transform.scale = { 1.0f, 1.0f, 1.0f };
+		debugShape.shapeType = body.settings.shapeType;
+		debugShape.isTrigger = body.settings.isTrigger;
+
+		const DirectX::XMFLOAT3 scaledSize =
+			CalculateScaledShapeSize(*body.transform, body.settings);
+		if (body.settings.shapeType == PhysicsShapeType::Box) {
+
+			debugShape.boxHalfExtents = {
+				scaledSize.x * 0.5f,
+				scaledSize.y * 0.5f,
+				scaledSize.z * 0.5f
+			};
+
+		}
+		else {
+
+			debugShape.capsuleRadius = std::min(scaledSize.x, scaledSize.z) * 0.5f;
+			debugShape.capsuleHalfHeight = scaledSize.y * 0.5f;
+
+		}
+
+		debugShapes.push_back(debugShape);
+
+	}
+
+}
+
+	/// <summary>
+	/// Trigger Overlappingかどうかを確認する。
+	/// </summary>
+	/// <param name="triggerHandle">操作対象triggerのOpaque Handle</param>
+	/// <param name="otherHandle">操作対象otherのOpaque Handle</param>
+	/// <returns>条件を満たす場合はtrueを返す。</returns>
+	bool PhysicsSystem::IsTriggerOverlapping(
+		BodyHandle triggerHandle,
+		BodyHandle otherHandle) const{
+
+		const Body& triggerBody = GetBody(triggerHandle);
+		const Body& otherBody = GetBody(otherHandle);
+		if (!triggerBody.enabled || !otherBody.enabled ||
+			!triggerBody.settings.isTrigger || triggerBody.settings.disableCollision ||
+			otherBody.settings.disableCollision) {
+
+			return false;
+
+		}
+		const physx::PxActor* triggerActor = triggerBody.actor;
+		const physx::PxActor* otherActor = otherBody.actor;
+
+	return std::any_of(
+		m_triggerOverlaps.begin(),
+		m_triggerOverlaps.end(),
+		[triggerActor, otherActor](const TriggerOverlap& overlap) {
+
+			return overlap.triggerActor == triggerActor &&
+				overlap.otherActor == otherActor;
+
+		});
+
+}
+
+/// <summary>
+/// Gravity Scalesを適用する。
+/// </summary>
+void PhysicsSystem::ApplyGravityScales() {
+
+	const physx::PxVec3 gravity = m_scene->getGravity();
+	for (Body& body : m_bodies) {
+
+			if (body.actor == nullptr || !body.enabled ||
+			body.settings.bodyType != PhysicsBodyType::Dynamic ||
+			body.settings.disableGravity ||
+			body.settings.gravityScale == 1.0f) {
+
+			continue;
+
+		}
+
+		physx::PxRigidDynamic* dynamicActor =
+			static_cast<physx::PxRigidDynamic*>(body.actor);
+		// 通常重力との差分だけを加え、合計を Gravity * gravityScale にする。
+		const physx::PxVec3 gravityCorrection =
+			gravity * (body.settings.gravityScale - 1.0f);
+		dynamicActor->addForce(
+			gravityCorrection,
+			physx::PxForceMode::eACCELERATION);
+
+	}
+
+}
+
+/// <summary>
+/// 1Frame分の状態を更新する。
+/// </summary>
+/// <param name="deltaSeconds">前Frameからの経過秒数</param>
+/// <param name="fixedDeltaSeconds">Physics Simulationの固定更新間隔（秒）</param>
+void PhysicsSystem::Update(double deltaSeconds, double fixedDeltaSeconds) {
+
+	if (m_scene == nullptr || fixedDeltaSeconds <= 0.0) {
+
+		return;
+
+	}
+
+	const double frameDeltaSeconds = std::clamp(
+		deltaSeconds,
+		0.0,
+		PhysicsMaximumFrameDeltaSeconds);
+	const double accumulatorBeforeFrame = m_accumulatorSeconds;
+	m_accumulatorSeconds += frameDeltaSeconds;
+	const physx::PxU32 fixedStepCount = static_cast<physx::PxU32>(
+		m_accumulatorSeconds / fixedDeltaSeconds);
+	for (physx::PxU32 fixedStepIndex = 0;
+		fixedStepIndex < fixedStepCount;
+		++fixedStepIndex) {
+
+		// Render Frame内のFixed Step時刻に合わせてKinematic Targetを補間する。
+		const double stepTimeInFrame =
+			fixedDeltaSeconds * static_cast<double>(fixedStepIndex + 1) -
+			accumulatorBeforeFrame;
+		const float kinematicTargetAmount = frameDeltaSeconds > 0.0
+			? static_cast<float>(std::clamp(
+				stepTimeInFrame / frameDeltaSeconds,
+				0.0,
+				1.0))
+			: 1.0f;
+		ApplyKinematicTargets(kinematicTargetAmount);
+		ApplyGravityScales();
+		m_scene->simulate(static_cast<float>(fixedDeltaSeconds));
+		m_scene->fetchResults(true);
+		CaptureSimulationPoses();
+		m_accumulatorSeconds -= fixedDeltaSeconds;
+
+	}
+	for (Body& body : m_bodies) {
+
+		if (!body.hasPendingKinematicTarget) {
+
+			continue;
+
+		}
+
+		body.previousKinematicTarget = body.pendingKinematicTarget;
+		body.hasPendingKinematicTarget = false;
+
+	}
+
+	// 描画時刻を直前と現在のSimulation Poseの間へ置く。
+	const float interpolationAmount = static_cast<float>(
+		m_accumulatorSeconds / fixedDeltaSeconds);
+	SynchronizeMovingBodies(interpolationAmount);
+
+}
+
+/// <summary>
+/// 所有するResourceを終了処理して解放する。
+/// </summary>
+void PhysicsSystem::Shutdown() {
+
+	m_triggerOverlaps.clear();
+	for (physx::PxJoint* joint : m_joints) {
+
+		if (joint != nullptr) {
+
+			joint->release();
+
+		}
+
+	}
+	m_joints.clear();
+
+	for (const Body& body : m_bodies) {
+
+		if (body.actor != nullptr) {
+
+			body.actor->release();
+
+		}
+
+	}
+	m_bodies.clear();
+
+		if (m_scene != nullptr) {
+
+		m_scene->release();
+		m_scene = nullptr;
+
+	}
+
+	if (m_cpuDispatcher != nullptr) {
+
+		m_cpuDispatcher->release();
+		m_cpuDispatcher = nullptr;
+
+	}
+
+	if (m_physics != nullptr) {
+
+		m_physics->release();
+		m_physics = nullptr;
+
+	}
+
+	if (m_foundation != nullptr) {
+
+		m_foundation->release();
+		m_foundation = nullptr;
+
+	}
+
+	m_accumulatorSeconds = 0.0;
+
+}
+
+/// <summary>
+/// Physics Transformを生成する。
+/// </summary>
+/// <param name="transform">対象Objectへ適用するTransform</param>
+/// <returns>対象Resourceの現在Transformを返す。</returns>
+physx::PxTransform PhysicsSystem::CreatePhysicsTransform(const Transform& transform) const{
+
+	DirectX::XMVECTOR rotationQuaternion;
+	if (transform.useQuaternion) {
+
+		rotationQuaternion = DirectX::XMLoadFloat4(&transform.rotationQuaternion);
+
+	}
+	else {
+
+		rotationQuaternion = DirectX::XMQuaternionRotationRollPitchYaw(
+			transform.rotation.x,
+			transform.rotation.y,
+			transform.rotation.z);
+
+	}
+
+	DirectX::XMFLOAT4 quaternion;
+	DirectX::XMStoreFloat4(
+		&quaternion,
+		DirectX::XMQuaternionNormalize(rotationQuaternion));
+
+	return physx::PxTransform(
+		physx::PxVec3(
+			transform.position.x,
+			transform.position.y,
+			transform.position.z),
+		physx::PxQuat(
+			quaternion.x,
+			quaternion.y,
+			quaternion.z,
+			quaternion.w));
+
+}
+
+/// <summary>
+/// Scaled Shape Sizeを計算する。
+/// </summary>
+/// <param name="transform">対象Objectへ適用するTransform</param>
+/// <param name="settings">CalculateScaledShapeSizeへ適用する設定Data</param>
+/// <returns>対象Resourceの現在Transformを返す。</returns>
+DirectX::XMFLOAT3 PhysicsSystem::CalculateScaledShapeSize(
+	const Transform& transform,
+	const PhysicsSettings& settings) const{
+
+	return {
+		std::abs(settings.size.x * transform.scale.x),
+		std::abs(settings.size.y * transform.scale.y),
+		std::abs(settings.size.z * transform.scale.z)
+	};
+
+}
+
+	/// <summary>
+	/// Shapeを生成する。
+	/// </summary>
+	/// <param name="transform">対象Objectへ適用するTransform</param>
+	/// <param name="settings">CreateShapeへ適用する設定Data</param>
+	/// <param name="actor">操作対象PhysX Actor</param>
+	/// <returns>対象Resourceの現在Transformを返す。</returns>
+	physx::PxShape* PhysicsSystem::CreateShape(
+	const Transform& transform,
+	const PhysicsSettings& settings,
+	physx::PxRigidActor& actor) {
+
+	physx::PxMaterial* material = m_physics->createMaterial(
+		settings.staticFriction,
+		settings.dynamicFriction,
+		settings.restitution);
+	if (material == nullptr) {
+
+		throw std::runtime_error("Failed to create PhysX Material.");
+
+	}
+
+	physx::PxShape* shape = nullptr;
+	const DirectX::XMFLOAT3 scaledSize = CalculateScaledShapeSize(transform, settings);
+	try {
+
+		if (settings.shapeType == PhysicsShapeType::Box) {
+
+		const physx::PxVec3 halfExtents(
+			scaledSize.x * 0.5f,
+			scaledSize.y * 0.5f,
+			scaledSize.z * 0.5f);
+		if (halfExtents.x <= 0.0f ||
+			halfExtents.y <= 0.0f ||
+			halfExtents.z <= 0.0f) {
+
+			throw std::runtime_error("PhysX box scaled size must be greater than zero.");
+
+		}
+
+			shape = m_physics->createShape(
+				physx::PxBoxGeometry(halfExtents),
+				*material);
+
+		}
+		else {
+
+		const float radius =
+			std::min(scaledSize.x, scaledSize.z) * 0.5f;
+		const float halfHeight = scaledSize.y * 0.5f;
+		if (radius <= 0.0f || halfHeight <= 0.0f) {
+
+			throw std::runtime_error(
+				"PhysX capsule scaled size needs a positive radius and cylinder height.");
+
+		}
+
+			shape = m_physics->createShape(
+				physx::PxCapsuleGeometry(radius, halfHeight),
+				*material);
+			if (shape != nullptr) {
+
+			shape->setLocalPose(physx::PxTransform(
+				physx::PxQuat(
+					physx::PxHalfPi,
+					physx::PxVec3(0.0f, 0.0f, 1.0f))));
+
+			}
+
+		}
+
+	}
+	catch (...) {
+
+		material->release();
+		throw;
+
+	}
+	material->release();
+
+	if (shape == nullptr) {
+
+		throw std::runtime_error("Failed to create PhysX shape.");
+
+	}
+
+	const float minimumSize =
+		std::min(scaledSize.x, std::min(scaledSize.y, scaledSize.z));
+	const float contactOffset = std::clamp(
+		minimumSize * PhysicsContactOffsetSizeScale,
+		PhysicsMinimumContactOffset,
+		PhysicsMaximumContactOffset);
+	shape->setRestOffset(0.0f);
+	shape->setContactOffset(contactOffset);
+
+	shape->setSimulationFilterData(physx::PxFilterData(
+		settings.collisionLayer,
+		settings.collisionMask,
+		settings.collisionId,
+		settings.ignoredCollisionIds));
+
+	if (!actor.attachShape(*shape)) {
+
+		shape->release();
+		throw std::runtime_error("Failed to attach PhysX shape.");
+
+	}
+
+	return shape;
+
+}
+
+/// <summary>
+/// Body Collision Settingsを適用する。
+/// </summary>
+/// <param name="actor">操作対象PhysX Actor</param>
+/// <param name="settings">ApplyBodyCollisionSettingsへ適用する設定Data</param>
+void PhysicsSystem::ApplyBodyCollisionSettings(
+	physx::PxRigidActor& actor,
+	const PhysicsSettings& settings) {
+
+	// Shapeは質量計算まで通常Simulation Shapeとして保持し、
+	// その後でGameplay設定に合わせてSimulation / Trigger参加を切り替える。
+	physx::PxU32 shapeCount = actor.getNbShapes();
+	if (shapeCount == 0) {
+
+		return;
+
+	}
+
+	std::vector<physx::PxShape*> shapes(shapeCount);
+	shapeCount = actor.getShapes(shapes.data(), shapeCount);
+	for (physx::PxU32 shapeIndex = 0; shapeIndex < shapeCount; ++shapeIndex) {
+
+		physx::PxShape* shape = shapes[shapeIndex];
+		if (shape == nullptr) {
+
+			continue;
+
+		}
+		if (settings.disableCollision) {
+
+			shape->setFlag(physx::PxShapeFlag::eSIMULATION_SHAPE, false);
+			shape->setFlag(physx::PxShapeFlag::eTRIGGER_SHAPE, false);
+
+		}
+		else if (settings.isTrigger) {
+
+			shape->setFlag(physx::PxShapeFlag::eSIMULATION_SHAPE, false);
+			shape->setFlag(physx::PxShapeFlag::eTRIGGER_SHAPE, true);
+
+		}
+
+	}
+
+}
+
+/// <summary>
+/// Kinematic Targetsを適用する。
+/// </summary>
+/// <param name="interpolationAmount">前後Physics Poseを補間する0〜1の比率</param>
+void PhysicsSystem::ApplyKinematicTargets(float interpolationAmount) {
+
+	for (Body& body : m_bodies) {
+
+		if (body.actor == nullptr ||
+			body.settings.bodyType != PhysicsBodyType::Kinematic ||
+			!body.hasPendingKinematicTarget) {
+
+			continue;
+
+		}
+
+		physx::PxRigidDynamic* actor =
+			static_cast<physx::PxRigidDynamic*>(body.actor);
+		const physx::PxTransform target = InterpolatePhysicsTransform(
+			body.previousKinematicTarget,
+			body.pendingKinematicTarget,
+			interpolationAmount);
+		actor->setKinematicTarget(target);
+
+	}
+
+}
+
+/// <summary>
+/// PhysX Step後のBody PoseをInterpolation用の前後状態へ保存する。
+/// </summary>
+void PhysicsSystem::CaptureSimulationPoses() {
+
+	for (Body& body : m_bodies) {
+
+		if (body.actor == nullptr ||
+			(body.settings.bodyType != PhysicsBodyType::Dynamic &&
+			body.settings.bodyType != PhysicsBodyType::Kinematic)) {
+
+			continue;
+
+		}
+
+		body.previousSimulationPose = body.currentSimulationPose;
+		body.currentSimulationPose = body.actor->getGlobalPose();
+
+	}
+
+}
+
+/// <summary>
+/// PhysX Simulation結果をRuntime BodyのEngine Transformへ同期する。
+/// </summary>
+/// <param name="interpolationAmount">前後Physics Poseを補間する0〜1の比率</param>
+void PhysicsSystem::SynchronizeMovingBodies(float interpolationAmount) {
+
+	for (const Body& body : m_bodies) {
+
+		if (body.actor == nullptr || body.transform == nullptr ||
+			(body.settings.bodyType != PhysicsBodyType::Dynamic &&
+			body.settings.bodyType != PhysicsBodyType::Kinematic)) {
+
+			continue;
+
+		}
+
+		const physx::PxTransform pose = InterpolatePhysicsTransform(
+			body.previousSimulationPose,
+			body.currentSimulationPose,
+			interpolationAmount);
+		body.transform->position = {
+			pose.p.x,
+			pose.p.y,
+			pose.p.z
+		};
+		body.transform->rotationQuaternion = {
+			pose.q.x,
+			pose.q.y,
+			pose.q.z,
+			pose.q.w
+		};
+		body.transform->useQuaternion = true;
+
+	}
+
+}
+
+/// <summary>
+/// Bodyを取得する。
+/// </summary>
+/// <param name="handle">操作対象ResourceのHandle</param>
+/// <returns>取得したBodyを返す。</returns>
+const PhysicsSystem::Body& PhysicsSystem::GetBody(BodyHandle handle) const{
+
+	if (handle < 0 || handle >= static_cast<BodyHandle>(m_bodies.size())) {
+
+		throw std::runtime_error("Invalid PhysX body handle.");
+
+	}
+	if (m_bodies[handle].actor == nullptr) {
+
+		throw std::runtime_error("PhysX body handle was already destroyed.");
+
+	}
+
+	return m_bodies[handle];
+
+}
+
+/// <summary>
+/// Bodyを取得する。
+/// </summary>
+/// <param name="handle">操作対象ResourceのHandle</param>
+/// <returns>取得したBodyを返す。</returns>
+PhysicsSystem::Body& PhysicsSystem::GetBody(BodyHandle handle) {
+
+	if (handle < 0 || handle >= static_cast<BodyHandle>(m_bodies.size())) {
+
+		throw std::runtime_error("Invalid PhysX body handle.");
+
+	}
+	if (m_bodies[handle].actor == nullptr) {
+
+		throw std::runtime_error("PhysX body handle was already destroyed.");
+
+	}
+
+	return m_bodies[handle];
+
+}
+
+/// <summary>
+/// Constraint Break通知を受け、必要な内部状態を同期する。
+/// </summary>
+/// <param name="constraints">PhysXから通知された破断Constraint情報の先頭</param>
+/// <param name="count">通知されたConstraint情報の要素数</param>
+void PhysicsSystem::onConstraintBreak(
+	physx::PxConstraintInfo* constraints,
+	physx::PxU32 count) {
+
+	(void)constraints;
+	(void)count;
+}
+
+/// <summary>
+/// Wake通知を受け、必要な内部状態を同期する。
+/// </summary>
+/// <param name="actors">Sleep状態から復帰したPhysX Actor配列</param>
+/// <param name="count">通知されたActorの要素数</param>
+void PhysicsSystem::onWake(
+	physx::PxActor** actors,
+	physx::PxU32 count) {
+
+	(void)actors;
+	(void)count;
+}
+
+/// <summary>
+/// Sleep通知を受け、必要な内部状態を同期する。
+/// </summary>
+/// <param name="actors">Sleep状態へ入ったPhysX Actor配列</param>
+/// <param name="count">通知されたActorの要素数</param>
+void PhysicsSystem::onSleep(
+	physx::PxActor** actors,
+	physx::PxU32 count) {
+
+	(void)actors;
+	(void)count;
+}
+
+/// <summary>
+/// Contact通知を受け、必要な内部状態を同期する。
+/// </summary>
+/// <param name="pairHeader">Contactを発生させたActor Pairの共通情報</param>
+/// <param name="pairs">PhysXから通知されたContact Pair配列</param>
+/// <param name="pairCount">通知されたContact Pairの要素数</param>
+void PhysicsSystem::onContact(
+	const physx::PxContactPairHeader& pairHeader,
+	const physx::PxContactPair* pairs,
+	physx::PxU32 pairCount) {
+
+	(void)pairHeader;
+	(void)pairs;
+	(void)pairCount;
+}
+
+/// <summary>
+/// Trigger通知を受け、必要な内部状態を同期する。
+/// </summary>
+/// <param name="pairs">PhysXから通知されたTrigger Pair配列</param>
+/// <param name="count">処理または生成する要素数</param>
+void PhysicsSystem::onTrigger(
+	physx::PxTriggerPair* pairs,
+	physx::PxU32 count) {
+
+	for (physx::PxU32 pairIndex = 0; pairIndex < count; ++pairIndex) {
+
+		const physx::PxTriggerPair& pair = pairs[pairIndex];
+		if (pair.flags &
+			(physx::PxTriggerPairFlag::eREMOVED_SHAPE_TRIGGER |
+				physx::PxTriggerPairFlag::eREMOVED_SHAPE_OTHER)) {
+
+			// Shape削除通知でも以前のOverlap Cacheを明示的に除去する。
+			// Pointer値の比較だけを行い、削除済みActor自体へは触れない。
+			const physx::PxActor* triggerActor = pair.triggerActor;
+			const physx::PxActor* otherActor = pair.otherActor;
+			std::erase_if(
+				m_triggerOverlaps,
+				[triggerActor, otherActor](const TriggerOverlap& current) {
+
+					return (triggerActor != nullptr && current.triggerActor == triggerActor) ||
+						(otherActor != nullptr && current.otherActor == otherActor);
+
+				});
+			continue;
+
+		}
+
+		const TriggerOverlap overlap = {
+			pair.triggerActor,
+			pair.otherActor
+		};
+		if (pair.status & physx::PxPairFlag::eNOTIFY_TOUCH_FOUND) {
+
+			const auto iterator = std::find_if(
+				m_triggerOverlaps.begin(),
+				m_triggerOverlaps.end(),
+				[&overlap](const TriggerOverlap& current) {
+
+					return current.triggerActor == overlap.triggerActor &&
+						current.otherActor == overlap.otherActor;
+
+				});
+			if (iterator == m_triggerOverlaps.end()) {
+
+				m_triggerOverlaps.push_back(overlap);
+
+			}
+
+		}
+		else if (pair.status & physx::PxPairFlag::eNOTIFY_TOUCH_LOST) {
+
+			std::erase_if(
+				m_triggerOverlaps,
+				[&overlap](const TriggerOverlap& current) {
+
+					return current.triggerActor == overlap.triggerActor &&
+						current.otherActor == overlap.otherActor;
+
+				});
+
+		}
+
+	}
+
+}
+
+/// <summary>
+/// Advance通知を受け、必要な内部状態を同期する。
+/// </summary>
+/// <param name="bodyBuffer">Advance通知対象のRigidBody配列</param>
+/// <param name="poseBuffer">各RigidBodyに対応するSimulation後Pose配列</param>
+/// <param name="count">通知されたRigidBody / Pose Pairの要素数</param>
+void PhysicsSystem::onAdvance(
+	const physx::PxRigidBody* const* bodyBuffer,
+	const physx::PxTransform* poseBuffer,
+	physx::PxU32 count) {
+
+	(void)bodyBuffer;
+	(void)poseBuffer;
+	(void)count;
+}

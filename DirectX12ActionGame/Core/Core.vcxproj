@@ -1,0 +1,280 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Debug|x64">
+      <Configuration>Debug</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release|x64">
+      <Configuration>Release</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <VCProjectVersion>18.0</VCProjectVersion>
+    <Keyword>Win32Proj</Keyword>
+    <ProjectGuid>{6CB36067-D68B-421A-A08E-4366FCB71A50}</ProjectGuid>
+    <RootNamespace>Core</RootNamespace>
+    <ProjectName>Core</ProjectName>
+    <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'" Label="Configuration">
+    <ConfigurationType>DynamicLibrary</ConfigurationType>
+    <UseDebugLibraries>true</UseDebugLibraries>
+    <PlatformToolset>v145</PlatformToolset>
+    <CharacterSet>Unicode</CharacterSet>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'" Label="Configuration">
+    <ConfigurationType>DynamicLibrary</ConfigurationType>
+    <UseDebugLibraries>false</UseDebugLibraries>
+    <PlatformToolset>v145</PlatformToolset>
+    <WholeProgramOptimization>true</WholeProgramOptimization>
+    <CharacterSet>Unicode</CharacterSet>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <ImportGroup Label="ExtensionSettings" />
+  <ImportGroup Label="Shared" />
+  <ImportGroup Label="PropertySheets">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
+  <PropertyGroup Label="UserMacros" />
+  <PropertyGroup>
+    <TargetName>Seisei3DActionCore</TargetName>
+    <OutDir>$(ProjectDir)\$(Platform)\$(Configuration)\</OutDir>
+    <IntDir>$(Platform)\$(Configuration)\</IntDir>
+  </PropertyGroup>
+  <ItemDefinitionGroup>
+    <ClCompile>
+      <WarningLevel>Level3</WarningLevel>
+      <SDLCheck>true</SDLCheck>
+      <ConformanceMode>true</ConformanceMode>
+      <LanguageStandard>stdcpp20</LanguageStandard>
+      <PrecompiledHeader>Use</PrecompiledHeader>
+      <PrecompiledHeaderFile>pch.h</PrecompiledHeaderFile>
+      <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
+      <AdditionalIncludeDirectories>$(ProjectDir)Source\Common;$(ProjectDir)Source\Runtime;$(ProjectDir)Source\Assets;$(ProjectDir)Source\Rendering;$(ProjectDir)Source\Audio;$(ProjectDir)Source\Physics;$(ProjectDir)Source\Particles;$(ProjectDir)Source\Platform;$(ProjectDir)Source\Debug;$(ProjectDir)Source\Text;$(ProjectDir)Include;$(ProjectDir)ThirdParty;$(ProjectDir)ThirdParty\Assimp\include;$(ProjectDir)ThirdParty\PhysX\include;$(ProjectDir)ThirdParty\OpenALSoft\include;$(ProjectDir)ThirdParty\ImGui;$(ProjectDir)ThirdParty\ImGui\backends;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <PreprocessorDefinitions>CORE_EXPORTS;WIN32;_WINDOWS;AL_LIBTYPE_STATIC;PX_PHYSX_STATIC_LIB;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+    <Link>
+      <SubSystem>Windows</SubSystem>
+      <GenerateDebugInformation>true</GenerateDebugInformation>
+      <ProgramDatabaseFile>$(IntDir)Core.pdb</ProgramDatabaseFile>
+      <ImportLibrary>$(IntDir)Core.lib</ImportLibrary>
+      <AdditionalDependencies>d3d12.lib;dxgi.lib;avrt.lib;OpenAL32.lib;PhysXExtensions_static_64.lib;PhysXPvdSDK_static_64.lib;PhysX_static_64.lib;PhysXCommon_static_64.lib;PhysXFoundation_static_64.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalLibraryDirectories>$(ProjectDir)ThirdParty\PhysX\lib-static\$(Configuration);$(ProjectDir)ThirdParty\OpenALSoft\lib-static\$(Configuration);$(ProjectDir)ThirdParty\Assimp\lib-static\$(Configuration);%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+    </Link>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
+    <ClCompile>
+      <PreprocessorDefinitions>_DEBUG;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+    <Link>
+      <AdditionalDependencies>assimp-vc143-mtd.lib;zlibstaticd.lib;%(AdditionalDependencies)</AdditionalDependencies>
+    </Link>
+    <PostBuildEvent>
+      <Message>
+      </Message>
+      <Command>cd /d "$(ProjectDir).."
+dotnet tool restore
+dotnet ClangSharpPInvokeGenerator %40CoreBindings.clangsharp</Command>
+    </PostBuildEvent>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
+    <ClCompile>
+      <FunctionLevelLinking>true</FunctionLevelLinking>
+      <IntrinsicFunctions>true</IntrinsicFunctions>
+      <PreprocessorDefinitions>NDEBUG;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+    <Link>
+      <EnableCOMDATFolding>true</EnableCOMDATFolding>
+      <OptimizeReferences>true</OptimizeReferences>
+      <AdditionalDependencies>assimp-vc143-mt.lib;zlibstatic.lib;%(AdditionalDependencies)</AdditionalDependencies>
+    </Link>
+    <PostBuildEvent>
+      <Message>
+      </Message>
+      <Command>cd /d "$(ProjectDir).."
+dotnet tool restore
+dotnet ClangSharpPInvokeGenerator %40CoreBindings.clangsharp</Command>
+    </PostBuildEvent>
+  </ItemDefinitionGroup>
+  <ItemGroup>
+    <ClCompile Include="Source\Assets\AssetPack.cpp" />
+    <ClCompile Include="Source\Audio\AudioSystem.cpp" />
+    <ClCompile Include="Source\Runtime\CoreExports.cpp" />
+    <ClCompile Include="Source\Runtime\CoreRuntime.cpp" />
+    <ClCompile Include="Source\Common\CoreUtilities.cpp" />
+    <ClCompile Include="Source\Runtime\CoreWrapper.cpp" />
+    <ClCompile Include="Source\Debug\DebugUi.cpp" />
+    <ClCompile Include="Source\Assets\FileLoader.cpp" />
+    <ClCompile Include="Source\Debug\FpsCounter.cpp" />
+    <ClCompile Include="Source\Assets\ImageLoader.cpp" />
+    <ClCompile Include="Source\Platform\InputManager.cpp" />
+    <ClCompile Include="Source\Assets\JsonHelpers.cpp" />
+    <ClCompile Include="Source\Assets\ModelLoader.cpp" />
+    <ClCompile Include="Source\Assets\PreparedAssetCache.cpp" />
+    <ClCompile Include="Source\Runtime\NativeRuntimeBackend.cpp" />
+    <ClCompile Include="Source\Runtime\NativeSubsystems.cpp" />
+    <ClCompile Include="Source\Particles\ParticleEffectSystem.cpp" />
+    <ClCompile Include="Source\Physics\PhysicsSystem.cpp" />
+    <ClCompile Include="Source\Rendering\PipelineStateManager.cpp" />
+    <ClCompile Include="Source\Rendering\Renderer.cpp" />
+    <ClCompile Include="Source\Platform\WindowSystem.cpp" />
+    <ClCompile Include="Source\Rendering\SceneLightManager.cpp" />
+    <ClCompile Include="Source\Text\SdfFont.cpp" />
+    <ClCompile Include="Source\Rendering\SpriteRenderer.cpp" />
+    <ClCompile Include="Source\Platform\TimeManager.cpp" />
+    <ClCompile Include="Source\Common\pch.cpp">
+      <PrecompiledHeader>Create</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="Source\Audio\MiniaudioImplementation.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="Source\Text\StbTrueTypeImplementation.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="ThirdParty\ImGui\imgui.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="ThirdParty\ImGui\imgui_draw.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="ThirdParty\ImGui\imgui_tables.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="ThirdParty\ImGui\imgui_widgets.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="ThirdParty\ImGui\backends\imgui_impl_dx12.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="ThirdParty\ImGui\backends\imgui_impl_win32.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="Include\Core\CoreAPI.h" />
+    <ClInclude Include="Include\Core\Core.hpp" />
+    <ClInclude Include="Source\**\*.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <FxCompile Include="Shaders\BloomBlurPixelShader.hlsl">
+      <ShaderType>Pixel</ShaderType>
+      <EntryPointName>PSMain</EntryPointName>
+      <ShaderModel>5.0</ShaderModel>
+      <ObjectFileOutput>$(IntDir)Shaders\BloomBlurPixelShader.cso</ObjectFileOutput>
+    </FxCompile>
+    <FxCompile Include="Shaders\BloomCompositePixelShader.hlsl">
+      <ShaderType>Pixel</ShaderType>
+      <EntryPointName>PSMain</EntryPointName>
+      <ShaderModel>5.0</ShaderModel>
+      <ObjectFileOutput>$(IntDir)Shaders\BloomCompositePixelShader.cso</ObjectFileOutput>
+    </FxCompile>
+    <FxCompile Include="Shaders\BloomExtractPixelShader.hlsl">
+      <ShaderType>Pixel</ShaderType>
+      <EntryPointName>PSMain</EntryPointName>
+      <ShaderModel>5.0</ShaderModel>
+      <ObjectFileOutput>$(IntDir)Shaders\BloomExtractPixelShader.cso</ObjectFileOutput>
+    </FxCompile>
+    <FxCompile Include="Shaders\FullscreenPixelShader.hlsl">
+      <ShaderType>Pixel</ShaderType>
+      <EntryPointName>PSMain</EntryPointName>
+      <ShaderModel>5.0</ShaderModel>
+      <ObjectFileOutput>$(IntDir)Shaders\FullscreenPixelShader.cso</ObjectFileOutput>
+    </FxCompile>
+    <FxCompile Include="Shaders\FullscreenVertexShader.hlsl">
+      <ShaderType>Vertex</ShaderType>
+      <EntryPointName>VSMain</EntryPointName>
+      <ShaderModel>5.0</ShaderModel>
+      <ObjectFileOutput>$(IntDir)Shaders\FullscreenVertexShader.cso</ObjectFileOutput>
+    </FxCompile>
+    <FxCompile Include="Shaders\InstancedShadowVertexShader.hlsl">
+      <ShaderType>Vertex</ShaderType>
+      <EntryPointName>VSMain</EntryPointName>
+      <ShaderModel>5.0</ShaderModel>
+      <ObjectFileOutput>$(IntDir)Shaders\InstancedShadowVertexShader.cso</ObjectFileOutput>
+    </FxCompile>
+    <FxCompile Include="Shaders\InstancedVertexShader.hlsl">
+      <ShaderType>Vertex</ShaderType>
+      <EntryPointName>VSMain</EntryPointName>
+      <ShaderModel>5.0</ShaderModel>
+      <ObjectFileOutput>$(IntDir)Shaders\InstancedVertexShader.cso</ObjectFileOutput>
+    </FxCompile>
+    <FxCompile Include="Shaders\NormalPixelShader.hlsl">
+      <ShaderType>Pixel</ShaderType>
+      <EntryPointName>PSMain</EntryPointName>
+      <ShaderModel>5.0</ShaderModel>
+      <ObjectFileOutput>$(IntDir)Shaders\NormalPixelShader.cso</ObjectFileOutput>
+    </FxCompile>
+    <FxCompile Include="Shaders\ParticlePixelShader.hlsl">
+      <ShaderType>Pixel</ShaderType>
+      <EntryPointName>PSMain</EntryPointName>
+      <ShaderModel>5.0</ShaderModel>
+      <ObjectFileOutput>$(IntDir)Shaders\ParticlePixelShader.cso</ObjectFileOutput>
+    </FxCompile>
+    <FxCompile Include="Shaders\ParticleVertexShader.hlsl">
+      <ShaderType>Vertex</ShaderType>
+      <EntryPointName>VSMain</EntryPointName>
+      <ShaderModel>5.0</ShaderModel>
+      <ObjectFileOutput>$(IntDir)Shaders\ParticleVertexShader.cso</ObjectFileOutput>
+    </FxCompile>
+    <FxCompile Include="Shaders\PhongPixelShader.hlsl">
+      <ShaderType>Pixel</ShaderType>
+      <EntryPointName>PSMain</EntryPointName>
+      <ShaderModel>5.0</ShaderModel>
+      <ObjectFileOutput>$(IntDir)Shaders\PhongPixelShader.cso</ObjectFileOutput>
+    </FxCompile>
+    <FxCompile Include="Shaders\ShadowVertexShader.hlsl">
+      <ShaderType>Vertex</ShaderType>
+      <EntryPointName>VSMain</EntryPointName>
+      <ShaderModel>5.0</ShaderModel>
+      <ObjectFileOutput>$(IntDir)Shaders\ShadowVertexShader.cso</ObjectFileOutput>
+    </FxCompile>
+    <FxCompile Include="Shaders\SkinnedInstancedShadowVertexShader.hlsl">
+      <ShaderType>Vertex</ShaderType>
+      <EntryPointName>VSMain</EntryPointName>
+      <ShaderModel>5.0</ShaderModel>
+      <ObjectFileOutput>$(IntDir)Shaders\SkinnedInstancedShadowVertexShader.cso</ObjectFileOutput>
+    </FxCompile>
+    <FxCompile Include="Shaders\SkinnedInstancedVertexShader.hlsl">
+      <ShaderType>Vertex</ShaderType>
+      <EntryPointName>VSMain</EntryPointName>
+      <ShaderModel>5.0</ShaderModel>
+      <ObjectFileOutput>$(IntDir)Shaders\SkinnedInstancedVertexShader.cso</ObjectFileOutput>
+    </FxCompile>
+    <FxCompile Include="Shaders\SkinnedShadowVertexShader.hlsl">
+      <ShaderType>Vertex</ShaderType>
+      <EntryPointName>VSMain</EntryPointName>
+      <ShaderModel>5.0</ShaderModel>
+      <ObjectFileOutput>$(IntDir)Shaders\SkinnedShadowVertexShader.cso</ObjectFileOutput>
+    </FxCompile>
+    <FxCompile Include="Shaders\SkinnedVertexShader.hlsl">
+      <ShaderType>Vertex</ShaderType>
+      <EntryPointName>VSMain</EntryPointName>
+      <ShaderModel>5.0</ShaderModel>
+      <ObjectFileOutput>$(IntDir)Shaders\SkinnedVertexShader.cso</ObjectFileOutput>
+    </FxCompile>
+    <FxCompile Include="Shaders\SpritePixelShader.hlsl">
+      <ShaderType>Pixel</ShaderType>
+      <EntryPointName>PSMain</EntryPointName>
+      <ShaderModel>5.0</ShaderModel>
+      <ObjectFileOutput>$(IntDir)Shaders\SpritePixelShader.cso</ObjectFileOutput>
+    </FxCompile>
+    <FxCompile Include="Shaders\SpriteVertexShader.hlsl">
+      <ShaderType>Vertex</ShaderType>
+      <EntryPointName>VSMain</EntryPointName>
+      <ShaderModel>5.0</ShaderModel>
+      <ObjectFileOutput>$(IntDir)Shaders\SpriteVertexShader.cso</ObjectFileOutput>
+    </FxCompile>
+    <FxCompile Include="Shaders\VertexShader.hlsl">
+      <ShaderType>Vertex</ShaderType>
+      <EntryPointName>VSMain</EntryPointName>
+      <ShaderModel>5.0</ShaderModel>
+      <ObjectFileOutput>$(IntDir)Shaders\VertexShader.cso</ObjectFileOutput>
+    </FxCompile>
+    <None Include="Shaders\MorphTarget.hlsli" />
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+  <ImportGroup Label="ExtensionTargets" />
+</Project>

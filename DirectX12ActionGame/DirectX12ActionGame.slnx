@@ -1,7 +1,9 @@
-<Solution>
+﻿<Solution>
   <Configurations>
     <Platform Name="x64" />
-    <Platform Name="x86" />
   </Configurations>
   <Project Path="DirectX12ActionGame/DirectX12ActionGame.vcxproj" Id="54295c39-8123-424d-91ac-f24601d76216" />
+  <Project Path="Core/Core.vcxproj" Id="6cb36067-d68b-421a-a08e-4366fcb71a50" />
+  <Project Path="MainShaders/MainShaders.vcxproj" Id="c5e7b7f0-7e12-4d8c-9a31-2a5d9e6d410a" />
+  <Project Path="Main/Main.csproj" />
 </Solution>
