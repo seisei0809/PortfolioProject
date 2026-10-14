@@ -1,4 +1,4 @@
-#include "pch.h"
+﻿#include "pch.h"
 
 #include <Core/Core.hpp>
 
@@ -7,7 +7,7 @@ namespace Seisei3D {
 namespace {
 
 // Expected Core Api Versionを保持する。
-constexpr std::uint32_t ExpectedCoreApiVersion = 1;
+constexpr std::uint32_t ExpectedCoreApiVersion = 17;
 
 /// <summary>
 /// Last Errorを読み取る。
@@ -161,6 +161,40 @@ void Core::GetClientSize(
 		m_implementation->handle,
 		&width,
 		&height));
+
+}
+
+/// <summary>
+/// Cursor Lock状態を設定する。
+/// </summary>
+/// <param name="locked">Window内へ固定して非表示にする場合はtrue</param>
+void Core::SetCursorLocked(bool locked) {
+
+	CheckResult(Core_SetCursorLocked(m_implementation->handle, locked ? 1 : 0));
+
+}
+
+/// <summary>
+/// Cursor Lock要求中か返す。
+/// </summary>
+/// <returns>Cursor Lock要求中ならtrue</returns>
+bool Core::IsCursorLocked() const{
+
+	int32_t locked = 0;
+	CheckResult(Core_IsCursorLocked(m_implementation->handle, &locked));
+	return locked != 0;
+
+}
+
+/// <summary>
+/// Debug UIが表示中か返す。
+/// </summary>
+/// <returns>表示中ならtrue</returns>
+bool Core::IsDebugUiVisible() const{
+
+	int32_t visible = 0;
+	CheckResult(Core_IsDebugUiVisible(m_implementation->handle, &visible));
+	return visible != 0;
 
 }
 

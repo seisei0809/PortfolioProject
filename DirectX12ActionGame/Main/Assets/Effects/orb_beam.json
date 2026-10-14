@@ -1,0 +1,64 @@
+{
+  "name": "orb_beam",
+  "loop": false,
+  "emitter": {
+    "count": 96,
+    "phaseSpread": true
+  },
+  "render": {
+    "color": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+    ],
+    "texture": "Textures/Fairy.png",
+    "headSize": 0.1,
+    "headBrightness": 9.0,
+    "trailEnabled": true,
+    "trailSampleCount": 18,
+    "trailSize": 0.07,
+    "trailBrightness": 6.0
+  },
+  "states": [
+    {
+      "name": "wait",
+      "motion": "sphere",
+      "ease": "linear",
+      "duration": 0.27,
+      "next": "rise",
+      "localPosition": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "radius": 0.35,
+      "angularSpeed": 0.0,
+      "noiseStrength": 0.0,
+      "noiseSpeed": 1.0
+    },
+    {
+      "name": "rise",
+      "motion": "orbit",
+      "ease": "easeOutExpo",
+      "duration": 0.7,
+      "localPosition": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "direction": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "radius": 0.35,
+      "radiusTo": 0.15,
+      "heightFrom": 0.0,
+      "heightTo": 10.0,
+      "angularSpeed": 14.0,
+      "noiseStrength": 0.0,
+      "noiseSpeed": 1.0
+    }
+  ]
+}

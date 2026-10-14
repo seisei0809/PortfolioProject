@@ -467,20 +467,51 @@ DirectX12ActionGame/DirectX12ActionGame/asset/Audio/BGM/譏ｼ荳九′繧頑ｰ
 # External/reference repositories used only to compare architecture and behavior.
 /.reference/
 
-# Core/Main are the maintained projects. Third-party source under Core is part of
-# the reproducible native build even though generic ThirdParty folders are ignored.
+# Keep the maintained build script reachable; vendor libraries are local-only.
 !/DirectX12ActionGame/Core/ThirdParty/
-!/DirectX12ActionGame/Core/ThirdParty/**
+/DirectX12ActionGame/Core/ThirdParty/*
 
 # Local documentation is not part of the maintained source tree.
 *.md
 /docs/
 
 
-# Old dynamic ThirdParty outputs are not part of the maintained static-link build.
-/DirectX12ActionGame/Core/ThirdParty/Assimp/bin/
-/DirectX12ActionGame/Core/ThirdParty/Assimp/lib/
-/DirectX12ActionGame/Core/ThirdParty/OpenALSoft/bin/
-/DirectX12ActionGame/Core/ThirdParty/OpenALSoft/lib/
-/DirectX12ActionGame/Core/ThirdParty/PhysX/bin/
-/DirectX12ActionGame/Core/ThirdParty/PhysX/lib/
+/提出物/
+/履歴書.docx
+
+*.ps1
+*.bat
+*.cmd
+*.sh
+*.py
+*.docx
+*.blend
+*.blend1
+
+# External library binaries and model files are supplied separately, not via LFS.
+*.[Ll][Ii][Bb]
+*.[Dd][Ll][Ll]
+*.a
+*.so
+*.so.*
+*.dylib
+*.[Ff][Bb][Xx]
+*.glb
+*.gltf
+*.dae
+
+# Binary runtime resources stay local. Keep JSON, HLSL and maintained tools tracked.
+/DirectX12ActionGame/Main/Assets/**/*.[Pp][Nn][Gg]
+/DirectX12ActionGame/Main/Assets/**/*.[Jj][Pp][Gg]
+/DirectX12ActionGame/Main/Assets/**/*.[Jj][Pp][Ee][Gg]
+/DirectX12ActionGame/Main/Assets/**/*.dds
+/DirectX12ActionGame/Main/Assets/**/*.tga
+/DirectX12ActionGame/Main/Assets/**/*.bmp
+/DirectX12ActionGame/Main/Assets/**/*.wav
+/DirectX12ActionGame/Main/Assets/**/*.mp3
+/DirectX12ActionGame/Main/Assets/**/*.ogg
+/DirectX12ActionGame/Main/Assets/**/*.flac
+/DirectX12ActionGame/Main/Assets/**/*.ttf
+/DirectX12ActionGame/Main/Assets/**/*.otf
+
+!/DirectX12ActionGame/Core/ThirdParty/BuildStaticThirdParty.ps1

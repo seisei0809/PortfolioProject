@@ -44,11 +44,41 @@
       ]
     },
     {
+      "name": "GameManager",
+      "components": [
+        {
+          "type": "GameManager",
+          "actionMap": "System",
+          "exitAction": "Quit",
+          "doubleEscapeSeconds": 0.5
+        },
+        {
+          "type": "MouseController",
+          "actionMap": "System",
+          "captureAction": "CaptureMouse",
+          "lockOnStart": true
+        }
+      ]
+    },
+    {
+      "id": "main-camera",
       "name": "MainCamera",
       "transform": {
-        "position": [0.0, 3.5, -10.0],
-        "rotation": [12.0, 0.0, 0.0],
-        "scale": [1.0, 1.0, 1.0]
+        "position": [
+          0.0,
+          3.5,
+          -5.5
+        ],
+        "rotation": [
+          18.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
       },
       "components": [
         {
@@ -58,39 +88,108 @@
           "far": 150.0
         },
         {
-          "type": "FreeCameraController",
-          "moveSpeed": 4.0,
-          "lookSpeed": 0.1
+          "type": "Raycast",
+          "collisionLayer": 1,
+          "collisionMask": 1,
+          "collisionId": 0,
+          "ignoredCollisionIds": 0,
+          "hitTriggers": false,
+          "hitStatic": true,
+          "hitDynamic": true
+        },
+        {
+          "type": "FollowCameraController",
+          "target": "player",
+          "collisionOffset": 0.3,
+          "actionMap": "Camera",
+          "zoomAction": "Zoom",
+          "offset": [
+            0.0,
+            2.0,
+            -7.0
+          ],
+          "minDistance": 0.5,
+          "maxDistance": 12.0,
+          "zoomSpeed": 5.0,
+          "lookAction": "Look",
+          "pivotOffset": [
+            0.0,
+            0.5,
+            0.0
+          ],
+          "mouseSensitivity": 0.1,
+          "gamepadLookSpeed": 120.0,
+          "minPitch": -45.0,
+          "maxPitch": 75.0
         }
       ]
     },
     {
       "name": "DirectionalLight",
       "transform": {
-        "position": [0.0, 0.0, 0.0],
-        "rotation": [35.0, -25.0, 0.0],
-        "scale": [1.0, 1.0, 1.0]
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "rotation": [
+          35.0,
+          -25.0,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
       },
       "components": [
         {
           "type": "DirectionalLight",
-          "color": [1.0, 1.0, 1.0, 1.0],
+          "color": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ],
           "intensity": 0.8,
-          "ambient": [0.04, 0.04, 0.04, 1.0]
+          "ambient": [
+            0.04,
+            0.04,
+            0.04,
+            1.0
+          ]
         }
       ]
     },
     {
       "name": "PointLightRed",
       "transform": {
-        "position": [-4.0, 2.5, 1.0],
-        "rotation": [0.0, 0.0, 0.0],
-        "scale": [1.0, 1.0, 1.0]
+        "position": [
+          -4.0,
+          2.5,
+          1.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
       },
       "components": [
         {
           "type": "PointLight",
-          "color": [1.0, 0.08, 0.04, 1.0],
+          "color": [
+            1.0,
+            0.08,
+            0.04,
+            1.0
+          ],
           "intensity": 1.8,
           "lightRange": 8.0
         }
@@ -99,9 +198,21 @@
     {
       "name": "PointLightMarker",
       "transform": {
-        "position": [-4.0, 2.5, 1.0],
-        "rotation": [0.0, 0.0, 0.0],
-        "scale": [0.15, 0.15, 0.15]
+        "position": [
+          -4.0,
+          2.5,
+          1.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          0.15,
+          0.15,
+          0.15
+        ]
       },
       "components": [
         {
@@ -114,14 +225,31 @@
     {
       "name": "SpotLightBlue",
       "transform": {
-        "position": [4.0, 5.0, -2.0],
-        "rotation": [42.0, -45.0, 0.0],
-        "scale": [1.0, 1.0, 1.0]
+        "position": [
+          4.0,
+          5.0,
+          -2.0
+        ],
+        "rotation": [
+          42.0,
+          -45.0,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
       },
       "components": [
         {
           "type": "SpotLight",
-          "color": [0.08, 0.35, 1.0, 1.0],
+          "color": [
+            0.08,
+            0.35,
+            1.0,
+            1.0
+          ],
           "intensity": 2.2,
           "lightRange": 14.0,
           "innerAngle": 20.0,
@@ -132,9 +260,21 @@
     {
       "name": "SpotLightMarker",
       "transform": {
-        "position": [4.0, 5.0, -2.0],
-        "rotation": [42.0, -45.0, 0.0],
-        "scale": [0.18, 0.18, 0.18]
+        "position": [
+          4.0,
+          5.0,
+          -2.0
+        ],
+        "rotation": [
+          42.0,
+          -45.0,
+          0.0
+        ],
+        "scale": [
+          0.18,
+          0.18,
+          0.18
+        ]
       },
       "components": [
         {
@@ -147,9 +287,21 @@
     {
       "name": "Ground",
       "transform": {
-        "position": [0.0, -1.0, 2.0],
-        "rotation": [0.0, 0.0, 0.0],
-        "scale": [12.0, 0.2, 10.0]
+        "position": [
+          0.0,
+          -1.0,
+          2.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          12.0,
+          0.2,
+          10.0
+        ]
       },
       "components": [
         {
@@ -159,7 +311,11 @@
         },
         {
           "type": "BoxCollider",
-          "size": [1.0, 1.0, 1.0],
+          "size": [
+            1.0,
+            1.0,
+            1.0
+          ],
           "debugDraw": true,
           "collisionId": 1
         },
@@ -170,11 +326,24 @@
       ]
     },
     {
+      "id": "player",
       "name": "UnityChanSSU",
       "transform": {
-        "position": [0.0, 0.0, 1.5],
-        "rotation": [0.0, 0.0, 0.0],
-        "scale": [1.0, 1.0, 1.0]
+        "position": [
+          0.0,
+          0.0,
+          1.5
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
       },
       "components": [
         {
@@ -183,15 +352,32 @@
           "animation": "Idle",
           "morphTargets": true,
           "sway": true
+        },
+        {
+          "type": "PlayerController",
+          "profile": "Characters/Player.profile.json",
+          "movementReference": "main-camera"
         }
       ]
     },
     {
       "name": "PhysicsDynamicBox",
       "transform": {
-        "position": [-3.0, 5.0, 1.0],
-        "rotation": [0.0, 15.0, 0.0],
-        "scale": [0.7, 0.7, 0.7]
+        "position": [
+          -3.0,
+          5.0,
+          1.0
+        ],
+        "rotation": [
+          0.0,
+          15.0,
+          0.0
+        ],
+        "scale": [
+          0.7,
+          0.7,
+          0.7
+        ]
       },
       "components": [
         {
@@ -201,7 +387,11 @@
         },
         {
           "type": "BoxCollider",
-          "size": [1.0, 1.0, 1.0],
+          "size": [
+            1.0,
+            1.0,
+            1.0
+          ],
           "debugDraw": true,
           "collisionId": 2
         },
@@ -219,9 +409,21 @@
     {
       "name": "PhysicsDynamicCapsule",
       "transform": {
-        "position": [3.0, 6.0, 1.0],
-        "rotation": [0.0, -20.0, 0.0],
-        "scale": [0.6, 0.6, 0.6]
+        "position": [
+          3.0,
+          6.0,
+          1.0
+        ],
+        "rotation": [
+          0.0,
+          -20.0,
+          0.0
+        ],
+        "scale": [
+          0.6,
+          0.6,
+          0.6
+        ]
       },
       "components": [
         {
@@ -231,7 +433,11 @@
         },
         {
           "type": "CapsuleCollider",
-          "size": [1.0, 2.0, 1.0],
+          "size": [
+            1.0,
+            2.0,
+            1.0
+          ],
           "debugDraw": true,
           "collisionId": 4
         },
@@ -248,9 +454,21 @@
     {
       "name": "PhysicsKinematicBox",
       "transform": {
-        "position": [-5.0, 0.0, 4.0],
-        "rotation": [0.0, 25.0, 0.0],
-        "scale": [0.65, 0.65, 0.65]
+        "position": [
+          -5.0,
+          0.0,
+          4.0
+        ],
+        "rotation": [
+          0.0,
+          25.0,
+          0.0
+        ],
+        "scale": [
+          0.65,
+          0.65,
+          0.65
+        ]
       },
       "components": [
         {
@@ -260,7 +478,11 @@
         },
         {
           "type": "BoxCollider",
-          "size": [1.0, 1.0, 1.0],
+          "size": [
+            1.0,
+            1.0,
+            1.0
+          ],
           "debugDraw": true,
           "collisionId": 8
         },
@@ -273,14 +495,30 @@
     {
       "name": "PhysicsTriggerZone",
       "transform": {
-        "position": [5.0, 0.0, 4.0],
-        "rotation": [0.0, 0.0, 0.0],
-        "scale": [1.0, 1.0, 1.0]
+        "position": [
+          5.0,
+          0.0,
+          4.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
       },
       "components": [
         {
           "type": "BoxCollider",
-          "size": [2.0, 2.0, 2.0],
+          "size": [
+            2.0,
+            2.0,
+            2.0
+          ],
           "isTrigger": true,
           "debugDraw": true,
           "collisionId": 16
@@ -294,9 +532,21 @@
     {
       "name": "PhysicsTriggerProbe",
       "transform": {
-        "position": [5.0, 0.0, 4.0],
-        "rotation": [0.0, 25.0, 0.0],
-        "scale": [0.5, 0.5, 0.5]
+        "position": [
+          5.0,
+          0.0,
+          4.0
+        ],
+        "rotation": [
+          0.0,
+          25.0,
+          0.0
+        ],
+        "scale": [
+          0.5,
+          0.5,
+          0.5
+        ]
       },
       "components": [
         {
@@ -306,7 +556,11 @@
         },
         {
           "type": "CapsuleCollider",
-          "size": [1.0, 2.0, 1.0],
+          "size": [
+            1.0,
+            2.0,
+            1.0
+          ],
           "debugDraw": true,
           "collisionId": 32
         },
@@ -320,9 +574,21 @@
     {
       "name": "ParticleAmbientOrbit",
       "transform": {
-        "position": [-4.0, 0.0, 4.0],
-        "rotation": [0.0, 0.0, 0.0],
-        "scale": [1.0, 1.0, 1.0]
+        "position": [
+          -4.0,
+          0.0,
+          4.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
       },
       "components": [
         {
@@ -336,9 +602,21 @@
     {
       "name": "ParticleSpiralFountain",
       "transform": {
-        "position": [0.0, -0.8, 5.0],
-        "rotation": [0.0, 0.0, 0.0],
-        "scale": [1.0, 1.0, 1.0]
+        "position": [
+          0.0,
+          -0.8,
+          5.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
       },
       "components": [
         {
@@ -352,9 +630,21 @@
     {
       "name": "ParticleDiagonalSpiral",
       "transform": {
-        "position": [4.0, -0.8, 4.0],
-        "rotation": [0.0, 0.0, 0.0],
-        "scale": [1.0, 1.0, 1.0]
+        "position": [
+          4.0,
+          -0.8,
+          4.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
       },
       "components": [
         {
@@ -368,9 +658,21 @@
     {
       "name": "ParticleChargeShot",
       "transform": {
-        "position": [-2.0, 0.0, 6.0],
-        "rotation": [0.0, 0.0, 0.0],
-        "scale": [1.0, 1.0, 1.0]
+        "position": [
+          -2.0,
+          0.0,
+          6.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
       },
       "components": [
         {
@@ -384,9 +686,21 @@
     {
       "name": "ParticleHitSpark",
       "transform": {
-        "position": [2.0, 1.0, 5.0],
-        "rotation": [0.0, 0.0, 0.0],
-        "scale": [1.0, 1.0, 1.0]
+        "position": [
+          2.0,
+          1.0,
+          5.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
       },
       "components": [
         {
@@ -416,8 +730,14 @@
         {
           "type": "SpriteRenderer",
           "texture": "Textures/Icon.png",
-          "position": [-152.0, 24.0],
-          "size": [128.0, 128.0],
+          "position": [
+            -152.0,
+            24.0
+          ],
+          "size": [
+            128.0,
+            128.0
+          ],
           "anchor": "TopRight"
         }
       ]
@@ -428,21 +748,23 @@
         {
           "type": "TextRenderer",
           "font": "Fonts/Default.font.json",
-          "text": "HP 100 / 100",
-          "position": [24.0, 24.0],
-          "color": [1.0, 1.0, 1.0, 1.0],
+          "text": "MOVE: WASD / LEFT STICK   COMBO: ENTER / X   ZOOM: Q/E / LB/LT",
+          "position": [
+            24.0,
+            24.0
+          ],
+          "color": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ],
           "fontSize": 32.0,
           "layer": 4.0,
           "anchor": "TopLeft",
           "alignment": "Left"
         }
       ]
-    }
-  ],
-  "postProcess": [
-    {
-      "material": "Materials/MonochromePreview.material.json",
-      "enabled": true
     }
   ]
 }

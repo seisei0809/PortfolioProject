@@ -1,0 +1,477 @@
+﻿using System.Numerics;
+using Seisei3DActionGame.Framework;
+using Seisei3DActionGame.Native;
+
+namespace Seisei3DActionGame.Rendering;
+
+/// <summary>
+/// ModelRendererの描画状態と対応するNative Resourceを管理する。
+/// </summary>
+public abstract class ModelRenderer : Component {
+
+    /// <summary>
+    /// Model Asset Pathを保持する。
+    /// </summary>
+    [SerializeField]
+    private string model = string.Empty;
+    /// <summary>
+    /// 旧単一Material指定のAsset Pathを保持する。
+    /// </summary>
+    [SerializeField]
+    private string? material = null;
+    /// <summary>
+    /// Material SlotごとのAsset Pathを保持する。
+    /// </summary>
+    [SerializeField]
+    private List<string?> materials = [];
+    /// <summary>
+    /// GPU Instancingを使用するかを保持する。
+    /// </summary>
+    [SerializeField]
+    private bool instancing = false;
+
+    /// <summary>
+    /// Native Modelを保持する。
+    /// </summary>
+    private NativeModel? _nativeModel;
+    /// <summary>
+    /// Legacy Materialを保持する。
+    /// </summary>
+    private Rendering.Material? _legacyMaterial;
+    /// <summary>
+    /// Resolved Materialsを保持する。
+    /// </summary>
+    private readonly List<Rendering.Material?> _resolvedMaterials = [];
+    /// <summary>
+    /// RuntimeのSlot差し替えを保持する。値nullは明示的にModel既定Materialへ戻した状態。
+    /// </summary>
+    private readonly Dictionary<int, Rendering.Material?> _runtimeMaterialOverrides = [];
+    /// <summary>
+    /// Texture準備完了後にNativeへ反映するRuntime Material Slotを保持する。
+    /// </summary>
+    private readonly HashSet<int> _pendingRuntimeMaterialSlots = [];
+
+    /// <summary>
+    /// Uses Skinningを取得する。
+    /// </summary>
+    protected virtual bool UsesSkinning => false;
+    /// <summary>
+    /// Uses Morph Targetsを取得する。
+    /// </summary>
+    protected virtual bool UsesMorphTargets => false;
+    /// <summary>
+    /// Uses Swayを取得する。
+    /// </summary>
+    protected virtual bool UsesSway => false;
+    /// <summary>
+    /// Initial Animationを取得する。
+    /// </summary>
+    protected virtual string? InitialAnimation => null;
+
+    /// <summary>
+    /// Readyかどうかを取得する。
+    /// </summary>
+    internal bool IsReady => _nativeModel is not null;
+    /// <summary>
+    /// 汎用Snapshotの表示Pose取得元を取得する。
+    /// </summary>
+    internal NativeModel PoseSource => RequireNativeModel();
+    /// <summary>
+    /// SnapshotのAsset一致検証に使うPathを取得する。
+    /// </summary>
+    internal string PoseAssetPath => model;
+
+    /// <summary>
+    /// Component開始時の初期化処理を行う。
+    /// </summary>
+    public override void Start() {
+
+        if (string.IsNullOrWhiteSpace(model)) {
+
+            throw new InvalidDataException($"{GetType().Name} needs a model asset path.");
+
+        }
+
+        Assets.LoadModelAsync(logicalPath: model, useSkinning: UsesSkinning, useMorphTargets: UsesMorphTargets);
+        // Material JSON自体は小さいためここで解析し、参照Textureだけを非同期Decodeへ送る。
+        _legacyMaterial = ResolveMaterial(material);
+        _resolvedMaterials.Clear();
+        for (int slotIndex = 0; slotIndex < materials.Count; ++slotIndex) {
+
+            _resolvedMaterials.Add(ResolveMaterial(materials[slotIndex]));
+
+        }
+
+    }
+    /// <summary>
+    /// 毎Frameの状態更新処理を行う。
+    /// </summary>
+    /// <param name = "deltaSeconds">前Frameからの経過秒数</param>
+    public override void Update(float deltaSeconds) {
+
+        if (_nativeModel is not null) {
+
+            ApplyPendingRuntimeMaterials();
+            return;
+
+        }
+
+        Assets.ThrowIfModelLoadFailed(logicalPath: model, useSkinning: UsesSkinning, useMorphTargets: UsesMorphTargets);
+        ThrowIfMaterialTextureLoadFailed(_legacyMaterial);
+        for (int slotIndex = 0; slotIndex < _resolvedMaterials.Count; ++slotIndex) {
+
+            ThrowIfMaterialTextureLoadFailed(_resolvedMaterials[slotIndex]);
+
+        }
+
+        if (!Assets.IsModelLoaded(logicalPath: model, useSkinning: UsesSkinning, useMorphTargets: UsesMorphTargets) || !AreMaterialTexturesLoaded(_legacyMaterial) || _resolvedMaterials.Any(material => !AreMaterialTexturesLoaded(material))) {
+
+            return;
+
+        }
+
+        // Assimp/WICのCPU処理が終わった後に、GPU ResourceだけをMain Threadで確定する。
+        _nativeModel = Core.CreateModel(new ModelCreation() { ConfigAssetPath = model, InstanceName = GameObject.Name, Transform = GameObject.Transform, InitialAnimation = InitialAnimation, UseInstancing = instancing, UseSkinning = UsesSkinning, UseMorphTargets = UsesMorphTargets, UseSway = UsesSway });
+        // 旧SchemaのMaterial PropertyはMaterial Slot 0として扱う。
+        if (_legacyMaterial is not null) {
+
+            _nativeModel.SetMaterial(0, _legacyMaterial.Bind(Core));
+
+        }
+
+        for (int slotIndex = 0; slotIndex < _resolvedMaterials.Count; ++slotIndex) {
+
+            Rendering.Material? material = _resolvedMaterials[slotIndex];
+            if (material is not null) {
+
+                _nativeModel.SetMaterial(slotIndex, material.Bind(Core));
+
+            }
+
+        }
+
+        foreach ((int materialSlot, Rendering.Material? material)in _runtimeMaterialOverrides) {
+
+            if (material is null) {
+
+                _nativeModel.ResetMaterial(materialSlot);
+                _pendingRuntimeMaterialSlots.Remove(materialSlot);
+
+            }
+            else if (AreMaterialTexturesLoaded(material)) {
+
+                _nativeModel.SetMaterial(materialSlot, material.Bind(Core));
+                _pendingRuntimeMaterialSlots.Remove(materialSlot);
+
+            }
+
+        }
+
+        _nativeModel.SetEnabled(IsEffectivelyActive);
+
+    }
+    /// <summary>
+    /// Sway / Physics Stepより前に最新Model TransformをNativeへ同期する。
+    /// </summary>
+    public override void PrePhysicsUpdate() {
+
+        SyncTransformToNative();
+
+    }
+    /// <summary>
+    /// 描画に必要な最新状態をNative側へ同期する。
+    /// </summary>
+    public override void Render() {
+
+        SyncTransformToNative();
+
+    }
+    /// <summary>
+    /// Component破棄時に所有Resourceを解放する。
+    /// </summary>
+    public override void OnDestroy() {
+
+        // 二重解放を避けながら、所有しているResourceを安全に破棄する。
+        _nativeModel?.Dispose();
+        _nativeModel = null;
+        _legacyMaterial = null;
+        _resolvedMaterials.Clear();
+        _runtimeMaterialOverrides.Clear();
+        _pendingRuntimeMaterialSlots.Clear();
+
+    }
+    /// <summary>
+    /// 現在このModel Slotへ割り当てている共有Materialを取得する。
+    /// nullはModel Asset既定Materialを使用していることを表す。
+    /// </summary>
+    /// <param name = "materialSlot">0始まりのModel Material Slot</param>
+    /// <returns>Runtime差し替えまたはScene設定の共有Material。既定Materialならnull</returns>
+    public Rendering.Material? GetMaterial(int materialSlot) {
+
+        ArgumentOutOfRangeException.ThrowIfNegative(materialSlot);
+        if (_runtimeMaterialOverrides.TryGetValue(materialSlot, out Rendering.Material? runtimeMaterial)) {
+
+            return runtimeMaterial;
+
+        }
+
+        if (materialSlot < _resolvedMaterials.Count && _resolvedMaterials[materialSlot] is not null) {
+
+            return _resolvedMaterials[materialSlot];
+
+        }
+
+        return materialSlot == 0 ? _legacyMaterial : null;
+
+    }
+    /// <summary>
+    /// 指定Model SlotへMaterialを差し替える。AssetManagerから取得したMaterialは共有Objectなので、
+    /// Material.SetTexture/SetFloat等の変更は同じMaterialを参照する他Modelにも反映される。
+    /// </summary>
+    /// <param name = "materialSlot">0始まりのModel Material Slot</param>
+    /// <param name = "material">割り当てる共有Material</param>
+    public void SetMaterial(int materialSlot, Rendering.Material material) {
+
+        ArgumentOutOfRangeException.ThrowIfNegative(materialSlot);
+        ArgumentNullException.ThrowIfNull(material);
+        foreach (string texturePath in material.Textures.Values) {
+
+            Assets.LoadTextureAsync(texturePath);
+
+        }
+
+        _runtimeMaterialOverrides[materialSlot] = material;
+        _pendingRuntimeMaterialSlots.Add(materialSlot);
+        if (_nativeModel is not null && AreMaterialTexturesLoaded(material)) {
+
+            _nativeModel.SetMaterial(materialSlot, material.Bind(Core));
+            _pendingRuntimeMaterialSlots.Remove(materialSlot);
+
+        }
+
+    }
+    /// <summary>
+    /// 指定Model SlotのRuntime/Scene Material差し替えを解除し、Model Asset既定Materialへ戻す。
+    /// </summary>
+    /// <param name = "materialSlot">0始まりのModel Material Slot</param>
+    public void ResetMaterial(int materialSlot) {
+
+        ArgumentOutOfRangeException.ThrowIfNegative(materialSlot);
+        _runtimeMaterialOverrides[materialSlot] = null;
+        _pendingRuntimeMaterialSlots.Remove(materialSlot);
+        _nativeModel?.ResetMaterial(materialSlot);
+
+    }
+    /// <summary>
+    /// 非Instanced Modelの描画層を設定する。
+    /// </summary>
+    /// <param name = "renderLayer">Sceneまたは画面効果後</param>
+    public void SetRenderLayer(ModelRenderLayer renderLayer) => RequireNativeModel().SetRenderLayer(renderLayer);
+    /// <summary>
+    /// 全SlotのMaterialを共有Resourceで上書きする。nullで解除する。
+    /// </summary>
+    /// <param name = "material">使用するMaterial</param>
+    public void SetMaterialForAllSlots(Rendering.Material? material) => RequireNativeModel().SetMaterialForAllSlots(material?.Bind(Core));
+    /// <summary>
+    /// 元Slot名で、このInstanceの描画だけを除外する。空配列で解除する。
+    /// </summary>
+    /// <param name = "slots">非表示にする元Slot名</param>
+    public void SetHiddenSourceSlots(IReadOnlyList<string> slots) {
+
+        ArgumentNullException.ThrowIfNull(slots);
+        if (slots.Any(slot => string.IsNullOrWhiteSpace(slot) || slot.Contains('\0'))) {
+
+            throw new ArgumentException("Hidden source slots need nonempty names without NUL.", nameof(slots));
+
+        }
+
+        RequireNativeModel().SetHiddenSourceSlots(slots);
+
+    }
+    /// <summary>
+    /// Instance固有の色と合成を設定する。
+    /// </summary>
+    /// <param name = "tint">RGBとAlpha倍率</param>
+    /// <param name = "blendMode">合成方法</param>
+    public void SetTintOverride(Vector4 tint, MaterialBlendMode blendMode) => RequireNativeModel().SetTintOverride(tint, blendMode);
+    /// <summary>
+    /// 共有Model Assetから物理・SwayなしのPose固定用Instanceを作る。
+    /// </summary>
+    /// <param name = "name">Instanceの識別名</param>
+    /// <returns>呼び出し側が所有する非表示Snapshot</returns>
+    public ModelPoseSnapshot CreateModelPoseSnapshot(string name) {
+
+        RequireNativeModel();
+        NativeModel snapshot = Core.CreateModel(new ModelCreation() { ConfigAssetPath = model, InstanceName = name, Transform = GameObject.Transform, InitialAnimation = null, UseInstancing = false, UseSkinning = UsesSkinning, UseMorphTargets = UsesMorphTargets, UseSway = false });
+        snapshot.SetEnabled(false);
+        // 既定素材は同じAssetから共有し、SceneとRuntimeのSlot指定もSnapshotへ引き継ぐ。
+        foreach (int slot in Enumerable.Range(0, Math.Max(1, _resolvedMaterials.Count)).Concat(_runtimeMaterialOverrides.Keys).Distinct()) {
+
+            Rendering.Material? shared = GetMaterial(slot);
+            if (shared is not null) {
+
+                snapshot.SetMaterial(slot, shared.Bind(Core));
+
+            }
+
+        }
+
+        return new ModelPoseSnapshot.Builder().WithModel(snapshot).WithCore(Core).WithUsesSkinning(UsesSkinning).WithAssetPath(model).Build();
+
+    }
+
+    /// <summary>
+    /// GameObject.ActiveまたはEnabled変更をNative Modelの描画参加状態へ即時反映する。
+    /// </summary>
+    protected override void OnActiveStateChanged(bool active) {
+
+        _nativeModel?.SetEnabled(active);
+
+    }
+
+    /// <summary>
+    /// 利用可能なNative Modelを取得し、未生成または無効な状態なら例外にする。
+    /// </summary>
+    /// <returns>取得したNativeModelを返す。</returns>
+    private protected NativeModel RequireNativeModel() => _nativeModel ?? throw new InvalidOperationException($"{GetType().Name} Native Model is still loading or has not started.");
+
+    /// <summary>
+    /// 現在TransformをNative Modelへ同期する。
+    /// </summary>
+    internal void SyncTransformToNative() {
+
+        _nativeModel?.SetTransform(GameObject.Transform);
+
+    }
+    /// <summary>
+    /// Load Debug Statusを取得する。
+    /// </summary>
+    internal string GetLoadDebugStatus() {
+
+        List<string> states = [$"Model={Assets.GetModelLoadState(logicalPath: model, useSkinning: UsesSkinning, useMorphTargets: UsesMorphTargets)}"];
+        AppendMaterialTextureStates(states, _legacyMaterial);
+        for (int slotIndex = 0; slotIndex < _resolvedMaterials.Count; ++slotIndex) {
+
+            AppendMaterialTextureStates(states, _resolvedMaterials[slotIndex]);
+
+        }
+
+        return string.Join(", ", states);
+
+    }
+
+    /// <summary>
+    /// Runtimeで指定されたMaterialのTexture準備完了後、Native Slotへ差し替えを反映する。
+    /// </summary>
+    private void ApplyPendingRuntimeMaterials() {
+
+        foreach (int materialSlot in _pendingRuntimeMaterialSlots.ToArray()) {
+
+            Rendering.Material? material = _runtimeMaterialOverrides[materialSlot];
+            if (material is null) {
+
+                _pendingRuntimeMaterialSlots.Remove(materialSlot);
+                continue;
+
+            }
+
+            ThrowIfMaterialTextureLoadFailed(material);
+            if (AreMaterialTexturesLoaded(material)) {
+
+                _nativeModel!.SetMaterial(materialSlot, material.Bind(Core));
+                _pendingRuntimeMaterialSlots.Remove(materialSlot);
+
+            }
+
+        }
+
+    }
+    /// <summary>
+    /// Materialを解決する。
+    /// </summary>
+    /// <param name = "materialPath">materialのLogical PathまたはFile Path</param>
+    private Rendering.Material? ResolveMaterial(string? materialPath) {
+
+        if (string.IsNullOrWhiteSpace(materialPath)) {
+
+            return null;
+
+        }
+
+        Rendering.Material material = Assets.LoadMaterial(materialPath);
+        foreach (string texturePath in material.Textures.Values) {
+
+            Assets.LoadTextureAsync(texturePath);
+
+        }
+
+        return material;
+
+    }
+    /// <summary>
+    /// Materialが参照する全Textureの非同期準備が完了したか確認する。
+    /// </summary>
+    /// <param name = "material">割り当てまたは更新するMaterial Resource</param>
+    /// <returns>条件を満たす場合はtrueを返す。</returns>
+    private bool AreMaterialTexturesLoaded(Rendering.Material? material) {
+
+        if (material is null) {
+
+            return true;
+
+        }
+
+        foreach (string texturePath in material.Textures.Values) {
+
+            if (!Assets.IsTextureLoaded(texturePath)) {
+
+                return false;
+
+            }
+
+        }
+
+        return true;
+
+    }
+    /// <summary>
+    /// Material Texture Load Failedの場合に例外を送出する。
+    /// </summary>
+    /// <param name = "material">割り当てまたは更新するMaterial Resource</param>
+    private void ThrowIfMaterialTextureLoadFailed(Rendering.Material? material) {
+
+        if (material is null) {
+
+            return;
+
+        }
+
+        foreach (string texturePath in material.Textures.Values) {
+
+            Assets.ThrowIfTextureLoadFailed(texturePath);
+
+        }
+
+    }
+    /// <summary>
+    /// Materialが参照するTextureのLoad状態を診断表示へ追加する。
+    /// </summary>
+    /// <param name = "states">解析または診断対象のState一覧</param>
+    /// <param name = "material">割り当てまたは更新するMaterial Resource</param>
+    private void AppendMaterialTextureStates(List<string> states, Rendering.Material? material) {
+
+        if (material is null) {
+
+            return;
+
+        }
+
+        foreach (string texturePath in material.Textures.Values) {
+
+            states.Add($"Texture[{texturePath}]={Assets.GetTextureLoadState(texturePath)}");
+
+        }
+
+    }
+
+}

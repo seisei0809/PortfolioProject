@@ -1,10 +1,11 @@
-#include "pch.h"
+﻿#include "pch.h"
 
 #include "WindowSystem.h"
 
 #include "CoreBuildSettings.h"
 #include "CoreUtilities.h"
 #include "DebugUi.h"
+#include "InputManager.h"
 
 namespace {
 
@@ -12,6 +13,27 @@ namespace {
 constexpr wchar_t WindowClassName[] = L"Seisei3DActionCoreWindowClass";
 // Windowed時に使用する固定Size Window Styleを保持する。
 constexpr DWORD WindowedStyle = WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX;
+
+/// <summary>
+/// Win32 Cursor表示Counterを指定状態へ揃える。
+/// </summary>
+/// <param name="visible">表示する場合はtrue</param>
+void SetCursorVisible(bool visible) {
+
+	if (visible) {
+
+		while (ShowCursor(TRUE) < 0) {
+		}
+
+	}
+	else {
+
+		while (ShowCursor(FALSE) >= 0) {
+		}
+
+	}
+
+}
 
 /// <summary>
 /// Win32 Windowへ届いたMessageをEngine Input / Close処理へ転送する。
@@ -23,6 +45,13 @@ constexpr DWORD WindowedStyle = WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_MIN
 /// <returns>Win32 Window Messageの処理結果を返す。</returns>
 LRESULT CALLBACK WindowProc(HWND hwnd, UINT message, WPARAM wparam, LPARAM lparam) {
 
+	if (message == WM_INPUT) {
+
+		InputManager::HandleRawInput(lparam);
+		return DefWindowProc(hwnd, message, wparam, lparam);
+
+	}
+
 	if (DebugUi::HandleWindowMessage(hwnd, message, wparam, lparam)) {
 
 		return 1;
@@ -31,7 +60,7 @@ LRESULT CALLBACK WindowProc(HWND hwnd, UINT message, WPARAM wparam, LPARAM lpara
 
 	switch (message) {
 
-	case WM_DESTROY:
+		case WM_DESTROY:
 		PostQuitMessage(0);
 		return 0;
 	default:
@@ -118,7 +147,21 @@ void WindowSystem::Initialize(const CoreBuildSettings& settings) {
 	}
 	m_window = CreateMainWindow(settings);
 	CoreUtilities::CheckWin32Result(m_window != nullptr, "CreateWindowEx");
+	m_quitRequested = false;
+	m_lastClientWidth = settings.windowWidth;
+	m_lastClientHeight = settings.windowHeight;
+
+	RAWINPUTDEVICE rawMouse{};
+	rawMouse.usUsagePage = 0x01;
+	rawMouse.usUsage = 0x02;
+	rawMouse.dwFlags = 0;
+	rawMouse.hwndTarget = m_window;
+	CoreUtilities::CheckWin32Result(
+		RegisterRawInputDevices(&rawMouse, 1, sizeof(rawMouse)),
+		"RegisterRawInputDevices mouse");
 	m_visible = false;
+	m_cursorLocked = false;
+	m_cursorLockApplied = false;
 
 }
 
@@ -127,6 +170,8 @@ void WindowSystem::Initialize(const CoreBuildSettings& settings) {
 /// </summary>
 void WindowSystem::Shutdown() {
 
+	m_cursorLocked = false;
+	ApplyCursorLockState();
 	if (m_window != nullptr && IsWindow(m_window)) {
 
 		DestroyWindow(m_window);
@@ -135,6 +180,8 @@ void WindowSystem::Shutdown() {
 	m_window = nullptr;
 	m_borderlessFullscreen = false;
 	m_visible = false;
+	m_cursorLocked = false;
+	m_cursorLockApplied = false;
 	m_windowedRect = {};
 	m_windowedStyle = 0;
 
@@ -144,21 +191,160 @@ void WindowSystem::Shutdown() {
 /// Eventsを処理する。
 /// </summary>
 /// <returns>条件を満たす場合はtrueを返す。</returns>
-bool WindowSystem::PumpEvents() const{
+bool WindowSystem::PumpEvents() {
 
 	MSG message{};
 	while (PeekMessage(&message, nullptr, 0, 0, PM_REMOVE)) {
 
 		if (message.message == WM_QUIT) {
 
-			return false;
+			m_quitRequested = true;
+			continue;
 
 		}
 		TranslateMessage(&message);
 		DispatchMessage(&message);
 
 	}
-	return true;
+	ApplyCursorLockState();
+	return !m_quitRequested;
+
+}
+
+/// <summary>
+/// 非Active・最小化中はMessageを処理しながら待ち、描画を再開できるまでFrameを休止する。
+/// </summary>
+/// <returns>Windowを閉じた場合はfalse、Frameを再開できる場合はtrue</returns>
+bool WindowSystem::WaitUntilActive() {
+
+	while (PumpEvents()) {
+
+		// 非表示の初回FrameはPresentを済ませてからWindowを表示する。
+		// 背面・最小化中はGPUへ仕事を追加せず、Activation / Closeで直ちに起きる。
+		if (!m_visible || (GetForegroundWindow() == m_window && !IsIconic(m_window))) {
+
+			return true;
+
+		}
+		const DWORD waitResult = MsgWaitForMultipleObjectsEx(
+			0, nullptr, INFINITE, QS_ALLINPUT, MWMO_INPUTAVAILABLE);
+		CoreUtilities::CheckWin32Result(waitResult != WAIT_FAILED, "Wait for window activation");
+
+	}
+	return false;
+
+}
+
+/// <summary>
+/// GPU完了EventとWindow Messageを同時に待ち、届いたMessageを処理する。
+/// </summary>
+/// <param name="eventHandle">完了を待つEvent Handle</param>
+/// <param name="timeoutMilliseconds">Device状態を再確認するまでの最大待ち時間</param>
+/// <returns>Eventが完了した場合はtrue、Message処理またはTimeoutの場合はfalse</returns>
+bool WindowSystem::WaitForEvent(HANDLE eventHandle, DWORD timeoutMilliseconds) {
+
+	const DWORD waitResult = MsgWaitForMultipleObjectsEx(
+		1, &eventHandle, timeoutMilliseconds, QS_ALLINPUT, MWMO_INPUTAVAILABLE);
+	CoreUtilities::CheckWin32Result(waitResult != WAIT_FAILED, "Wait for GPU event or window messages");
+	if (waitResult == WAIT_OBJECT_0 + 1) {
+
+		// Quitを保持して次のCore_PumpEventsへ渡す。GPU完了前にAllocatorを再利用しない。
+		PumpEvents();
+
+	}
+	return waitResult == WAIT_OBJECT_0;
+
+}
+
+/// <summary>
+/// Cursor Lock状態を設定する。
+/// </summary>
+/// <param name="locked">Window中央へ固定して非表示にする場合はtrue</param>
+void WindowSystem::SetCursorLocked(bool locked) {
+
+	if (m_cursorLocked == locked) {
+
+		ApplyCursorLockState();
+		return;
+
+	}
+	m_cursorLocked = locked;
+	ApplyCursorLockState();
+
+}
+
+/// <summary>
+/// Cursor Lock要求中か返す。
+/// </summary>
+/// <returns>Cursor Lock要求中ならtrue</returns>
+bool WindowSystem::IsCursorLocked() const{
+
+	return m_cursorLocked;
+
+}
+
+/// <summary>
+/// Window Focusに応じてCursor Lockの実状態を更新する。
+/// </summary>
+void WindowSystem::ApplyCursorLockState() {
+
+	const bool shouldApply =
+		m_cursorLocked &&
+		m_window != nullptr &&
+		IsWindow(m_window) &&
+		GetForegroundWindow() == m_window;
+	if (!shouldApply) {
+
+		if (m_cursorLockApplied) {
+
+			ClipCursor(nullptr);
+			SetCursorVisible(true);
+			m_cursorLockApplied = false;
+
+		}
+		return;
+
+	}
+
+	RECT clientRect{};
+	CoreUtilities::CheckWin32Result(
+		GetClientRect(m_window, &clientRect),
+		"GetClientRect for cursor lock");
+	POINT clientPoints[2] = {
+		{ clientRect.left, clientRect.top },
+		{ clientRect.right, clientRect.bottom }
+	};
+	SetLastError(ERROR_SUCCESS);
+	const int mappedPoints = MapWindowPoints(
+		m_window,
+		nullptr,
+		clientPoints,
+		2);
+	CoreUtilities::CheckWin32Result(
+		mappedPoints != 0 || GetLastError() == ERROR_SUCCESS,
+		"MapWindowPoints for cursor lock");
+	RECT screenRect{
+		clientPoints[0].x,
+		clientPoints[0].y,
+		clientPoints[1].x,
+		clientPoints[1].y
+	};
+	CoreUtilities::CheckWin32Result(
+		ClipCursor(&screenRect),
+		"ClipCursor lock");
+
+	const int centerX = screenRect.left + (screenRect.right - screenRect.left) / 2;
+	const int centerY = screenRect.top + (screenRect.bottom - screenRect.top) / 2;
+	CoreUtilities::CheckWin32Result(
+		SetCursorPos(centerX, centerY),
+		"SetCursorPos lock");
+
+	if (!m_cursorLockApplied) {
+
+		SetCursorVisible(false);
+		m_cursorLockApplied = true;
+
+	}
 
 }
 
@@ -181,6 +367,7 @@ void WindowSystem::ShowAfterFirstPresent() {
 
 /// <summary>
 /// Client Sizeを取得する。
+/// 最小化への遷移中は、UI計算用に直前の非Zero Sizeを返す。
 /// </summary>
 /// <param name="width">対象の横幅</param>
 /// <param name="height">対象の縦幅</param>
@@ -189,8 +376,17 @@ void WindowSystem::GetClientSize(std::uint32_t& width, std::uint32_t& height) co
 	CoreUtilities::CheckWin32Result(m_window != nullptr, "GetClientSize window handle");
 	RECT clientRect{};
 	CoreUtilities::CheckWin32Result(GetClientRect(m_window, &clientRect), "GetClientRect");
-	width = static_cast<std::uint32_t>(std::max<LONG>(clientRect.right - clientRect.left, 0));
-	height = static_cast<std::uint32_t>(std::max<LONG>(clientRect.bottom - clientRect.top, 0));
+	const LONG clientWidth = clientRect.right - clientRect.left;
+	const LONG clientHeight = clientRect.bottom - clientRect.top;
+	if (clientWidth > 0 && clientHeight > 0) {
+
+		m_lastClientWidth = static_cast<std::uint32_t>(clientWidth);
+		m_lastClientHeight = static_cast<std::uint32_t>(clientHeight);
+
+	}
+	// PumpEventsを抜けた直後に最小化されても、Render同期へFont Size 0を渡さない。
+	width = m_lastClientWidth;
+	height = m_lastClientHeight;
 
 }
 

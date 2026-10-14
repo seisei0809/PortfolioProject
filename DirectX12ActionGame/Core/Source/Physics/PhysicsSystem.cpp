@@ -84,6 +84,81 @@ physx::PxFilterFlags PhysicsSimulationFilterShader(
 
 }
 
+/// <summary>
+/// Raycast QueryへSimulationと同じLayer / Mask / Ignore ID規則を適用する。
+/// </summary>
+class PhysicsRaycastFilter final : public physx::PxQueryFilterCallback {
+public:
+
+	/// <summary>
+	/// Raycast Filterを初期化する。
+	/// </summary>
+	/// <param name="hitTriggers">Trigger ShapeをHit対象に含める場合はtrue</param>
+	explicit PhysicsRaycastFilter(bool hitTriggers)
+		: m_hitTriggers(hitTriggers) {
+
+	}
+
+	/// <summary>
+	/// Exact Intersection Test前にShapeをFilterする。
+	/// </summary>
+	physx::PxQueryHitType::Enum preFilter(
+		const physx::PxFilterData& filterData,
+		const physx::PxShape* shape,
+		const physx::PxRigidActor* actor,
+		physx::PxHitFlags& queryFlags) override {
+
+		(void)queryFlags;
+		if (shape == nullptr || actor == nullptr ||
+			actor->getActorFlags().isSet(physx::PxActorFlag::eDISABLE_SIMULATION)) {
+
+			return physx::PxQueryHitType::eNONE;
+
+		}
+		if (!m_hitTriggers &&
+			shape->getFlags().isSet(physx::PxShapeFlag::eTRIGGER_SHAPE)) {
+
+			return physx::PxQueryHitType::eNONE;
+
+		}
+
+		const physx::PxFilterData shapeData = shape->getQueryFilterData();
+		const bool layerMatches =
+			(filterData.word0 & shapeData.word1) != 0 &&
+			(shapeData.word0 & filterData.word1) != 0;
+		const bool pairIsIgnored =
+			(filterData.word3 & shapeData.word2) != 0 ||
+			(shapeData.word3 & filterData.word2) != 0;
+		return layerMatches && !pairIsIgnored
+			? physx::PxQueryHitType::eBLOCK
+			: physx::PxQueryHitType::eNONE;
+
+	}
+
+	/// <summary>
+	/// Post Filterは使用せず、Pre FilterのBlocking結果を維持する。
+	/// </summary>
+	physx::PxQueryHitType::Enum postFilter(
+		const physx::PxFilterData& filterData,
+		const physx::PxQueryHit& hit,
+		const physx::PxShape* shape,
+		const physx::PxRigidActor* actor) override {
+
+		(void)filterData;
+		(void)hit;
+		(void)shape;
+		(void)actor;
+		return physx::PxQueryHitType::eBLOCK;
+
+	}
+
+private:
+
+	// Trigger ShapeをHit対象に含める場合はtrue。
+	bool m_hitTriggers = false;
+
+};
+
 }
 
 /// <summary>
@@ -438,6 +513,42 @@ PhysicsSystem::JointHandle PhysicsSystem::CreateD6SwayJoint(
 }
 
 /// <summary>
+/// Sway JointのLocal Frameを現在のParent / Child Poseへ合わせる。
+/// </summary>
+/// <param name="jointHandle">再同期するJoint Handle</param>
+/// <param name="parentHandle">Parent Body Handle</param>
+/// <param name="childHandle">Child Body Handle</param>
+void PhysicsSystem::ResetSwayJointFrames(
+	JointHandle jointHandle,
+	BodyHandle parentHandle,
+	BodyHandle childHandle) {
+
+	if (jointHandle < 0 ||
+		jointHandle >= static_cast<JointHandle>(m_joints.size()) ||
+		m_joints[jointHandle] == nullptr) {
+
+		throw std::runtime_error("Invalid PhysX sway joint handle.");
+
+	}
+	Body& parentBody = GetBody(parentHandle);
+	Body& childBody = GetBody(childHandle);
+	if (parentBody.actor == nullptr || childBody.actor == nullptr) {
+
+		throw std::runtime_error("PhysX sway joint needs valid actors.");
+
+	}
+	const physx::PxTransform parentPose = parentBody.actor->getGlobalPose();
+	const physx::PxTransform childPose = childBody.actor->getGlobalPose();
+	m_joints[jointHandle]->setLocalPose(
+		physx::PxJointActorIndex::eACTOR0,
+		parentPose.transformInv(childPose));
+	m_joints[jointHandle]->setLocalPose(
+		physx::PxJointActorIndex::eACTOR1,
+		physx::PxTransform(physx::PxIdentity));
+
+}
+
+/// <summary>
 /// Jointを削除する。
 /// </summary>
 /// <param name="handle">操作対象ResourceのHandle</param>
@@ -502,6 +613,62 @@ void PhysicsSystem::SetBodyTransform(
 	body.pendingKinematicTarget = pose;
 	body.hasPendingKinematicTarget = false;
 	*body.transform = transform;
+
+}
+
+/// <summary>
+/// 親Root座標系の変化をBodyへ剛体変換として適用し、相対PoseとVelocityを維持する。
+/// </summary>
+/// <param name="handle">操作対象ResourceのHandle</param>
+/// <param name="previousRootTransform">変化前の親Root Transform</param>
+/// <param name="currentRootTransform">変化後の親Root Transform</param>
+void PhysicsSystem::RebaseBody(
+	BodyHandle handle,
+	const Transform& previousRootTransform,
+	const Transform& currentRootTransform) {
+
+	Body& body = GetBody(handle);
+	const physx::PxTransform previousRootPose = CreatePhysicsTransform(previousRootTransform);
+	const physx::PxTransform currentRootPose = CreatePhysicsTransform(currentRootTransform);
+	const physx::PxTransform bodyPose = body.actor->getGlobalPose();
+	const physx::PxTransform relativePose = previousRootPose.transformInv(bodyPose);
+	const physx::PxTransform rebasedPose = currentRootPose.transform(relativePose);
+
+	if (body.settings.bodyType == PhysicsBodyType::Dynamic) {
+
+		physx::PxRigidDynamic* actor = static_cast<physx::PxRigidDynamic*>(body.actor);
+		const physx::PxVec3 localLinearVelocity =
+			previousRootPose.q.rotateInv(actor->getLinearVelocity());
+		const physx::PxVec3 localAngularVelocity =
+			previousRootPose.q.rotateInv(actor->getAngularVelocity());
+		actor->setGlobalPose(rebasedPose);
+		actor->setLinearVelocity(currentRootPose.q.rotate(localLinearVelocity));
+		actor->setAngularVelocity(currentRootPose.q.rotate(localAngularVelocity));
+
+	}
+	else {
+
+		body.actor->setGlobalPose(rebasedPose);
+
+	}
+
+	body.previousSimulationPose = rebasedPose;
+	body.currentSimulationPose = rebasedPose;
+	body.previousKinematicTarget = rebasedPose;
+	body.pendingKinematicTarget = rebasedPose;
+	body.hasPendingKinematicTarget = false;
+	body.transform->position = {
+		rebasedPose.p.x,
+		rebasedPose.p.y,
+		rebasedPose.p.z
+	};
+	body.transform->rotationQuaternion = {
+		rebasedPose.q.x,
+		rebasedPose.q.y,
+		rebasedPose.q.z,
+		rebasedPose.q.w
+	};
+	body.transform->useQuaternion = true;
 
 }
 
@@ -600,6 +767,47 @@ DirectX::XMFLOAT3 PhysicsSystem::GetLinearVelocity(BodyHandle handle) const{
 }
 
 /// <summary>
+/// Angular Velocityを設定する。
+/// </summary>
+/// <param name="handle">操作対象ResourceのHandle</param>
+/// <param name="velocity">Dynamic Bodyへ適用する角速度</param>
+void PhysicsSystem::SetAngularVelocity(
+	BodyHandle handle,
+	const DirectX::XMFLOAT3& velocity) {
+
+	Body& body = GetBody(handle);
+	if (body.settings.bodyType != PhysicsBodyType::Dynamic) {
+
+		throw std::runtime_error("PhysX angular velocity requires a dynamic body.");
+
+	}
+	physx::PxRigidDynamic* actor = static_cast<physx::PxRigidDynamic*>(body.actor);
+	actor->setAngularVelocity(physx::PxVec3(velocity.x, velocity.y, velocity.z));
+	actor->wakeUp();
+
+}
+
+/// <summary>
+/// Angular Velocityを取得する。
+/// </summary>
+/// <param name="handle">操作対象ResourceのHandle</param>
+/// <returns>現在状態から求めた角速度を返す。</returns>
+DirectX::XMFLOAT3 PhysicsSystem::GetAngularVelocity(BodyHandle handle) const{
+
+	const Body& body = GetBody(handle);
+	if (body.settings.bodyType != PhysicsBodyType::Dynamic) {
+
+		throw std::runtime_error("PhysX angular velocity requires a dynamic body.");
+
+	}
+	const physx::PxRigidDynamic* actor =
+		static_cast<const physx::PxRigidDynamic*>(body.actor);
+	const physx::PxVec3 velocity = actor->getAngularVelocity();
+	return { velocity.x, velocity.y, velocity.z };
+
+}
+
+/// <summary>
 /// Impulseを追加する。
 /// </summary>
 /// <param name="handle">操作対象ResourceのHandle</param>
@@ -669,27 +877,27 @@ void PhysicsSystem::GetDebugShapes(
 
 }
 
-	/// <summary>
-	/// Trigger Overlappingかどうかを確認する。
-	/// </summary>
-	/// <param name="triggerHandle">操作対象triggerのOpaque Handle</param>
-	/// <param name="otherHandle">操作対象otherのOpaque Handle</param>
-	/// <returns>条件を満たす場合はtrueを返す。</returns>
-	bool PhysicsSystem::IsTriggerOverlapping(
-		BodyHandle triggerHandle,
-		BodyHandle otherHandle) const{
+/// <summary>
+/// Trigger Overlappingかどうかを確認する。
+/// </summary>
+/// <param name="triggerHandle">操作対象triggerのOpaque Handle</param>
+/// <param name="otherHandle">操作対象otherのOpaque Handle</param>
+/// <returns>条件を満たす場合はtrueを返す。</returns>
+bool PhysicsSystem::IsTriggerOverlapping(
+	BodyHandle triggerHandle,
+	BodyHandle otherHandle) const{
 
-		const Body& triggerBody = GetBody(triggerHandle);
-		const Body& otherBody = GetBody(otherHandle);
-		if (!triggerBody.enabled || !otherBody.enabled ||
-			!triggerBody.settings.isTrigger || triggerBody.settings.disableCollision ||
-			otherBody.settings.disableCollision) {
+	const Body& triggerBody = GetBody(triggerHandle);
+	const Body& otherBody = GetBody(otherHandle);
+	if (!triggerBody.enabled || !otherBody.enabled ||
+		!triggerBody.settings.isTrigger || triggerBody.settings.disableCollision ||
+		otherBody.settings.disableCollision) {
 
-			return false;
+		return false;
 
-		}
-		const physx::PxActor* triggerActor = triggerBody.actor;
-		const physx::PxActor* otherActor = otherBody.actor;
+	}
+	const physx::PxActor* triggerActor = triggerBody.actor;
+	const physx::PxActor* otherActor = otherBody.actor;
 
 	return std::any_of(
 		m_triggerOverlaps.begin(),
@@ -700,6 +908,106 @@ void PhysicsSystem::GetDebugShapes(
 				overlap.otherActor == otherActor;
 
 		});
+
+}
+
+/// <summary>
+/// PhysX SceneへRaycastし、最も近いBlocking Hitを取得する。
+/// </summary>
+/// <param name="query">RayとCollision Filter設定</param>
+/// <param name="hit">Hit時の位置・法線・距離・Collision ID出力先</param>
+/// <returns>Hitした場合はtrueを返す。</returns>
+bool PhysicsSystem::Raycast(const RaycastQuery& query, RaycastHit& hit) const {
+
+	if (m_scene == nullptr) {
+
+		throw std::runtime_error("PhysX must be initialized before raycasting.");
+
+	}
+	const std::array<float, 7> finiteValues = {
+		query.origin.x,
+		query.origin.y,
+		query.origin.z,
+		query.direction.x,
+		query.direction.y,
+		query.direction.z,
+		query.distance
+	};
+	if (std::any_of(finiteValues.begin(), finiteValues.end(), [](float value) {
+
+		return !std::isfinite(value);
+
+	}) || query.distance <= 0.0f) {
+
+		throw std::invalid_argument("Physics raycast data must be finite and distance must be positive.");
+
+	}
+
+	physx::PxVec3 direction(query.direction.x, query.direction.y, query.direction.z);
+	const float directionLengthSquared = direction.magnitudeSquared();
+	if (!std::isfinite(directionLengthSquared) ||
+		directionLengthSquared <= std::numeric_limits<float>::epsilon()) {
+
+		throw std::invalid_argument("Physics raycast direction must have a non-zero length.");
+
+	}
+	direction *= physx::PxRecipSqrt(directionLengthSquared);
+
+	physx::PxQueryFlags queryFlags =
+		physx::PxQueryFlag::ePREFILTER |
+		physx::PxQueryFlag::eDISABLE_HARDCODED_FILTER;
+	if (query.hitStatic) {
+
+		queryFlags |= physx::PxQueryFlag::eSTATIC;
+
+	}
+	if (query.hitDynamic) {
+
+		queryFlags |= physx::PxQueryFlag::eDYNAMIC;
+
+	}
+	if (!query.hitStatic && !query.hitDynamic) {
+
+		hit = {};
+		return false;
+
+	}
+
+	const physx::PxQueryFilterData filterData(
+		physx::PxFilterData(
+			query.collisionLayer,
+			query.collisionMask,
+			query.collisionId,
+			query.ignoredCollisionIds),
+		queryFlags);
+	PhysicsRaycastFilter filter(query.hitTriggers);
+	physx::PxRaycastBuffer hitBuffer;
+	const physx::PxHitFlags hitFlags =
+		physx::PxHitFlag::ePOSITION |
+		physx::PxHitFlag::eNORMAL;
+	const bool hasHit = m_scene->raycast(
+		physx::PxVec3(query.origin.x, query.origin.y, query.origin.z),
+		direction,
+		query.distance,
+		hitBuffer,
+		hitFlags,
+		filterData,
+		&filter);
+	if (!hasHit || !hitBuffer.hasBlock) {
+
+		hit = {};
+		return false;
+
+	}
+
+	const physx::PxRaycastHit& block = hitBuffer.block;
+	hit.position = { block.position.x, block.position.y, block.position.z };
+	hit.normal = { block.normal.x, block.normal.y, block.normal.z };
+	hit.distance = block.distance;
+	hit.collisionId = block.shape != nullptr
+		? block.shape->getQueryFilterData().word2
+		: 0;
+	return true;
 
 }
 
@@ -1014,6 +1322,11 @@ DirectX::XMFLOAT3 PhysicsSystem::CalculateScaledShapeSize(
 		settings.collisionMask,
 		settings.collisionId,
 		settings.ignoredCollisionIds));
+	shape->setQueryFilterData(physx::PxFilterData(
+		settings.collisionLayer,
+		settings.collisionMask,
+		settings.collisionId,
+		settings.ignoredCollisionIds));
 
 	if (!actor.attachShape(*shape)) {
 
@@ -1058,12 +1371,19 @@ void PhysicsSystem::ApplyBodyCollisionSettings(
 
 			shape->setFlag(physx::PxShapeFlag::eSIMULATION_SHAPE, false);
 			shape->setFlag(physx::PxShapeFlag::eTRIGGER_SHAPE, false);
+			shape->setFlag(physx::PxShapeFlag::eSCENE_QUERY_SHAPE, false);
 
 		}
 		else if (settings.isTrigger) {
 
 			shape->setFlag(physx::PxShapeFlag::eSIMULATION_SHAPE, false);
 			shape->setFlag(physx::PxShapeFlag::eTRIGGER_SHAPE, true);
+			shape->setFlag(physx::PxShapeFlag::eSCENE_QUERY_SHAPE, true);
+
+		}
+		else {
+
+			shape->setFlag(physx::PxShapeFlag::eSCENE_QUERY_SHAPE, true);
 
 		}
 

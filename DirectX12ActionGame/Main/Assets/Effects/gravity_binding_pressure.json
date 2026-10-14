@@ -1,0 +1,22 @@
+{
+  "name": "gravity_binding_pressure",
+  "loop": true,
+  "emitter": { "count": 96, "spawnMode": "rate", "rate": 120, "lifetime": 0.8, "phaseStep": 2.39996 },
+  "render": {
+    "color": [0.5, 0, 1, 0.25],
+    "blend": "additive",
+    "texture": "Textures/Fairy.png",
+    "headSize": 0, "headBrightness": 0,
+    "trailEnabled": true, "trailRibbon": true, "trailSampleCount": 24,
+    "trailSize": 0.01, "trailBrightness": 3
+  },
+  "states": [
+    {
+      "name": "pressure", "motion": "orbit", "ease": "linear",
+      "loop": true, "duration": 0.1, "direction": [0, 1, 0],
+      "radius": 1, "radiusTo": 1,
+      "heightFrom": 0.5, "heightTo": 0, "angularSpeed": 0,
+      "noiseStrength": 0, "noiseSpeed": 1
+    }
+  ]
+}

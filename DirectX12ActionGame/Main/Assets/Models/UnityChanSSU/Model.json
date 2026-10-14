@@ -1,16 +1,46 @@
 {
   "path": "Models/UnityChanSSU/UnityChanSSU.fbx",
+  "swayResetAnimations": [
+    "ComboAttack1-1",
+    "ComboAttack1-2",
+    "ComboAttack1-3",
+    "KnockBack",
+    "Death",
+    "Ride",
+    "Sprint",
+    "Dodge",
+    "OrbCharge",
+    "OrbThrow",
+    "BurnSnap",
+    "JustDodgeFlip",
+    "ShotCast1",
+    "ShotCast2",
+    "ShotCast3",
+    "BlackHoleCast",
+    "OrbChargeWalk",
+    "HeavySweepL",
+    "HeavySweepR",
+    "JumpStart",
+    "JumpAir",
+    "DoubleJump",
+    "JumpLand",
+    "JumpFall"
+  ],
   "swayChains": [
     {
       "attachBone": "J_Hair_Root",
       "bones": [
         {
           "name": "DB_Hair_FI_01",
-          "ignoreColliders": ["CH_Head"]
+          "ignoreColliders": [
+            "CH_Head"
+          ]
         },
         {
           "name": "DB_Hair_FI_02",
-          "ignoreColliders": ["CH_Head"]
+          "ignoreColliders": [
+            "CH_Head"
+          ]
         },
         "DB_Hair_FI_03"
       ],
@@ -25,18 +55,31 @@
       "twistLimit": 0.2,
       "swingLimit": 0.35,
       "collideWithHeadCollider": true,
-      "debugDraw": true
+      "debugDraw": false,
+      "attachInertia": 0.3,
+      "maxLinearSpeed": 4.0,
+      "animationFollow": 0.15,
+      "maxAngleFromAnimation": 35.0,
+      "displaySmoothingSeconds": 0.05
     },
     {
       "attachBone": "J_Hair_Root",
       "bones": [
         {
           "name": "DB_Osage_L_01",
-          "ignoreColliders": ["CH_Head", "CH_Chest", "CH_UpperChest"]
+          "ignoreColliders": [
+            "CH_Head",
+            "CH_Chest",
+            "CH_UpperChest"
+          ]
         },
         {
           "name": "DB_Osage_L_02",
-          "ignoreColliders": ["CH_Head", "CH_Chest", "CH_UpperChest"]
+          "ignoreColliders": [
+            "CH_Head",
+            "CH_Chest",
+            "CH_UpperChest"
+          ]
         },
         "DB_Osage_L_03",
         "DB_Osage_L_04",
@@ -55,18 +98,31 @@
       "swingLimit": 0.6,
       "collideWithHeadCollider": true,
       "collideWithBodyCollider": true,
-      "debugDraw": true
+      "debugDraw": false,
+      "attachInertia": 0.15,
+      "maxLinearSpeed": 4.0,
+      "animationFollow": 0.15,
+      "maxAngleFromAnimation": 55.0,
+      "displaySmoothingSeconds": 0.05
     },
     {
       "attachBone": "J_Hair_Root",
       "bones": [
         {
           "name": "DB_Osage_R_01",
-          "ignoreColliders": ["CH_Head", "CH_Chest", "CH_UpperChest"]
+          "ignoreColliders": [
+            "CH_Head",
+            "CH_Chest",
+            "CH_UpperChest"
+          ]
         },
         {
           "name": "DB_Osage_R_02",
-          "ignoreColliders": ["CH_Head", "CH_Chest", "CH_UpperChest"]
+          "ignoreColliders": [
+            "CH_Head",
+            "CH_Chest",
+            "CH_UpperChest"
+          ]
         },
         "DB_Osage_R_03",
         "DB_Osage_R_04",
@@ -85,7 +141,12 @@
       "swingLimit": 0.6,
       "collideWithHeadCollider": true,
       "collideWithBodyCollider": true,
-      "debugDraw": true
+      "debugDraw": false,
+      "attachInertia": 0.15,
+      "maxLinearSpeed": 4.0,
+      "animationFollow": 0.15,
+      "maxAngleFromAnimation": 55.0,
+      "displaySmoothingSeconds": 0.05
     },
     {
       "attachBone": "CH_Hips",
@@ -97,26 +158,43 @@
       ],
       "shape": "capsule",
       "size": [0.08, 0.12, 0.08],
-      "density": 1.0,
-      "driveStiffness": 30.0,
-      "driveDamping": 4.0,
-      "linearDamping": 1.0,
-      "angularDamping": 1.5,
+      "density": 0.6,
+      "driveStiffness": 22.0,
+      "driveDamping": 3.0,
+      "linearDamping": 0.7,
+      "angularDamping": 0.9,
       "gravityScale": 0.35,
-      "twistLimit": 0.45,
+      "rootTranslationInertia": 0.3,
+      "rootRotationInertia": 0.25,
+      "twistLimit": 0.6,
       "swingLimit": 0.8,
-      "debugDraw": true
+      "debugDraw": false,
+      "attachInertia": 0.3,
+      "maxLinearSpeed": 4.0,
+      "animationFollow": 0.15,
+      "maxAngleFromAnimation": 70.0,
+      "displaySmoothingSeconds": 0.05
     },
     {
       "attachBone": "DB_Hoodie_Suso_Root",
       "bones": [
         {
           "name": "DB_Hoodie_Suso_L_A01",
-          "ignoreColliders": ["CH_Hips", "CH_Thigh_L", "CH_Thigh_L_Outer", "CH_Thigh_R", "CH_Thigh_R_Outer"]
+          "ignoreColliders": [
+            "CH_Hips",
+            "CH_Thigh_L",
+            "CH_Thigh_L_Outer",
+            "CH_Thigh_R",
+            "CH_Thigh_R_Outer"
+          ]
         },
         {
           "name": "DB_Hoodie_Suso_L_A02",
-          "ignoreColliders": ["CH_Thigh_L_Outer", "CH_Thigh_R", "CH_Thigh_R_Outer"]
+          "ignoreColliders": [
+            "CH_Thigh_L_Outer",
+            "CH_Thigh_R",
+            "CH_Thigh_R_Outer"
+          ]
         }
       ],
       "shape": "capsule",
@@ -130,18 +208,33 @@
       "twistLimit": 0.3,
       "swingLimit": 0.65,
       "collideWithBodyCollider": true,
-      "debugDraw": true
+      "debugDraw": false,
+      "attachInertia": 0.3,
+      "maxLinearSpeed": 4.0,
+      "animationFollow": 0.15,
+      "maxAngleFromAnimation": 55.0,
+      "displaySmoothingSeconds": 0.05
     },
     {
       "attachBone": "DB_Hoodie_Suso_Root",
       "bones": [
         {
           "name": "DB_Hoodie_Suso_L_B01",
-          "ignoreColliders": ["CH_Hips", "CH_Thigh_L", "CH_Thigh_L_Outer", "CH_Thigh_R", "CH_Thigh_R_Outer"]
+          "ignoreColliders": [
+            "CH_Hips",
+            "CH_Thigh_L",
+            "CH_Thigh_L_Outer",
+            "CH_Thigh_R",
+            "CH_Thigh_R_Outer"
+          ]
         },
         {
           "name": "DB_Hoodie_Suso_L_B02",
-          "ignoreColliders": ["CH_Thigh_L_Outer", "CH_Thigh_R", "CH_Thigh_R_Outer"]
+          "ignoreColliders": [
+            "CH_Thigh_L_Outer",
+            "CH_Thigh_R",
+            "CH_Thigh_R_Outer"
+          ]
         }
       ],
       "shape": "capsule",
@@ -155,18 +248,33 @@
       "twistLimit": 0.3,
       "swingLimit": 0.65,
       "collideWithBodyCollider": true,
-      "debugDraw": true
+      "debugDraw": false,
+      "attachInertia": 0.3,
+      "maxLinearSpeed": 4.0,
+      "animationFollow": 0.15,
+      "maxAngleFromAnimation": 55.0,
+      "displaySmoothingSeconds": 0.05
     },
     {
       "attachBone": "DB_Hoodie_Suso_Root",
       "bones": [
         {
           "name": "DB_Hoodie_Suso_L_C01",
-          "ignoreColliders": ["CH_Hips", "CH_Thigh_L", "CH_Thigh_L_Outer", "CH_Thigh_R", "CH_Thigh_R_Outer"]
+          "ignoreColliders": [
+            "CH_Hips",
+            "CH_Thigh_L",
+            "CH_Thigh_L_Outer",
+            "CH_Thigh_R",
+            "CH_Thigh_R_Outer"
+          ]
         },
         {
           "name": "DB_Hoodie_Suso_L_C02",
-          "ignoreColliders": ["CH_Thigh_L_Outer", "CH_Thigh_R", "CH_Thigh_R_Outer"]
+          "ignoreColliders": [
+            "CH_Thigh_L_Outer",
+            "CH_Thigh_R",
+            "CH_Thigh_R_Outer"
+          ]
         }
       ],
       "shape": "capsule",
@@ -180,18 +288,32 @@
       "twistLimit": 0.3,
       "swingLimit": 0.65,
       "collideWithBodyCollider": true,
-      "debugDraw": true
+      "debugDraw": false,
+      "attachInertia": 0.3,
+      "maxLinearSpeed": 4.0,
+      "animationFollow": 0.15,
+      "maxAngleFromAnimation": 55.0,
+      "displaySmoothingSeconds": 0.05
     },
     {
       "attachBone": "DB_Hoodie_Suso_Root",
       "bones": [
         {
           "name": "DB_Hoodie_Suso_R_A01",
-          "ignoreColliders": ["CH_Hips", "CH_Thigh_L", "CH_Thigh_L_Outer", "CH_Thigh_R", "CH_Thigh_R_Outer"]
+          "ignoreColliders": [
+            "CH_Hips",
+            "CH_Thigh_L",
+            "CH_Thigh_L_Outer",
+            "CH_Thigh_R",
+            "CH_Thigh_R_Outer"
+          ]
         },
         {
           "name": "DB_Hoodie_Suso_R_A02",
-          "ignoreColliders": ["CH_Thigh_L", "CH_Thigh_L_Outer"]
+          "ignoreColliders": [
+            "CH_Thigh_L",
+            "CH_Thigh_L_Outer"
+          ]
         }
       ],
       "shape": "capsule",
@@ -205,18 +327,32 @@
       "twistLimit": 0.3,
       "swingLimit": 0.65,
       "collideWithBodyCollider": true,
-      "debugDraw": true
+      "debugDraw": false,
+      "attachInertia": 0.3,
+      "maxLinearSpeed": 4.0,
+      "animationFollow": 0.15,
+      "maxAngleFromAnimation": 55.0,
+      "displaySmoothingSeconds": 0.05
     },
     {
       "attachBone": "DB_Hoodie_Suso_Root",
       "bones": [
         {
           "name": "DB_Hoodie_Suso_R_B01",
-          "ignoreColliders": ["CH_Hips", "CH_Thigh_L", "CH_Thigh_L_Outer", "CH_Thigh_R", "CH_Thigh_R_Outer"]
+          "ignoreColliders": [
+            "CH_Hips",
+            "CH_Thigh_L",
+            "CH_Thigh_L_Outer",
+            "CH_Thigh_R",
+            "CH_Thigh_R_Outer"
+          ]
         },
         {
           "name": "DB_Hoodie_Suso_R_B02",
-          "ignoreColliders": ["CH_Thigh_L", "CH_Thigh_L_Outer"]
+          "ignoreColliders": [
+            "CH_Thigh_L",
+            "CH_Thigh_L_Outer"
+          ]
         }
       ],
       "shape": "capsule",
@@ -230,18 +366,32 @@
       "twistLimit": 0.3,
       "swingLimit": 0.65,
       "collideWithBodyCollider": true,
-      "debugDraw": true
+      "debugDraw": false,
+      "attachInertia": 0.3,
+      "maxLinearSpeed": 4.0,
+      "animationFollow": 0.15,
+      "maxAngleFromAnimation": 55.0,
+      "displaySmoothingSeconds": 0.05
     },
     {
       "attachBone": "DB_Hoodie_Suso_Root",
       "bones": [
         {
           "name": "DB_Hoodie_Suso_R_C01",
-          "ignoreColliders": ["CH_Hips", "CH_Thigh_L", "CH_Thigh_L_Outer", "CH_Thigh_R", "CH_Thigh_R_Outer"]
+          "ignoreColliders": [
+            "CH_Hips",
+            "CH_Thigh_L",
+            "CH_Thigh_L_Outer",
+            "CH_Thigh_R",
+            "CH_Thigh_R_Outer"
+          ]
         },
         {
           "name": "DB_Hoodie_Suso_R_C02",
-          "ignoreColliders": ["CH_Thigh_L", "CH_Thigh_L_Outer"]
+          "ignoreColliders": [
+            "CH_Thigh_L",
+            "CH_Thigh_L_Outer"
+          ]
         }
       ],
       "shape": "capsule",
@@ -255,7 +405,12 @@
       "twistLimit": 0.3,
       "swingLimit": 0.65,
       "collideWithBodyCollider": true,
-      "debugDraw": true
+      "debugDraw": false,
+      "attachInertia": 0.3,
+      "maxLinearSpeed": 4.0,
+      "animationFollow": 0.15,
+      "maxAngleFromAnimation": 55.0,
+      "displaySmoothingSeconds": 0.05
     }
   ],
   "swayColliders": [
@@ -265,7 +420,7 @@
       "shape": "capsule",
       "localPosition": [0.0, 0.07, -0.02],
       "size": [0.16, 0.08, 0.16],
-      "debugDraw": true
+      "debugDraw": false
     },
     {
       "bone": "CH_Chest",
@@ -273,15 +428,15 @@
       "shape": "box",
       "localPosition": [0.0, 0.02, 0.0],
       "size": [0.18, 0.18, 0.12],
-      "debugDraw": true
+      "debugDraw": false
     },
     {
       "bone": "CH_UpperChest",
       "group": "body",
       "shape": "box",
       "localPosition": [0.0, 0.04, 0.0],
-      "size": [0.22, 0.20, 0.14],
-      "debugDraw": true
+      "size": [0.22, 0.2, 0.14],
+      "debugDraw": false
     },
     {
       "bone": "CH_Hips",
@@ -289,41 +444,41 @@
       "shape": "box",
       "localPosition": [0.0, -0.03, 0.0],
       "size": [0.22, 0.16, 0.18],
-      "debugDraw": true
+      "debugDraw": false
     },
     {
       "bone": "CH_Thigh_L",
       "group": "body",
       "shape": "capsule",
       "localPosition": [0.0, 0.14, 0.0],
-      "size": [0.10, 0.26, 0.10],
-		  "debugDraw": true
-		},
-		{
-		  "name": "CH_Thigh_L_Outer",
-		  "bone": "CH_Thigh_L",
-		  "group": "body",
-		  "shape": "capsule",
-		  "localPosition": [0.07, 0.14, 0.0],
-		  "size": [0.08, 0.22, 0.08],
-		  "debugDraw": true
-		},
-		{
-		  "bone": "CH_Thigh_R",
+      "size": [0.1, 0.26, 0.1],
+      "debugDraw": false
+    },
+    {
+      "name": "CH_Thigh_L_Outer",
+      "bone": "CH_Thigh_L",
+      "group": "body",
+      "shape": "capsule",
+      "localPosition": [0.07, 0.14, 0.0],
+      "size": [0.08, 0.22, 0.08],
+      "debugDraw": false
+    },
+    {
+      "bone": "CH_Thigh_R",
       "group": "body",
       "shape": "capsule",
       "localPosition": [0.0, 0.14, 0.0],
-		  "size": [0.10, 0.26, 0.10],
-		  "debugDraw": true
-		},
-		{
-		  "name": "CH_Thigh_R_Outer",
-		  "bone": "CH_Thigh_R",
-		  "group": "body",
-		  "shape": "capsule",
-		  "localPosition": [-0.07, 0.14, 0.0],
-		  "size": [0.08, 0.22, 0.08],
-		  "debugDraw": true
+      "size": [0.1, 0.26, 0.1],
+      "debugDraw": false
+    },
+    {
+      "name": "CH_Thigh_R_Outer",
+      "bone": "CH_Thigh_R",
+      "group": "body",
+      "shape": "capsule",
+      "localPosition": [-0.07, 0.14, 0.0],
+      "size": [0.08, 0.22, 0.08],
+      "debugDraw": false
     }
   ],
   "materials": {
@@ -353,11 +508,16 @@
     },
     "EyesHL": {
       "visible": true,
-      "blendMode": "transparent",
-      "diffuseColor": [ 0.0, 0.0, 0.0, 0.5019608],
-      "shadeColor": [ 1.0, 1.0, 1.0, 1.0 ],
-      "emissiveColor": [ 0.0, 0.0, 0.0, 1.0 ],
-      "shadowThreshold": 0.2,
+      "blendMode": "additive",
+      "diffuseColor": [0.0, 0.0, 0.0, 1.0],
+      "ambientColor": [0.0, 0.0, 0.0, 1.0],
+      "specularColor": [0.5943396, 0.5943396, 0.5943396, 1.0],
+      "shadeColor": [1.0, 1.0, 1.0, 1.0],
+      "emissiveColor": [0.0, 0.0, 0.0, 1.0],
+      "shininess": 96.0,
+      "specularStrength": 1.0,
+      "normalStrength": 0.5,
+      "shadowThreshold": 0.5,
       "shadowSmoothness": 0.0001
     },
     "Hair": {

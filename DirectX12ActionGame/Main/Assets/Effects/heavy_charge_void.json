@@ -1,0 +1,53 @@
+{
+  "name": "heavy_charge_void",
+  "loop": true,
+  "emitter": {
+    "count": 72,
+    "phaseSpread": false,
+    "spawnMode": "rate",
+    "rate": 70.0,
+    "lifetime": 0.9,
+    "phaseStep": 3.2
+  },
+  "render": {
+    "color": [
+      0.05,
+      0.0,
+      1.0,
+      1.0
+    ],
+    "texture": "Textures/Fairy.png",
+    "headSize": 0.05,
+    "headBrightness": 5.0,
+    "trailEnabled": true,
+    "trailSampleCount": 12,
+    "trailSize": 0.035,
+    "trailBrightness": 4.0
+  },
+  "states": [
+    {
+      "name": "spiral",
+      "motion": "orbit",
+      "ease": "linear",
+      "loop": true,
+      "duration": 0.9,
+      "localPosition": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "direction": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "radius": 1.4,
+      "radiusTo": 0.3,
+      "heightFrom": 0.0,
+      "heightTo": 2.2,
+      "angularSpeed": 12.0,
+      "noiseStrength": 0.0,
+      "noiseSpeed": 2.0
+    }
+  ]
+}

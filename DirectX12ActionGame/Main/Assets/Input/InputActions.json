@@ -1,0 +1,247 @@
+{
+  "actionMaps": [
+    {
+      "name": "Player",
+      "enabled": true,
+      "actions": [
+        {
+          "name": "Move",
+          "type": "Axis2D",
+          "normalize": true,
+          "bindings": [
+            {
+              "path": "<Keyboard>/w",
+              "part": "up"
+            },
+            {
+              "path": "<Keyboard>/s",
+              "part": "down"
+            },
+            {
+              "path": "<Keyboard>/a",
+              "part": "left"
+            },
+            {
+              "path": "<Keyboard>/d",
+              "part": "right"
+            },
+            {
+              "path": "<Gamepad>/leftStick",
+              "deadzone": 0.18
+            }
+          ]
+        },
+        {
+          "name": "Attack",
+          "type": "Button",
+          "bindings": [
+            {
+              "path": "<Keyboard>/enter"
+            },
+            {
+              "path": "<Gamepad>/buttonWest"
+            },
+            {
+              "path": "<Mouse>/leftButton"
+            }
+          ]
+        },
+        {
+          "name": "Dodge",
+          "type": "Button",
+          "bindings": [
+            {
+              "path": "<Keyboard>/leftShift"
+            },
+            {
+              "path": "<Gamepad>/leftShoulder"
+            }
+          ]
+        },
+        {
+          "name": "Jump",
+          "type": "Button",
+          "bindings": [
+            {"path": "<Keyboard>/space"},
+            {"path": "<Gamepad>/buttonSouth"}
+          ]
+        },
+        {
+          "name": "HeavyAttack",
+          "type": "Button",
+          "bindings": [
+            {"path": "<Keyboard>/rightShift"},
+            {"path": "<Mouse>/rightButton"},
+            {"path": "<Gamepad>/buttonNorth"}
+          ]
+        },
+        {
+          "name": "LockOn",
+          "type": "Button",
+          "bindings": [
+            {
+              "path": "<Keyboard>/tab"
+            },
+            {
+              "path": "<Mouse>/middleButton"
+            },
+            {
+              "path": "<Gamepad>/rightStickButton"
+            }
+          ]
+        },
+        {
+          "name": "Skill",
+          "type": "Button",
+          "bindings": [
+            {
+              "path": "<Keyboard>/f"
+            },
+            {
+              "path": "<Gamepad>/rightShoulder"
+            }
+          ]
+        },
+        {
+          "name": "ElementFlash",
+          "type": "Button",
+          "bindings": [
+            {
+              "path": "<Keyboard>/1"
+            },
+            {
+              "path": "<Gamepad>/dpadLeft"
+            }
+          ]
+        },
+        {
+          "name": "ElementOrb",
+          "type": "Button",
+          "bindings": [
+            {
+              "path": "<Keyboard>/2"
+            },
+            {
+              "path": "<Gamepad>/dpadUp"
+            }
+          ]
+        },
+        {
+          "name": "ElementBurn",
+          "type": "Button",
+          "bindings": [
+            {
+              "path": "<Keyboard>/3"
+            },
+            {
+              "path": "<Gamepad>/dpadRight"
+            }
+          ]
+        },
+        {
+          "name": "ElementVoid",
+          "type": "Button",
+          "bindings": [
+            {
+              "path": "<Keyboard>/4"
+            },
+            {
+              "path": "<Gamepad>/dpadDown"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Camera",
+      "enabled": true,
+      "actions": [
+        {
+          "name": "Zoom",
+          "type": "Axis1D",
+          "bindings": [
+            {
+              "path": "<Keyboard>/q",
+              "part": "negative"
+            },
+            {
+              "path": "<Keyboard>/e",
+              "part": "positive"
+            },
+            {
+              "path": "<Gamepad>/leftTrigger",
+              "part": "negative"
+            },
+            {
+              "path": "<Gamepad>/rightTrigger",
+              "part": "positive",
+              "deadzone": 0.05
+            }
+          ]
+        },
+        {
+          "name": "Look",
+          "type": "Axis2D",
+          "normalize": false,
+          "bindings": [
+            {
+              "path": "<Gamepad>/rightStick",
+              "deadzone": 0.18
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "System",
+      "enabled": true,
+      "actions": [
+        {
+          "name": "Quit",
+          "type": "Button",
+          "bindings": [
+            {
+              "path": "<Keyboard>/escape"
+            }
+          ]
+        },
+        {
+          "name": "CaptureMouse",
+          "type": "Button",
+          "bindings": [
+            {
+              "path": "<Mouse>/leftButton"
+            },
+            {
+              "path": "<Mouse>/rightButton"
+            }
+          ]
+        },
+        {
+          "name": "Restart",
+          "type": "Button",
+          "bindings": [
+            {
+              "path": "<Keyboard>/r"
+            },
+            {
+              "path": "<Gamepad>/menu"
+            }
+          ]
+        },
+        {
+          "name": "EnemyInvincible",
+          "type": "Button",
+          "bindings": [
+            {
+              "path": "<Keyboard>/i"
+            },
+            {
+              "path": "<Gamepad>/view"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

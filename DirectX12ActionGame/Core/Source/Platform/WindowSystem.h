@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 
 #include <Core/CoreAPI.h>
 
@@ -40,13 +40,36 @@ public:
 	/// Eventsを処理する。
 	/// </summary>
 	/// <returns>条件を満たす場合はtrueを返す。</returns>
-	bool PumpEvents() const;
+	bool PumpEvents();
+	/// <summary>
+	/// 非Active・最小化中はMessageを処理しながら待ち、描画を再開できるまでFrameを休止する。
+	/// </summary>
+	/// <returns>Windowを閉じた場合はfalse、Frameを再開できる場合はtrue</returns>
+	bool WaitUntilActive();
+	/// <summary>
+	/// GPU完了EventとWindow Messageを同時に待ち、届いたMessageを処理する。
+	/// </summary>
+	/// <param name="eventHandle">完了を待つEvent Handle</param>
+	/// <param name="timeoutMilliseconds">Device状態を再確認するまでの最大待ち時間</param>
+	/// <returns>Eventが完了した場合はtrue、Message処理またはTimeoutの場合はfalse</returns>
+	bool WaitForEvent(HANDLE eventHandle, DWORD timeoutMilliseconds);
+	/// <summary>
+	/// Cursor Lock状態を設定する。
+	/// </summary>
+	/// <param name="locked">Window中央へ固定して非表示にする場合はtrue</param>
+	void SetCursorLocked(bool locked);
+	/// <summary>
+	/// Cursor Lock要求中か返す。
+	/// </summary>
+	/// <returns>Cursor Lock要求中ならtrue</returns>
+	bool IsCursorLocked() const;
 	/// <summary>
 	/// 初回Present完了後にWindowを一度だけ表示し、未Clear Windowを見せない。
 	/// </summary>
 	void ShowAfterFirstPresent();
 	/// <summary>
 	/// Client Sizeを取得する。
+	/// 最小化への遷移中は、UI計算用に直前の非Zero Sizeを返す。
 	/// </summary>
 	/// <param name="width">対象の横幅</param>
 	/// <param name="height">対象の縦幅</param>
@@ -70,6 +93,11 @@ public:
 	/// <returns>所有中WindowのHWNDを返す。</returns>
 	HWND Handle() const;
 private:
+	/// <summary>
+	/// Window Focusに応じてCursor Lockの実状態を更新する。
+	/// </summary>
+	void ApplyCursorLockState();
+
 	// Windowを保持する。
 	HWND m_window = nullptr;
 	// Windowed Rectを保持する。
@@ -80,5 +108,15 @@ private:
 	bool m_borderlessFullscreen = false;
 	// Visibleかどうかを保持する。
 	bool m_visible = false;
+	// Cursor Lock要求中かを保持する。
+	bool m_cursorLocked = false;
+	// Cursor LockをWindowへ実適用中かを保持する。
+	bool m_cursorLockApplied = false;
+	// WM_QUITを受け取った後も終了要求を失わないよう保持する。
+	bool m_quitRequested = false;
+	// 最小化中もUIのScaleをZeroにしないため、直前の有効なClient幅を保持する。
+	mutable std::uint32_t m_lastClientWidth = 0;
+	// 最小化中もUIのScaleをZeroにしないため、直前の有効なClient高さを保持する。
+	mutable std::uint32_t m_lastClientHeight = 0;
 
 };

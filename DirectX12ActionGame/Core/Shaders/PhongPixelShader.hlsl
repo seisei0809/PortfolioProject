@@ -42,6 +42,9 @@ cbuffer MaterialConstantBuffer : register(b1){
 	float4 emissiveColor;
 	float4 shadeColor;
 	float4 materialOptions;
+	float4 customParameters0;
+	float4 customParameters1;
+	float normalStrength;
 
 };
 
@@ -52,7 +55,7 @@ struct PSInput{
 	float4 lightClipPosition : TEXCOORD2;
 	float4 color : COLOR;
 	float3 normal : NORMAL;
-	float3 tangent : TANGENT;
+		float4 tangent : TANGENT;
 	float2 texcoord : TEXCOORD;
 
 };
@@ -125,14 +128,19 @@ float CalculateShadowFactor(float4 lightClipPosition){
 float4 PSMain(PSInput input) : SV_TARGET{
 
 	float3 normal = normalize(input.normal);
-	float3 tangent = normalize(input.tangent - normal * dot(input.tangent, normal));
-	float3 bitangent = normalize(cross(normal, tangent));
-	float3 normalTextureColor = normalTexture.Sample(baseSampler, input.texcoord).rgb;
-	float3 tangentSpaceNormal = normalize(normalTextureColor * 2.0f - 1.0f);
-	float3x3 tangentToWorld = float3x3(tangent, bitangent, normal);
-	float3 textureNormal = normalize(mul(tangentSpaceNormal, tangentToWorld));
-	float normalTextureStrength = lightParams.z;
-	normal = normalize(lerp(normal, textureNormal, normalTextureStrength));
+		float3 tangent = normalize(
+			input.tangent.xyz - normal * dot(input.tangent.xyz, normal));
+		float tangentHandedness = input.tangent.w < 0.0f ? -1.0f : 1.0f;
+		float3 bitangent = normalize(cross(normal, tangent)) * tangentHandedness;
+			float3 normalTextureColor = normalTexture.Sample(baseSampler, input.texcoord).rgb;
+			float3 tangentSpaceNormal = normalize(normalTextureColor * 2.0f - 1.0f);
+			// Unity系AssetのNormal MapはY+形式なので、Assimpで上端原点へFlipしたUVに合わせてYを反転する。
+			tangentSpaceNormal.y = -tangentSpaceNormal.y;
+		float normalTextureStrength = lightParams.z * max(normalStrength, 0.0f);
+		tangentSpaceNormal.xy *= normalTextureStrength;
+		tangentSpaceNormal.z = sqrt(saturate(1.0f - dot(tangentSpaceNormal.xy, tangentSpaceNormal.xy)));
+		float3x3 tangentToWorld = float3x3(tangent, bitangent, normal);
+		normal = normalize(mul(tangentSpaceNormal, tangentToWorld));
 
 	float3 viewVector = normalize(cameraPosition.xyz - input.worldPosition);
 	uint lightCount = min((uint)lightParams.y, SceneLightCount);

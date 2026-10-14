@@ -14,15 +14,21 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
   <ItemGroup>
-    <EmbeddedResource Include="Config\BuildSetting.json" />
+    <EmbeddedResource Include="Config\BuildSetting.Debug.json" Condition="'$(Configuration)'=='Debug'">
+      <LogicalName>Seisei3DActionGame.Config.BuildSetting.json</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Config\BuildSetting.Release.json" Condition="'$(Configuration)'=='Release'">
+      <LogicalName>Seisei3DActionGame.Config.BuildSetting.json</LogicalName>
+    </EmbeddedResource>
     <Compile Include="..\NativeMethods.cs">
-      <Link>src\native\NativeMethods.cs</Link>
+      <Link>Source\Native\NativeMethods.cs</Link>
     </Compile>
     <ProjectReference Include="..\Core\Core.vcxproj" ReferenceOutputAssembly="false" SetPlatform="Platform=x64" />
     <ProjectReference Include="..\MainShaders\MainShaders.vcxproj" ReferenceOutputAssembly="false" SetPlatform="Platform=x64" />
     <None Include="..\Core\$(PlatformTarget)\$(Configuration)\Seisei3DActionCore.dll" Link="Seisei3DActionCore.dll" CopyToOutputDirectory="PreserveNewest" Visible="false" />
     <UpToDateCheckInput Include="Assets\**\*" />
-    <UpToDateCheckInput Include="Config\BuildSetting.json" />
+    <UpToDateCheckInput Include="Config\BuildSetting.Debug.json" Condition="'$(Configuration)'=='Debug'" />
+    <UpToDateCheckInput Include="Config\BuildSetting.Release.json" Condition="'$(Configuration)'=='Release'" />
     <UpToDateCheckInput Include="Tools\AssetPacker\AssetPacker.exe" />
   </ItemGroup>
   <Target Name="IncludeRuntimeFilesInPublish" AfterTargets="ComputeFilesToPublish">

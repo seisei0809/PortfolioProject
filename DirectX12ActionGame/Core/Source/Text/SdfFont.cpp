@@ -141,14 +141,14 @@ SdfFont CreateSdfFont(
 	const int fontOffset = stbtt_GetFontOffsetForIndex(fontFile.data(), 0);
 	if (fontOffset < 0) {
 
-		throw std::runtime_error("TrueType font index was not found: " + fontPath.string());
+		throw std::runtime_error("TrueType font index was not found: " + CoreUtilities::PathToUtf8(fontPath));
 
 	}
 
 	stbtt_fontinfo fontInfo{};
 	if (stbtt_InitFont(&fontInfo, fontFile.data(), fontOffset) == 0) {
 
-		throw std::runtime_error("TrueType font initialization failed: " + fontPath.string());
+		throw std::runtime_error("TrueType font initialization failed: " + CoreUtilities::PathToUtf8(fontPath));
 
 	}
 

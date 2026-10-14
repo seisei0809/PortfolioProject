@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 
 #include "AssetPack.h"
 #include "CoreBuildSettings.h"
@@ -60,6 +60,21 @@ public:
 	/// <param name="width">対象の横幅</param>
 	/// <param name="height">対象の縦幅</param>
 	void GetClientSize(std::uint32_t& width, std::uint32_t& height) const;
+	/// <summary>
+	/// Cursor Lock状態を設定する。
+	/// </summary>
+	/// <param name="locked">Window内へ固定して非表示にする場合はtrue</param>
+	void SetCursorLocked(bool locked);
+	/// <summary>
+	/// Cursor Lock要求中か返す。
+	/// </summary>
+	/// <returns>Cursor Lock要求中ならtrue</returns>
+	bool IsCursorLocked() const;
+	/// <summary>
+	/// Debug UIが表示中か返す。
+	/// </summary>
+	/// <returns>表示中ならtrue</returns>
+	bool IsDebugUiVisible() const;
 	/// <summary>
 	/// 直近計測区間のFrames Per Secondを取得する。
 	/// </summary>
@@ -126,10 +141,22 @@ public:
 	/// <returns>条件を満たす場合はtrueを返す。</returns>
 	bool IsKeyPressed(int virtualKey) const;
 	/// <summary>
+	/// Key Releasedかどうかを確認する。
+	/// </summary>
+	/// <param name="virtualKey">Win32 Virtual-Key Code</param>
+	/// <returns>このFrameで離された場合はtrue</returns>
+	bool IsKeyReleased(int virtualKey) const;
+	/// <summary>
 	/// Mouse Deltaを取得する。
 	/// </summary>
 	/// <returns>現在状態から求めたベクトル値を返す。</returns>
 	DirectX::XMFLOAT2 GetMouseDelta() const;
+	/// <summary>
+	/// 指定Gamepad Slotの現在状態を取得する。
+	/// </summary>
+	/// <param name="gamepadIndex">0始まりのGamepad Slot</param>
+	/// <returns>指定SlotのGamepad状態を返す。</returns>
+	CoreGamepadState GetGamepadState(int gamepadIndex) const;
 	/// <summary>
 	/// Modelを生成する。
 	/// </summary>
@@ -195,6 +222,76 @@ public:
 	/// <param name="modelId">対象ModelのRuntime ID</param>
 	/// <returns>条件を満たす場合はtrueを返す。</returns>
 	bool IsModelAnimationFinished(std::uint64_t modelId) const;
+	/// <summary>
+	/// 現在のAnimation時刻でのSkeleton NodeのModel空間位置を取得する。
+	/// </summary>
+	/// <param name="modelId">対象ModelのRuntime ID</param>
+	/// <param name="nodeName">Skeleton Node名</param>
+	/// <param name="outPosition">見つかった場合のModel空間位置</param>
+	/// <returns>Model Instanceが生成済みでNodeが見つかった場合はtrueを返す。</returns>
+	bool TryGetModelNodePosition(std::uint64_t modelId, std::string_view nodeName, DirectX::XMFLOAT3& outPosition) const;
+	/// <summary>
+	/// Skeleton NodeのLocal回転へ、Animationの上から重ねる回転Offsetを設定する。
+	/// </summary>
+	/// <param name="modelId">対象ModelのRuntime ID</param>
+	/// <param name="nodeName">Skeleton Node名</param>
+	/// <param name="rotation">重ねる回転（Quaternion）</param>
+	/// <returns>Model Instanceが生成済みでNodeが見つかった場合はtrueを返す。</returns>
+	bool SetModelNodeRotationOffset(std::uint64_t modelId, std::string_view nodeName, const DirectX::XMFLOAT4& rotation);
+	/// <summary>
+	/// Animationの上から重ねた回転Offsetをすべて外す。
+	/// </summary>
+	/// <param name="modelId">対象ModelのRuntime ID</param>
+	void ClearModelNodeRotationOffsets(std::uint64_t modelId);
+	/// <summary>
+	/// 次のClip切り替えから使うCrossfadeの秒数を設定する。0ならカットで切り替える。
+	/// </summary>
+	/// <param name="modelId">対象ModelのRuntime ID</param>
+	/// <param name="seconds">補間にかける秒数</param>
+	void SetModelAnimationCrossfade(std::uint64_t modelId, float seconds);
+	/// <summary>
+	/// 同一Modelの表示Poseを複写し、AnimationとSwayを固定する。
+	/// </summary>
+	/// <param name="destinationId">固定表示先のRuntime ID</param>
+	/// <param name="sourceId">表示Poseの取得元Runtime ID</param>
+	void CopyModelPoseFrom(std::uint64_t destinationId, std::uint64_t sourceId);
+	/// <summary>
+	/// 共有Materialを変更せずInstanceだけの色・Alpha・合成を設定する。
+	/// </summary>
+	/// <param name="modelId">対象ModelのRuntime ID</param>
+	/// <param name="tint">RGB倍率とAlpha倍率</param>
+	/// <param name="blendMode">Instance固有の合成方法</param>
+	void SetModelTintOverride(std::uint64_t modelId, const DirectX::XMFLOAT4& tint, CoreBlendMode blendMode);
+	/// <summary>
+	/// 非Instanced Modelの描画層を設定する。
+	/// </summary>
+	/// <param name="modelId">対象Model ID</param>
+	/// <param name="renderLayer">Sceneまたは画面効果後</param>
+	void SetModelRenderLayer(std::uint64_t modelId, CoreRenderLayer renderLayer);
+	/// <summary>
+	/// 非Instanced Modelの全SlotのMaterialを上書きする。
+	/// </summary>
+	/// <param name="modelId">対象Model ID</param>
+	/// <param name="materialId">共有Material ID。0で解除</param>
+	void SetModelMaterialForAllSlots(std::uint64_t modelId, std::uint64_t materialId);
+	/// <summary>
+	/// 指定した元SlotをこのModel Instanceだけ非表示にする。
+	/// </summary>
+	/// <param name="modelId">対象Model ID</param>
+	/// <param name="slots">非表示にする元Slot名</param>
+	void SetModelHiddenSourceSlots(std::uint64_t modelId, const std::vector<std::string>& slots);
+	/// <summary>
+	/// 独立したMorph Weightを置き換える。
+	/// </summary>
+	/// <param name="modelId">対象Model ID</param>
+	/// <param name="requests">名前とWeight</param>
+	void SetModelMorphWeights(std::uint64_t modelId, const std::vector<std::pair<std::string, float>>& requests);
+	/// <summary>
+	/// 読み込み済みModelのMorph名を取得する。
+	/// </summary>
+	/// <param name="modelId">対象Model ID</param>
+	/// <returns>改行区切りのUTF-8名</returns>
+	std::string GetModelMorphNames(std::uint64_t modelId);
 	/// <summary>
 	/// Model Morphを設定する。
 	/// </summary>
@@ -272,8 +369,28 @@ public:
 	/// Material Blend Modeを設定する。
 	/// </summary>
 	/// <param name="materialId">対象MaterialのRuntime ID</param>
-	/// <param name="blendMode">適用するOpaque / Transparent Blend Mode</param>
+	/// <param name="blendMode">適用するOpaque / Transparent / Additive Blend Mode</param>
 	void SetMaterialBlendMode(std::uint64_t materialId, CoreBlendMode blendMode);
+	/// <summary>
+	/// Slotの元TextureとDiffuse色を演出Materialへ引き継ぐかを設定する。
+	/// </summary>
+	/// <param name="materialId">対象MaterialのRuntime ID</param>
+	/// <param name="enabled">継承する場合はtrue</param>
+	void SetMaterialSurfaceInheritance(std::uint64_t materialId, bool enabled);
+	/// <summary>
+	/// 元の合成方法とSlot名で演出の描画対象を制限する。
+	/// </summary>
+	/// <param name="materialId">対象MaterialのID</param>
+	/// <param name="opaqueOnly">元SlotがOpaqueの時だけ表示するか</param>
+	/// <param name="excludedSlots">除外する元Slot名</param>
+	void SetMaterialSurfaceSelection(std::uint64_t materialId, bool opaqueOnly, const std::vector<std::string>& excludedSlots);
+	/// <summary>
+	/// 描画用途に対応するPSOを再生前にCacheへ用意する。
+	/// </summary>
+	/// <param name="materialId">対象MaterialのRuntime ID</param>
+	/// <param name="useSkinning">SkinningのModel描画</param>
+	/// <param name="fullscreen">画面全体の描画</param>
+	void PrepareMaterial(std::uint64_t materialId, bool useSkinning, bool fullscreen);
 	/// <summary>
 	/// Post Processをクリアする。
 	/// </summary>
@@ -485,6 +602,15 @@ public:
 		std::uint64_t triggerBodyId,
 		std::uint64_t otherBodyId) const;
 	/// <summary>
+	/// PhysX SceneへRaycastする。
+	/// </summary>
+	/// <param name="raycastData">RayとCollision Filter設定</param>
+	/// <param name="outHit">Hit結果を書き込む出力先</param>
+	/// <returns>Hitした場合はtrueを返す。</returns>
+	bool RaycastPhysics(
+		const CorePhysicsRaycastData& raycastData,
+		CorePhysicsRaycastHit& outHit) const;
+	/// <summary>
 	/// Physics Bodyを破棄する。
 	/// </summary>
 	/// <param name="bodyId">対象Physics BodyのRuntime ID</param>
@@ -506,6 +632,24 @@ public:
 	void SetParticleEffectPosition(
 		int effectHandle,
 		const DirectX::XMFLOAT3& position);
+	/// <summary>
+	/// Particle Effectの広がりと粒の大きさへ掛ける倍率を設定する。
+	/// </summary>
+	/// <param name="effectHandle">対象Particle EffectのHandle</param>
+	/// <param name="scale">倍率</param>
+	void SetParticleEffectScale(int effectHandle, float scale);
+	/// <summary>
+	/// Instance位置を中心にParticle本体とTrailを回転する。
+	/// </summary>
+	/// <param name="effectHandle">対象Particle EffectのHandle</param>
+	/// <param name="rotation">X・Y・ZのEuler角、度</param>
+	void SetParticleEffectRotation(int effectHandle, const DirectX::XMFLOAT3& rotation);
+	/// <summary>
+	/// Particle Effect Instance単位の時間倍率を設定する。
+	/// </summary>
+	/// <param name="effectHandle">対象Particle EffectのHandle</param>
+	/// <param name="timeScale">時間倍率</param>
+	void SetParticleEffectTimeScale(int effectHandle, float timeScale);
 	/// <summary>
 	/// Particle Effect Flagを設定する。
 	/// </summary>

@@ -1,0 +1,59 @@
+{
+  "character": {
+    "team": 1,
+    "maximumHealth": 1000,
+    "modelForwardOffset": 0,
+    "arenaRadius": 10,
+    "gravity": 20,
+    "footOffset": 1,
+    "aimHeight": 1.2,
+    "bodyRadius": 0.75,
+    "hurtboxHeight": 1,
+    "hitboxHeight": 1,
+    "hitboxForward": 1.1,
+    "timeGroup": "enemy",
+    "groundSnapDistance": 0.3,
+    "probeStartHeight": 0.6,
+    "bodyPushRatio": 0.5
+  },
+  "attackTimeline": "Timelines/Enemy/TrainingSlam.json",
+  "ai": {
+    "aggroRange": 7,
+    "approachSpeed": 1.8,
+    "attackRange": 2.4,
+    "attackInterval": 1.6,
+    "stopFactor": 0.8,
+    "awareTurnSpeed": 270,
+    "unawareTurnSpeed": 90,
+    "type": "meleeChase"
+  },
+  "stagger": {
+    "seconds": 0.35,
+    "breakThreshold": 1
+  },
+  "look": {
+    "telegraphColor": [
+      1,
+      1,
+      0,
+      1
+    ],
+    "hitFlashColor": [
+      1,
+      1,
+      1,
+      1
+    ],
+    "breakColor": [
+      0,
+      0,
+      1,
+      1
+    ],
+    "hitFlashSeconds": 0.1
+  },
+  "death": {
+    "crushSeconds": 0.4,
+    "crushHeight": 0.2
+  }
+}

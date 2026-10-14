@@ -1,0 +1,23 @@
+{
+  "name": "Combo1",
+  "animation": "ComboAttack1-1",
+  "animationSpeed": 1.35,
+  "duration": 1.704,
+  "windows": [
+    {"type": "faceTarget", "start": 0.0, "end": 0.37, "turnSpeed": 720.0},
+    {"type": "move", "start": 0.259, "end": 0.444, "distance": 0.6, "towardTarget": true, "stopDistance": 1.1},
+    {"type": "cancel", "start": 0.593, "end": 1.259, "into": ["attack"]},
+    {"type": "cancel", "start": 0.0, "end": 1.704, "into": ["dodge"]},
+    {"type": "cancel", "start": 1.037, "end": 1.704, "into": ["move"]}
+  ],
+  "events": [
+    {"time": 0.111, "type": "fairy", "action": "strike", "effect": "Effects/fairy_hit.json", "faceAttack": true, "fairies": [0, 3, 2], "arrive": 0.296, "interval": 0.03, "launch": [3.0, 0.5, -1.0], "approach": [2.5, 0.3, 1.0], "fan": 12.0, "damageKey": "normal1", "hitStop": 0.02, "shake": 0.02, "duration": 0.12, "finalEvents": [
+      {"type": "camera", "duration": 0.2, "shake": 0.06},
+      {"type": "effect", "effect": "Effects/hit_ring.json", "atTarget": true, "faceAttack": true, "rotation": [90, 0, 0]}
+    ]},
+    {"time": 0.333, "type": "camera", "duration": 0.37, "distance": -0.4, "side": 0.2, "fov": -3.0}
+  ],
+  "hitEvents": [
+    {"type": "camera", "duration": 0.15, "shake": 0.04}
+  ]
+}

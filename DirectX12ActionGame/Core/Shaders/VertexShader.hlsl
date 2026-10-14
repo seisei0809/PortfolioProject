@@ -19,7 +19,7 @@ struct VSInput{
 	float3 position : POSITION;
 	float4 color : COLOR;
 	float3 normal : NORMAL;
-	float3 tangent : TANGENT;
+		float4 tangent : TANGENT;
 	float2 texcoord : TEXCOORD;
 
 };
@@ -31,7 +31,7 @@ struct PSInput{
 	float4 lightClipPosition : TEXCOORD2;
 	float4 color : COLOR;
 	float3 normal : NORMAL;
-	float3 tangent : TANGENT;
+		float4 tangent : TANGENT;
 	float2 texcoord : TEXCOORD;
 
 };
@@ -45,7 +45,9 @@ PSInput VSMain(VSInput input){
 	output.lightClipPosition = mul(float4(input.position, 1.0f), lightWorldViewProjection);
 	output.color = input.color;
 	output.normal = normalize(mul(float4(input.normal, 0.0f), world).xyz);
-	output.tangent = normalize(mul(float4(input.tangent, 0.0f), world).xyz);
+		output.tangent = float4(
+			normalize(mul(float4(input.tangent.xyz, 0.0f), world).xyz),
+			input.tangent.w);
 	output.texcoord = input.texcoord;
 	return output;
 

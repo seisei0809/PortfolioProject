@@ -27,7 +27,7 @@ struct VSInput{
 	float3 position : POSITION;
 	float4 color : COLOR;
 	float3 normal : NORMAL;
-	float3 tangent : TANGENT;
+		float4 tangent : TANGENT;
 	float2 texcoord : TEXCOORD;
 	uint4 boneIndices : BONEINDICES;
 	float4 boneWeights : BONEWEIGHTS;
@@ -42,7 +42,7 @@ struct PSInput{
 	float4 lightClipPosition : TEXCOORD2;
 	float4 color : COLOR;
 	float3 normal : NORMAL;
-	float3 tangent : TANGENT;
+		float4 tangent : TANGENT;
 	float2 texcoord : TEXCOORD;
 
 };
@@ -63,7 +63,7 @@ PSInput VSMain(VSInput input){
 	float4x4 skinMatrix = CreateSkinMatrix(input.boneIndices, input.boneWeights);
 	float4 localPosition = mul(float4(input.position, 1.0f), skinMatrix);
 	float3 localNormal = normalize(mul(float4(input.normal, 0.0f), skinMatrix).xyz);
-	float3 localTangent = normalize(mul(float4(input.tangent, 0.0f), skinMatrix).xyz);
+		float3 localTangent = normalize(mul(float4(input.tangent.xyz, 0.0f), skinMatrix).xyz);
 
 	PSInput output;
 	float4 worldPosition = mul(localPosition, world);
@@ -72,7 +72,9 @@ PSInput VSMain(VSInput input){
 	output.lightClipPosition = mul(localPosition, lightWorldViewProjection);
 	output.color = input.color;
 	output.normal = normalize(mul(float4(localNormal, 0.0f), world).xyz);
-	output.tangent = normalize(mul(float4(localTangent, 0.0f), world).xyz);
+		output.tangent = float4(
+			normalize(mul(float4(localTangent, 0.0f), world).xyz),
+			input.tangent.w);
 	output.texcoord = input.texcoord;
 	return output;
 

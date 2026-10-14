@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 
 #include <stdint.h>
 
@@ -77,6 +77,10 @@ typedef struct CoreRenderSettingsData {
 	int32_t bloomEnabled;
 	// Particle Trail Enabledを保持する。
 	int32_t particleTrailEnabled;
+	// Debug UI Enabled flag.
+	int32_t debugUiEnabled;
+	// Physics Debug Draw Enabled flag.
+	int32_t physicsDebugDrawEnabled;
 	// Sway Enabledを保持する。
 	int32_t swayEnabled;
 	// Bloom Thresholdを保持する。
@@ -245,6 +249,15 @@ typedef enum CorePhysicsShapeType {
 
 } CorePhysicsShapeType;
 
+typedef enum CorePhysicsCollisionLayers {
+
+	// Gameplay Physicsで既定使用するCollision Layer。
+	CorePhysicsCollisionLayers_Default = 1u,
+	// Gameplay Physicsで使用可能な下位29bitのCollision Layer Mask。
+	CorePhysicsCollisionLayers_All = 0x1FFFFFFFu
+
+} CorePhysicsCollisionLayers;
+
 typedef struct CorePhysicsBodyData {
 
 	// Body Typeを保持する。
@@ -283,9 +296,9 @@ typedef struct CorePhysicsBodyData {
 	uint32_t solverVelocityIterations;
 	// Maximum Depenetration Velocityを保持する。
 	float maximumDepenetrationVelocity;
-	// Collision Layerを保持する。
+	// Gameplay用下位29bitのCollision Layerを保持する。
 	uint32_t collisionLayer;
-	// Collision Maskを保持する。
+	// Gameplay用下位29bitのCollision Maskを保持する。
 	uint32_t collisionMask;
 	// Collision Idを保持する。
 	uint32_t collisionId;
@@ -293,6 +306,46 @@ typedef struct CorePhysicsBodyData {
 	uint32_t ignoredCollisionIds;
 
 } CorePhysicsBodyData;
+
+typedef struct CorePhysicsRaycastData {
+
+	// Ray Originを保持する。
+	float origin[3];
+	// Ray Directionを保持する。
+	float direction[3];
+	// Ray Maximum Distanceを保持する。
+	float distance;
+	// Queryで使用するGameplay用下位29bitのCollision Layerを保持する。
+	uint32_t collisionLayer;
+	// Queryで使用するGameplay用下位29bitのCollision Maskを保持する。
+	uint32_t collisionMask;
+	// Query Collision Idを保持する。
+	uint32_t collisionId;
+	// Queryで無視するCollision Id bit列を保持する。
+	uint32_t ignoredCollisionIds;
+	// Trigger ShapeをHit対象に含める場合は1。
+	int32_t hitTriggers;
+	// Static ActorをHit対象に含める場合は1。
+	int32_t hitStatic;
+	// Dynamic / Kinematic ActorをHit対象に含める場合は1。
+	int32_t hitDynamic;
+
+} CorePhysicsRaycastData;
+
+typedef struct CorePhysicsRaycastHit {
+
+	// Hitした場合は1。
+	int32_t hit;
+	// Hit Positionを保持する。
+	float position[3];
+	// Hit Surface Normalを保持する。
+	float normal[3];
+	// Ray OriginからHit Pointまでの距離を保持する。
+	float distance;
+	// Hit ShapeのCollision Idを保持する。
+	uint32_t collisionId;
+
+} CorePhysicsRaycastHit;
 
 typedef struct CoreParticleEffectData {
 
@@ -325,9 +378,55 @@ typedef enum CoreWindowMode {
 typedef enum CoreBlendMode {
 
 	CoreBlendMode_Opaque = 0,
-	CoreBlendMode_Transparent = 1
+	CoreBlendMode_Transparent = 1,
+	CoreBlendMode_Additive = 2
 
 } CoreBlendMode;
+
+/// <summary>
+/// Modelを通常Sceneまたは画面効果後の深度付き描画へ分類する。
+/// </summary>
+typedef enum CoreRenderLayer {
+
+	CoreRenderLayer_Scene = 0,
+	CoreRenderLayer_AfterPostProcess = 1
+
+} CoreRenderLayer;
+
+typedef enum CoreGamepadButton {
+
+	CoreGamepadButton_None = 0,
+	CoreGamepadButton_DPadUp = 1 << 0,
+	CoreGamepadButton_DPadDown = 1 << 1,
+	CoreGamepadButton_DPadLeft = 1 << 2,
+	CoreGamepadButton_DPadRight = 1 << 3,
+	CoreGamepadButton_Menu = 1 << 4,
+	CoreGamepadButton_View = 1 << 5,
+	CoreGamepadButton_LeftStick = 1 << 6,
+	CoreGamepadButton_RightStick = 1 << 7,
+	CoreGamepadButton_LeftShoulder = 1 << 8,
+	CoreGamepadButton_RightShoulder = 1 << 9,
+	CoreGamepadButton_ButtonSouth = 1 << 10,
+	CoreGamepadButton_ButtonEast = 1 << 11,
+	CoreGamepadButton_ButtonWest = 1 << 12,
+	CoreGamepadButton_ButtonNorth = 1 << 13
+
+} CoreGamepadButton;
+
+typedef struct CoreGamepadState {
+
+	int32_t connected;
+	uint32_t buttons;
+	uint32_t pressedButtons;
+	uint32_t releasedButtons;
+	float leftTrigger;
+	float rightTrigger;
+	float leftStickX;
+	float leftStickY;
+	float rightStickX;
+	float rightStickY;
+
+} CoreGamepadState;
 
 /*
 Thread rule:
@@ -490,7 +589,7 @@ CORE_API CoreResult CORE_CALL CoreBuilder_Build(
 CORE_API void CORE_CALL CoreBuilder_Destroy(
 	CoreBuilderHandle builderHandle);
 /// <summary>
-/// CoreのEventsを処理する。
+/// CoreのEventsを処理し、非Active・最小化中はMessageを処理しながらFrameを休止する。
 /// </summary>
 /// <param name="coreHandle">操作対象CoreのOpaque Handle</param>
 /// <param name="outShouldContinue">ShouldContinueの取得結果を書き込む出力先</param>
@@ -541,6 +640,33 @@ CORE_API CoreResult CORE_CALL Core_GetClientSize(
 	CoreHandle coreHandle,
 	uint32_t* outWidth,
 	uint32_t* outHeight);
+/// <summary>
+/// Cursor Lock状態を設定する。
+/// </summary>
+/// <param name="coreHandle">操作対象CoreのOpaque Handle</param>
+/// <param name="locked">Window内へ固定して非表示にする場合は1</param>
+/// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
+CORE_API CoreResult CORE_CALL Core_SetCursorLocked(
+	CoreHandle coreHandle,
+	int32_t locked);
+/// <summary>
+/// Cursor Lock要求中か取得する。
+/// </summary>
+/// <param name="coreHandle">操作対象CoreのOpaque Handle</param>
+/// <param name="outLocked">Cursor Lock要求中なら1を書き込む出力先</param>
+/// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
+CORE_API CoreResult CORE_CALL Core_IsCursorLocked(
+	CoreHandle coreHandle,
+	int32_t* outLocked);
+/// <summary>
+/// Debug UIが表示中か取得する。
+/// </summary>
+/// <param name="coreHandle">操作対象CoreのOpaque Handle</param>
+/// <param name="outVisible">Debug UIが表示中なら1を書き込む出力先</param>
+/// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
+CORE_API CoreResult CORE_CALL Core_IsDebugUiVisible(
+	CoreHandle coreHandle,
+	int32_t* outVisible);
 /// <summary>
 /// Coreが計測しているFrames Per Secondを取得する。
 /// </summary>
@@ -668,6 +794,17 @@ CORE_API CoreResult CORE_CALL Core_InputIsKeyPressed(
 	int32_t virtualKey,
 	int32_t* outIsPressed);
 /// <summary>
+/// C ABIからこのFrameのKeyboard押下終了をInputManagerへ問い合わせる。
+/// </summary>
+/// <param name="coreHandle">操作対象CoreのOpaque Handle</param>
+/// <param name="virtualKey">Win32 Virtual-Key Code</param>
+/// <param name="outIsReleased">IsReleasedの取得結果を書き込む出力先</param>
+/// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
+CORE_API CoreResult CORE_CALL Core_InputIsKeyReleased(
+	CoreHandle coreHandle,
+	int32_t virtualKey,
+	int32_t* outIsReleased);
+/// <summary>
 /// C ABIから前Frame比のMouse移動量をInputManagerへ問い合わせる。
 /// </summary>
 /// <param name="coreHandle">操作対象CoreのOpaque Handle</param>
@@ -678,6 +815,17 @@ CORE_API CoreResult CORE_CALL Core_InputGetMouseDelta(
 	CoreHandle coreHandle,
 	float* outDeltaX,
 	float* outDeltaY);
+/// <summary>
+/// 指定Gamepad Slotの現在状態とこのFrameのButton変化を取得する。
+/// </summary>
+/// <param name="coreHandle">操作対象CoreのOpaque Handle</param>
+/// <param name="gamepadIndex">0始まりのGamepad Slot</param>
+/// <param name="outState">Gamepad状態を書き込む出力先</param>
+/// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
+CORE_API CoreResult CORE_CALL Core_InputGetGamepadState(
+	CoreHandle coreHandle,
+	int32_t gamepadIndex,
+	CoreGamepadState* outState);
 /// <summary>
 /// Modelの対象を生成する。
 /// </summary>
@@ -758,6 +906,124 @@ CORE_API CoreResult CORE_CALL Model_SetAnimationPlayback(
 CORE_API CoreResult CORE_CALL Model_IsAnimationFinished(
 	ModelHandle modelHandle,
 	int32_t* outFinished);
+/// <summary>
+/// 現在のAnimation時刻でのSkeleton NodeのModel空間位置を取得する。
+/// Model空間はModel読み込み時の正規化後の座標で、World変換（Transform）は含まない。
+/// </summary>
+/// <param name="modelHandle">操作対象ModelのOpaque Handle</param>
+/// <param name="nodeNameUtf8">UTF-8で渡すSkeleton Node名</param>
+/// <param name="outPosition">X / Y / Zの3要素を書き込む出力先</param>
+/// <param name="outFound">Model Instanceが生成済みでNodeが見つかった場合は1、それ以外は0を書き込む出力先</param>
+/// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
+CORE_API CoreResult CORE_CALL Model_TryGetNodePosition(
+	ModelHandle modelHandle,
+	const char* nodeNameUtf8,
+	float* outPosition,
+	int32_t* outFound);
+/// <summary>
+/// Skeleton NodeのLocal回転へ、Animationの上から重ねる回転Offset（Quaternion）を設定する。
+/// Gameplay側でAnimationの姿勢を手続き的に変えるために使い、設定は外すまで残る。
+/// </summary>
+/// <param name="modelHandle">操作対象ModelのOpaque Handle</param>
+/// <param name="nodeNameUtf8">UTF-8で渡すSkeleton Node名</param>
+/// <param name="x">QuaternionのX成分</param>
+/// <param name="y">QuaternionのY成分</param>
+/// <param name="z">QuaternionのZ成分</param>
+/// <param name="w">QuaternionのW成分</param>
+/// <param name="outFound">Model Instanceが生成済みでNodeが見つかった場合は1、それ以外は0を書き込む出力先</param>
+/// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
+CORE_API CoreResult CORE_CALL Model_SetNodeRotationOffset(
+	ModelHandle modelHandle,
+	const char* nodeNameUtf8,
+	float x,
+	float y,
+	float z,
+	float w,
+	int32_t* outFound);
+/// <summary>
+/// Animationの上から重ねた回転Offsetをすべて外す。
+/// </summary>
+/// <param name="modelHandle">操作対象ModelのOpaque Handle</param>
+/// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
+CORE_API CoreResult CORE_CALL Model_ClearNodeRotationOffsets(
+	ModelHandle modelHandle);
+/// <summary>
+/// 次のClip切り替えから使うCrossfadeの秒数を設定する。0ならカットで切り替える。
+/// </summary>
+/// <param name="modelHandle">操作対象ModelのOpaque Handle</param>
+/// <param name="seconds">補間にかける秒数</param>
+/// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
+CORE_API CoreResult CORE_CALL Model_SetAnimationCrossfade(
+	ModelHandle modelHandle,
+	float seconds);
+/// <summary>
+/// 同一Modelの表示Poseを別Instanceへ複写して固定する。
+/// </summary>
+/// <param name="destinationHandle">Sway・Physics・Instancingなしの固定先</param>
+/// <param name="sourceHandle">同じCore・Import Modelの取得元</param>
+/// <returns>成功または引数・Handle・Thread違反の結果</returns>
+CORE_API CoreResult CORE_CALL Model_CopyPoseFrom(ModelHandle destinationHandle, ModelHandle sourceHandle);
+/// <summary>
+/// 共有Materialを変更せずModel Instanceの色・Alpha・合成を上書きする。
+/// </summary>
+/// <param name="modelHandle">対象Model</param>
+/// <param name="r">有限で0以上の赤倍率</param>
+/// <param name="g">有限で0以上の緑倍率</param>
+/// <param name="b">有限で0以上の青倍率</param>
+/// <param name="a">0〜1のAlpha倍率</param>
+/// <param name="blendMode">Opaque・Transparent・Additive</param>
+/// <returns>成功または引数・Handle・Thread違反の結果</returns>
+CORE_API CoreResult CORE_CALL Model_SetTintOverride(ModelHandle modelHandle, float r, float g, float b, float a, CoreBlendMode blendMode);
+/// <summary>
+/// Modelの描画層を変更する。画面効果後は深度を読むだけで影を描かない。
+/// </summary>
+/// <param name="modelHandle">非Instancedの対象Model</param>
+/// <param name="renderLayer">SceneまたはAfterPostProcess</param>
+/// <returns>引数・Handle・Main Thread検証の結果</returns>
+CORE_API CoreResult CORE_CALL Model_SetRenderLayer(ModelHandle modelHandle, CoreRenderLayer renderLayer);
+/// <summary>
+/// 非Instanced Modelの全Slotを共有Materialで上書きする。nullで解除する。
+/// </summary>
+/// <param name="modelHandle">対象Model</param>
+/// <param name="materialHandle">同じCoreのMaterialまたはnull</param>
+/// <returns>引数・Handle・Main Thread検証の結果</returns>
+CORE_API CoreResult CORE_CALL Model_SetMaterialForAllSlots(ModelHandle modelHandle, MaterialHandle materialHandle);
+/// <summary>
+/// 指定した元Slotをこの非Instanced Modelだけ非表示にする。
+/// </summary>
+/// <param name="modelHandle">対象Model</param>
+/// <param name="slotsJsonUtf8">非表示にするSlot名のUTF-8 JSON配列。空配列で解除</param>
+/// <returns>成功または検証Error</returns>
+CORE_API CoreResult CORE_CALL Model_SetHiddenSourceSlots(ModelHandle modelHandle, const char* slotsJsonUtf8);
+/// <summary>
+/// 独立して合成するMorphの名前とWeight。
+/// </summary>
+typedef struct CoreMorphWeightData {
+
+	// UTF-8のTarget名を保持する。
+	const char* targetNameUtf8;
+	// 0〜1の有限Weightを保持する。
+	float weight;
+
+} CoreMorphWeightData;
+
+/// <summary>
+/// 最大8個のMorphの独立Weightを一括で置き換える。
+/// </summary>
+/// <param name="modelHandle">対象Model</param>
+/// <param name="weights">名前とWeightの配列。0件ではnull可</param>
+/// <param name="count">配列の要素数（0〜8）</param>
+/// <returns>Handle・Thread・名前・数値・Slot数の検証結果</returns>
+CORE_API CoreResult CORE_CALL Model_SetMorphWeights(ModelHandle modelHandle, const CoreMorphWeightData* weights, uint32_t count);
+/// <summary>
+/// 読み込み済みのMorph名を改行区切りUTF-8で取得する。
+/// </summary>
+/// <param name="modelHandle">対象Model</param>
+/// <param name="buffer">呼出元のBuffer。容量0ではnull可</param>
+/// <param name="capacity">BufferのByte数</param>
+/// <param name="requiredBytes">終端nullを含む必要Byte数</param>
+/// <returns>検証結果。容量0の問い合わせは成功</returns>
+CORE_API CoreResult CORE_CALL Model_GetMorphNames(ModelHandle modelHandle, char* buffer, uint32_t capacity, uint32_t* requiredBytes);
 /// <summary>
 /// ModelのMorphを設定する。
 /// </summary>
@@ -859,15 +1125,40 @@ CORE_API CoreResult CORE_CALL Material_SetVisible(
 /// MaterialのBlend Modeを設定する。
 /// </summary>
 /// <param name="materialHandle">操作対象MaterialのOpaque Handle</param>
-/// <param name="blendMode">適用するOpaque / Transparent Blend Mode</param>
+/// <param name="blendMode">適用するOpaque / Transparent / Additive Blend Mode</param>
 /// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
 CORE_API CoreResult CORE_CALL Material_SetBlendMode(
 	MaterialHandle materialHandle,
 	CoreBlendMode blendMode);
+
 /// <summary>
-/// Materialの対象を破棄する。
+/// 元SlotのTextureとDiffuse色を引き継ぐか設定する。
 /// </summary>
-/// <param name="materialHandle">操作対象MaterialのOpaque Handle</param>
+/// <param name="materialHandle">対象Material</param>
+/// <param name="enabled">0または1</param>
+/// <returns>成功または検証Error</returns>
+CORE_API CoreResult CORE_CALL Material_SetSurfaceInheritance(MaterialHandle materialHandle, int32_t enabled);
+
+/// <summary>
+/// 元Slotの合成と名前で演出の対象を選別する。
+/// </summary>
+/// <param name="materialHandle">対象Material</param>
+/// <param name="opaqueOnly">Opaqueだけを対象にする場合は1、全合成なら0</param>
+/// <param name="excludedSlotsJsonUtf8">除外名のUTF-8 JSON配列。空配列で解除</param>
+/// <returns>成功または検証Error</returns>
+CORE_API CoreResult CORE_CALL Material_SetSurfaceSelection(MaterialHandle materialHandle, int32_t opaqueOnly, const char* excludedSlotsJsonUtf8);
+/// <summary>
+/// ModelまたはFullscreenのPSOを再生前にCacheへ用意する。
+/// </summary>
+/// <param name="materialHandle">対象Material</param>
+/// <param name="useSkinning">Skinningありなら1、なしなら0</param>
+/// <param name="fullscreen">Fullscreenなら1、Modelなら0</param>
+/// <returns>成功または検証Error</returns>
+CORE_API CoreResult CORE_CALL Material_Prepare(MaterialHandle materialHandle, int32_t useSkinning, int32_t fullscreen);
+/// <summary>
+/// Materialを解放する。
+/// </summary>
+/// <param name="materialHandle">対象Material</param>
 CORE_API void CORE_CALL Material_Destroy(MaterialHandle materialHandle);
 /// <summary>
 /// C ABIから現在のPostProcess Material Stackを空にする。
@@ -1162,6 +1453,17 @@ CORE_API CoreResult CORE_CALL PhysicsBody_IsTriggerOverlapping(
 	CorePhysicsBodyHandle otherHandle,
 	int32_t* outOverlapping);
 /// <summary>
+/// PhysX SceneへRaycastし、最も近いBlocking Hitを取得する。
+/// </summary>
+/// <param name="coreHandle">操作対象CoreのOpaque Handle</param>
+/// <param name="raycastData">RayとCollision Filter設定</param>
+/// <param name="outHit">Hit結果を書き込む出力先</param>
+/// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
+CORE_API CoreResult CORE_CALL Core_PhysicsRaycast(
+	CoreHandle coreHandle,
+	const CorePhysicsRaycastData* raycastData,
+	CorePhysicsRaycastHit* outHit);
+/// <summary>
 /// Physics Bodyの対象を破棄する。
 /// </summary>
 /// <param name="bodyHandle">操作対象Physics BodyのOpaque Handle</param>
@@ -1192,6 +1494,37 @@ CORE_API CoreResult CORE_CALL ParticleEffect_SetPosition(
 	float x,
 	float y,
 	float z);
+/// <summary>
+/// Particle Effectの広がりと粒の大きさへ掛ける倍率を設定する。Effect位置を中心に拡大・縮小する。
+/// </summary>
+/// <param name="effectHandle">対象Particle EffectのHandle</param>
+/// <param name="scale">倍率（0より大きい値）</param>
+/// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
+CORE_API CoreResult CORE_CALL ParticleEffect_SetScale(
+	CoreParticleEffectHandle effectHandle,
+	float scale);
+/// <summary>
+/// Instance位置を中心にParticle本体とTrailを回転する。
+/// </summary>
+/// <param name="effectHandle">対象Particle EffectのHandle</param>
+/// <param name="xDegrees">X軸のEuler角、度</param>
+/// <param name="yDegrees">Y軸のEuler角、度</param>
+/// <param name="zDegrees">Z軸のEuler角、度</param>
+/// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
+CORE_API CoreResult CORE_CALL ParticleEffect_SetRotation(
+	CoreParticleEffectHandle effectHandle,
+	float xDegrees,
+	float yDegrees,
+	float zDegrees);
+/// <summary>
+/// Particle Effect Instance単位の時間倍率を設定する。0で停止し、1が通常速度。
+/// </summary>
+/// <param name="effectHandle">対象Particle EffectのHandle</param>
+/// <param name="timeScale">時間倍率（有限で0以上）</param>
+/// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
+CORE_API CoreResult CORE_CALL ParticleEffect_SetTimeScale(
+	CoreParticleEffectHandle effectHandle,
+	float timeScale);
 /// <summary>
 /// Particle EffectのFlagを設定する。
 /// </summary>

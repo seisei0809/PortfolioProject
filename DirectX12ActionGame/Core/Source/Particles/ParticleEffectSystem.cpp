@@ -451,6 +451,70 @@ void ParticleEffectManager::Stop(int handle) {
 }
 
 /// <summary>
+/// Instance位置からの広がりと粒の大きさへ掛ける倍率を設定する。
+/// </summary>
+/// <param name="handle">操作対象ResourceのHandle</param>
+/// <param name="scale">倍率</param>
+void ParticleEffectManager::SetScale(int handle, float scale) {
+
+	for (ParticleEffectInstance& instance : m_instances) {
+
+		if (instance.handle == handle && instance.active) {
+
+			instance.scale = scale;
+			return;
+
+		}
+
+	}
+
+}
+
+/// <summary>
+/// Instance位置を中心に本体とTrailを回転する角度を設定する。
+/// </summary>
+/// <param name="handle">操作対象ResourceのHandle</param>
+/// <param name="rotation">X・Y・ZのEuler角、度</param>
+void ParticleEffectManager::SetRotation(int handle, const DirectX::XMFLOAT3& rotation) {
+
+	for (ParticleEffectInstance& instance : m_instances) {
+
+		if (instance.handle == handle && instance.active) {
+
+			// 各粒のSimulation位置を変更せず、描画へ渡す時に同じQuaternionを使う。
+			DirectX::XMStoreFloat4(&instance.rotation, DirectX::XMQuaternionRotationRollPitchYaw(
+				DirectX::XMConvertToRadians(rotation.x),
+				DirectX::XMConvertToRadians(rotation.y),
+				DirectX::XMConvertToRadians(rotation.z)));
+			return;
+
+		}
+
+	}
+
+}
+
+/// <summary>
+/// Instance単位の時間倍率を設定する。
+/// </summary>
+/// <param name="handle">操作対象ResourceのHandle</param>
+/// <param name="timeScale">時間倍率（0で停止）</param>
+void ParticleEffectManager::SetTimeScale(int handle, float timeScale) {
+
+	for (ParticleEffectInstance& instance : m_instances) {
+
+		if (instance.handle == handle && instance.active) {
+
+			instance.timeScale = timeScale;
+			return;
+
+		}
+
+	}
+
+}
+
+/// <summary>
 /// Positionを設定する。
 /// </summary>
 /// <param name="handle">操作対象ResourceのHandle</param>
@@ -531,7 +595,8 @@ void ParticleEffectManager::Update(float deltaSeconds) {
 
 		}
 
-		UpdateInstance(instance, deltaSeconds);
+		// Instance単位の時間倍率を掛けた経過秒数で、全Timerと粒の年齢を進める。
+		UpdateInstance(instance, deltaSeconds * instance.timeScale);
 		if (instance.active) {
 
 			AppendDrawParticles(instance);
@@ -600,9 +665,32 @@ ParticleEffectDefinition ParticleEffectManager::LoadDefinitionFile(
 
 		JsonHelpers::TryReadFloat4(*renderIterator, "color", definition.render.color);
 		JsonHelpers::TryReadString(*renderIterator, "texture", definition.render.texture);
+		std::string blendText;
+		if (JsonHelpers::TryReadString(*renderIterator, "blend", blendText)) {
+
+			const std::string blendName = JsonHelpers::ToLowerString(blendText);
+			if (blendName == "additive") {
+
+				definition.render.blend = ParticleBlendMode::Additive;
+
+			}
+			else if (blendName == "alpha") {
+
+				definition.render.blend = ParticleBlendMode::Alpha;
+
+			}
+			else {
+
+				throw std::runtime_error(
+					"Unknown particle render.blend '" + blendText + "' (use \"additive\" or \"alpha\") in effect: " + definition.name);
+
+			}
+
+		}
 		JsonHelpers::TryReadFloat(*renderIterator, "headSize", definition.render.headSize);
 		JsonHelpers::TryReadFloat(*renderIterator, "headBrightness", definition.render.headBrightness);
 		JsonHelpers::TryReadBool(*renderIterator, "trailEnabled", definition.render.trailEnabled);
+		JsonHelpers::TryReadBool(*renderIterator, "trailRibbon", definition.render.trailRibbon);
 		JsonHelpers::TryReadUnsignedInt(*renderIterator, "trailSampleCount", definition.render.trailSampleCount);
 		definition.render.trailSampleCount =
 			std::min(definition.render.trailSampleCount, ParticleEffectTrailSampleCount);
@@ -1057,6 +1145,15 @@ void ParticleEffectManager::AppendDrawParticles(const ParticleEffectInstance& in
 	}
 
 	const ParticleEmitterSettings& emitter = instance.definition->emitter;
+	const ParticleEffectState& state = instance.definition->states[instance.currentStateIndex];
+	// 次へ遷移せず再生を終えるStateだけ、終了までに本体とTrailをフェードする。
+	// 循環するEffectや途中のStateには掛けず、溜め・再集合の明るさを保つ。
+	const bool fadesOnFinish = !instance.definition->loop &&
+		!state.loop && state.duration > 0.0f && state.nextStateIndex < 0;
+	const DirectX::XMVECTOR origin = DirectX::XMLoadFloat3(&instance.position);
+	const DirectX::XMVECTOR rotation = DirectX::XMLoadFloat4(&instance.rotation);
+	const bool hasRotation = instance.rotation.x != 0.0f || instance.rotation.y != 0.0f ||
+		instance.rotation.z != 0.0f || instance.rotation.w != 1.0f;
 	for (const ParticleUnit& particle : instance.particles) {
 
 		if (!particle.alive) {
@@ -1072,17 +1169,40 @@ void ParticleEffectManager::AppendDrawParticles(const ParticleEffectInstance& in
 			lifeFade = 1.0f - Clamp01(particle.age / emitter.lifetime);
 
 		}
+		if (fadesOnFinish) {
+
+			// staggerで遅れて動く粒は、その粒自身の開始時刻からフェードを進める。
+			const float particleStateTime =
+				instance.stateTime - state.params.stagger * static_cast<float>(particle.index);
+			lifeFade *= 1.0f - Clamp01(particleStateTime / state.duration);
+
+		}
 
 		ParticleDrawData drawData;
 		drawData.position = particle.position;
 		drawData.baseColor = particle.baseColor;
 		drawData.texture = instance.definition->render.texture;
+		drawData.blend = instance.definition->render.blend;
 		drawData.trailPositions = particle.trailPositions;
-		drawData.headSize = instance.definition->render.headSize;
+		// 角度を指定したInstanceだけ、本体と全Trailを同じ原点で回す。履歴へ累積しない。
+		if (hasRotation) {
+
+			DirectX::XMStoreFloat3(&drawData.position, DirectX::XMVectorAdd(origin,
+				DirectX::XMVector3Rotate(DirectX::XMVectorSubtract(DirectX::XMLoadFloat3(&particle.position), origin), rotation)));
+			for (DirectX::XMFLOAT3& sample : drawData.trailPositions) {
+
+				DirectX::XMStoreFloat3(&sample, DirectX::XMVectorAdd(origin,
+					DirectX::XMVector3Rotate(DirectX::XMVectorSubtract(DirectX::XMLoadFloat3(&sample), origin), rotation)));
+
+			}
+
+		}
+		drawData.headSize = instance.definition->render.headSize * instance.scale;
 		drawData.headBrightness = instance.definition->render.headBrightness * lifeFade;
 		drawData.trailEnabled = instance.definition->render.trailEnabled;
+		drawData.trailRibbon = instance.definition->render.trailRibbon;
 		drawData.trailSampleCount = instance.definition->render.trailSampleCount;
-		drawData.trailSize = instance.definition->render.trailSize;
+		drawData.trailSize = instance.definition->render.trailSize * instance.scale;
 		drawData.trailBrightness = instance.definition->render.trailBrightness * lifeFade;
 		m_drawParticles.push_back(drawData);
 
@@ -1192,6 +1312,18 @@ DirectX::XMFLOAT3 ParticleEffectManager::EvaluateParticlePosition(
 			instance.effectTime * params.noiseSpeed,
 			particle.phase);
 		position = AddFloat3(position, ScaleFloat3(noiseOffset, noiseStrength));
+
+	}
+
+	// Instance位置を中心に広がりを拡大・縮小する。Trailは位置の履歴なので同じ倍率で広がる。
+	if (instance.scale != 1.0f) {
+
+		const DirectX::XMFLOAT3 offset = {
+			position.x - instance.position.x,
+			position.y - instance.position.y,
+			position.z - instance.position.z
+		};
+		position = AddFloat3(instance.position, ScaleFloat3(offset, instance.scale));
 
 	}
 

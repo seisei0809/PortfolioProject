@@ -1,9 +1,11 @@
-#pragma once
+﻿#pragma once
 
 // 同時に再生できるParticle Effect Instance最大数。
-constexpr UINT ParticleEffectMaxInstances = 32;
+constexpr UINT ParticleEffectMaxInstances = 128;
 // 1Effect Instanceが保持できるParticle最大数。
-constexpr UINT ParticleEffectMaxParticlesPerInstance = 32;
+constexpr UINT ParticleEffectMaxParticlesPerInstance = 128;
+// 1Frameで描画するParticle最大数。全Instanceの合計で、超えた分は描画しない。
+constexpr UINT ParticleEffectMaxDrawParticles = 4096;
 // 1Particleへ保持するTrail履歴Sample数。
 constexpr UINT ParticleEffectTrailSampleCount = 18;
 // Trail履歴を追加する時間間隔。
@@ -18,6 +20,18 @@ enum class ParticleSpawnMode {
 	Burst,
 	// 毎秒rate個ずつ湧き、粒ごとのlifetimeが尽きたら消える
 	Rate
+
+};
+
+/// <summary>
+/// 粒の合成方法を定義する。Effect JSONの render.blend で選ぶ。
+/// </summary>
+enum class ParticleBlendMode {
+
+	// 加算合成。背景へ光を足す（既定）。黒は描けない
+	Additive,
+	// 通常のアルファ合成。背景を (1 - alpha) 倍して粒の色を重ねる。加算の粒をすべて描いた後に描く
+	Alpha
 
 };
 
@@ -148,12 +162,16 @@ struct ParticleRenderSettings {
 	DirectX::XMFLOAT4 color = { 1.0f, 1.0f, 1.0f, 1.0f };
 	// Textureを保持する。
 	std::string texture;
+	// 粒の合成方法を保持する。
+	ParticleBlendMode blend = ParticleBlendMode::Additive;
 	// Head Sizeを保持する。
 	float headSize = 0.16f;
 	// Head Brightnessを保持する。
 	float headBrightness = 7.0f;
 	// Trail Enabledかどうかを保持する。
 	bool trailEnabled = true;
+	// Trail履歴を粒の列ではなく連続した帯として描くかを保持する。
+	bool trailRibbon = false;
 	// Trail Sample Countを保持する。
 	UINT trailSampleCount = ParticleEffectTrailSampleCount;
 	// Trail Sizeを保持する。
@@ -234,6 +252,12 @@ struct ParticleEffectInstance {
 	bool active = false;
 	// Positionを保持する。
 	DirectX::XMFLOAT3 position = { 0.0f, 0.0f, 0.0f };
+	// Instance位置からの広がりと粒の大きさへ掛ける倍率を保持する。
+	float scale = 1.0f;
+	// Instance位置を中心に本体とTrailを回転するQuaternionを保持する。
+	DirectX::XMFLOAT4 rotation = { 0.0f, 0.0f, 0.0f, 1.0f };
+	// Instance単位の時間倍率(0で停止、1で通常速度)を保持する。
+	float timeScale = 1.0f;
 	// State Start Noise Strengthを保持する。
 	float stateStartNoiseStrength = 0.0f;
 	// Flagsかどうかを保持する。
@@ -254,6 +278,8 @@ struct ParticleDrawData {
 	DirectX::XMFLOAT4 baseColor = { 1.0f, 1.0f, 1.0f, 1.0f };
 	// Textureを保持する。
 	std::string texture;
+	// 粒の合成方法を保持する。
+	ParticleBlendMode blend = ParticleBlendMode::Additive;
 	// Trail Positionsを保持する。
 	std::array<DirectX::XMFLOAT3, ParticleEffectTrailSampleCount> trailPositions{};
 	// Head Sizeを保持する。
@@ -262,6 +288,8 @@ struct ParticleDrawData {
 	float headBrightness = 7.0f;
 	// Trail Enabledかどうかを保持する。
 	bool trailEnabled = true;
+	// Trail履歴を連続した帯として描くかを保持する。
+	bool trailRibbon = false;
 	// Trail Sample Countを保持する。
 	UINT trailSampleCount = ParticleEffectTrailSampleCount;
 	// Trail Sizeを保持する。
@@ -309,6 +337,24 @@ public:
 	/// <param name="handle">操作対象ResourceのHandle</param>
 	/// <param name="position">対象のPosition</param>
 	void SetPosition(int handle, const DirectX::XMFLOAT3& position);
+	/// <summary>
+	/// Instance位置からの広がりと粒の大きさへ掛ける倍率を設定する。
+	/// </summary>
+	/// <param name="handle">操作対象ResourceのHandle</param>
+	/// <param name="scale">倍率</param>
+	void SetScale(int handle, float scale);
+	/// <summary>
+	/// Instance位置を中心に本体とTrailを回転する角度を設定する。
+	/// </summary>
+	/// <param name="handle">操作対象ResourceのHandle</param>
+	/// <param name="rotation">X・Y・ZのEuler角、度</param>
+	void SetRotation(int handle, const DirectX::XMFLOAT3& rotation);
+	/// <summary>
+	/// Instance単位の時間倍率を設定する。
+	/// </summary>
+	/// <param name="handle">操作対象ResourceのHandle</param>
+	/// <param name="timeScale">時間倍率（0で停止）</param>
+	void SetTimeScale(int handle, float timeScale);
 	/// <summary>
 	/// Flagを設定する。
 	/// </summary>

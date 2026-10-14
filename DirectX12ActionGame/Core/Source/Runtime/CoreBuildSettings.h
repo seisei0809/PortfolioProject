@@ -34,6 +34,8 @@ struct CoreBuildSettings {
 		1,
 		1,
 		1,
+		0,
+		0,
 		1,
 		0.8f,
 		0.5f,

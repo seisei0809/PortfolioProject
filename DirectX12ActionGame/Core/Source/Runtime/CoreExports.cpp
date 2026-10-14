@@ -1,4 +1,4 @@
-#include "pch.h"
+﻿#include "pch.h"
 
 #include <Core/CoreAPI.h>
 
@@ -7,6 +7,7 @@
 #include "CoreRuntime.h"
 #include "CoreUtilities.h"
 #include "GameTypes.h"
+#include "InputManager.h"
 
 namespace {
 
@@ -16,9 +17,8 @@ constexpr std::uint32_t CoreVersionMajor = 1;
 constexpr std::uint32_t CoreVersionMinor = 0;
 // Core Version Patchを保持する。
 constexpr std::uint32_t CoreVersionPatch = 0;
-// 開発中はC ABI世代を1へ固定する。
-// 正式な互換Version運用を始めるまでは、API追加だけで番号を上げない。
-constexpr std::uint32_t CoreApiVersion = 1;
+// Current public C ABI generation.
+constexpr std::uint32_t CoreApiVersion = 17;
 // Minimum Compatible Api Versionを保持する。
 constexpr std::uint32_t MinimumCompatibleApiVersion = CoreApiVersion;
 
@@ -1153,6 +1153,72 @@ CoreResult CORE_CALL Core_GetClientSize(
 }
 
 /// <summary>
+/// Cursor Lock状態を設定する。
+/// </summary>
+/// <param name="coreHandle">操作対象CoreのOpaque Handle</param>
+/// <param name="locked">Window内へ固定して非表示にする場合は1</param>
+/// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
+CoreResult CORE_CALL Core_SetCursorLocked(
+	CoreHandle coreHandle,
+	int32_t locked) {
+
+	return InvokeCore(coreHandle, [locked](CoreRuntime& core) {
+
+		core.SetCursorLocked(locked != 0);
+
+	});
+
+}
+
+/// <summary>
+/// Cursor Lock要求中か取得する。
+/// </summary>
+/// <param name="coreHandle">操作対象CoreのOpaque Handle</param>
+/// <param name="outLocked">Cursor Lock要求中なら1を書き込む出力先</param>
+/// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
+CoreResult CORE_CALL Core_IsCursorLocked(
+	CoreHandle coreHandle,
+	int32_t* outLocked) {
+
+	if (outLocked == nullptr) {
+
+		SetLastError("outLocked must not be null.");
+		return CoreResult_InvalidArgument;
+
+	}
+	return InvokeCore(coreHandle, [outLocked](CoreRuntime& core) {
+
+		*outLocked = core.IsCursorLocked() ? 1 : 0;
+
+	});
+
+}
+
+/// <summary>
+/// Debug UIが表示中か取得する。
+/// </summary>
+/// <param name="coreHandle">操作対象CoreのOpaque Handle</param>
+/// <param name="outVisible">Debug UIが表示中なら1を書き込む出力先</param>
+/// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
+CoreResult CORE_CALL Core_IsDebugUiVisible(
+	CoreHandle coreHandle,
+	int32_t* outVisible) {
+
+	if (outVisible == nullptr) {
+
+		SetLastError("outVisible must not be null.");
+		return CoreResult_InvalidArgument;
+
+	}
+	return InvokeCore(coreHandle, [outVisible](CoreRuntime& core) {
+
+		*outVisible = core.IsDebugUiVisible() ? 1 : 0;
+
+	});
+
+}
+
+/// <summary>
 /// Coreが計測しているFrames Per Secondを取得する。
 /// </summary>
 /// <param name="coreHandle">操作対象CoreのOpaque Handle</param>
@@ -1475,6 +1541,32 @@ CoreResult CORE_CALL Core_InputIsKeyPressed(
 }
 
 /// <summary>
+/// C ABIからこのFrameのKeyboard押下終了をInputManagerへ問い合わせる。
+/// </summary>
+/// <param name="coreHandle">操作対象CoreのOpaque Handle</param>
+/// <param name="virtualKey">Win32 Virtual-Key Code</param>
+/// <param name="outIsReleased">IsReleasedの取得結果を書き込む出力先</param>
+/// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
+CoreResult CORE_CALL Core_InputIsKeyReleased(
+	CoreHandle coreHandle,
+	int32_t virtualKey,
+	int32_t* outIsReleased) {
+
+	if (outIsReleased == nullptr) {
+
+		SetLastError("outIsReleased must not be null.");
+		return CoreResult_InvalidArgument;
+
+	}
+	return InvokeCore(coreHandle, [virtualKey, outIsReleased](CoreRuntime& core) {
+
+		*outIsReleased = core.IsKeyReleased(virtualKey) ? 1 : 0;
+
+	});
+
+}
+
+/// <summary>
 /// C ABIから前Frame比のMouse移動量をInputManagerへ問い合わせる。
 /// </summary>
 /// <param name="coreHandle">操作対象CoreのOpaque Handle</param>
@@ -1497,6 +1589,32 @@ CoreResult CORE_CALL Core_InputGetMouseDelta(
 		const DirectX::XMFLOAT2 mouseDelta = core.GetMouseDelta();
 		*outDeltaX = mouseDelta.x;
 		*outDeltaY = mouseDelta.y;
+
+	});
+
+}
+
+/// <summary>
+/// 指定Gamepad Slotの現在状態とこのFrameのButton変化を取得する。
+/// </summary>
+/// <param name="coreHandle">操作対象CoreのOpaque Handle</param>
+/// <param name="gamepadIndex">0始まりのGamepad Slot</param>
+/// <param name="outState">Gamepad状態を書き込む出力先</param>
+/// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
+CoreResult CORE_CALL Core_InputGetGamepadState(
+	CoreHandle coreHandle,
+	int32_t gamepadIndex,
+	CoreGamepadState* outState) {
+
+	if (outState == nullptr || gamepadIndex < 0 || gamepadIndex >= InputManager::MaxGamepadCount) {
+
+		SetLastError("Gamepad state output must not be null and gamepadIndex must be between 0 and 3.");
+		return CoreResult_InvalidArgument;
+
+	}
+	return InvokeCore(coreHandle, [gamepadIndex, outState](CoreRuntime& core) {
+
+		*outState = core.GetGamepadState(gamepadIndex);
 
 	});
 
@@ -1813,6 +1931,345 @@ CoreResult CORE_CALL Model_IsAnimationFinished(
 }
 
 /// <summary>
+/// 現在のAnimation時刻でのSkeleton NodeのModel空間位置を取得する。
+/// </summary>
+/// <param name="modelHandle">操作対象ModelのOpaque Handle</param>
+/// <param name="nodeNameUtf8">UTF-8で渡すSkeleton Node名</param>
+/// <param name="outPosition">X / Y / Zの3要素を書き込む出力先</param>
+/// <param name="outFound">見つかった場合は1、それ以外は0を書き込む出力先</param>
+/// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
+CoreResult CORE_CALL Model_TryGetNodePosition(
+	ModelHandle modelHandle,
+	const char* nodeNameUtf8,
+	float* outPosition,
+	int32_t* outFound) {
+
+	if (nodeNameUtf8 == nullptr || nodeNameUtf8[0] == '\0' || outPosition == nullptr || outFound == nullptr) {
+
+		SetLastError("Node name and output pointers must be valid.");
+		return CoreResult_InvalidArgument;
+
+	}
+	return InvokeModel(modelHandle, [nodeNameUtf8, outPosition, outFound](CoreRuntime& core, std::uint64_t id) {
+
+		DirectX::XMFLOAT3 position{};
+		const bool found = core.TryGetModelNodePosition(id, nodeNameUtf8, position);
+		outPosition[0] = position.x;
+		outPosition[1] = position.y;
+		outPosition[2] = position.z;
+		*outFound = found ? 1 : 0;
+
+	});
+
+}
+
+/// <summary>
+/// Skeleton NodeのLocal回転へ、Animationの上から重ねる回転Offsetを設定する。
+/// </summary>
+/// <param name="modelHandle">操作対象ModelのOpaque Handle</param>
+/// <param name="nodeNameUtf8">UTF-8で渡すSkeleton Node名</param>
+/// <param name="x">QuaternionのX成分</param>
+/// <param name="y">QuaternionのY成分</param>
+/// <param name="z">QuaternionのZ成分</param>
+/// <param name="w">QuaternionのW成分</param>
+/// <param name="outFound">見つかった場合は1、それ以外は0を書き込む出力先</param>
+/// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
+CoreResult CORE_CALL Model_SetNodeRotationOffset(
+	ModelHandle modelHandle,
+	const char* nodeNameUtf8,
+	float x,
+	float y,
+	float z,
+	float w,
+	int32_t* outFound) {
+
+	const float lengthSquared = x * x + y * y + z * z + w * w;
+	if (nodeNameUtf8 == nullptr || nodeNameUtf8[0] == 0 || outFound == nullptr ||
+		!std::isfinite(lengthSquared) || lengthSquared < 0.000001f) {
+
+		SetLastError("Node name, output pointer, and a non-zero finite quaternion are required.");
+		return CoreResult_InvalidArgument;
+
+	}
+	return InvokeModel(modelHandle, [nodeNameUtf8, x, y, z, w, outFound](CoreRuntime& core, std::uint64_t id) {
+
+		*outFound = core.SetModelNodeRotationOffset(id, nodeNameUtf8, DirectX::XMFLOAT4(x, y, z, w)) ? 1 : 0;
+
+	});
+
+}
+
+/// <summary>
+/// Animationの上から重ねた回転Offsetをすべて外す。
+/// </summary>
+/// <param name="modelHandle">操作対象ModelのOpaque Handle</param>
+/// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
+CoreResult CORE_CALL Model_ClearNodeRotationOffsets(ModelHandle modelHandle) {
+
+	return InvokeModel(modelHandle, [](CoreRuntime& core, std::uint64_t id) {
+
+		core.ClearModelNodeRotationOffsets(id);
+
+	});
+
+}
+
+/// <summary>
+/// 次のClip切り替えから使うCrossfadeの秒数を設定する。
+/// </summary>
+/// <param name="modelHandle">操作対象ModelのOpaque Handle</param>
+/// <param name="seconds">補間にかける秒数</param>
+/// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
+CoreResult CORE_CALL Model_SetAnimationCrossfade(ModelHandle modelHandle, float seconds) {
+
+	if (!std::isfinite(seconds) || seconds < 0.0f) {
+
+		SetLastError("Animation crossfade seconds must be finite and not negative.");
+		return CoreResult_InvalidArgument;
+
+	}
+	return InvokeModel(modelHandle, [seconds](CoreRuntime& core, std::uint64_t id) {
+
+		core.SetModelAnimationCrossfade(id, seconds);
+
+	});
+
+}
+
+/// <summary>
+/// 同一Modelの表示Poseを別Instanceへ複写して固定する。
+/// </summary>
+/// <param name="destinationHandle">Sway・Physics・Instancingなしの固定先</param>
+/// <param name="sourceHandle">同じCore・Import Modelの取得元</param>
+/// <returns>成功または引数・Handle・Thread違反の結果</returns>
+CoreResult CORE_CALL Model_CopyPoseFrom(ModelHandle destinationHandle, ModelHandle sourceHandle) {
+
+	ModelHandleState* source = FindModelHandle(sourceHandle);
+	if (source == nullptr || FindCore(source->core) == nullptr) {
+
+		SetLastError("Source model handle is invalid or its Core was destroyed.");
+		return CoreResult_InvalidHandle;
+
+	}
+	return InvokeModel(destinationHandle, [sourceHandle, destinationHandle](CoreRuntime& core, std::uint64_t id) {
+
+		ModelHandleState* source = FindModelHandle(sourceHandle);
+		if (source == nullptr || FindCore(source->core) == nullptr) {
+
+			throw std::invalid_argument("Source model handle is invalid.");
+
+		}
+		if (source->core != &core || destinationHandle == sourceHandle) {
+
+			throw std::invalid_argument("Pose source must be a distinct model in the same Core.");
+
+		}
+		core.CopyModelPoseFrom(id, source->id);
+
+	});
+
+}
+
+/// <summary>
+/// UTF-8 JSON配列から、NULを含まない元Slot名を検証して読む。
+/// </summary>
+/// <param name="namesJsonUtf8">UTF-8の文字列配列</param>
+/// <returns>検証済みのSlot名</returns>
+static std::vector<std::string> ReadSourceSlotNames(const char* namesJsonUtf8) {
+
+	const auto names = nlohmann::json::parse(namesJsonUtf8, nullptr, false);
+	if (!names.is_array()) {
+
+		throw std::invalid_argument("Source slots must be a JSON string array.");
+
+	}
+	std::vector<std::string> slots;
+	for (const auto& name : names) {
+
+		if (!name.is_string() || name.get_ref<const std::string&>().empty()
+			|| name.get_ref<const std::string&>().find('\0') != std::string::npos) {
+
+			throw std::invalid_argument("Source slot names must be nonempty strings without NUL.");
+
+		}
+		slots.push_back(name.get<std::string>());
+
+	}
+	return slots;
+
+}
+
+/// <summary>
+/// 指定した元Slotをこの非Instanced Modelだけ非表示にする。
+/// </summary>
+/// <param name="modelHandle">対象Model</param>
+/// <param name="slotsJsonUtf8">非表示にするSlot名のUTF-8 JSON配列。空配列で解除</param>
+/// <returns>成功または検証Error</returns>
+CoreResult CORE_CALL Model_SetHiddenSourceSlots(ModelHandle modelHandle, const char* slotsJsonUtf8) {
+
+	if (slotsJsonUtf8 == nullptr) {
+
+		SetLastError("Hidden source slots require a JSON string array.");
+		return CoreResult_InvalidArgument;
+
+	}
+	return InvokeModel(modelHandle, [slotsJsonUtf8](CoreRuntime& core, std::uint64_t id) {
+
+		core.SetModelHiddenSourceSlots(id, ReadSourceSlotNames(slotsJsonUtf8));
+
+	});
+
+}
+
+/// <summary>
+/// 非Instanced Modelの全Slotを共有Materialで上書きする。
+/// </summary>
+/// <param name="modelHandle">対象Model</param>
+/// <param name="materialHandle">同じCoreのMaterial。nullで解除</param>
+/// <returns>Handle・Main Thread検証の結果</returns>
+CoreResult CORE_CALL Model_SetMaterialForAllSlots(ModelHandle modelHandle, MaterialHandle materialHandle) {
+
+	ModelHandleState* model = FindModelHandle(modelHandle);
+	MaterialHandleState* material = materialHandle != nullptr ? FindMaterialHandle(materialHandle) : nullptr;
+	if (model == nullptr || (materialHandle != nullptr && (material == nullptr || material->core != model->core))) {
+
+		SetLastError("Model and Material must be valid and belong to the same Core.");
+		return CoreResult_InvalidHandle;
+
+	}
+	return InvokeModel(modelHandle, [material](CoreRuntime& core, std::uint64_t id) {
+
+		core.SetModelMaterialForAllSlots(id, material != nullptr ? material->id : 0);
+
+	});
+
+}
+
+/// <summary>
+/// ModelをSceneまたは画面効果後へ分類する。
+/// </summary>
+/// <param name="modelHandle">対象Model</param>
+/// <param name="renderLayer">描画層</param>
+/// <returns>Handle・Main Thread・引数検証の結果</returns>
+CoreResult CORE_CALL Model_SetRenderLayer(ModelHandle modelHandle, CoreRenderLayer renderLayer) {
+
+	if (renderLayer != CoreRenderLayer_Scene && renderLayer != CoreRenderLayer_AfterPostProcess) {
+
+		SetLastError("Render layer must be Scene or AfterPostProcess.");
+		return CoreResult_InvalidArgument;
+
+	}
+	return InvokeModel(modelHandle, [renderLayer](CoreRuntime& core, std::uint64_t id) {
+
+		core.SetModelRenderLayer(id, renderLayer);
+
+	});
+
+}
+
+/// <summary>
+/// 共有Materialを変更せずModel Instanceの色・Alpha・合成を上書きする。
+/// </summary>
+/// <param name="modelHandle">対象Model</param>
+/// <param name="r">有限で0以上の赤倍率</param>
+/// <param name="g">有限で0以上の緑倍率</param>
+/// <param name="b">有限で0以上の青倍率</param>
+/// <param name="a">0〜1のAlpha倍率</param>
+/// <param name="blendMode">Opaque・Transparent・Additive</param>
+/// <returns>成功または引数・Handle・Thread違反の結果</returns>
+CoreResult CORE_CALL Model_SetTintOverride(ModelHandle modelHandle, float r, float g, float b, float a, CoreBlendMode blendMode) {
+
+	if (!std::isfinite(r) || !std::isfinite(g) || !std::isfinite(b) || !std::isfinite(a) ||
+		r < 0.0f || g < 0.0f || b < 0.0f || a < 0.0f || a > 1.0f ||
+		blendMode < CoreBlendMode_Opaque || blendMode > CoreBlendMode_Additive) {
+
+		SetLastError("Tint must be finite, RGB non-negative, Alpha in [0,1], and blend mode valid.");
+		return CoreResult_InvalidArgument;
+
+	}
+	return InvokeModel(modelHandle, [r, g, b, a, blendMode](CoreRuntime& core, std::uint64_t id) {
+
+		core.SetModelTintOverride(id, { r, g, b, a }, blendMode);
+
+	});
+
+}
+
+/// <summary>
+/// 複数Morphを独立したWeightで合成する。
+/// </summary>
+/// <param name="modelHandle">対象Model</param>
+/// <param name="weights">入力配列</param>
+/// <param name="count">配列要素数</param>
+/// <returns>検証結果</returns>
+CoreResult CORE_CALL Model_SetMorphWeights(ModelHandle modelHandle, const CoreMorphWeightData* weights, uint32_t count) {
+
+	if (count > 8 || (count > 0 && weights == nullptr)) {
+
+		SetLastError("Morph weights require at most 8 targets and a valid array.");
+		return CoreResult_InvalidArgument;
+
+	}
+	std::vector<std::pair<std::string, float>> requests;
+	for (uint32_t i = 0; i < count; ++i) {
+
+		if (weights[i].targetNameUtf8 == nullptr || weights[i].targetNameUtf8[0] == '\0' ||
+			!std::isfinite(weights[i].weight) || weights[i].weight < 0 || weights[i].weight > 1) {
+
+			SetLastError("Morph names and weights [0,1] must be valid.");
+			return CoreResult_InvalidArgument;
+
+		}
+		if (std::any_of(requests.begin(), requests.end(), [&](const auto& value) { return value.first == weights[i].targetNameUtf8; })) {
+
+			SetLastError("Duplicate Morph name.");
+			return CoreResult_InvalidArgument;
+
+		}
+		requests.emplace_back(weights[i].targetNameUtf8, weights[i].weight);
+
+	}
+	return InvokeModel(modelHandle, [&](CoreRuntime& core, std::uint64_t id) { core.SetModelMorphWeights(id, requests); });
+
+}
+
+/// <summary>
+/// Modelの実際のMorph名を呼出元Bufferへコピーする。
+/// </summary>
+/// <param name="modelHandle">対象Model</param>
+/// <param name="buffer">出力Buffer</param>
+/// <param name="capacity">容量Byte数</param>
+/// <param name="requiredBytes">必要Byte数</param>
+/// <returns>検証結果</returns>
+CoreResult CORE_CALL Model_GetMorphNames(ModelHandle modelHandle, char* buffer, uint32_t capacity, uint32_t* requiredBytes) {
+
+	if (requiredBytes == nullptr || (capacity > 0 && buffer == nullptr)) {
+
+		SetLastError("Morph name output pointers must be valid.");
+		return CoreResult_InvalidArgument;
+
+	}
+	return InvokeModel(modelHandle, [&](CoreRuntime& core, std::uint64_t id) {
+
+		std::string names = core.GetModelMorphNames(id);
+		*requiredBytes = static_cast<uint32_t>(names.size() + 1);
+		if (capacity == 0) {
+
+			return;
+
+		}
+		if (capacity < *requiredBytes) {
+
+			throw std::invalid_argument("Morph name buffer too small.");
+
+		}
+		std::memcpy(buffer, names.c_str(), names.size() + 1);
+
+	});
+
+}
+
+/// <summary>
 /// ModelのMorphを設定する。
 /// </summary>
 /// <param name="modelHandle">操作対象ModelのOpaque Handle</param>
@@ -2112,17 +2569,89 @@ CoreResult CORE_CALL Material_SetVisible(
 
 }
 
+
 /// <summary>
-/// MaterialのBlend Modeを設定する。
+/// 元SlotのTextureとDiffuse色を引き継ぐか設定する。
 /// </summary>
-/// <param name="materialHandle">操作対象MaterialのOpaque Handle</param>
-/// <param name="blendMode">適用するOpaque / Transparent Blend Mode</param>
-/// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
+/// <param name="materialHandle">対象Material</param>
+/// <param name="enabled">0または1</param>
+/// <returns>成功または検証Error</returns>
+CoreResult CORE_CALL Material_SetSurfaceInheritance(MaterialHandle materialHandle, int32_t enabled) {
+
+	if (enabled != 0 && enabled != 1) {
+
+		SetLastError("Surface inheritance expects 0 or 1.");
+		return CoreResult_InvalidArgument;
+
+	}
+	return InvokeMaterial(materialHandle, [enabled](CoreRuntime& core, std::uint64_t id) {
+
+		core.SetMaterialSurfaceInheritance(id, enabled != 0);
+
+	});
+
+}
+
+/// <summary>
+/// 元Slotの合成と名前で演出の対象を選別する。
+/// </summary>
+/// <param name="materialHandle">対象Material</param>
+/// <param name="opaqueOnly">Opaqueだけを対象にする場合は1、全合成なら0</param>
+/// <param name="excludedSlotsJsonUtf8">除外名のUTF-8 JSON配列。空配列で解除</param>
+/// <returns>成功または検証Error</returns>
+CoreResult CORE_CALL Material_SetSurfaceSelection(MaterialHandle materialHandle, int32_t opaqueOnly, const char* excludedSlotsJsonUtf8) {
+
+	if ((opaqueOnly != 0 && opaqueOnly != 1) || excludedSlotsJsonUtf8 == nullptr) {
+
+		SetLastError("Surface selection expects a boolean flag and a JSON string array.");
+		return CoreResult_InvalidArgument;
+
+	}
+	return InvokeMaterial(materialHandle, [opaqueOnly, excludedSlotsJsonUtf8](CoreRuntime& core, std::uint64_t id) {
+
+		core.SetMaterialSurfaceSelection(id, opaqueOnly != 0, ReadSourceSlotNames(excludedSlotsJsonUtf8));
+
+	});
+
+}
+
+/// <summary>
+/// ModelまたはFullscreenのPSOを再生前にCacheへ用意する。
+/// </summary>
+/// <param name="materialHandle">対象Material</param>
+/// <param name="useSkinning">Skinningありなら1、なしなら0</param>
+/// <param name="fullscreen">Fullscreenなら1、Modelなら0</param>
+/// <returns>成功または検証Error</returns>
+CoreResult CORE_CALL Material_Prepare(MaterialHandle materialHandle, int32_t useSkinning, int32_t fullscreen) {
+
+	if ((useSkinning != 0 && useSkinning != 1) || (fullscreen != 0 && fullscreen != 1)
+		|| (useSkinning != 0 && fullscreen != 0)) {
+
+		SetLastError("Material preparation expects boolean flags; fullscreen cannot use skinning.");
+		return CoreResult_InvalidArgument;
+
+	}
+	return InvokeMaterial(materialHandle, [useSkinning, fullscreen](CoreRuntime& core, std::uint64_t id) {
+
+		core.PrepareMaterial(id, useSkinning != 0, fullscreen != 0);
+
+	});
+
+}
+
+/// <summary>
+/// Materialの合成方法を設定する。
+/// </summary>
+/// <param name="materialHandle">対象Material</param>
+/// <param name="blendMode">合成方法</param>
+/// <returns>成功または検証Error</returns>
 CoreResult CORE_CALL Material_SetBlendMode(
 	MaterialHandle materialHandle,
 	CoreBlendMode blendMode) {
 
-	if (blendMode != CoreBlendMode_Opaque && blendMode != CoreBlendMode_Transparent) {
+	if (blendMode != CoreBlendMode_Opaque &&
+		blendMode != CoreBlendMode_Transparent &&
+		blendMode != CoreBlendMode_Additive) {
 
 		SetLastError("Material BlendMode is invalid.");
 		return CoreResult_InvalidArgument;
@@ -3322,6 +3851,68 @@ CoreResult CORE_CALL PhysicsBody_IsTriggerOverlapping(
 }
 
 /// <summary>
+/// PhysX SceneへRaycastし、最も近いBlocking Hitを取得する。
+/// </summary>
+/// <param name="coreHandle">操作対象CoreのOpaque Handle</param>
+/// <param name="raycastData">RayとCollision Filter設定</param>
+/// <param name="outHit">Hit結果を書き込む出力先</param>
+/// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
+CoreResult CORE_CALL Core_PhysicsRaycast(
+	CoreHandle coreHandle,
+	const CorePhysicsRaycastData* raycastData,
+	CorePhysicsRaycastHit* outHit) {
+
+	if (raycastData == nullptr || outHit == nullptr) {
+
+		SetLastError("Physics raycast data and output must not be null.");
+		return CoreResult_InvalidArgument;
+
+	}
+	const std::array<float, 7> finiteValues = {
+		raycastData->origin[0],
+		raycastData->origin[1],
+		raycastData->origin[2],
+		raycastData->direction[0],
+		raycastData->direction[1],
+		raycastData->direction[2],
+		raycastData->distance
+	};
+	if (std::any_of(finiteValues.begin(), finiteValues.end(), [](float value) {
+
+		return !std::isfinite(value);
+
+	}) || raycastData->distance <= 0.0f) {
+
+		SetLastError("Physics raycast data must be finite and distance must be positive.");
+		return CoreResult_InvalidArgument;
+
+	}
+
+	CoreRuntime* core = FindCore(coreHandle);
+	if (core == nullptr) {
+
+		SetLastError("Invalid Core handle.");
+		return CoreResult_InvalidHandle;
+
+	}
+	try {
+
+		CorePhysicsRaycastHit hit{};
+		core->RaycastPhysics(*raycastData, hit);
+		*outHit = hit;
+		ClearLastError();
+		return CoreResult_Success;
+
+	}
+	catch (...) {
+
+		return TranslateCurrentException();
+
+	}
+
+}
+
+/// <summary>
 /// Physics Bodyの対象を破棄する。
 /// </summary>
 /// <param name="bodyHandle">操作対象Physics BodyのOpaque Handle</param>
@@ -3469,6 +4060,82 @@ CoreResult CORE_CALL ParticleEffect_SetPosition(
 	return InvokeParticleEffect(effectHandle, [=](CoreRuntime& core, int handle) {
 
 		core.SetParticleEffectPosition(handle, { x, y, z });
+
+	});
+
+}
+
+/// <summary>
+/// Particle Effectの広がりと粒の大きさへ掛ける倍率を設定する。
+/// </summary>
+/// <param name="effectHandle">対象Particle EffectのHandle</param>
+/// <param name="scale">倍率</param>
+/// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
+CoreResult CORE_CALL ParticleEffect_SetScale(
+	CoreParticleEffectHandle effectHandle,
+	float scale) {
+
+	if (!std::isfinite(scale) || scale <= 0.0f) {
+
+		SetLastError("Particle Effect scale must be finite and greater than zero.");
+		return CoreResult_InvalidArgument;
+
+	}
+	return InvokeParticleEffect(effectHandle, [=](CoreRuntime& core, int handle) {
+
+		core.SetParticleEffectScale(handle, scale);
+
+	});
+
+}
+
+/// <summary>
+/// Instance位置を中心にParticle本体とTrailを回転する。
+/// </summary>
+/// <param name="effectHandle">対象Particle EffectのHandle</param>
+/// <param name="xDegrees">X軸のEuler角、度</param>
+/// <param name="yDegrees">Y軸のEuler角、度</param>
+/// <param name="zDegrees">Z軸のEuler角、度</param>
+/// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
+CoreResult CORE_CALL ParticleEffect_SetRotation(
+	CoreParticleEffectHandle effectHandle,
+	float xDegrees,
+	float yDegrees,
+	float zDegrees) {
+
+	if (!std::isfinite(xDegrees) || !std::isfinite(yDegrees) || !std::isfinite(zDegrees)) {
+
+		SetLastError("Particle Effect rotation must contain finite degree values.");
+		return CoreResult_InvalidArgument;
+
+	}
+	return InvokeParticleEffect(effectHandle, [=](CoreRuntime& core, int handle) {
+
+		core.SetParticleEffectRotation(handle, { xDegrees, yDegrees, zDegrees });
+
+	});
+
+}
+
+/// <summary>
+/// Particle Effect Instance単位の時間倍率を設定する。
+/// </summary>
+/// <param name="effectHandle">対象Particle EffectのHandle</param>
+/// <param name="timeScale">時間倍率</param>
+/// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
+CoreResult CORE_CALL ParticleEffect_SetTimeScale(
+	CoreParticleEffectHandle effectHandle,
+	float timeScale) {
+
+	if (!std::isfinite(timeScale) || timeScale < 0.0f) {
+
+		SetLastError("Particle Effect time scale must be finite and zero or greater.");
+		return CoreResult_InvalidArgument;
+
+	}
+	return InvokeParticleEffect(effectHandle, [=](CoreRuntime& core, int handle) {
+
+		core.SetParticleEffectTimeScale(handle, timeScale);
 
 	});
 

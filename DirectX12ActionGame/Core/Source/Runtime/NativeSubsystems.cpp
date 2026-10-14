@@ -1,4 +1,4 @@
-#include "pch.h"
+﻿#include "pch.h"
 
 #include "NativeSubsystems.h"
 
@@ -617,6 +617,66 @@ bool NativeSubsystems::IsPhysicsBodyTriggerOverlapping(
 }
 
 /// <summary>
+/// PhysX SceneへRaycastする。
+/// </summary>
+/// <param name="raycastData">RayとCollision Filter設定</param>
+/// <param name="outHit">Hit結果を書き込む出力先</param>
+/// <returns>Hitした場合はtrueを返す。</returns>
+bool NativeSubsystems::RaycastPhysics(
+	const CorePhysicsRaycastData& raycastData,
+	CorePhysicsRaycastHit& outHit) const {
+
+	if ((raycastData.collisionLayer & ~PhysicsCollisionLayerGameplayMask) != 0 ||
+		(raycastData.collisionMask & ~PhysicsCollisionLayerGameplayMask) != 0) {
+
+		throw std::invalid_argument(
+			"Physics raycast collision layers must use the gameplay layer range.");
+
+	}
+
+	PhysicsSystem::RaycastQuery query;
+	query.origin = {
+		raycastData.origin[0],
+		raycastData.origin[1],
+		raycastData.origin[2]
+	};
+	query.direction = {
+		raycastData.direction[0],
+		raycastData.direction[1],
+		raycastData.direction[2]
+	};
+	query.distance = raycastData.distance;
+	query.collisionLayer = raycastData.collisionLayer;
+	query.collisionMask = raycastData.collisionMask;
+	query.collisionId = raycastData.collisionId;
+	query.ignoredCollisionIds = raycastData.ignoredCollisionIds;
+	query.hitTriggers = raycastData.hitTriggers != 0;
+	query.hitStatic = raycastData.hitStatic != 0;
+	query.hitDynamic = raycastData.hitDynamic != 0;
+
+	PhysicsSystem::RaycastHit nativeHit;
+	const bool didHit = m_physicsSystem.Raycast(query, nativeHit);
+	outHit = {};
+	outHit.hit = didHit ? 1 : 0;
+	if (!didHit) {
+
+		return false;
+
+	}
+
+	outHit.position[0] = nativeHit.position.x;
+	outHit.position[1] = nativeHit.position.y;
+	outHit.position[2] = nativeHit.position.z;
+	outHit.normal[0] = nativeHit.normal.x;
+	outHit.normal[1] = nativeHit.normal.y;
+	outHit.normal[2] = nativeHit.normal.z;
+	outHit.distance = nativeHit.distance;
+	outHit.collisionId = nativeHit.collisionId;
+	return true;
+
+}
+
+/// <summary>
 /// Physics Bodyを破棄する。
 /// </summary>
 /// <param name="bodyId">対象Physics BodyのRuntime ID</param>
@@ -670,6 +730,39 @@ void NativeSubsystems::SetParticleEffectPosition(
 	const DirectX::XMFLOAT3& position) {
 
 	m_particleEffectManager.SetPosition(effectHandle, position);
+
+}
+
+/// <summary>
+/// Particle Effectの広がりと粒の大きさへ掛ける倍率を設定する。
+/// </summary>
+/// <param name="effectHandle">対象Particle EffectのHandle</param>
+/// <param name="scale">倍率</param>
+void NativeSubsystems::SetParticleEffectScale(int effectHandle, float scale) {
+
+	m_particleEffectManager.SetScale(effectHandle, scale);
+
+}
+
+/// <summary>
+/// Instance位置を中心にParticle本体とTrailを回転する。
+/// </summary>
+/// <param name="effectHandle">対象Particle EffectのHandle</param>
+/// <param name="rotation">X・Y・ZのEuler角、度</param>
+void NativeSubsystems::SetParticleEffectRotation(int effectHandle, const DirectX::XMFLOAT3& rotation) {
+
+	m_particleEffectManager.SetRotation(effectHandle, rotation);
+
+}
+
+/// <summary>
+/// Particle Effect Instance単位の時間倍率を設定する。
+/// </summary>
+/// <param name="effectHandle">対象Particle EffectのHandle</param>
+/// <param name="timeScale">時間倍率</param>
+void NativeSubsystems::SetParticleEffectTimeScale(int effectHandle, float timeScale) {
+
+	m_particleEffectManager.SetTimeScale(effectHandle, timeScale);
 
 }
 
@@ -856,6 +949,13 @@ PhysicsSettings NativeSubsystems::CreatePhysicsSettings(const CorePhysicsBodyDat
 
 		throw std::invalid_argument(
 			"PhysicsBody friction must be non-negative and restitution must be 0 to 1.");
+
+	}
+	if ((bodyData.collisionLayer & ~PhysicsCollisionLayerGameplayMask) != 0 ||
+		(bodyData.collisionMask & ~PhysicsCollisionLayerGameplayMask) != 0) {
+
+		throw std::invalid_argument(
+			"PhysicsBody collision layers must use the gameplay layer range.");
 
 	}
 

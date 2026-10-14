@@ -53,7 +53,7 @@
       <PrecompiledHeader>Use</PrecompiledHeader>
       <PrecompiledHeaderFile>pch.h</PrecompiledHeaderFile>
       <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
-      <AdditionalIncludeDirectories>$(ProjectDir)Source\Common;$(ProjectDir)Source\Runtime;$(ProjectDir)Source\Assets;$(ProjectDir)Source\Rendering;$(ProjectDir)Source\Audio;$(ProjectDir)Source\Physics;$(ProjectDir)Source\Particles;$(ProjectDir)Source\Platform;$(ProjectDir)Source\Debug;$(ProjectDir)Source\Text;$(ProjectDir)Include;$(ProjectDir)ThirdParty;$(ProjectDir)ThirdParty\Assimp\include;$(ProjectDir)ThirdParty\PhysX\include;$(ProjectDir)ThirdParty\OpenALSoft\include;$(ProjectDir)ThirdParty\ImGui;$(ProjectDir)ThirdParty\ImGui\backends;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(ProjectDir)Source\Common;$(ProjectDir)Source\Runtime;$(ProjectDir)Source\Assets;$(ProjectDir)Source\Rendering;$(ProjectDir)Source\Audio;$(ProjectDir)Source\Physics;$(ProjectDir)Source\Particles;$(ProjectDir)Source\Platform;$(ProjectDir)Source\Debug;$(ProjectDir)Source\Text;$(ProjectDir)Include;$(ProjectDir)ThirdParty;$(ProjectDir)ThirdParty\Assimp\include;$(ProjectDir)ThirdParty\PhysX\include;$(ProjectDir)ThirdParty\OpenALSoft\include;$(ProjectDir)ThirdParty\SDL3\include;$(ProjectDir)ThirdParty\ImGui;$(ProjectDir)ThirdParty\ImGui\backends;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <PreprocessorDefinitions>CORE_EXPORTS;WIN32;_WINDOWS;AL_LIBTYPE_STATIC;PX_PHYSX_STATIC_LIB;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
     <Link>
@@ -61,13 +61,14 @@
       <GenerateDebugInformation>true</GenerateDebugInformation>
       <ProgramDatabaseFile>$(IntDir)Core.pdb</ProgramDatabaseFile>
       <ImportLibrary>$(IntDir)Core.lib</ImportLibrary>
-      <AdditionalDependencies>d3d12.lib;dxgi.lib;avrt.lib;OpenAL32.lib;PhysXExtensions_static_64.lib;PhysXPvdSDK_static_64.lib;PhysX_static_64.lib;PhysXCommon_static_64.lib;PhysXFoundation_static_64.lib;%(AdditionalDependencies)</AdditionalDependencies>
-      <AdditionalLibraryDirectories>$(ProjectDir)ThirdParty\PhysX\lib-static\$(Configuration);$(ProjectDir)ThirdParty\OpenALSoft\lib-static\$(Configuration);$(ProjectDir)ThirdParty\Assimp\lib-static\$(Configuration);%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+      <AdditionalDependencies>d3d12.lib;dxgi.lib;avrt.lib;OpenAL32.lib;SDL3-static.lib;winmm.lib;imm32.lib;version.lib;setupapi.lib;dinput8.lib;gdi32.lib;advapi32.lib;oleaut32.lib;uuid.lib;PhysXExtensions_static_64.lib;PhysXPvdSDK_static_64.lib;PhysX_static_64.lib;PhysXCommon_static_64.lib;PhysXFoundation_static_64.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalLibraryDirectories>$(ProjectDir)ThirdParty\PhysX\lib-static\$(Configuration);$(ProjectDir)ThirdParty\OpenALSoft\lib-static\$(Configuration);$(ProjectDir)ThirdParty\Assimp\lib-static\$(Configuration);$(ProjectDir)ThirdParty\SDL3\lib-static\$(Configuration);%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
     </Link>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
     <ClCompile>
       <PreprocessorDefinitions>_DEBUG;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <RuntimeLibrary>MultiThreadedDebug</RuntimeLibrary>
     </ClCompile>
     <Link>
       <AdditionalDependencies>assimp-vc143-mtd.lib;zlibstaticd.lib;%(AdditionalDependencies)</AdditionalDependencies>
@@ -85,6 +86,7 @@ dotnet ClangSharpPInvokeGenerator %40CoreBindings.clangsharp</Command>
       <FunctionLevelLinking>true</FunctionLevelLinking>
       <IntrinsicFunctions>true</IntrinsicFunctions>
       <PreprocessorDefinitions>NDEBUG;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <RuntimeLibrary>MultiThreaded</RuntimeLibrary>
     </ClCompile>
     <Link>
       <EnableCOMDATFolding>true</EnableCOMDATFolding>

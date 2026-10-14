@@ -1,0 +1,48 @@
+{
+  "name": "blackhole_marker",
+  "loop": false,
+  "emitter": {
+    "count": 64,
+    "phaseSpread": true
+  },
+  "render": {
+    "color": [
+      0.05,
+      0.0,
+      1.0,
+      1.0
+    ],
+    "texture": "Textures/Fairy.png",
+    "headSize": 0.08,
+    "headBrightness": 6.0,
+    "trailEnabled": true,
+    "trailSampleCount": 10,
+    "trailSize": 0.05,
+    "trailBrightness": 4.0
+  },
+  "states": [
+    {
+      "name": "mark",
+      "motion": "orbit",
+      "ease": "easeOutCubic",
+      "duration": 0.4,
+      "localPosition": [
+        0.0,
+        0.05,
+        0.0
+      ],
+      "direction": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "radius": 3.0,
+      "radiusTo": 1.5,
+      "heightFrom": 0.0,
+      "heightTo": 0.0,
+      "angularSpeed": 4.0,
+      "noiseStrength": 0.0,
+      "noiseSpeed": 1.0
+    }
+  ]
+}

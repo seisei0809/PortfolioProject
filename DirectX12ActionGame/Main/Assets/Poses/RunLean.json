@@ -1,0 +1,85 @@
+{
+  "name": "RunLean",
+  "duration": 1.0,
+  "loop": true,
+  "tracks": [
+    {
+      "node": "CH_Spine",
+      "keys": [
+        {
+          "time": 0.0,
+          "rotation": [
+            0,
+            0,
+            15
+          ]
+        }
+      ]
+    },
+    {
+      "node": "CH_Head",
+      "keys": [
+        {
+          "time": 0.0,
+          "rotation": [
+            0,
+            0,
+            -10
+          ]
+        }
+      ]
+    },
+    {
+      "node": "CH_Shin_L",
+      "keys": [
+        {
+          "time": 0.0,
+          "rotation": [
+            -25,
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "node": "CH_Shin_R",
+      "keys": [
+        {
+          "time": 0.0,
+          "rotation": [
+            -25,
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "node": "CH_Thigh_L",
+      "keys": [
+        {
+          "time": 0.0,
+          "rotation": [
+            -8,
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "node": "CH_Thigh_R",
+      "keys": [
+        {
+          "time": 0.0,
+          "rotation": [
+            -8,
+            0,
+            0
+          ]
+        }
+      ]
+    }
+  ]
+}

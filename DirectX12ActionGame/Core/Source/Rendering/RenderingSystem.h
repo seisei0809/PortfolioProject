@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 
 #include <Core/CoreAPI.h>
 
@@ -8,6 +8,7 @@ struct CoreBuildSettings;
 class PreparedAssetCache;
 class PhysicsSystem;
 class ParticleEffectManager;
+class WindowSystem;
 
 /// <summary>
 /// RenderingAudioDebugDataで受け渡すDataをまとめる構造体。
@@ -52,14 +53,14 @@ public:
 	/// <summary>
 	/// 使用するResourceと初期状態を構築する。
 	/// </summary>
-	/// <param name="hwnd">描画対象Win32 WindowのHWND</param>
+	/// <param name="window">描画対象WindowとMessageを処理する管理元</param>
 	/// <param name="settings">Initializeへ適用する設定Data</param>
 	/// <param name="preparedAssets">Workerで準備済みCPU Asset Cache</param>
 	/// <param name="physicsSystem">Bone Sway連携に参照するPhysicsSystem</param>
 	/// <param name="particleEffects">描画対象Particle一覧</param>
 	/// <param name="audioInitializationTimeMilliseconds">Audio Subsystem初期化に要した時間（ms）</param>
 	void Initialize(
-		HWND hwnd,
+		WindowSystem& window,
 		const CoreBuildSettings& settings,
 		PreparedAssetCache& preparedAssets,
 		PhysicsSystem& physicsSystem,
@@ -95,6 +96,11 @@ public:
 		double fps,
 		bool toggleVisibility,
 		const RenderingAudioDebugData& audioDebugData);
+	/// <summary>
+	/// Debug UIが表示中か返す。
+	/// </summary>
+	/// <returns>表示中ならtrue</returns>
+	bool IsDebugUiVisible() const;
 	/// <summary>
 	/// Frameを開始する。
 	/// </summary>
@@ -191,6 +197,76 @@ public:
 	/// <returns>条件を満たす場合はtrueを返す。</returns>
 	bool IsModelAnimationFinished(std::uint64_t modelId) const;
 	/// <summary>
+	/// 現在のAnimation時刻でのSkeleton NodeのModel空間位置を取得する。
+	/// </summary>
+	/// <param name="modelId">対象ModelのRuntime ID</param>
+	/// <param name="nodeName">Skeleton Node名</param>
+	/// <param name="outPosition">見つかった場合のModel空間位置</param>
+	/// <returns>Model Instanceが生成済みでNodeが見つかった場合はtrueを返す。</returns>
+	bool TryGetModelNodePosition(std::uint64_t modelId, std::string_view nodeName, DirectX::XMFLOAT3& outPosition) const;
+	/// <summary>
+	/// Skeleton NodeのLocal回転へ、Animationの上から重ねる回転Offsetを設定する。
+	/// </summary>
+	/// <param name="modelId">対象ModelのRuntime ID</param>
+	/// <param name="nodeName">Skeleton Node名</param>
+	/// <param name="rotation">重ねる回転（Quaternion）</param>
+	/// <returns>Model Instanceが生成済みでNodeが見つかった場合はtrueを返す。</returns>
+	bool SetModelNodeRotationOffset(std::uint64_t modelId, std::string_view nodeName, const DirectX::XMFLOAT4& rotation);
+	/// <summary>
+	/// Animationの上から重ねた回転Offsetをすべて外す。
+	/// </summary>
+	/// <param name="modelId">対象ModelのRuntime ID</param>
+	void ClearModelNodeRotationOffsets(std::uint64_t modelId);
+	/// <summary>
+	/// 次のClip切り替えから使うCrossfadeの秒数を設定する。0ならカットで切り替える。
+	/// </summary>
+	/// <param name="modelId">対象ModelのRuntime ID</param>
+	/// <param name="seconds">補間にかける秒数</param>
+	void SetModelAnimationCrossfade(std::uint64_t modelId, float seconds);
+	/// <summary>
+	/// 同一Modelの表示Poseを複写し、AnimationとSwayを固定する。
+	/// </summary>
+	/// <param name="destinationId">固定表示先のRuntime ID</param>
+	/// <param name="sourceId">表示Poseの取得元Runtime ID</param>
+	void CopyModelPoseFrom(std::uint64_t destinationId, std::uint64_t sourceId);
+	/// <summary>
+	/// 共有Materialを変更せずInstanceだけの色・Alpha・合成を設定する。
+	/// </summary>
+	/// <param name="modelId">対象ModelのRuntime ID</param>
+	/// <param name="tint">RGB倍率とAlpha倍率</param>
+	/// <param name="blendMode">Instance固有の合成方法</param>
+	void SetModelTintOverride(std::uint64_t modelId, const DirectX::XMFLOAT4& tint, CoreBlendMode blendMode);
+	/// <summary>
+	/// 非Instanced Modelの描画層を設定する。
+	/// </summary>
+	/// <param name="modelId">対象Model ID</param>
+	/// <param name="renderLayer">Sceneまたは画面効果後</param>
+	void SetModelRenderLayer(std::uint64_t modelId, CoreRenderLayer renderLayer);
+	/// <summary>
+	/// 非Instanced Modelの全SlotのMaterialを上書きする。
+	/// </summary>
+	/// <param name="modelId">対象Model ID</param>
+	/// <param name="materialId">共有Material ID。0で解除</param>
+	void SetModelMaterialForAllSlots(std::uint64_t modelId, std::uint64_t materialId);
+	/// <summary>
+	/// 指定した元SlotをこのModel Instanceだけ非表示にする。
+	/// </summary>
+	/// <param name="modelId">対象Model ID</param>
+	/// <param name="slots">非表示にする元Slot名</param>
+	void SetModelHiddenSourceSlots(std::uint64_t modelId, const std::vector<std::string>& slots);
+	/// <summary>
+	/// 独立したMorph Weightを置き換える。
+	/// </summary>
+	/// <param name="modelId">対象Model ID</param>
+	/// <param name="requests">名前とWeight</param>
+	void SetModelMorphWeights(std::uint64_t modelId, const std::vector<std::pair<std::string, float>>& requests);
+	/// <summary>
+	/// 読み込み済みModelのMorph名を取得する。
+	/// </summary>
+	/// <param name="modelId">対象Model ID</param>
+	/// <returns>改行区切りのUTF-8名</returns>
+	std::string GetModelMorphNames(std::uint64_t modelId);
+	/// <summary>
 	/// Model Morphを設定する。
 	/// </summary>
 	/// <param name="modelId">対象ModelのRuntime ID</param>
@@ -264,8 +340,28 @@ public:
 	/// Material Blend Modeを設定する。
 	/// </summary>
 	/// <param name="materialId">対象MaterialのRuntime ID</param>
-	/// <param name="blendMode">適用するOpaque / Transparent Blend Mode</param>
+	/// <param name="blendMode">適用するOpaque / Transparent / Additive Blend Mode</param>
 	void SetMaterialBlendMode(std::uint64_t materialId, CoreBlendMode blendMode);
+	/// <summary>
+	/// Slotの元TextureとDiffuse色を演出Materialへ引き継ぐかを設定する。
+	/// </summary>
+	/// <param name="materialId">対象MaterialのRuntime ID</param>
+	/// <param name="enabled">継承する場合はtrue</param>
+	void SetMaterialSurfaceInheritance(std::uint64_t materialId, bool enabled);
+	/// <summary>
+	/// 元の合成方法とSlot名で演出の描画対象を制限する。
+	/// </summary>
+	/// <param name="materialId">対象MaterialのID</param>
+	/// <param name="opaqueOnly">元SlotがOpaqueの時だけ表示するか</param>
+	/// <param name="excludedSlots">除外する元Slot名</param>
+	void SetMaterialSurfaceSelection(std::uint64_t materialId, bool opaqueOnly, const std::vector<std::string>& excludedSlots);
+	/// <summary>
+	/// 描画用途に対応するPSOを再生前にCacheへ用意する。
+	/// </summary>
+	/// <param name="materialId">対象MaterialのRuntime ID</param>
+	/// <param name="useSkinning">SkinningのModel描画</param>
+	/// <param name="fullscreen">画面全体の描画</param>
+	void PrepareMaterial(std::uint64_t materialId, bool useSkinning, bool fullscreen);
 	/// <summary>
 	/// Post Processをクリアする。
 	/// </summary>

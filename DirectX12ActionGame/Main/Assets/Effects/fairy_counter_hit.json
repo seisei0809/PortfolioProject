@@ -1,0 +1,18 @@
+{
+  "name": "fairy_counter_hit",
+  "loop": false,
+  "emitter": { "count": 48, "phaseSpread": true },
+  "render": {
+    "color": [1, 1, 0, 1], "texture": "Textures/Fairy.png",
+    "headSize": 0.15, "headBrightness": 3,
+    "trailEnabled": true, "trailSampleCount": 12,
+    "trailSize": 0.05, "trailBrightness": 2
+  },
+  "states": [
+    {
+      "name": "impact", "motion": "relative", "ease": "easeOutExpo",
+      "duration": 0.4, "spread": 1.5,
+      "noiseStrength": 0.05, "noiseSpeed": 3
+    }
+  ]
+}

@@ -1,5 +1,7 @@
 ﻿#pragma once
 
+#include <Core/CoreAPI.h>
+
 // Materialの既定Shininess値。
 inline constexpr float DefaultShininess = 32.0f;
 // Toon Shadow判定に使う既定Threshold値。
@@ -29,7 +31,8 @@ inline constexpr UINT MorphTargetSlotCount = 8;
 enum class BlendMode {
 
 	Opaque,
-	Transparent
+	Transparent,
+	Additive
 
 };
 
@@ -99,15 +102,19 @@ enum class SwayColliderGroup {
 };
 
 // 通常Gameplay Physicsへ割り当てるCollision Layer。
-constexpr std::uint32_t PhysicsCollisionLayerDefault = 1u << 0;
-// Sway Physicsへ割り当てるCollision Layer。
-constexpr std::uint32_t PhysicsCollisionLayerSway = 1u << 1;
-// Sway Head Colliderへ割り当てるCollision Layer。
-constexpr std::uint32_t PhysicsCollisionLayerSwayHeadCollider = 1u << 2;
-// Sway Body Colliderへ割り当てるCollision Layer。
-constexpr std::uint32_t PhysicsCollisionLayerSwayBodyCollider = 1u << 3;
-// すべてのCollision Layerを対象にするMask。
-constexpr std::uint32_t PhysicsCollisionMaskAll = ~std::uint32_t{ 0 };
+constexpr std::uint32_t PhysicsCollisionLayerDefault =
+	CorePhysicsCollisionLayers_Default;
+// Gameplay Physicsで使用可能な下位29bitのCollision Layer Mask。
+constexpr std::uint32_t PhysicsCollisionLayerGameplayMask =
+	CorePhysicsCollisionLayers_All;
+// 内部Sway Physicsへ割り当てる非公開Collision Layer。
+constexpr std::uint32_t PhysicsCollisionLayerSway = 1u << 29;
+// 内部Sway Head Colliderへ割り当てる非公開Collision Layer。
+constexpr std::uint32_t PhysicsCollisionLayerSwayHeadCollider = 1u << 30;
+// 内部Sway Body Colliderへ割り当てる非公開Collision Layer。
+constexpr std::uint32_t PhysicsCollisionLayerSwayBodyCollider = 1u << 31;
+// Gameplay PhysicsのすべてのCollision Layerを対象にするMask。
+constexpr std::uint32_t PhysicsCollisionMaskAll = PhysicsCollisionLayerGameplayMask;
 // 1Modelへ登録できるSway Collider最大数。
 constexpr UINT SwayColliderMaximumCount = 32;
 
@@ -146,8 +153,8 @@ struct Vertex {
 	float color[4];
 	// Normalを保持する。
 	float normal[3];
-	// Tangentを保持する。
-	float tangent[3];
+	// Tangent XYZとBitangent Handednessを保持する。
+	float tangent[4];
 	// Texcoordを保持する。
 	float texcoord[2];
 	// Bone Indicesを保持する。
@@ -213,6 +220,8 @@ struct MaterialConstants {
 	// Root Signature全体を64 DWORD以内に収めるため、Custom Parameterは
 	// Float4を2組までRoot Constantsとして保持する。
 	float customParameters[8] = {};
+	// Normal MapのMaterial固有Strengthを保持する。
+	float normalStrength = 1.0f;
 
 };
 
@@ -249,6 +258,14 @@ struct Material {
 	bool visible = true;
 	// Blend Modeを保持する。
 	BlendMode blendMode = BlendMode::Opaque;
+	// Slotの元TextureとDiffuse色を演出Materialへ引き継ぐかを保持する。
+	bool inheritSurface = false;
+	// Import時のSlot名を小文字で保持する。
+	std::string sourceSlotName;
+	// 演出の対象を元のOpaque Slotだけに限るかを保持する。
+	bool opaqueSurfaceOnly = false;
+	// 演出を重ねない元Slotの小文字名を保持する。
+	std::unordered_set<std::string> excludedSourceSlots;
 
 };
 
@@ -413,6 +430,20 @@ struct AnimationPlaybackState {
 	float speed = 1.0f;
 	// Loopかどうかを保持する。
 	bool loop = true;
+	// 次のClip切り替えで前のClipから補間する秒数を保持する。0ならカットで切り替える。
+	float crossfadeSeconds = 0.0f;
+	// 補間元Clipの番号を保持する。
+	size_t blendFromClipIndex = 0;
+	// 補間元Clipの再生時刻を保持する。
+	double blendFromTimeSeconds = 0.0;
+	// 補間元Clipの再生速度を保持する。
+	float blendFromSpeed = 1.0f;
+	// 補間元ClipがLoopかを保持する。
+	bool blendFromLoop = true;
+	// 現在の補間にかける秒数を保持する。0なら補間していない。
+	float blendDuration = 0.0f;
+	// 現在の補間の経過秒数を保持する。
+	float blendElapsed = 0.0f;
 
 };
 
@@ -457,6 +488,15 @@ struct MorphCategoryPlaybackState {
 /// MorphPlaybackStateで受け渡すDataをまとめる構造体。
 /// </summary>
 struct MorphPlaybackState {
+
+	// 独立したWeightで合成するTarget Indexを保持する。
+	std::array<size_t, MorphTargetSlotCount> independentIndices{};
+	// 各TargetのWeightを保持する。
+	std::array<float, MorphTargetSlotCount> independentWeights{};
+	// 独立合成の有効なTarget数を保持する。
+	UINT independentCount = 0;
+	// 従来の部位単位選択でなく独立合成を使うかを保持する。
+	bool independent = false;
 
 	// Categoriesを保持する。
 	std::array<MorphCategoryPlaybackState, MorphTargetCategoryCount> categories;
@@ -724,6 +764,20 @@ struct SwayChainSettings {
 	float angularDamping = 2.0f;
 	// Gravity Scaleを保持する。
 	float gravityScale = 1.0f;
+	// Character Root加減速から戻すSway慣性の強さを保持する。
+	float rootTranslationInertia = 0.0f;
+	// Character Root旋回から戻すSway慣性の強さを保持する。
+	float rootRotationInertia = 0.0f;
+	// Attach Boneが動いた量のうち、揺れ物の慣性として残す割合（0〜1）を保持する。残りは揺れ物ごと剛体的に運ぶ。
+	float attachInertia = 1.0f;
+	// Sway Bodyへ許可する移動速度の上限（m/s）を保持する。0なら制限しない。
+	float maxLinearSpeed = 0.0f;
+	// 描画するBone回転を、Animationが作る回転へ戻す強さ(0〜1、60FPS換算の1Frameあたりの割合)を保持する。0なら物理結果をそのまま使う。
+	float animationFollow = 0.0f;
+	// 描画するBone回転がAnimationの回転から離れてよい最大角度(ラジアン)を保持する。Pi以上なら制限しない。
+	float maxAngleFromAnimation = DirectX::XM_PI;
+	// 描画するBone回転へ掛ける平滑化の時定数(秒)を保持する。0なら平滑化しない。
+	float displaySmoothingSeconds = 0.0f;
 	// Twist Limitを保持する。
 	float twistLimit = 0.5f;
 	// Swing Limitを保持する。
@@ -788,6 +842,10 @@ struct SwayBoneRuntime {
 	int jointHandle = -1;
 	// Body Transformを保持する。
 	Transform bodyTransform;
+	// 前Frameに描画へ使ったBone Local回転(Quaternion)を保持する。平滑化の基準になる。
+	DirectX::XMFLOAT4 displayRotation = { 0.0f, 0.0f, 0.0f, 1.0f };
+	// displayRotationが有効かを保持する。
+	bool hasDisplayRotation = false;
 
 };
 
@@ -802,6 +860,10 @@ struct SwayChainRuntime {
 	int attachBodyHandle = -1;
 	// Attach Transformを保持する。
 	Transform attachTransform;
+	// 前FrameのAttach BoneのModel空間Matrixを保持する。Attach Boneの動きを揺れ物へ運ぶ量の計算に使う。
+	DirectX::XMFLOAT4X4 previousAttachModel{};
+	// previousAttachModelが有効かを保持する。
+	bool hasPreviousAttachModel = false;
 	// Bonesを保持する。
 	std::vector<SwayBoneRuntime> bones;
 
@@ -870,6 +932,8 @@ struct MaterialOverride {
 	bool hasShadowSmoothness = false;
 	// Has Specular Strengthかどうかを保持する。
 	bool hasSpecularStrength = false;
+	// Has Normal Strengthかどうかを保持する。
+	bool hasNormalStrength = false;
 	// Has Visibleかどうかを保持する。
 	bool hasVisible = false;
 	// Has Blend Modeかどうかを保持する。
@@ -892,6 +956,8 @@ struct MaterialOverride {
 	float shadowSmoothness = DefaultShadowSmoothness;
 	// Specular Strengthを保持する。
 	float specularStrength = DefaultSpecularStrength;
+	// Normal Strengthを保持する。
+	float normalStrength = 1.0f;
 	// Visibleかどうかを保持する。
 	bool visible = true;
 	// Blend Modeを保持する。
@@ -934,6 +1000,8 @@ struct ModelLoadSettings {
 	std::vector<SwayChainSettings> swayChains;
 	// Sway Collidersを保持する。
 	std::vector<SwayColliderSettings> swayColliders;
+	// 入る時と抜ける時にSwayを新しいAnimation Poseへ再同期するAnimation名一覧を保持する。
+	std::vector<std::string> swayResetAnimations;
 	// Initial Animation Nameを保持する。
 	std::string initialAnimationName;
 	// Use Instancingかどうかを保持する。
@@ -948,12 +1016,38 @@ struct ModelLoadSettings {
 };
 
 /// <summary>
+/// 固定表示PoseとInstance固有の色・Alpha・合成状態をまとめる。
+/// </summary>
+struct ModelVisualState {
+
+	// 取得したSkinning Poseを固定表示するかを保持する。
+	bool poseFrozen = false;
+	// AnimationとSwayを反映済みの固定Bone行列を保持する。
+	SkinningConstantBuffer frozenPose{};
+	// このInstanceだけの色とAlphaを上書きするかを保持する。
+	bool tintEnabled = false;
+	// Sceneまたは画面効果後の描画層を保持する。
+	CoreRenderLayer renderLayer = CoreRenderLayer_Scene;
+	// 全Slotに適用するMaterial IDを保持する。0ならSlotごとの既定値を使う。
+	std::uint64_t allSlotsMaterialId = 0;
+	// このInstanceで描かない元Slotの小文字名を保持する。
+	std::unordered_set<std::string> hiddenSourceSlots;
+	// RGB倍率と不透明度倍率を保持する。
+	DirectX::XMFLOAT4 tint = { 1.0f, 1.0f, 1.0f, 1.0f };
+	// Instanceだけの合成方法を保持する。
+	BlendMode blendMode = BlendMode::Opaque;
+
+};
+
+/// <summary>
 /// ModelInstanceで受け渡すDataをまとめる構造体。
 /// </summary>
 struct ModelInstance {
 
 	// Runtime Idを保持する。
 	std::uint64_t runtimeId = 0;
+	// Pose固定とInstance固有の色・合成状態を保持する。
+	ModelVisualState visual;
 	// falseの間はRuntime状態を保持したまま描画対象から除外する。
 	bool enabled = true;
 	// Nameを保持する。
@@ -996,6 +1090,8 @@ struct ModelInstance {
 	std::vector<SwayChainSettings> swayChainSettings;
 	// Sway Collider Settingsを保持する。
 	std::vector<SwayColliderSettings> swayColliderSettings;
+	// 入る時と抜ける時にSwayを新しいAnimation Poseへ再同期するAnimation名一覧を保持する。
+	std::vector<std::string> swayResetAnimations;
 	// Sway Chainsを保持する。
 	std::vector<SwayChainRuntime> swayChains;
 	// Sway Collidersを保持する。
@@ -1004,6 +1100,20 @@ struct ModelInstance {
 	std::vector<char> swayLocalOverrideEnabled;
 	// Sway Local Overridesを保持する。
 	std::vector<DirectX::XMFLOAT4X4> swayLocalOverrides;
+	// Animationの上へ重ねるNodeごとのLocal回転Offsetが有効かを保持する。
+	std::vector<char> poseRotationEnabled;
+	// Animationの上へ重ねるNodeごとのLocal回転Offset（Quaternion）を保持する。
+	std::vector<DirectX::XMFLOAT4> poseRotationOffsets;
+	// 前FrameのCharacter Root Transformを保持する。
+	Transform previousSwayRootTransform;
+	// 前FrameのCharacter Root速度を保持する。
+	DirectX::XMFLOAT3 previousSwayRootVelocity = { 0.0f, 0.0f, 0.0f };
+	// 前FrameのCharacter Root角速度を保持する。
+	DirectX::XMFLOAT3 previousSwayRootAngularVelocity = { 0.0f, 0.0f, 0.0f };
+	// Character Root慣性状態を初期化済みかどうかを保持する。
+	bool swayRootMotionInitialized = false;
+	// Animation Poseの不連続切替後にSway Bodyを再同期する必要があるか保持する。
+	bool swayPoseResetPending = false;
 	// Root Inverse Transformを保持する。
 	DirectX::XMFLOAT4X4 rootInverseTransform = {
 		1.0f, 0.0f, 0.0f, 0.0f,

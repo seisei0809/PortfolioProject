@@ -371,6 +371,16 @@ void DebugUi::ToggleVisibility() {
 }
 
 /// <summary>
+/// Debug UIが現在表示中か返す。
+/// </summary>
+/// <returns>表示中ならtrue</returns>
+bool DebugUi::IsVisible() const{
+
+	return m_initialized && m_visible;
+
+}
+
+/// <summary>
 /// Dear ImGuiがKeyboard入力をCapture中か返す。
 /// </summary>
 /// <returns>条件を満たす場合はtrueを返す。</returns>

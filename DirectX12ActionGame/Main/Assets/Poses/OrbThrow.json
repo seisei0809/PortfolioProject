@@ -1,0 +1,115 @@
+{
+  "name": "OrbThrow",
+  "duration": 0.5,
+  "loop": false,
+  "tracks": [
+    {
+      "node": "CH_Uppe_L",
+      "keys": [
+        {
+          "time": 0.0,
+          "rotation": [
+            0,
+            0,
+            165
+          ]
+        },
+        {
+          "time": 0.15,
+          "rotation": [
+            0,
+            90,
+            0
+          ]
+        },
+        {
+          "time": 0.5,
+          "rotation": [
+            0,
+            70,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "node": "CH_Uppe_R",
+      "keys": [
+        {
+          "time": 0.0,
+          "rotation": [
+            0,
+            0,
+            -165
+          ]
+        },
+        {
+          "time": 0.15,
+          "rotation": [
+            0,
+            -90,
+            0
+          ]
+        },
+        {
+          "time": 0.5,
+          "rotation": [
+            0,
+            -70,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "node": "CH_Spine",
+      "keys": [
+        {
+          "time": 0.0,
+          "rotation": [
+            0,
+            0,
+            -12
+          ]
+        },
+        {
+          "time": 0.15,
+          "rotation": [
+            0,
+            0,
+            25
+          ]
+        },
+        {
+          "time": 0.5,
+          "rotation": [
+            0,
+            0,
+            15
+          ]
+        }
+      ]
+    },
+    {
+      "node": "CH_Head",
+      "keys": [
+        {
+          "time": 0.0,
+          "rotation": [
+            0,
+            0,
+            -20
+          ]
+        },
+        {
+          "time": 0.15,
+          "rotation": [
+            0,
+            0,
+            0
+          ]
+        }
+      ]
+    }
+  ]
+}

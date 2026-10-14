@@ -1,0 +1,111 @@
+{
+  "name": "Heavy1Orb",
+  "animation": "HeavySweepL",
+  "animationSpeed": 1,
+  "duration": 0.9,
+  "windows": [
+    {
+      "type": "faceTarget",
+      "start": 0,
+      "end": 0.3,
+      "turnSpeed": 540
+    },
+    {
+      "type": "move",
+      "start": 0.3,
+      "end": 0.5,
+      "distance": 0.5,
+      "towardTarget": true,
+      "stopDistance": 1.1
+    },
+    {
+      "type": "cancel",
+      "start": 0.65,
+      "end": 0.9,
+      "into": [
+        "attack"
+      ]
+    },
+    {
+      "type": "cancel",
+      "start": 0,
+      "end": 0.9,
+      "into": [
+        "dodge"
+      ]
+    },
+    {
+      "type": "cancel",
+      "start": 0.65,
+      "end": 0.9,
+      "into": [
+        "move"
+      ]
+    }
+  ],
+  "events": [
+    {
+      "time": 0.2,
+      "type": "camera",
+      "duration": 0.4,
+      "distance": -0.5,
+      "side": 0.3,
+      "fov": -3,
+      "shake": 0.04
+    },
+    {
+      "time": 0.24,
+      "type": "fairy",
+      "action": "sweep",
+      "sweep": {
+        "radius": 3,
+        "hitRadius": 0.1,
+        "degrees": 160,
+        "entrySeconds": 0.04,
+        "seconds": 0.3,
+        "spacing": 0.2
+      },
+      "effect": "Effects/fairy_hit.json",
+      "faceAttack": true,
+      "fairies": [
+        0,
+        3,
+        2,
+        5,
+        1,
+        4
+      ],
+      "count": 6,
+      "arrive": 0.19,
+      "interval": 0.01,
+      "launch": [
+        -3,
+        0.5,
+        1
+      ],
+      "approach": [
+        3,
+        0.3,
+        1
+      ],
+      "fan": 12,
+      "damageKey": "heavy1",
+      "hitStop": 0.02,
+      "stagger": 0.5,
+      "shake": 0.06,
+      "duration": 0.15
+    },
+    {
+      "type": "face",
+      "time": 0.24,
+      "expression": "shout"
+    }
+  ],
+  "hitEvents": [
+    {
+      "type": "camera",
+      "duration": 0.2,
+      "shake": 0.08
+    }
+  ]
+}

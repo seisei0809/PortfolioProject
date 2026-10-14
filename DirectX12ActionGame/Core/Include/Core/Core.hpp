@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 
 #include <cstdint>
 #include <memory>
@@ -66,6 +66,21 @@ public:
 	/// <param name="width">対象の横幅</param>
 	/// <param name="height">対象の縦幅</param>
 	CORE_API void GetClientSize(std::uint32_t& width, std::uint32_t& height) const;
+	/// <summary>
+	/// Cursor Lock状態を設定する。
+	/// </summary>
+	/// <param name="locked">Window内へ固定して非表示にする場合はtrue</param>
+	CORE_API void SetCursorLocked(bool locked);
+	/// <summary>
+	/// Cursor Lock要求中か返す。
+	/// </summary>
+	/// <returns>Cursor Lock要求中ならtrue</returns>
+	CORE_API bool IsCursorLocked() const;
+	/// <summary>
+	/// Debug UIが表示中か返す。
+	/// </summary>
+	/// <returns>表示中ならtrue</returns>
+	CORE_API bool IsDebugUiVisible() const;
 	/// <summary>
 	/// 直近計測区間のFrames Per Secondを取得する。
 	/// </summary>

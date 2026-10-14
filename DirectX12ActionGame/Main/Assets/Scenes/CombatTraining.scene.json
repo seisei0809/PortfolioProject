@@ -1,0 +1,2501 @@
+{
+  "name": "CombatTraining",
+  "gameObjects": [
+    {
+      "name": "AssetLoader",
+      "components": [
+        {
+          "type": "AssetPreloader",
+          "models": [
+            {
+              "path": "Models/Ground.json",
+              "skinning": false,
+              "morphTargets": false
+            },
+            {
+              "path": "Models/UnityChanSSU/Model.json",
+              "skinning": true,
+              "morphTargets": true
+            },
+            {
+              "path": "Models/TrainingBoss.json",
+              "skinning": false,
+              "morphTargets": false
+            }
+          ],
+          "audio": [],
+          "textures": [
+            "Textures/Fairy.png"
+          ],
+          "fonts": [
+            "Fonts/Default.font.json"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "GameManager",
+      "components": [
+        {
+          "type": "GameManager",
+          "actionMap": "System",
+          "exitAction": "Quit",
+          "doubleEscapeSeconds": 0.5
+        },
+        {
+          "type": "MouseController",
+          "actionMap": "System",
+          "captureAction": "CaptureMouse",
+          "lockOnStart": true
+        }
+      ]
+    },
+    {
+      "id": "main-camera",
+      "name": "MainCamera",
+      "transform": {
+        "position": [
+          0,
+          2.5,
+          -6
+        ],
+        "rotation": [
+          15,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "components": [
+        {
+          "type": "Camera",
+          "fovY": 55,
+          "near": 0.1,
+          "far": 150
+        },
+        {
+          "type": "Raycast",
+          "collisionLayer": 1,
+          "collisionMask": 1,
+          "collisionId": 0,
+          "ignoredCollisionIds": 0,
+          "hitTriggers": false,
+          "hitStatic": true,
+          "hitDynamic": true
+        },
+        {
+          "type": "PlayerCameraRig",
+          "target": "player",
+          "actionMap": "Camera",
+          "lookAction": "Look",
+          "zoomAction": "Zoom",
+          "pivotHeight": 1.1,
+          "distance": 5.0,
+          "minDistance": 2.0,
+          "maxDistance": 10.0,
+          "zoomSpeed": 5.0,
+          "initialPitch": 15.0,
+          "minPitch": -30.0,
+          "maxPitch": 70.0,
+          "mouseSensitivity": 0.1,
+          "gamepadLookSpeed": 140.0,
+          "followSharpness": 14.0,
+          "lockDistance": 4.0,
+          "lockHeight": 0.9,
+          "lockSide": 1.2,
+          "lockSharpness": 7.0,
+          "collisionOffset": 0.3
+        }
+      ]
+    },
+    {
+      "name": "DirectionalLight",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          45,
+          30,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "components": [
+        {
+          "type": "DirectionalLight",
+          "color": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "intensity": 0.9,
+          "ambient": [
+            0.25,
+            0.25,
+            0.25,
+            1
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Ground",
+      "transform": {
+        "position": [
+          0,
+          -1,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          22,
+          0.2,
+          22
+        ]
+      },
+      "components": [
+        {
+          "type": "StaticModelRenderer",
+          "model": "Models/Ground.json",
+          "material": "Materials/Ground.material.json"
+        },
+        {
+          "type": "BoxCollider",
+          "size": [
+            1,
+            1,
+            1
+          ],
+          "debugDraw": false,
+          "collisionId": 1
+        },
+        {
+          "type": "Rigidbody",
+          "bodyType": "Static"
+        }
+      ]
+    },
+    {
+      "id": "player",
+      "name": "UnityChanSSU",
+      "transform": {
+        "position": [
+          0,
+          1.5,
+          0
+        ],
+        "rotation": [
+          0,
+          180,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "components": [
+        {
+          "type": "RiggedModelRenderer",
+          "model": "Models/UnityChanSSU/Model.json",
+          "animation": "Idle",
+          "morphTargets": true,
+          "sway": true
+        },
+        {
+          "type": "Raycast",
+          "collisionLayer": 1,
+          "collisionMask": 1,
+          "collisionId": 0,
+          "ignoredCollisionIds": 0,
+          "hitTriggers": false,
+          "hitStatic": true,
+          "hitDynamic": false
+        },
+        {
+          "type": "PlayerController",
+          "profile": "Characters/Player.profile.json",
+          "movementReference": "main-camera",
+          "effects": "effects",
+          "hurtbox": "player-hurtbox",
+          "hitbox": "player-hitbox"
+        }
+      ]
+    },
+    {
+      "id": "player-hurtbox",
+      "name": "PlayerHurtbox",
+      "transform": {
+        "position": [
+          0,
+          0.9,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "components": [
+        {
+          "type": "CapsuleCollider",
+          "size": [
+            0.3,
+            0.9,
+            0.3
+          ],
+          "debugDraw": false,
+          "collisionLayer": 2,
+          "collisionMask": 8
+        },
+        {
+          "type": "Rigidbody",
+          "bodyType": "Kinematic",
+          "disableGravity": true
+        }
+      ]
+    },
+    {
+      "id": "player-hitbox",
+      "name": "PlayerHitbox",
+      "transform": {
+        "position": [
+          0,
+          0.9,
+          0.9
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "components": [
+        {
+          "type": "BoxCollider",
+          "size": [
+            1.0,
+            1.1,
+            1.3
+          ],
+          "isTrigger": true,
+          "debugDraw": false,
+          "collisionLayer": 4,
+          "collisionMask": 16
+        },
+        {
+          "type": "Rigidbody",
+          "bodyType": "Kinematic",
+          "disableGravity": true
+        }
+      ]
+    },
+    {
+      "id": "training-enemy",
+      "name": "TrainingEnemy",
+      "transform": {
+        "position": [
+          0,
+          1.5,
+          8
+        ],
+        "rotation": [
+          0,
+          180,
+          0
+        ],
+        "scale": [
+          1,
+          2,
+          1
+        ]
+      },
+      "components": [
+        {
+          "type": "StaticModelRenderer",
+          "model": "Models/TrainingBoss.json",
+          "material": "Materials/TrainingBoss.material.json"
+        },
+        {
+          "type": "Raycast",
+          "collisionLayer": 1,
+          "collisionMask": 1,
+          "collisionId": 0,
+          "ignoredCollisionIds": 0,
+          "hitTriggers": false,
+          "hitStatic": true,
+          "hitDynamic": false
+        },
+        {
+          "type": "TrainingEnemyController",
+          "profile": "Characters/TrainingEnemy.profile.json",
+          "target": "player",
+          "cameraRig": "main-camera",
+          "effects": "effects",
+          "hurtbox": "enemy-hurtbox",
+          "hitbox": "enemy-hitbox"
+        },
+        {
+          "type": "LockOnTarget"
+        }
+      ]
+    },
+    {
+      "id": "enemy-hurtbox",
+      "name": "EnemyHurtbox",
+      "transform": {
+        "position": [
+          0,
+          1,
+          8
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "components": [
+        {
+          "type": "BoxCollider",
+          "size": [
+            1.2,
+            2.0,
+            1.2
+          ],
+          "debugDraw": false,
+          "collisionLayer": 16,
+          "collisionMask": 4
+        },
+        {
+          "type": "Rigidbody",
+          "bodyType": "Kinematic",
+          "disableGravity": true
+        }
+      ]
+    },
+    {
+      "id": "enemy-hitbox",
+      "name": "EnemyHitbox",
+      "transform": {
+        "position": [
+          0,
+          1,
+          6.9
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "components": [
+        {
+          "type": "BoxCollider",
+          "size": [
+            1.6,
+            1.6,
+            1.8
+          ],
+          "isTrigger": true,
+          "debugDraw": false,
+          "collisionLayer": 8,
+          "collisionMask": 2
+        },
+        {
+          "type": "Rigidbody",
+          "bodyType": "Kinematic",
+          "disableGravity": true
+        }
+      ]
+    },
+    {
+      "id": "fairy-0",
+      "name": "Fairy0",
+      "transform": {
+        "position": [
+          0.6,
+          1.5,
+          -0.3
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "components": [
+        {
+          "type": "FairyCompanion",
+          "owner": "player",
+          "slot": 0,
+          "followOffset": [
+            0.6,
+            1.5,
+            -0.3
+          ],
+          "orbitRadius": 0.25,
+          "orbitFrequency": 0.5,
+          "orbitPhase": 0.0,
+          "followSharpness": 8.0,
+          "passDistance": 0.8,
+          "returnSeconds": 0.5,
+          "strikeFlag": "strike",
+          "arriveFlag": "arrive"
+        },
+        {
+          "type": "ParticleEmitter",
+          "effect": "Effects/fairy_yellow.json",
+          "playOnStart": true,
+          "followTransform": true,
+          "replayOnFinish": false
+        }
+      ]
+    },
+    {
+      "id": "fairy-1",
+      "name": "Fairy1",
+      "transform": {
+        "position": [
+          -0.6,
+          1.4,
+          -0.3
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "components": [
+        {
+          "type": "FairyCompanion",
+          "owner": "player",
+          "slot": 1,
+          "followOffset": [
+            -0.6,
+            1.4,
+            -0.3
+          ],
+          "orbitRadius": 0.25,
+          "orbitFrequency": 0.5,
+          "orbitPhase": 60.0,
+          "followSharpness": 8.0,
+          "passDistance": 0.8,
+          "returnSeconds": 0.5,
+          "strikeFlag": "strike",
+          "arriveFlag": "arrive"
+        },
+        {
+          "type": "ParticleEmitter",
+          "effect": "Effects/fairy_yellow.json",
+          "playOnStart": true,
+          "followTransform": true,
+          "replayOnFinish": false
+        }
+      ]
+    },
+    {
+      "id": "fairy-2",
+      "name": "Fairy2",
+      "transform": {
+        "position": [
+          0.0,
+          1.9,
+          -0.5
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "components": [
+        {
+          "type": "FairyCompanion",
+          "owner": "player",
+          "slot": 2,
+          "followOffset": [
+            0.0,
+            1.9,
+            -0.5
+          ],
+          "orbitRadius": 0.25,
+          "orbitFrequency": 0.45,
+          "orbitPhase": 120.0,
+          "followSharpness": 8.0,
+          "passDistance": 0.8,
+          "returnSeconds": 0.5,
+          "strikeFlag": "strike",
+          "arriveFlag": "arrive"
+        },
+        {
+          "type": "ParticleEmitter",
+          "effect": "Effects/fairy_yellow.json",
+          "playOnStart": true,
+          "followTransform": true,
+          "replayOnFinish": false
+        }
+      ]
+    },
+    {
+      "id": "fairy-3",
+      "name": "Fairy3",
+      "transform": {
+        "position": [
+          0.9,
+          1.0,
+          -0.6
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "components": [
+        {
+          "type": "FairyCompanion",
+          "owner": "player",
+          "slot": 3,
+          "followOffset": [
+            0.9,
+            1.0,
+            -0.6
+          ],
+          "orbitRadius": 0.25,
+          "orbitFrequency": 0.6,
+          "orbitPhase": 180.0,
+          "followSharpness": 8.0,
+          "passDistance": 0.8,
+          "returnSeconds": 0.5,
+          "strikeFlag": "strike",
+          "arriveFlag": "arrive"
+        },
+        {
+          "type": "ParticleEmitter",
+          "effect": "Effects/fairy_yellow.json",
+          "playOnStart": true,
+          "followTransform": true,
+          "replayOnFinish": false
+        }
+      ]
+    },
+    {
+      "id": "fairy-4",
+      "name": "Fairy4",
+      "transform": {
+        "position": [
+          -0.9,
+          1.1,
+          -0.6
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "components": [
+        {
+          "type": "FairyCompanion",
+          "owner": "player",
+          "slot": 4,
+          "followOffset": [
+            -0.9,
+            1.1,
+            -0.6
+          ],
+          "orbitRadius": 0.25,
+          "orbitFrequency": 0.6,
+          "orbitPhase": 240.0,
+          "followSharpness": 8.0,
+          "passDistance": 0.8,
+          "returnSeconds": 0.5,
+          "strikeFlag": "strike",
+          "arriveFlag": "arrive"
+        },
+        {
+          "type": "ParticleEmitter",
+          "effect": "Effects/fairy_yellow.json",
+          "playOnStart": true,
+          "followTransform": true,
+          "replayOnFinish": false
+        }
+      ]
+    },
+    {
+      "id": "fairy-5",
+      "name": "Fairy5",
+      "transform": {
+        "position": [
+          0.0,
+          1.2,
+          -0.9
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "components": [
+        {
+          "type": "FairyCompanion",
+          "owner": "player",
+          "slot": 5,
+          "followOffset": [
+            0.0,
+            1.2,
+            -0.9
+          ],
+          "orbitRadius": 0.25,
+          "orbitFrequency": 0.4,
+          "orbitPhase": 300.0,
+          "followSharpness": 8.0,
+          "passDistance": 0.8,
+          "returnSeconds": 0.5,
+          "strikeFlag": "strike",
+          "arriveFlag": "arrive"
+        },
+        {
+          "type": "ParticleEmitter",
+          "effect": "Effects/fairy_yellow.json",
+          "playOnStart": true,
+          "followTransform": true,
+          "replayOnFinish": false
+        }
+      ]
+    },
+    {
+      "id": "skill-platform",
+      "name": "skill-platform",
+      "transform": {"position": [0, -10, 0], "rotation": [0, 0, 0], "scale": [1, 1, 1]},
+      "components": [
+        {"type": "SkillVisual", "group": "platform"},
+        {"type": "ParticleEmitter", "effect": "Effects/fairy_platform.json", "playOnStart": false, "followTransform": true, "replayOnFinish": false}
+      ]
+    },
+    {
+      "id": "skill-heavycharge",
+      "name": "skill-heavycharge",
+      "transform": {"position": [0, -10, 0], "rotation": [0, 0, 0], "scale": [1, 1, 1]},
+      "components": [
+        {"type": "SkillVisual", "group": "heavycharge"},
+        {"type": "ParticleEmitter", "effect": "Effects/heavy_charge_flash.json", "playOnStart": false, "followTransform": true, "replayOnFinish": false}
+      ]
+    },
+    {
+      "id": "skill-ride",
+      "name": "skill-ride",
+      "transform": {
+        "position": [
+          0,
+          -10,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "components": [
+        {
+          "type": "SkillVisual",
+          "group": "ride"
+        },
+        {
+          "type": "ParticleEmitter",
+          "effect": "Effects/fairy_ride.json",
+          "playOnStart": false,
+          "followTransform": true,
+          "replayOnFinish": false
+        }
+      ]
+    },
+    {
+      "id": "burn-ember-0",
+      "name": "burn-ember-0",
+      "transform": {
+        "position": [
+          0,
+          -10,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "components": [
+        {
+          "type": "SkillVisual",
+          "group": "burn"
+        },
+        {
+          "type": "ParticleEmitter",
+          "effect": "Effects/burn_ember.json",
+          "playOnStart": false,
+          "followTransform": true,
+          "replayOnFinish": false
+        }
+      ]
+    },
+    {
+      "id": "burn-ember-1",
+      "name": "burn-ember-1",
+      "transform": {
+        "position": [
+          0,
+          -10,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "components": [
+        {
+          "type": "SkillVisual",
+          "group": "burn"
+        },
+        {
+          "type": "ParticleEmitter",
+          "effect": "Effects/burn_ember.json",
+          "playOnStart": false,
+          "followTransform": true,
+          "replayOnFinish": false
+        }
+      ]
+    },
+    {
+      "id": "burn-ember-2",
+      "name": "burn-ember-2",
+      "transform": {
+        "position": [
+          0,
+          -10,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "components": [
+        {
+          "type": "SkillVisual",
+          "group": "burn"
+        },
+        {
+          "type": "ParticleEmitter",
+          "effect": "Effects/burn_ember.json",
+          "playOnStart": false,
+          "followTransform": true,
+          "replayOnFinish": false
+        }
+      ]
+    },
+    {
+      "id": "burn-ember-3",
+      "name": "burn-ember-3",
+      "transform": {
+        "position": [
+          0,
+          -10,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "components": [
+        {
+          "type": "SkillVisual",
+          "group": "burn"
+        },
+        {
+          "type": "ParticleEmitter",
+          "effect": "Effects/burn_ember.json",
+          "playOnStart": false,
+          "followTransform": true,
+          "replayOnFinish": false
+        }
+      ]
+    },
+    {
+      "id": "burn-ember-4",
+      "name": "burn-ember-4",
+      "transform": {
+        "position": [
+          0,
+          -10,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "components": [
+        {
+          "type": "SkillVisual",
+          "group": "burn"
+        },
+        {
+          "type": "ParticleEmitter",
+          "effect": "Effects/burn_ember.json",
+          "playOnStart": false,
+          "followTransform": true,
+          "replayOnFinish": false
+        }
+      ]
+    },
+    {
+      "id": "burn-ember-5",
+      "name": "burn-ember-5",
+      "transform": {
+        "position": [
+          0,
+          -10,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "components": [
+        {
+          "type": "SkillVisual",
+          "group": "burn"
+        },
+        {
+          "type": "ParticleEmitter",
+          "effect": "Effects/burn_ember.json",
+          "playOnStart": false,
+          "followTransform": true,
+          "replayOnFinish": false
+        }
+      ]
+    },
+    {
+      "id": "burn-ember-6",
+      "name": "burn-ember-6",
+      "transform": {
+        "position": [
+          0,
+          -10,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "components": [
+        {
+          "type": "SkillVisual",
+          "group": "burn"
+        },
+        {
+          "type": "ParticleEmitter",
+          "effect": "Effects/burn_ember.json",
+          "playOnStart": false,
+          "followTransform": true,
+          "replayOnFinish": false
+        }
+      ]
+    },
+    {
+      "id": "burn-ember-7",
+      "name": "burn-ember-7",
+      "transform": {
+        "position": [
+          0,
+          -10,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "components": [
+        {
+          "type": "SkillVisual",
+          "group": "burn"
+        },
+        {
+          "type": "ParticleEmitter",
+          "effect": "Effects/burn_ember.json",
+          "playOnStart": false,
+          "followTransform": true,
+          "replayOnFinish": false
+        }
+      ]
+    },
+    {
+      "id": "skill-orb-core",
+      "name": "skill-orb-core",
+      "transform": {
+        "position": [
+          0,
+          -10,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "components": [
+        {
+          "type": "SkillVisual",
+          "group": "orb"
+        },
+        {
+          "type": "ParticleEmitter",
+          "effect": "Effects/orb_core.json",
+          "playOnStart": false,
+          "followTransform": true,
+          "replayOnFinish": false
+        }
+      ]
+    },
+    {
+      "id": "skill-orb-shell",
+      "name": "skill-orb-shell",
+      "transform": {
+        "position": [
+          0,
+          -10,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "components": [
+        {
+          "type": "SkillVisual",
+          "group": "orb"
+        },
+        {
+          "type": "ParticleEmitter",
+          "effect": "Effects/orb_shell.json",
+          "playOnStart": false,
+          "followTransform": true,
+          "replayOnFinish": false
+        }
+      ]
+    },
+    {
+      "id": "skill-orb-swirl",
+      "name": "skill-orb-swirl",
+      "transform": {
+        "position": [
+          0,
+          -10,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "components": [
+        {
+          "type": "SkillVisual",
+          "group": "orb"
+        },
+        {
+          "type": "ParticleEmitter",
+          "effect": "Effects/orb_swirl.json",
+          "playOnStart": false,
+          "followTransform": true,
+          "replayOnFinish": false
+        }
+      ]
+    },
+    {
+      "id": "skill-funnel-0",
+      "name": "skill-funnel-0",
+      "transform": {
+        "position": [
+          0,
+          -10,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "components": [
+        {
+          "type": "SkillVisual",
+          "group": "funnel"
+        },
+        {
+          "type": "ParticleEmitter",
+          "effect": "Effects/fairy_funnel.json",
+          "playOnStart": false,
+          "followTransform": true,
+          "replayOnFinish": false
+        }
+      ]
+    },
+    {
+      "id": "skill-funnel-1",
+      "name": "skill-funnel-1",
+      "transform": {
+        "position": [
+          0,
+          -10,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "components": [
+        {
+          "type": "SkillVisual",
+          "group": "funnel"
+        },
+        {
+          "type": "ParticleEmitter",
+          "effect": "Effects/fairy_funnel.json",
+          "playOnStart": false,
+          "followTransform": true,
+          "replayOnFinish": false
+        }
+      ]
+    },
+    {
+      "id": "skill-funnel-2",
+      "name": "skill-funnel-2",
+      "transform": {
+        "position": [
+          0,
+          -10,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "components": [
+        {
+          "type": "SkillVisual",
+          "group": "funnel"
+        },
+        {
+          "type": "ParticleEmitter",
+          "effect": "Effects/fairy_funnel.json",
+          "playOnStart": false,
+          "followTransform": true,
+          "replayOnFinish": false
+        }
+      ]
+    },
+    {
+      "id": "skill-funnel-3",
+      "name": "skill-funnel-3",
+      "transform": {
+        "position": [
+          0,
+          -10,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "components": [
+        {
+          "type": "SkillVisual",
+          "group": "funnel"
+        },
+        {
+          "type": "ParticleEmitter",
+          "effect": "Effects/fairy_funnel.json",
+          "playOnStart": false,
+          "followTransform": true,
+          "replayOnFinish": false
+        }
+      ]
+    },
+    {
+      "id": "skill-funnel-4",
+      "name": "skill-funnel-4",
+      "transform": {
+        "position": [
+          0,
+          -10,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "components": [
+        {
+          "type": "SkillVisual",
+          "group": "funnel"
+        },
+        {
+          "type": "ParticleEmitter",
+          "effect": "Effects/fairy_funnel.json",
+          "playOnStart": false,
+          "followTransform": true,
+          "replayOnFinish": false
+        }
+      ]
+    },
+    {
+      "id": "skill-funnel-5",
+      "name": "skill-funnel-5",
+      "transform": {
+        "position": [
+          0,
+          -10,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "components": [
+        {
+          "type": "SkillVisual",
+          "group": "funnel"
+        },
+        {
+          "type": "ParticleEmitter",
+          "effect": "Effects/fairy_funnel.json",
+          "playOnStart": false,
+          "followTransform": true,
+          "replayOnFinish": false
+        }
+      ]
+    },
+    {
+      "id": "skill-funnel-6",
+      "name": "skill-funnel-6",
+      "transform": {
+        "position": [
+          0,
+          -10,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "components": [
+        {
+          "type": "SkillVisual",
+          "group": "funnel"
+        },
+        {
+          "type": "ParticleEmitter",
+          "effect": "Effects/fairy_funnel.json",
+          "playOnStart": false,
+          "followTransform": true,
+          "replayOnFinish": false
+        }
+      ]
+    },
+    {
+      "id": "skill-funnel-7",
+      "name": "skill-funnel-7",
+      "transform": {
+        "position": [
+          0,
+          -10,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "components": [
+        {
+          "type": "SkillVisual",
+          "group": "funnel"
+        },
+        {
+          "type": "ParticleEmitter",
+          "effect": "Effects/fairy_funnel.json",
+          "playOnStart": false,
+          "followTransform": true,
+          "replayOnFinish": false
+        }
+      ]
+    },
+    {
+      "id": "skill-funnel-8",
+      "name": "skill-funnel-8",
+      "transform": {
+        "position": [
+          0,
+          -10,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "components": [
+        {
+          "type": "SkillVisual",
+          "group": "funnel"
+        },
+        {
+          "type": "ParticleEmitter",
+          "effect": "Effects/fairy_funnel.json",
+          "playOnStart": false,
+          "followTransform": true,
+          "replayOnFinish": false
+        }
+      ]
+    },
+    {
+      "id": "skill-funnel-9",
+      "name": "skill-funnel-9",
+      "transform": {
+        "position": [
+          0,
+          -10,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "components": [
+        {
+          "type": "SkillVisual",
+          "group": "funnel"
+        },
+        {
+          "type": "ParticleEmitter",
+          "effect": "Effects/fairy_funnel.json",
+          "playOnStart": false,
+          "followTransform": true,
+          "replayOnFinish": false
+        }
+      ]
+    },
+    {
+      "id": "skill-funnel-10",
+      "name": "skill-funnel-10",
+      "transform": {
+        "position": [
+          0,
+          -10,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "components": [
+        {
+          "type": "SkillVisual",
+          "group": "funnel"
+        },
+        {
+          "type": "ParticleEmitter",
+          "effect": "Effects/fairy_funnel.json",
+          "playOnStart": false,
+          "followTransform": true,
+          "replayOnFinish": false
+        }
+      ]
+    },
+    {
+      "id": "skill-funnel-11",
+      "name": "skill-funnel-11",
+      "transform": {
+        "position": [
+          0,
+          -10,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "components": [
+        {
+          "type": "SkillVisual",
+          "group": "funnel"
+        },
+        {
+          "type": "ParticleEmitter",
+          "effect": "Effects/fairy_funnel.json",
+          "playOnStart": false,
+          "followTransform": true,
+          "replayOnFinish": false
+        }
+      ]
+    },
+    {
+      "id": "skill-funnel-12",
+      "name": "skill-funnel-12",
+      "transform": {
+        "position": [
+          0,
+          -10,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "components": [
+        {
+          "type": "SkillVisual",
+          "group": "funnel"
+        },
+        {
+          "type": "ParticleEmitter",
+          "effect": "Effects/fairy_funnel.json",
+          "playOnStart": false,
+          "followTransform": true,
+          "replayOnFinish": false
+        }
+      ]
+    },
+    {
+      "id": "skill-funnel-13",
+      "name": "skill-funnel-13",
+      "transform": {
+        "position": [
+          0,
+          -10,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "components": [
+        {
+          "type": "SkillVisual",
+          "group": "funnel"
+        },
+        {
+          "type": "ParticleEmitter",
+          "effect": "Effects/fairy_funnel.json",
+          "playOnStart": false,
+          "followTransform": true,
+          "replayOnFinish": false
+        }
+      ]
+    },
+    {
+      "id": "skill-funnel-14",
+      "name": "skill-funnel-14",
+      "transform": {
+        "position": [
+          0,
+          -10,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "components": [
+        {
+          "type": "SkillVisual",
+          "group": "funnel"
+        },
+        {
+          "type": "ParticleEmitter",
+          "effect": "Effects/fairy_funnel.json",
+          "playOnStart": false,
+          "followTransform": true,
+          "replayOnFinish": false
+        }
+      ]
+    },
+    {
+      "id": "skill-funnel-15",
+      "name": "skill-funnel-15",
+      "transform": {
+        "position": [
+          0,
+          -10,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "components": [
+        {
+          "type": "SkillVisual",
+          "group": "funnel"
+        },
+        {
+          "type": "ParticleEmitter",
+          "effect": "Effects/fairy_funnel.json",
+          "playOnStart": false,
+          "followTransform": true,
+          "replayOnFinish": false
+        }
+      ]
+    },
+
+    {
+      "id": "blackhole-shell",
+      "name": "blackhole-shell",
+      "transform": {
+        "position": [
+          0,
+          -10,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "components": [
+        {
+          "type": "SkillVisual",
+          "group": "blackhole"
+        },
+        {
+          "type": "ParticleEmitter",
+          "effect": "Effects/blackhole_shell.json",
+          "playOnStart": false,
+          "followTransform": true,
+          "replayOnFinish": false
+        }
+      ]
+    },
+    {
+      "id": "blackhole-infall-0",
+      "name": "blackhole-infall-0",
+      "transform": {
+        "position": [
+          0,
+          -10,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "components": [
+        {
+          "type": "SkillVisual",
+          "group": "blackhole"
+        },
+        {
+          "type": "ParticleEmitter",
+          "effect": "Effects/blackhole_infall_0.json",
+          "playOnStart": false,
+          "followTransform": true,
+          "replayOnFinish": false
+        }
+      ]
+    },
+    {
+      "id": "blackhole-infall-1",
+      "name": "blackhole-infall-1",
+      "transform": {
+        "position": [
+          0,
+          -10,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "components": [
+        {
+          "type": "SkillVisual",
+          "group": "blackhole"
+        },
+        {
+          "type": "ParticleEmitter",
+          "effect": "Effects/blackhole_infall_1.json",
+          "playOnStart": false,
+          "followTransform": true,
+          "replayOnFinish": false
+        }
+      ]
+    },
+    {
+      "id": "blackhole-infall-2",
+      "name": "blackhole-infall-2",
+      "transform": {
+        "position": [
+          0,
+          -10,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "components": [
+        {
+          "type": "SkillVisual",
+          "group": "blackhole"
+        },
+        {
+          "type": "ParticleEmitter",
+          "effect": "Effects/blackhole_infall_2.json",
+          "playOnStart": false,
+          "followTransform": true,
+          "replayOnFinish": false
+        }
+      ]
+    },
+    {
+      "id": "blackhole-tendrils",
+      "name": "blackhole-tendrils",
+      "transform": {
+        "position": [
+          0,
+          -10,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "components": [
+        {
+          "type": "SkillVisual",
+          "group": "blackhole"
+        },
+        {
+          "type": "ParticleEmitter",
+          "effect": "Effects/blackhole_tendrils.json",
+          "playOnStart": false,
+          "followTransform": true,
+          "replayOnFinish": false
+        }
+      ]
+    },
+
+    {
+      "id": "blackhole-core",
+      "name": "blackhole-core",
+      "transform": {
+        "position": [
+          0,
+          -10,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "components": [
+        {
+          "type": "SkillVisual",
+          "group": "blackhole"
+        },
+        {
+          "type": "ParticleEmitter",
+          "effect": "Effects/blackhole_core.json",
+          "playOnStart": false,
+          "followTransform": true,
+          "replayOnFinish": false
+        }
+      ]
+    },
+    {
+      "id": "blackhole-rim",
+      "name": "blackhole-rim",
+      "transform": {
+        "position": [
+          0,
+          -10,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "components": [
+        {
+          "type": "SkillVisual",
+          "group": "blackhole"
+        },
+        {
+          "type": "ParticleEmitter",
+          "effect": "Effects/blackhole_rim.json",
+          "playOnStart": false,
+          "followTransform": true,
+          "replayOnFinish": false
+        }
+      ]
+    },
+
+    {
+      "id": "effects",
+      "name": "Effects",
+      "components": [
+        {
+          "type": "EffectSpawner",
+          "preload": [
+            "Effects/hit_spark.json",
+            "Effects/hit_ring.json",
+            "Effects/fairy_hit.json",
+            "Effects/hit_ring_large.json",
+            "Effects/orb_implode.json",
+            "Effects/orb_beam.json",
+            "Effects/orb_dome.json",
+            "Effects/orb_motes.json",
+            "Effects/burn_flash.json",
+            "Effects/burn_fireball.json",
+            "Effects/burn_shards.json",
+            "Effects/burn_scorch.json",
+            "Effects/burn_embers.json",
+            "Effects/funnel_hit.json",
+            "Effects/fairy_counter_hit.json",
+            "Effects/orb_charged.json",
+            "Effects/orb_nova.json",
+            "Effects/hit_flash_bolt.json",
+            "Effects/hit_flash_pop.json",
+            "Effects/hit_orb_splash.json",
+            "Effects/hit_orb_drops.json",
+            "Effects/hit_burn_blast.json",
+            "Effects/hit_burn_embers.json",
+            "Effects/hit_void_implode.json",
+            "Effects/hit_void_ring.json",
+            "Effects/void_bolt_hit.json",
+            "Effects/blackhole_marker.json",
+            "Effects/blackhole_spawn.json",
+            "Effects/blackhole_collapse.json",
+            "Effects/claw_yellow.json",
+            "Effects/claw_blue.json",
+            "Effects/claw_red.json",
+            "Effects/claw_void.json",
+            "Effects/heavy_charge_full_flash.json",
+            "Effects/heavy_charge_full_orb.json",
+            "Effects/heavy_charge_full_burn.json",
+            "Effects/heavy_charge_full_void.json",
+            "Effects/heavy_charge_full_spark.json"
+          ],
+          "maximumActive": 64
+        }
+      ]
+    },
+    {
+      "id": "session",
+      "name": "CombatSession",
+      "components": [
+        {
+          "type": "CombatSession",
+          "player": "player",
+          "cameraRig": "main-camera",
+          "actionMap": "System",
+          "restartAction": "Restart"
+        }
+      ]
+    },
+    {
+      "id": "world-time",
+      "name": "WorldTime",
+      "components": [
+        {
+          "type": "WorldTime"
+        }
+      ]
+    },
+    {
+      "id": "screen-effects",
+      "name": "ScreenEffects",
+      "components": [
+        {
+          "type": "ScreenEffectController",
+          "preload": [
+            "ScreenEffects/JustDodge.screen.json"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hud-player",
+      "name": "HudPlayer",
+      "components": [
+        {
+          "type": "TextRenderer",
+          "font": "Fonts/Default.font.json",
+          "text": "",
+          "position": [
+            24,
+            20
+          ],
+          "fontSize": 24,
+          "layer": 20,
+          "anchor": "TopLeft",
+          "alignment": "Left"
+        }
+      ]
+    },
+    {
+      "id": "hud-enemy",
+      "name": "HudEnemy",
+      "components": [
+        {
+          "type": "TextRenderer",
+          "font": "Fonts/Default.font.json",
+          "text": "",
+          "position": [
+            -24,
+            20
+          ],
+          "fontSize": 24,
+          "layer": 20,
+          "anchor": "TopRight",
+          "alignment": "Right"
+        }
+      ]
+    },
+    {
+      "id": "hud-reticle",
+      "name": "HudReticle",
+      "components": [
+        {
+          "type": "TextRenderer",
+          "font": "Fonts/Default.font.json",
+          "text": "",
+          "position": [
+            0,
+            -24
+          ],
+          "fontSize": 48,
+          "layer": 20,
+          "anchor": "Center",
+          "alignment": "Center"
+        }
+      ]
+    },
+    {
+      "id": "hud-marks",
+      "name": "HudMarks",
+      "components": [
+        {
+          "type": "TextRenderer",
+          "font": "Fonts/Default.font.json",
+          "text": "",
+          "position": [
+            0,
+            0
+          ],
+          "fontSize": 28,
+          "color": [
+            1.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "layer": 20,
+          "anchor": "Center",
+          "alignment": "Center"
+        }
+      ]
+    },
+    {
+      "id": "hud-result",
+      "name": "HudResult",
+      "components": [
+        {
+          "type": "TextRenderer",
+          "font": "Fonts/Default.font.json",
+          "text": "",
+          "position": [
+            0,
+            -230
+          ],
+          "fontSize": 56,
+          "layer": 20,
+          "anchor": "Center",
+          "alignment": "Center"
+        }
+      ]
+    },
+    {
+      "id": "burn-ember-8",
+      "name": "burn-ember-8",
+      "transform": {
+        "position": [0, -10, 0],
+        "rotation": [0, 0, 0],
+        "scale": [1, 1, 1]
+      },
+      "components": [
+        { "type": "SkillVisual", "group": "burn" },
+        {
+          "type": "ParticleEmitter",
+          "effect": "Effects/burn_ember.json",
+          "playOnStart": false,
+          "followTransform": true,
+          "replayOnFinish": false
+        }
+      ]
+    },
+    {
+      "id": "burn-ember-9",
+      "name": "burn-ember-9",
+      "transform": {
+        "position": [0, -10, 0],
+        "rotation": [0, 0, 0],
+        "scale": [1, 1, 1]
+      },
+      "components": [
+        { "type": "SkillVisual", "group": "burn" },
+        {
+          "type": "ParticleEmitter",
+          "effect": "Effects/burn_ember.json",
+          "playOnStart": false,
+          "followTransform": true,
+          "replayOnFinish": false
+        }
+      ]
+    },
+    {
+      "id": "counter-funnel-0",
+      "name": "counter-funnel-0",
+      "transform": {
+        "position": [0, -10, 0],
+        "rotation": [0, 0, 0],
+        "scale": [1, 1, 1]
+      },
+      "components": [
+        { "type": "SkillVisual", "group": "justDodgeFunnel" },
+        {
+          "type": "ParticleEmitter",
+          "effect": "Effects/fairy_counter.json",
+          "playOnStart": false,
+          "followTransform": true,
+          "replayOnFinish": false
+        }
+      ]
+    },
+    {
+      "id": "counter-funnel-1",
+      "name": "counter-funnel-1",
+      "transform": {
+        "position": [0, -10, 0],
+        "rotation": [0, 0, 0],
+        "scale": [1, 1, 1]
+      },
+      "components": [
+        { "type": "SkillVisual", "group": "justDodgeFunnel" },
+        {
+          "type": "ParticleEmitter",
+          "effect": "Effects/fairy_counter.json",
+          "playOnStart": false,
+          "followTransform": true,
+          "replayOnFinish": false
+        }
+      ]
+    },
+    {
+      "id": "counter-funnel-2",
+      "name": "counter-funnel-2",
+      "transform": {
+        "position": [0, -10, 0],
+        "rotation": [0, 0, 0],
+        "scale": [1, 1, 1]
+      },
+      "components": [
+        { "type": "SkillVisual", "group": "justDodgeFunnel" },
+        {
+          "type": "ParticleEmitter",
+          "effect": "Effects/fairy_counter.json",
+          "playOnStart": false,
+          "followTransform": true,
+          "replayOnFinish": false
+        }
+      ]
+    },
+    {
+      "id": "counter-funnel-3",
+      "name": "counter-funnel-3",
+      "transform": {
+        "position": [0, -10, 0],
+        "rotation": [0, 0, 0],
+        "scale": [1, 1, 1]
+      },
+      "components": [
+        { "type": "SkillVisual", "group": "justDodgeFunnel" },
+        {
+          "type": "ParticleEmitter",
+          "effect": "Effects/fairy_counter.json",
+          "playOnStart": false,
+          "followTransform": true,
+          "replayOnFinish": false
+        }
+      ]
+    },
+    {
+      "id": "counter-funnel-4",
+      "name": "counter-funnel-4",
+      "transform": {
+        "position": [0, -10, 0],
+        "rotation": [0, 0, 0],
+        "scale": [1, 1, 1]
+      },
+      "components": [
+        { "type": "SkillVisual", "group": "justDodgeFunnel" },
+        {
+          "type": "ParticleEmitter",
+          "effect": "Effects/fairy_counter.json",
+          "playOnStart": false,
+          "followTransform": true,
+          "replayOnFinish": false
+        }
+      ]
+    },
+    {
+      "id": "counter-funnel-5",
+      "name": "counter-funnel-5",
+      "transform": {
+        "position": [0, -10, 0],
+        "rotation": [0, 0, 0],
+        "scale": [1, 1, 1]
+      },
+      "components": [
+        { "type": "SkillVisual", "group": "justDodgeFunnel" },
+        {
+          "type": "ParticleEmitter",
+          "effect": "Effects/fairy_counter.json",
+          "playOnStart": false,
+          "followTransform": true,
+          "replayOnFinish": false
+        }
+      ]
+    },
+    {
+      "id": "counter-funnel-6",
+      "name": "counter-funnel-6",
+      "transform": {
+        "position": [0, -10, 0],
+        "rotation": [0, 0, 0],
+        "scale": [1, 1, 1]
+      },
+      "components": [
+        { "type": "SkillVisual", "group": "justDodgeFunnel" },
+        {
+          "type": "ParticleEmitter",
+          "effect": "Effects/fairy_counter.json",
+          "playOnStart": false,
+          "followTransform": true,
+          "replayOnFinish": false
+        }
+      ]
+    },
+    {
+      "id": "counter-funnel-7",
+      "name": "counter-funnel-7",
+      "transform": {
+        "position": [0, -10, 0],
+        "rotation": [0, 0, 0],
+        "scale": [1, 1, 1]
+      },
+      "components": [
+        { "type": "SkillVisual", "group": "justDodgeFunnel" },
+        {
+          "type": "ParticleEmitter",
+          "effect": "Effects/fairy_counter.json",
+          "playOnStart": false,
+          "followTransform": true,
+          "replayOnFinish": false
+        }
+      ]
+    },
+    {
+      "id": "counter-funnel-8",
+      "name": "counter-funnel-8",
+      "transform": {
+        "position": [0, -10, 0],
+        "rotation": [0, 0, 0],
+        "scale": [1, 1, 1]
+      },
+      "components": [
+        { "type": "SkillVisual", "group": "justDodgeFunnel" },
+        {
+          "type": "ParticleEmitter",
+          "effect": "Effects/fairy_counter.json",
+          "playOnStart": false,
+          "followTransform": true,
+          "replayOnFinish": false
+        }
+      ]
+    },
+    {
+      "id": "counter-funnel-9",
+      "name": "counter-funnel-9",
+      "transform": {
+        "position": [0, -10, 0],
+        "rotation": [0, 0, 0],
+        "scale": [1, 1, 1]
+      },
+      "components": [
+        { "type": "SkillVisual", "group": "justDodgeFunnel" },
+        {
+          "type": "ParticleEmitter",
+          "effect": "Effects/fairy_counter.json",
+          "playOnStart": false,
+          "followTransform": true,
+          "replayOnFinish": false
+        }
+      ]
+    },
+    {
+      "id": "gravity-binding-rings",
+      "name": "gravity-binding-rings",
+      "transform": {
+        "position": [0, -10, 0],
+        "rotation": [0, 0, 0],
+        "scale": [1, 1, 1]
+      },
+      "components": [
+        { "type": "SkillVisual", "group": "gravityBinding" },
+        {
+          "type": "ParticleEmitter",
+          "effect": "Effects/gravity_binding_rings.json",
+          "playOnStart": false,
+          "followTransform": true,
+          "replayOnFinish": false
+        }
+      ]
+    },
+    {
+      "id": "gravity-pressure-0",
+      "name": "gravity-pressure-0",
+      "transform": {
+        "position": [0, -10, 0],
+        "rotation": [0, 0, 0],
+        "scale": [1, 1, 1]
+      },
+      "components": [
+        { "type": "SkillVisual", "group": "gravityPressure" },
+        {
+          "type": "ParticleEmitter",
+          "effect": "Effects/gravity_binding_pressure.json",
+          "playOnStart": false,
+          "followTransform": true,
+          "replayOnFinish": false
+        }
+      ]
+    },
+    {
+      "id": "gravity-binding-rim",
+      "name": "gravity-binding-rim",
+      "transform": {
+        "position": [0, -10, 0],
+        "rotation": [0, 0, 0],
+        "scale": [1, 1, 1]
+      },
+      "components": [
+        { "type": "SkillVisual", "group": "gravityBinding" },
+        {
+          "type": "ParticleEmitter",
+          "effect": "Effects/gravity_binding_rim.json",
+          "playOnStart": false,
+          "followTransform": true,
+          "replayOnFinish": false
+        }
+      ]
+    },
+    {
+      "id": "gravity-pressure-1",
+      "name": "gravity-pressure-1",
+      "transform": { "position": [0, -10, 0], "rotation": [0, 0, 0], "scale": [1, 1, 1] },
+      "components": [
+        { "type": "SkillVisual", "group": "gravityPressure" },
+        { "type": "ParticleEmitter", "effect": "Effects/gravity_binding_pressure.json", "playOnStart": false, "followTransform": true, "replayOnFinish": false }
+      ]
+    },
+    {
+      "id": "gravity-pressure-2",
+      "name": "gravity-pressure-2",
+      "transform": { "position": [0, -10, 0], "rotation": [0, 0, 0], "scale": [1, 1, 1] },
+      "components": [
+        { "type": "SkillVisual", "group": "gravityPressure" },
+        { "type": "ParticleEmitter", "effect": "Effects/gravity_binding_pressure.json", "playOnStart": false, "followTransform": true, "replayOnFinish": false }
+      ]
+    },
+    {
+      "id": "gravity-pressure-3",
+      "name": "gravity-pressure-3",
+      "transform": { "position": [0, -10, 0], "rotation": [0, 0, 0], "scale": [1, 1, 1] },
+      "components": [
+        { "type": "SkillVisual", "group": "gravityPressure" },
+        { "type": "ParticleEmitter", "effect": "Effects/gravity_binding_pressure.json", "playOnStart": false, "followTransform": true, "replayOnFinish": false }
+      ]
+    },
+    {
+      "id": "gravity-pressure-4",
+      "name": "gravity-pressure-4",
+      "transform": { "position": [0, -10, 0], "rotation": [0, 0, 0], "scale": [1, 1, 1] },
+      "components": [
+        { "type": "SkillVisual", "group": "gravityPressure" },
+        { "type": "ParticleEmitter", "effect": "Effects/gravity_binding_pressure.json", "playOnStart": false, "followTransform": true, "replayOnFinish": false }
+      ]
+    },
+    {
+      "id": "gravity-ceiling",
+      "name": "gravity-ceiling",
+      "transform": { "position": [0, -10, 0], "rotation": [0, 0, 0], "scale": [1, 1, 1] },
+      "components": [
+        { "type": "SkillVisual", "group": "gravityCeiling" },
+        { "type": "ParticleEmitter", "effect": "Effects/gravity_binding_ceiling.json", "playOnStart": false, "followTransform": true, "replayOnFinish": false }
+      ]
+    },
+    {
+      "id": "hud-help",
+      "name": "HudHelp",
+      "components": [
+        {
+          "type": "TextRenderer",
+          "font": "Fonts/Default.font.json",
+          "text": "移動 WASD / 左スティック   通常 Enter・左Click / X   強 RightShift・右Click / Y\nジャンプ Space / A   回避 LeftShift / LB   スキル F / RB   属性 1 2 3 4 / 十字キー\nロックオン Tab / R3   カメラ マウス / 右スティック   ズーム Q E / LT RT   再戦 R / Menu   敵無敵 I / View",
+          "position": [
+            24,
+            -64
+          ],
+          "fontSize": 18,
+          "layer": 20,
+          "anchor": "BottomLeft",
+          "alignment": "Left"
+        }
+      ]
+    },
+    {
+      "name": "CombatHud",
+      "components": [
+        {
+          "type": "CombatHud",
+          "player": "player",
+          "session": "session",
+          "playerText": "hud-player",
+          "enemyText": "hud-enemy",
+          "reticleText": "hud-reticle",
+          "resultText": "hud-result",
+          "markText": "hud-marks",
+          "camera": "main-camera",
+          "markTextOffset": 40.0
+        }
+      ]
+    }
+  ]
+}

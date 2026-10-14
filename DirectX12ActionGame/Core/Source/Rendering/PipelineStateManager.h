@@ -120,28 +120,28 @@ public:
 	/// Pipeline Stateを取得する。
 	/// </summary>
 	/// <param name="renderMode">Debug表示に使用するRenderer Mode</param>
-	/// <param name="blendMode">適用するOpaque / Transparent Blend Mode</param>
+	/// <param name="blendMode">適用するOpaque / Transparent / Additive Blend Mode</param>
 	/// <returns>取得したPipeline Stateを返す。</returns>
 	ID3D12PipelineState* GetPipelineState(RenderMode renderMode, BlendMode blendMode) const;
 	/// <summary>
 	/// Instanced Pipeline Stateを取得する。
 	/// </summary>
 	/// <param name="renderMode">Debug表示に使用するRenderer Mode</param>
-	/// <param name="blendMode">適用するOpaque / Transparent Blend Mode</param>
+	/// <param name="blendMode">適用するOpaque / Transparent / Additive Blend Mode</param>
 	/// <returns>取得したInstanced Pipeline Stateを返す。</returns>
 	ID3D12PipelineState* GetInstancedPipelineState(RenderMode renderMode, BlendMode blendMode) const;
 	/// <summary>
 	/// Skinned Pipeline Stateを取得する。
 	/// </summary>
 	/// <param name="renderMode">Debug表示に使用するRenderer Mode</param>
-	/// <param name="blendMode">適用するOpaque / Transparent Blend Mode</param>
+	/// <param name="blendMode">適用するOpaque / Transparent / Additive Blend Mode</param>
 	/// <returns>取得したSkinned Pipeline Stateを返す。</returns>
 	ID3D12PipelineState* GetSkinnedPipelineState(RenderMode renderMode, BlendMode blendMode) const;
 	/// <summary>
 	/// Skinned Instanced Pipeline Stateを取得する。
 	/// </summary>
 	/// <param name="renderMode">Debug表示に使用するRenderer Mode</param>
-	/// <param name="blendMode">適用するOpaque / Transparent Blend Mode</param>
+	/// <param name="blendMode">適用するOpaque / Transparent / Additive Blend Mode</param>
 	/// <returns>取得したSkinned Instanced Pipeline Stateを返す。</returns>
 	ID3D12PipelineState* GetSkinnedInstancedPipelineState(RenderMode renderMode, BlendMode blendMode) const;
 	/// <summary>
@@ -190,6 +190,11 @@ public:
 	/// <returns>取得したParticle Pipeline Stateを返す。</returns>
 	ID3D12PipelineState* GetParticlePipelineState() const;
 	/// <summary>
+	/// アルファ合成のParticle Pipeline Stateを取得する。
+	/// </summary>
+	/// <returns>取得したアルファ合成のParticle Pipeline Stateを返す。</returns>
+	ID3D12PipelineState* GetParticleAlphaPipelineState() const;
+	/// <summary>
 	/// Physics Debug Pipeline Stateを取得する。
 	/// </summary>
 	/// <returns>取得したPhysics Debug Pipeline Stateを返す。</returns>
@@ -210,7 +215,7 @@ public:
 	/// <param name="pixelShaderSize">pixelShaderのSize</param>
 		/// <param name="useSkinning">Skinning機能を有効にする場合はtrue</param>
 		/// <param name="useInstancing">Instancing機能を有効にする場合はtrue</param>
-		/// <param name="blendMode">適用するOpaque / Transparent Blend Mode</param>
+		/// <param name="blendMode">適用するOpaque / Transparent / Additive Blend Mode</param>
 		/// <returns>生成したPipeline Stateを返す。</returns>
 		Microsoft::WRL::ComPtr<ID3D12PipelineState> CreateCustomModelPipelineState(
 		const std::uint8_t* pixelShaderData,
@@ -324,19 +329,19 @@ private:
 	// Particle Input Elementsを保持する。
 	std::vector<D3D12_INPUT_ELEMENT_DESC> m_particleInputElements;
 	std::array<
-		std::array<Microsoft::WRL::ComPtr<ID3D12PipelineState>, 2>,
+		std::array<Microsoft::WRL::ComPtr<ID3D12PipelineState>, 3>,
 		// Pipeline Statesを保持する。
 		2> m_pipelineStates{};
 	std::array<
-		std::array<Microsoft::WRL::ComPtr<ID3D12PipelineState>, 2>,
+		std::array<Microsoft::WRL::ComPtr<ID3D12PipelineState>, 3>,
 		// Instanced Pipeline Statesを保持する。
 		2> m_instancedPipelineStates{};
 	std::array<
-		std::array<Microsoft::WRL::ComPtr<ID3D12PipelineState>, 2>,
+		std::array<Microsoft::WRL::ComPtr<ID3D12PipelineState>, 3>,
 		// Skinned Pipeline Statesを保持する。
 		2> m_skinnedPipelineStates{};
 	std::array<
-		std::array<Microsoft::WRL::ComPtr<ID3D12PipelineState>, 2>,
+		std::array<Microsoft::WRL::ComPtr<ID3D12PipelineState>, 3>,
 		// Skinned Instanced Pipeline Statesを保持する。
 		2> m_skinnedInstancedPipelineStates{};
 	// Shadow Pipeline Stateを保持する。
@@ -357,6 +362,8 @@ private:
 	Microsoft::WRL::ComPtr<ID3D12PipelineState> m_bloomCompositePipelineState;
 	// Particle Pipeline Stateを保持する。
 	Microsoft::WRL::ComPtr<ID3D12PipelineState> m_particlePipelineState;
+	// アルファ合成のParticle Pipeline Stateを保持する。
+	Microsoft::WRL::ComPtr<ID3D12PipelineState> m_particleAlphaPipelineState;
 	// Physics Debug Pipeline Stateを保持する。
 	Microsoft::WRL::ComPtr<ID3D12PipelineState> m_physicsDebugPipelineState;
 

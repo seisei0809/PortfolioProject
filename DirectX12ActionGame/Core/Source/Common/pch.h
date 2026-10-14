@@ -29,6 +29,10 @@
 #include <Stb/stb_truetype.h>
 #include <wincodec.h>
 #include <wrl/client.h>
+#include <SDL3/SDL_gamepad.h>
+#include <SDL3/SDL_hints.h>
+#include <SDL3/SDL_init.h>
+#include <SDL3/SDL_stdinc.h>
 
 #define MA_NO_DEVICE_IO
 #define MA_NO_RESOURCE_MANAGER

@@ -1,0 +1,50 @@
+{
+  "name": "blackhole_infall_1",
+  "loop": true,
+  "emitter": {
+    "count": 96,
+    "phaseSpread": true
+  },
+  "render": {
+    "color": [
+      0.05,
+      0.0,
+      1.0,
+      1.0
+    ],
+    "texture": "Textures/Fairy.png",
+    "headSize": 0.06,
+    "headBrightness": 6.0,
+    "trailEnabled": true,
+    "trailSampleCount": 18,
+    "trailSize": 0.04,
+    "trailBrightness": 4.0
+  },
+  "states": [
+    {
+      "name": "fall",
+      "motion": "orbit",
+      "ease": "easeInCubic",
+      "loop": true,
+      "duration": 1.1,
+      "localPosition": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "direction": [
+        1.0,
+        0.3,
+        0.0
+      ],
+      "radius": 8.0,
+      "radiusTo": 1.2,
+      "heightFrom": 0.0,
+      "heightTo": 0.0,
+      "angularSpeed": 3.5,
+      "spread": 0.4,
+      "noiseStrength": 0.05,
+      "noiseSpeed": 2.0
+    }
+  ]
+}

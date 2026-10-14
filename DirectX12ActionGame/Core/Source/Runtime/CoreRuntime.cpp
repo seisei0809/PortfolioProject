@@ -1,7 +1,8 @@
-#include "pch.h"
+﻿#include "pch.h"
 
 #include "CoreRuntime.h"
 #include "GameTypes.h"
+#include "CoreUtilities.h"
 
 /// <summary>
 /// Core Runtimeを初期化する。
@@ -45,7 +46,7 @@ void CoreRuntime::Initialize() {
 
 	}
 
-	m_assetPack.Load(m_settings.assetPackPath);
+	m_assetPack.Load(CoreUtilities::PathFromUtf8(m_settings.assetPackPath));
 	AssetStore::Attach(m_assetPack);
 	try {
 
@@ -173,6 +174,41 @@ void CoreRuntime::GetClientSize(
 	}
 
 	m_nativeRuntimeBackend.GetClientSize(width, height);
+
+}
+
+/// <summary>
+/// Cursor Lock状態を設定する。
+/// </summary>
+/// <param name="locked">Window内へ固定して非表示にする場合はtrue</param>
+void CoreRuntime::SetCursorLocked(bool locked) {
+
+	if (!m_initialized) {
+
+		throw std::runtime_error("Core is not initialized.");
+
+	}
+	m_nativeRuntimeBackend.SetCursorLocked(locked);
+
+}
+
+/// <summary>
+/// Cursor Lock要求中か返す。
+/// </summary>
+/// <returns>Cursor Lock要求中ならtrue</returns>
+bool CoreRuntime::IsCursorLocked() const{
+
+	return m_initialized && m_nativeRuntimeBackend.IsCursorLocked();
+
+}
+
+/// <summary>
+/// Debug UIが表示中か返す。
+/// </summary>
+/// <returns>表示中ならtrue</returns>
+bool CoreRuntime::IsDebugUiVisible() const{
+
+	return m_initialized && m_nativeRuntimeBackend.IsDebugUiVisible();
 
 }
 
@@ -334,12 +370,34 @@ bool CoreRuntime::IsKeyPressed(int virtualKey) const{
 }
 
 /// <summary>
+/// Key Releasedかどうかを確認する。
+/// </summary>
+/// <param name="virtualKey">Win32 Virtual-Key Code</param>
+/// <returns>このFrameで離された場合はtrue</returns>
+bool CoreRuntime::IsKeyReleased(int virtualKey) const{
+
+	return m_nativeRuntimeBackend.IsKeyReleased(virtualKey);
+
+}
+
+/// <summary>
 /// Mouse Deltaを取得する。
 /// </summary>
 /// <returns>現在状態から求めたベクトル値を返す。</returns>
 DirectX::XMFLOAT2 CoreRuntime::GetMouseDelta() const{
 
 	return m_nativeRuntimeBackend.GetMouseDelta();
+
+}
+
+/// <summary>
+/// 指定Gamepad Slotの現在状態を取得する。
+/// </summary>
+/// <param name="gamepadIndex">0始まりのGamepad Slot</param>
+/// <returns>指定SlotのGamepad状態を返す。</returns>
+CoreGamepadState CoreRuntime::GetGamepadState(int gamepadIndex) const{
+
+	return m_nativeRuntimeBackend.GetGamepadState(gamepadIndex);
 
 }
 
@@ -463,6 +521,137 @@ void CoreRuntime::SetModelAnimationPlayback(
 bool CoreRuntime::IsModelAnimationFinished(std::uint64_t modelId) const{
 
 	return m_nativeRuntimeBackend.IsModelAnimationFinished(modelId);
+
+}
+
+/// <summary>
+/// 現在のAnimation時刻でのSkeleton NodeのModel空間位置を取得する。
+/// </summary>
+/// <param name="modelId">対象ModelのRuntime ID</param>
+/// <param name="nodeName">Skeleton Node名</param>
+/// <param name="outPosition">見つかった場合のModel空間位置</param>
+/// <returns>Model Instanceが生成済みでNodeが見つかった場合はtrueを返す。</returns>
+bool CoreRuntime::TryGetModelNodePosition(
+	std::uint64_t modelId,
+	std::string_view nodeName,
+	DirectX::XMFLOAT3& outPosition) const{
+
+	return m_nativeRuntimeBackend.TryGetModelNodePosition(modelId, nodeName, outPosition);
+
+}
+
+/// <summary>
+/// Skeleton NodeのLocal回転へ、Animationの上から重ねる回転Offsetを設定する。
+/// </summary>
+/// <param name="modelId">対象ModelのRuntime ID</param>
+/// <param name="nodeName">Skeleton Node名</param>
+/// <param name="rotation">重ねる回転（Quaternion）</param>
+/// <returns>Model Instanceが生成済みでNodeが見つかった場合はtrueを返す。</returns>
+bool CoreRuntime::SetModelNodeRotationOffset(
+	std::uint64_t modelId,
+	std::string_view nodeName,
+	const DirectX::XMFLOAT4& rotation) {
+
+	return m_nativeRuntimeBackend.SetModelNodeRotationOffset(modelId, nodeName, rotation);
+
+}
+
+/// <summary>
+/// Animationの上から重ねた回転Offsetをすべて外す。
+/// </summary>
+/// <param name="modelId">対象ModelのRuntime ID</param>
+void CoreRuntime::ClearModelNodeRotationOffsets(std::uint64_t modelId) {
+
+	m_nativeRuntimeBackend.ClearModelNodeRotationOffsets(modelId);
+
+}
+
+/// <summary>
+/// 次のClip切り替えから使うCrossfadeの秒数を設定する。0ならカットで切り替える。
+/// </summary>
+/// <param name="modelId">対象ModelのRuntime ID</param>
+/// <param name="seconds">補間にかける秒数</param>
+void CoreRuntime::SetModelAnimationCrossfade(std::uint64_t modelId, float seconds) {
+
+	m_nativeRuntimeBackend.SetModelAnimationCrossfade(modelId, seconds);
+
+}
+
+/// <summary>
+/// 同一Modelの表示Poseを複写し、AnimationとSwayを固定する。
+/// </summary>
+/// <param name="destinationId">固定表示先のRuntime ID</param>
+/// <param name="sourceId">表示Poseの取得元Runtime ID</param>
+void CoreRuntime::CopyModelPoseFrom(std::uint64_t destinationId, std::uint64_t sourceId) {
+
+	m_nativeRuntimeBackend.CopyModelPoseFrom(destinationId, sourceId);
+
+}
+
+/// <summary>
+/// Instanceだけの色・Alpha・合成方法を設定する。
+/// </summary>
+/// <param name="modelId">対象ModelのRuntime ID</param>
+/// <param name="tint">RGB倍率とAlpha倍率</param>
+/// <param name="blendMode">Instance固有の合成方法</param>
+void CoreRuntime::SetModelTintOverride(std::uint64_t modelId, const DirectX::XMFLOAT4& tint, CoreBlendMode blendMode) {
+
+	m_nativeRuntimeBackend.SetModelTintOverride(modelId, tint, blendMode);
+
+}
+
+/// <summary>
+/// 非Instanced Modelの描画層を設定する。
+/// </summary>
+/// <param name="modelId">対象Model ID</param>
+/// <param name="renderLayer">Sceneまたは画面効果後</param>
+void CoreRuntime::SetModelRenderLayer(std::uint64_t modelId, CoreRenderLayer renderLayer) {
+
+	m_nativeRuntimeBackend.SetModelRenderLayer(modelId, renderLayer);
+
+}
+
+/// <summary>
+/// 指定した元SlotをこのModel Instanceだけ非表示にする。
+/// </summary>
+/// <param name="modelId">対象Model ID</param>
+/// <param name="slots">非表示にする元Slot名</param>
+void CoreRuntime::SetModelHiddenSourceSlots(std::uint64_t modelId, const std::vector<std::string>& slots) {
+
+	m_nativeRuntimeBackend.SetModelHiddenSourceSlots(modelId, slots);
+
+}
+
+/// <summary>
+/// 非Instanced Modelの全SlotのMaterialを上書きする。
+/// </summary>
+/// <param name="modelId">対象Model ID</param>
+/// <param name="materialId">共有Material ID。0で解除</param>
+void CoreRuntime::SetModelMaterialForAllSlots(std::uint64_t modelId, std::uint64_t materialId) {
+
+	m_nativeRuntimeBackend.SetModelMaterialForAllSlots(modelId, materialId);
+
+}
+
+/// <summary>
+/// 独立したMorph Weightを置き換える。
+/// </summary>
+/// <param name="modelId">対象Model ID</param>
+/// <param name="requests">名前とWeight</param>
+void CoreRuntime::SetModelMorphWeights(std::uint64_t modelId, const std::vector<std::pair<std::string, float>>& requests) {
+
+	m_nativeRuntimeBackend.SetModelMorphWeights(modelId, requests);
+
+}
+
+/// <summary>
+/// 読み込み済みModelのMorph名を取得する。
+/// </summary>
+/// <param name="modelId">対象Model ID</param>
+/// <returns>改行区切りのUTF-8名</returns>
+std::string CoreRuntime::GetModelMorphNames(std::uint64_t modelId) {
+
+	return m_nativeRuntimeBackend.GetModelMorphNames(modelId);
 
 }
 
@@ -594,11 +783,47 @@ void CoreRuntime::SetMaterialVisible(std::uint64_t materialId, bool visible) {
 
 }
 
+
 /// <summary>
-/// Material Blend Modeを設定する。
+/// 元の合成方法とSlot名で演出の描画対象を制限する。
+/// </summary>
+/// <param name="materialId">対象MaterialのID</param>
+/// <param name="opaqueOnly">元SlotがOpaqueの時だけ表示するか</param>
+/// <param name="excludedSlots">除外する元Slot名</param>
+void CoreRuntime::SetMaterialSurfaceSelection(std::uint64_t materialId, bool opaqueOnly, const std::vector<std::string>& excludedSlots) {
+
+	m_nativeRuntimeBackend.SetMaterialSurfaceSelection(materialId, opaqueOnly, excludedSlots);
+
+}
+
+/// <summary>
+/// Slotの元TextureとDiffuse色を演出Materialへ引き継ぐかを設定する。
 /// </summary>
 /// <param name="materialId">対象MaterialのRuntime ID</param>
-/// <param name="blendMode">適用するOpaque / Transparent Blend Mode</param>
+/// <param name="enabled">継承する場合はtrue</param>
+void CoreRuntime::SetMaterialSurfaceInheritance(std::uint64_t materialId, bool enabled) {
+
+	m_nativeRuntimeBackend.SetMaterialSurfaceInheritance(materialId, enabled);
+
+}
+
+/// <summary>
+/// 描画用途に対応するPSOを再生前にCacheへ用意する。
+/// </summary>
+/// <param name="materialId">対象MaterialのRuntime ID</param>
+/// <param name="useSkinning">SkinningのModel描画</param>
+/// <param name="fullscreen">画面全体の描画</param>
+void CoreRuntime::PrepareMaterial(std::uint64_t materialId, bool useSkinning, bool fullscreen) {
+
+	m_nativeRuntimeBackend.PrepareMaterial(materialId, useSkinning, fullscreen);
+
+}
+
+/// <summary>
+/// Materialの合成方法を設定する。
+/// </summary>
+/// <param name="materialId">対象MaterialのRuntime ID</param>
+/// <param name="blendMode">合成方法</param>
 void CoreRuntime::SetMaterialBlendMode(
 	std::uint64_t materialId,
 	CoreBlendMode blendMode) {
@@ -988,6 +1213,20 @@ bool CoreRuntime::IsPhysicsBodyTriggerOverlapping(
 }
 
 /// <summary>
+/// PhysX SceneへRaycastする。
+/// </summary>
+/// <param name="raycastData">RayとCollision Filter設定</param>
+/// <param name="outHit">Hit結果を書き込む出力先</param>
+/// <returns>Hitした場合はtrueを返す。</returns>
+bool CoreRuntime::RaycastPhysics(
+	const CorePhysicsRaycastData& raycastData,
+	CorePhysicsRaycastHit& outHit) const {
+
+	return m_nativeRuntimeBackend.RaycastPhysics(raycastData, outHit);
+
+}
+
+/// <summary>
 /// Physics Bodyを破棄する。
 /// </summary>
 /// <param name="bodyId">対象Physics BodyのRuntime ID</param>
@@ -1021,6 +1260,39 @@ void CoreRuntime::SetParticleEffectPosition(
 	const DirectX::XMFLOAT3& position) {
 
 	m_nativeRuntimeBackend.SetParticleEffectPosition(effectHandle, position);
+
+}
+
+/// <summary>
+/// Particle Effectの広がりと粒の大きさへ掛ける倍率を設定する。
+/// </summary>
+/// <param name="effectHandle">対象Particle EffectのHandle</param>
+/// <param name="scale">倍率</param>
+void CoreRuntime::SetParticleEffectScale(int effectHandle, float scale) {
+
+	m_nativeRuntimeBackend.SetParticleEffectScale(effectHandle, scale);
+
+}
+
+/// <summary>
+/// Instance位置を中心にParticle本体とTrailを回転する。
+/// </summary>
+/// <param name="effectHandle">対象Particle EffectのHandle</param>
+/// <param name="rotation">X・Y・ZのEuler角、度</param>
+void CoreRuntime::SetParticleEffectRotation(int effectHandle, const DirectX::XMFLOAT3& rotation) {
+
+	m_nativeRuntimeBackend.SetParticleEffectRotation(effectHandle, rotation);
+
+}
+
+/// <summary>
+/// Particle Effect Instance単位の時間倍率を設定する。
+/// </summary>
+/// <param name="effectHandle">対象Particle EffectのHandle</param>
+/// <param name="timeScale">時間倍率</param>
+void CoreRuntime::SetParticleEffectTimeScale(int effectHandle, float timeScale) {
+
+	m_nativeRuntimeBackend.SetParticleEffectTimeScale(effectHandle, timeScale);
 
 }
 

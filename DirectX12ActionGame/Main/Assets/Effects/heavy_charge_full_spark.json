@@ -1,0 +1,39 @@
+{
+  "name": "heavy_charge_full_spark",
+  "loop": false,
+  "emitter": {
+    "count": 32,
+    "phaseSpread": true
+  },
+  "render": {
+    "color": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+    ],
+    "texture": "Textures/Fairy.png",
+    "headSize": 0.08,
+    "headBrightness": 9.0,
+    "trailEnabled": true,
+    "trailSampleCount": 8,
+    "trailSize": 0.05,
+    "trailBrightness": 6.0
+  },
+  "states": [
+    {
+      "name": "burst",
+      "motion": "relative",
+      "ease": "easeOutExpo",
+      "duration": 0.3,
+      "localPosition": [
+        0.0,
+        0.9,
+        0.0
+      ],
+      "spread": 1.6,
+      "noiseStrength": 0.05,
+      "noiseSpeed": 4.0
+    }
+  ]
+}

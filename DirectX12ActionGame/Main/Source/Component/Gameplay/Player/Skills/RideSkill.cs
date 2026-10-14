@@ -1,0 +1,133 @@
+﻿using System.Numerics;
+
+namespace Seisei3DActionGame.Gameplay;
+
+/// <summary>
+/// 属性スキルの独立したStrategy。
+/// </summary>
+internal sealed class RideSkill : PlayerSkill {
+
+    /// <summary>
+    /// 再使用待ちを保持する。
+    /// </summary>
+    private float _cooldown;
+    /// <summary>
+    /// 通常スキルと独立した同時反撃の飛行を保持する。
+    /// </summary>
+    private readonly FunnelLauncher _counter;
+
+    /// <summary>
+    /// 型付き設定を保持する。
+    /// </summary>
+    internal RideSkillSettings Settings { get; }
+    /// <summary>
+    /// 独立した射撃部品を取得する。
+    /// </summary>
+    internal FunnelLauncher Funnels { get; }
+    /// <summary>
+    /// 空中で使用できるかを取得する。
+    /// </summary>
+    internal override bool AllowInAir => Settings.AllowInAir;
+    /// <summary>
+    /// 使用可能かを取得する。
+    /// </summary>
+    internal override bool CanUse => _cooldown <= 0.0f;
+    /// <summary>
+    /// 再使用待ちを取得する。
+    /// </summary>
+    internal float Cooldown => _cooldown;
+    /// <summary>
+    /// HUD用の状態を取得する。
+    /// </summary>
+    internal override string StatusText => CanUse ? "準備OK" : $"{_cooldown:0.0}秒";
+
+    /// <summary>
+    /// スキルの型付き設定と独立部品を保持する。
+    /// </summary>
+    /// <param name = "context">Core・Asset・Input・Sceneの共有サービス</param>
+    /// <param name = "settings">読み込み時に検証した行動または描画の設定</param>
+    internal RideSkill(PlayerSkillContext context, RideSkillSettings settings) : base(settings.Id, context) {
+
+        Settings = settings;
+        Funnels = new FunnelLauncher(context, settings, context.Visuals.Get(settings.VisualGroups["projectiles"]));
+        IReadOnlyList<SkillVisual> counterVisuals = context.Visuals.Get(settings.VisualGroups["counter"]);
+        SettingsValidation.Require(counterVisuals.Count == 0 || counterVisuals.Count >= settings.JustDodgeCounter.Count, "ride.counter", "visual pool must cover counter count");
+        _counter = new FunnelLauncher(context, settings, counterVisuals);
+
+    }
+    /// <summary>
+    /// 乗る動作を開始する状態を返す。
+    /// </summary>
+    /// <returns>乗る状態</returns>
+    internal override IState<PlayerStateLifetime>? CreateActionState() => Context.States.Create<PlayerRideState, RideSkill>(this);
+    /// <summary>
+    /// 再使用待ちと飛行を進める。
+    /// </summary>
+    /// <param name = "deltaSeconds">このFrameで進める実時間の秒数</param>
+    internal override void Tick(float deltaSeconds) {
+
+        _cooldown = MathF.Max(0.0f, _cooldown - deltaSeconds);
+        Funnels.Tick(deltaSeconds);
+        _counter.Tick(deltaSeconds);
+
+    }
+    /// <summary>
+    /// 状態と見た目を戻す。
+    /// </summary>
+    internal override void Reset() {
+
+        _cooldown = 0.0f;
+        Context.Visuals.Get(Settings.VisualGroups["main"]).FirstOrDefault()?.Hide();
+        Funnels.Reset();
+        _counter.Reset();
+
+    }
+    /// <summary>
+    /// 所有者が終了した時に回避反撃の飛行だけを中止する。
+    /// </summary>
+    internal override void CancelJustDodgeBonus() => _counter.Reset();
+    /// <summary>
+    /// 乗る群れの表示位置を合わせる。
+    /// </summary>
+    /// <param name = "heldInAir">空中で行動を維持するか</param>
+    internal void Show(bool heldInAir) {
+
+        float offset = heldInAir ? -Settings.Height * (1.0f - Settings.SwarmHeightRatio) : Settings.Height * Settings.SwarmHeightRatio;
+        Context.Visuals.Get(Settings.VisualGroups["main"]).FirstOrDefault()?.Show(Context.Position + Vector3.UnitY * offset);
+
+    }
+    /// <summary>
+    /// 乗る群れの位置を更新する。
+    /// </summary>
+    /// <param name = "heldInAir">空中で行動を維持するか</param>
+    internal void Move(bool heldInAir) {
+
+        float offset = heldInAir ? -Settings.Height * (1.0f - Settings.SwarmHeightRatio) : Settings.Height * Settings.SwarmHeightRatio;
+        Context.Visuals.Get(Settings.VisualGroups["main"]).FirstOrDefault()?.MoveTo(Context.Position + Vector3.UnitY * offset);
+
+    }
+    /// <summary>
+    /// 群れを消して再使用待ちを始める。
+    /// </summary>
+    internal void End() {
+
+        Context.Visuals.Get(Settings.VisualGroups["main"]).FirstOrDefault()?.Hide();
+        _cooldown = Settings.Cooldown;
+
+    }
+    /// <summary>
+    /// ジャスト回避で後方から全弾を同時に反撃させる。
+    /// </summary>
+    /// <param name = "attacker">攻撃を発生させたCharacter</param>
+    /// <param name = "isCurrentElement">このスキルの属性が現在選択中か</param>
+    internal override void OnJustDodge(Character attacker, bool isCurrentElement) {
+
+        if (isCurrentElement) {
+
+            _counter.LaunchCounter(attacker);
+
+        }
+
+    }
+
+}

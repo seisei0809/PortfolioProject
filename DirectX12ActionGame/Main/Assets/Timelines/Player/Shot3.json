@@ -1,0 +1,59 @@
+{
+  "name": "Shot3",
+  "animation": "ComboAttack1-3",
+  "animationSpeed": 1.35,
+  "duration": 2.198,
+  "windows": [
+    {
+      "type": "faceTarget",
+      "start": 0,
+      "end": 0.741,
+      "turnSpeed": 540
+    },
+    {
+      "type": "cancel",
+      "start": 0,
+      "end": 2.198,
+      "into": [
+        "dodge"
+      ]
+    },
+    {
+      "type": "cancel",
+      "start": 1.481,
+      "end": 2.198,
+      "into": [
+        "move"
+      ]
+    }
+  ],
+  "events": [
+    {
+      "time": 0.815,
+      "type": "fairy",
+      "action": "strike",
+      "effect": "Effects/fairy_hit.json",
+      "fairies": [],
+      "arrive": 0.3,
+      "interval": 0.03,
+      "launch": [
+        0,
+        2,
+        4
+      ],
+      "approach": [
+        0,
+        1.5,
+        -4
+      ],
+      "fan": 24,
+      "damageKey": "normal3",
+      "hitStop": 0.02,
+      "shake": 0.02,
+      "duration": 0.12,
+      "finalEvents": [{"type":"camera","duration":0.6,"shake":0.2,"fov":8}]
+    },
+    {"time":0.444,"type":"camera","duration":0.815,"distance":-0.8,"height":-0.3,"side":0.6,"fov":-6}
+  ],
+  "hitEvents": []
+}

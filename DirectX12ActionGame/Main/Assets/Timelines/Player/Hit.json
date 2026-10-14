@@ -1,0 +1,13 @@
+{
+  "name": "Hit",
+  "animation": "KnockBack",
+  "animationSpeed": 1.4,
+  "duration": 0.8,
+  "windows": [
+    { "type": "invincible", "start": 0.0, "end": 0.5 },
+    { "type": "cancel", "start": 0.5, "end": 0.8, "into": ["dodge"] }
+  ],
+  "events": [
+    { "time": 0.0, "type": "camera", "duration": 0.3, "shake": 0.1 }
+  ]
+}

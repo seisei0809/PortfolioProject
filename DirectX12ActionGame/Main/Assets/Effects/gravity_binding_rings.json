@@ -1,0 +1,21 @@
+{
+  "name": "gravity_binding_rings",
+  "loop": true,
+  "emitter": { "count": 96, "spawnMode": "rate", "rate": 120, "lifetime": 0.8, "phaseStep": 2.39996 },
+  "render": {
+    "color": [0.5, 0, 1, 0.5],
+    "texture": "Textures/Fairy.png",
+    "headSize": 0, "headBrightness": 0,
+    "trailEnabled": true, "trailRibbon": true, "trailSampleCount": 18,
+    "trailSize": 0.005, "trailBrightness": 1
+  },
+  "states": [
+    {
+      "name": "compress", "motion": "orbit", "ease": "easeInCubic",
+      "loop": true, "duration": 0.8, "direction": [0, 1, 0],
+      "radius": 0.2, "radiusTo": 1,
+      "heightFrom": 0, "heightTo": 0, "angularSpeed": 0,
+      "noiseStrength": 0, "noiseSpeed": 1
+    }
+  ]
+}

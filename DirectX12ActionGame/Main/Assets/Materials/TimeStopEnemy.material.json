@@ -1,0 +1,46 @@
+{
+  "shader": {
+    "custom": "Shaders/TimeStopActorPixelShader.cso"
+  },
+  "textures": {},
+  "renderSettings": {
+    "blendMode": "Transparent",
+    "inheritSurface": true,
+    "opaqueSurfaceOnly": true,
+    "excludedSourceSlots": []
+  },
+  "parameters": {
+    "DiffuseColor": [
+      1,
+      1,
+      1,
+      0.4
+    ],
+    "EmissiveColor": [
+      1,
+      1,
+      1,
+      0.3
+    ],
+    "SpecularColor": [
+      1,
+      2,
+      30,
+      12
+    ],
+    "AmbientColor": [
+      0,
+      2,
+      1,
+      0.2
+    ],
+    "Shininess": 1,
+    "ShadowThreshold": 0.8,
+    "ShadowSmoothness": 0,
+    "SpecularStrength": 0,
+    "CustomFloat0": 0,
+    "CustomFloat1": 0.05,
+    "CustomFloat2": 0.6,
+    "CustomFloat3": 1
+  }
+}

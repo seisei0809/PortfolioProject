@@ -1,0 +1,177 @@
+﻿using Seisei3DActionGame.Rendering;
+
+namespace Seisei3DActionGame.Gameplay;
+
+/// <summary>
+/// PlayerのAnimation再生をRiggedModelRendererから切り離し、未導入Clipの代用とHit Stop中の停止を扱う。
+/// </summary>
+internal sealed class PlayerAnimator {
+
+    /// <summary>
+    /// Animationを再生するRendererを保持する。
+    /// </summary>
+    private readonly RiggedModelRenderer _renderer;
+    /// <summary>
+    /// 空のClip名を指定された時に代用する待機Clip名を保持する。
+    /// </summary>
+    private readonly string _fallbackClip;
+    /// <summary>
+    /// Clipを切り替える時に前のClipから補間する秒数を保持する。
+    /// </summary>
+    private readonly float _crossfadeSeconds;
+    /// <summary>
+    /// 補間秒数をNativeへ渡したかを保持する。
+    /// </summary>
+    private bool _crossfadeApplied;
+    /// <summary>
+    /// 現在再生しているClip名を保持する。
+    /// </summary>
+    private string _currentClip = string.Empty;
+    /// <summary>
+    /// 現在のLoop設定を保持する。
+    /// </summary>
+    private bool _loop;
+    /// <summary>
+    /// Hit Stop前の再生倍率を保持する。
+    /// </summary>
+    private float _speed = 1.0f;
+    /// <summary>
+    /// Hit Stopで停止中かを保持する。
+    /// </summary>
+    private bool _paused;
+    /// <summary>
+    /// このCharacterの時間倍率を保持する。再生倍率に掛ける。
+    /// </summary>
+    private float _timeScale = 1.0f;
+
+    /// <summary>
+    /// 非LoopのAnimationが終了したかを取得する。
+    /// </summary>
+    public bool IsFinished => IsReady && !_loop && _renderer.IsAnimationFinished();
+
+    /// <summary>
+    /// Model読み込みが終わり、Animationを操作できるかを取得する。
+    /// </summary>
+    internal bool IsReady => _renderer.IsReady;
+    /// <summary>
+    /// 再生中のClip名を取得する。空Clipを代用した場合は代用先の名前。
+    /// </summary>
+    internal string CurrentClip => _currentClip;
+    /// <summary>
+    /// このCharacterの時間倍率を取得または設定する。再生倍率へ掛け、変わったら再生中のClipへ反映する。
+    /// </summary>
+    internal float TimeScale {
+
+        get => _timeScale;
+        set {
+
+            if (value == _timeScale) {
+
+                return;
+
+            }
+
+            _timeScale = value;
+            if (IsReady && !_paused && _currentClip.Length > 0) {
+
+                _renderer.SetAnimationPlayback(loop: _loop, speed: _speed * _timeScale);
+
+            }
+
+        }
+
+    }
+
+    /// <summary>
+    /// ClipとLoop・速度・再開条件をAnimation表示へ渡す。
+    /// </summary>
+    /// <param name = "request">呼び出し時に固定した実行情報</param>
+    public void Play(AnimationPlayback request) {
+
+        string clip = request.Clip;
+        bool loop = request.Loop;
+        bool restart = request.Restart;
+        float speed = request.Speed;
+        if (!IsReady) {
+
+            return;
+
+        }
+
+        // Modelの準備ができた最初の再生で、Clip切り替えの補間秒数をNativeへ渡す。
+        if (!_crossfadeApplied) {
+
+            _renderer.SetAnimationCrossfade(_crossfadeSeconds);
+            _crossfadeApplied = true;
+
+        }
+
+        string resolved = string.IsNullOrWhiteSpace(clip) ? _fallbackClip : clip;
+        bool sameClip = resolved == _currentClip;
+        _currentClip = resolved;
+        _loop = loop;
+        _speed = speed;
+        _paused = false;
+        if (sameClip && !restart) {
+
+            _renderer.SetAnimationPlayback(loop: loop, speed: speed * _timeScale);
+            return;
+
+        }
+
+        _renderer.PlayAnimation(new AnimationPlayback() { Clip = resolved, Restart = true, Loop = loop, Speed = speed * _timeScale });
+
+    }
+    /// <summary>
+    /// 現在のClipの再生倍率だけを変える。
+    /// </summary>
+    /// <param name = "speed">Clipの基準速度に掛ける再生倍率</param>
+    public void SetSpeed(float speed) {
+
+        _speed = speed;
+        if (IsReady && !_paused) {
+
+            _renderer.SetAnimationPlayback(loop: _loop, speed: speed * _timeScale);
+
+        }
+
+    }
+
+    /// <summary>
+    /// PlayerAnimatorをRendererと代用Clipで初期化する。
+    /// </summary>
+    /// <param name = "renderer">PoseまたはAnimationを操作するModel Renderer</param>
+    /// <param name = "fallbackClip">行動Clipがないときに再生する登録済みClip</param>
+    /// <param name = "crossfadeSeconds">Animation切替時の補間秒数</param>
+    internal PlayerAnimator(RiggedModelRenderer renderer, string fallbackClip, float crossfadeSeconds) {
+
+        _crossfadeSeconds = crossfadeSeconds;
+        _renderer = renderer ?? throw new ArgumentNullException(nameof(renderer));
+        _fallbackClip = string.IsNullOrWhiteSpace(fallbackClip) ? throw new ArgumentException("Fallback clip must not be empty.", nameof(fallbackClip)) : fallbackClip;
+
+    }
+    /// <summary>
+    /// Hit Stopの開始・終了に合わせてAnimationを止める、または再開する。
+    /// </summary>
+    /// <param name = "paused">Animationの時間更新を止めるか</param>
+    internal void SetPaused(bool paused) {
+
+        _paused = paused;
+        if (IsReady) {
+
+            _renderer.SetAnimationPlayback(loop: _loop, speed: paused ? 0.0f : _speed * _timeScale);
+
+        }
+
+    }
+    /// <summary>
+    /// 再戦時に、次のPlayで必ず先頭から再生されるよう記録を消す。
+    /// </summary>
+    internal void Reset() {
+
+        _currentClip = string.Empty;
+        _paused = false;
+
+    }
+
+}

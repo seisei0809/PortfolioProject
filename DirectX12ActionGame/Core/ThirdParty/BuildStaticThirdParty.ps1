@@ -2,6 +2,9 @@ param(
     [ValidateSet("Debug", "Release", "All")]
     [string]$Configuration = "All",
 
+    [ValidateSet("Assimp", "OpenAL", "PhysX", "SDL3")]
+    [string[]]$Libraries = @("Assimp", "OpenAL", "PhysX", "SDL3"),
+
     [switch]$Clean
 )
 
@@ -19,6 +22,10 @@ $OpenAlCommit = "dc7d7054a5b4f3bec1dc23a42fd616a0847af948"
 $PhysXRepository = "https://github.com/NVIDIA-Omniverse/PhysX.git"
 $PhysXTag = "110.1-omni-and-physx-5.9.0"
 $PhysXCommit = "517a0073715120e114ee055b63b26c95e00d9039"
+
+$SdlRepository = "https://github.com/libsdl-org/SDL.git"
+$SdlTag = "release-3.4.16"
+$SdlCommit = "fa2c02bb6e21974a89ea9824bc53c9932abe5f9c"
 
 $ThirdPartyDirectory = Split-Path -Parent $MyInvocation.MyCommand.Path
 $CoreDirectory = Split-Path -Parent $ThirdPartyDirectory
@@ -219,7 +226,10 @@ function Build-Assimp {
         "-DASSIMP_BUILD_ALL_IMPORTERS_BY_DEFAULT=OFF",
         "-DASSIMP_BUILD_FBX_IMPORTER=ON",
         "-DASSIMP_BUILD_ALL_EXPORTERS_BY_DEFAULT=OFF",
-        "-DASSIMP_BUILD_ZLIB=ON"
+        "-DASSIMP_BUILD_ZLIB=ON",
+        "-DUSE_STATIC_CRT=ON",
+        "-DCMAKE_POLICY_DEFAULT_CMP0091=NEW",
+        '-DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded$<$<CONFIG:Debug>:Debug>'
     )
     Invoke-CheckedCommand -Command "cmake" -Arguments @("--build", $buildDirectory, "--target", "assimp")
 
@@ -256,6 +266,9 @@ function Build-OpenAl {
         "-G", "NMake Makefiles",
         "-DCMAKE_BUILD_TYPE=$BuildConfiguration",
         "-DLIBTYPE=STATIC",
+        "-DFORCE_STATIC_VCRT=ON",
+        "-DCMAKE_POLICY_DEFAULT_CMP0091=NEW",
+        '-DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded$<$<CONFIG:Debug>:Debug>',
         "-DALSOFT_UTILS=OFF",
         "-DALSOFT_EXAMPLES=OFF",
         "-DALSOFT_TESTS=OFF",
@@ -308,9 +321,9 @@ function Build-PhysX {
         "-B", $buildDirectory,
         "-G", "NMake Makefiles",
         "-DCMAKE_BUILD_TYPE=$configurationLower",
-        '-DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded$<$<CONFIG:debug>:Debug>DLL',
+        '-DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded$<$<CONFIG:debug>:Debug>',
         "-DPX_GENERATE_STATIC_LIBRARIES=ON",
-        "-DNV_USE_STATIC_WINCRT=OFF",
+        "-DNV_USE_STATIC_WINCRT=ON",
         "-DPX_BUILDSNIPPETS=OFF",
         "-DPX_BUILDPVDRUNTIME=OFF",
         "-DPX_GENERATE_GPU_PROJECTS=OFF",
@@ -340,16 +353,69 @@ function Build-PhysX {
     }
 }
 
+function Build-Sdl {
+    param(
+        [Parameter(Mandatory = $true)]
+        [string]$SourceDirectory,
+
+        [Parameter(Mandatory = $true)]
+        [string]$BuildConfiguration
+    )
+
+    $configurationLower = $BuildConfiguration.ToLowerInvariant()
+    $buildDirectory = Join-Path $BuildRoot "sdl3-$configurationLower-static"
+    Prepare-BuildDirectory -Directory $buildDirectory
+
+    Invoke-CheckedCommand -Command "cmake" -Arguments @(
+        "-S", $SourceDirectory,
+        "-B", $buildDirectory,
+        "-G", "NMake Makefiles",
+        "-DCMAKE_BUILD_TYPE=$BuildConfiguration",
+        "-DCMAKE_POLICY_DEFAULT_CMP0091=NEW",
+        '-DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded$<$<CONFIG:Debug>:Debug>',
+        "-DSDL_SHARED=OFF",
+        "-DSDL_STATIC=ON",
+        "-DSDL_TEST_LIBRARY=OFF",
+        "-DSDL_TESTS=OFF",
+        "-DSDL_EXAMPLES=OFF",
+        "-DSDL_INSTALL=OFF",
+        "-DSDL_AUDIO=OFF",
+        "-DSDL_GPU=OFF",
+        "-DSDL_RENDER=OFF",
+        "-DSDL_CAMERA=OFF"
+    )
+    Invoke-CheckedCommand -Command "cmake" -Arguments @("--build", $buildDirectory, "--target", "SDL3-static")
+
+    $destination = Join-Path $ThirdPartyDirectory "SDL3\lib-static\$BuildConfiguration"
+    Copy-Library -Source (Get-OnlyFile -Root $buildDirectory -Filter "SDL3-static.lib") -DestinationDirectory $destination
+
+    $destinationHeaders = Join-Path $ThirdPartyDirectory "SDL3\include\SDL3"
+    New-Item -ItemType Directory -Force -Path $destinationHeaders | Out-Null
+    Copy-Item -Path (Join-Path $SourceDirectory "include\SDL3\*") -Destination $destinationHeaders -Force
+    Copy-Item -LiteralPath (Join-Path $SourceDirectory "LICENSE.txt") -Destination (Join-Path $ThirdPartyDirectory "SDL3\LICENSE.txt") -Force
+    Write-Host "SDL3 public headers synchronized."
+}
+
 Import-VisualStudioEnvironment
 New-Item -ItemType Directory -Force -Path $SourceRoot, $BuildRoot | Out-Null
 
 $assimpSource = Join-Path $SourceRoot "assimp"
 $openAlSource = Join-Path $SourceRoot "openal-soft"
 $physXSource = Join-Path $SourceRoot "physx"
+$sdlSource = Join-Path $SourceRoot "sdl3"
 
-Ensure-PinnedRepository -Name "Assimp" -Repository $AssimpRepository -Tag $AssimpTag -Commit $AssimpCommit -Destination $assimpSource
-Ensure-PinnedRepository -Name "OpenAL Soft" -Repository $OpenAlRepository -Tag $OpenAlTag -Commit $OpenAlCommit -Destination $openAlSource
-Ensure-PinnedRepository -Name "PhysX" -Repository $PhysXRepository -Tag $PhysXTag -Commit $PhysXCommit -Destination $physXSource
+if ($Libraries -contains "Assimp") {
+    Ensure-PinnedRepository -Name "Assimp" -Repository $AssimpRepository -Tag $AssimpTag -Commit $AssimpCommit -Destination $assimpSource
+}
+if ($Libraries -contains "OpenAL") {
+    Ensure-PinnedRepository -Name "OpenAL Soft" -Repository $OpenAlRepository -Tag $OpenAlTag -Commit $OpenAlCommit -Destination $openAlSource
+}
+if ($Libraries -contains "PhysX") {
+    Ensure-PinnedRepository -Name "PhysX" -Repository $PhysXRepository -Tag $PhysXTag -Commit $PhysXCommit -Destination $physXSource
+}
+if ($Libraries -contains "SDL3") {
+    Ensure-PinnedRepository -Name "SDL3" -Repository $SdlRepository -Tag $SdlTag -Commit $SdlCommit -Destination $sdlSource
+}
 
 $configurations = if ($Configuration -eq "All") {
     @("Debug", "Release")
@@ -359,17 +425,26 @@ else {
 }
 
 foreach ($buildConfiguration in $configurations) {
-    Write-Host ""
-    Write-Host "=== Assimp $buildConfiguration ==="
-    Build-Assimp -SourceDirectory $assimpSource -BuildConfiguration $buildConfiguration
-
-    Write-Host ""
-    Write-Host "=== OpenAL Soft $buildConfiguration ==="
-    Build-OpenAl -SourceDirectory $openAlSource -BuildConfiguration $buildConfiguration
-
-    Write-Host ""
-    Write-Host "=== PhysX $buildConfiguration ==="
-    Build-PhysX -RepositoryDirectory $physXSource -BuildConfiguration $buildConfiguration
+    if ($Libraries -contains "Assimp") {
+        Write-Host ""
+        Write-Host "=== Assimp $buildConfiguration ==="
+        Build-Assimp -SourceDirectory $assimpSource -BuildConfiguration $buildConfiguration
+    }
+    if ($Libraries -contains "OpenAL") {
+        Write-Host ""
+        Write-Host "=== OpenAL Soft $buildConfiguration ==="
+        Build-OpenAl -SourceDirectory $openAlSource -BuildConfiguration $buildConfiguration
+    }
+    if ($Libraries -contains "PhysX") {
+        Write-Host ""
+        Write-Host "=== PhysX $buildConfiguration ==="
+        Build-PhysX -RepositoryDirectory $physXSource -BuildConfiguration $buildConfiguration
+    }
+    if ($Libraries -contains "SDL3") {
+        Write-Host ""
+        Write-Host "=== SDL3 $buildConfiguration ==="
+        Build-Sdl -SourceDirectory $sdlSource -BuildConfiguration $buildConfiguration
+    }
 }
 
 Write-Host ""
@@ -377,4 +452,4 @@ Write-Host "Static ThirdParty build completed."
 Write-Host "Assimp:     $AssimpTag ($AssimpCommit)"
 Write-Host "OpenAL Soft: $OpenAlTag ($OpenAlCommit)"
 Write-Host "PhysX:       $PhysXTag ($PhysXCommit)"
-
+Write-Host "SDL3:        $SdlTag ($SdlCommit)"

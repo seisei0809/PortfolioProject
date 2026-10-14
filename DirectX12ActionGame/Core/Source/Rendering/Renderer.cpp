@@ -1,4 +1,4 @@
-#include "pch.h"
+﻿#include "pch.h"
 
 #include "DebugUi.h"
 #include "FileLoader.h"
@@ -14,11 +14,14 @@
 #include "SpriteRenderer.h"
 #include "CoreBuildSettings.h"
 #include "CoreUtilities.h"
+#include "WindowSystem.h"
 
 // Maximum Frame Buffer Countを保持する。
 constexpr UINT MaximumFrameBufferCount = 3;
 // Resource Upload Context Countを保持する。
 constexpr UINT ResourceUploadContextCount = 2;
+// GPU待ち中にDeviceの切断状態を確認する間隔（ms）を保持する。
+constexpr DWORD GpuWaitCheckMilliseconds = 100;
 // Max Texture Countを保持する。
 constexpr UINT MaxTextureCount = 256;
 // Maximum Sprite Countを保持する。
@@ -79,12 +82,29 @@ constexpr std::uint32_t SwaySolverPositionIterationCount = 8;
 constexpr std::uint32_t SwaySolverVelocityIterationCount = 2;
 // Sway Maximum Depenetration Velocityを保持する。
 constexpr float SwayMaximumDepenetrationVelocity = 3.0f;
+// Root移動の不連続判定に使う最大移動量を保持する。
+constexpr float SwayRootInertiaMaximumTranslationDiscontinuity = 1.0f;
+// Root回転の不連続判定に使う最大回転量を保持する。
+constexpr float SwayRootInertiaMaximumRotationDiscontinuity = DirectX::XM_PIDIV2;
+// 1Frameで慣性へ変換するRoot速度変化の最大量を保持する。
+constexpr float SwayRootInertiaMaximumLinearVelocityChange = 4.0f;
+// 1Frameで慣性へ変換するRoot角速度変化の最大量を保持する。
+constexpr float SwayRootInertiaMaximumAngularVelocityChange = 8.0f;
+// 1FrameでSwayへ加える角速度変化の最大量を保持する。
+constexpr float SwayRootInertiaMaximumAngularKick = 3.0f;
+// Sway Bodyへ許可する角速度の最大量を保持する。
+constexpr float SwayRootInertiaMaximumAngularSpeed = 8.0f;
+// 1FrameのAttach Bone移動をTeleportとみなし、揺れ物を全量運ぶ距離を保持する。
+constexpr float SwayAttachTeleportDistance = 0.3f;
+// 1FrameのAttach Bone回転をTeleportとみなし、揺れ物を全量運ぶ角度を保持する。
+constexpr float SwayAttachTeleportAngle = 1.0f;
+// Root移動を角速度へ変換するときに使う最小Bone長を保持する。
+constexpr float SwayRootInertiaMinimumBoneLength = 0.02f;
 // Invalid Model Indexを保持する。
 constexpr UINT InvalidModelIndex = std::numeric_limits<UINT>::max();
 // Particle Max Vertex Countを保持する。
 constexpr UINT ParticleMaxVertexCount =
-	ParticleEffectMaxInstances *
-	ParticleEffectMaxParticlesPerInstance *
+	ParticleEffectMaxDrawParticles *
 	(1 + ParticleEffectTrailSampleCount) *
 	6;
 // Physics Debug Max Vertex Countを保持する。
@@ -174,8 +194,8 @@ struct InstancedModelGroup {
 	bool useSkinning = false;
 	// use Morph Targetsかどうかを保持する。
 	bool useMorphTargets = false;
-	// has Transparent Sub Meshesかどうかを保持する。
-	bool hasTransparentSubMeshes = false;
+	// has Non Opaque Sub Meshesかどうかを保持する。
+	bool hasNonOpaqueSubMeshes = false;
 	// instancesを保持する。
 	std::vector<InstanceData> instances;
 	// draw Instancesを保持する。
@@ -208,6 +228,10 @@ struct InstancedModelGroup {
 	std::vector<char> swayLocalOverrideEnabled;
 	// sway Local Overridesを保持する。
 	std::vector<DirectX::XMFLOAT4X4> swayLocalOverrides;
+	// Animationの上へ重ねるNodeごとのLocal回転Offsetが有効かを保持する。
+	std::vector<char> poseRotationEnabled;
+	// Animationの上へ重ねるNodeごとのLocal回転Offset（Quaternion）を保持する。
+	std::vector<DirectX::XMFLOAT4> poseRotationOffsets;
 	// root Inverse Transformを保持する。
 	DirectX::XMFLOAT4X4 rootInverseTransform;
 	// normalization Transformを保持する。
@@ -288,12 +312,16 @@ struct RuntimeModelDefinition {
 	std::uint64_t id = 0;
 	// Model再構築時にも再利用するImport / Transform / Physics設定を保持する。
 	ModelLoadSettings settings;
+	// GPU再構築を跨いで固定PoseとInstance色を維持する。
+	ModelVisualState visual;
 	// Slotごとに差し替えたRuntime Material IDを保持する。0はDefault Materialを表す。
 	std::vector<std::uint64_t> materialOverrides;
 	// Model Resource再構築を跨いで維持するAnimation再生時間・速度・Loop状態を保持する。
 	AnimationPlaybackState animationPlayback;
 	// SetMorphを呼んだ順番とWeightを保持し、Model再構築後に同じCategory状態を復元する。
 	std::vector<std::pair<std::string, float>> morphRequests;
+	// 名前とWeightを独立合成で復元するかを保持する。
+	bool independentMorphs = false;
 	// falseの間はModel ResourceとAnimation状態を保持したまま描画対象から除外する。
 	bool enabled = true;
 
@@ -553,7 +581,55 @@ DirectX::XMMATRIX SampleAnimationLocalTransform(
 }
 
 /// <summary>
+/// 指定ClipをSampleし、Animation ChannelのあるNodeのLocal Transformを上書きする。
+/// </summary>
+/// <param name="model">更新または描画対象Model</param>
+/// <param name="clipIndex">SampleするClipの番号</param>
+/// <param name="timeSeconds">Clip上の秒</param>
+/// <param name="loop">Loop再生として時刻を折り返す場合はtrue</param>
+/// <param name="localNodeTransforms">上書きするLocal Transform一覧</param>
+template<typename SkinningSource>
+void SampleClipLocalTransforms(
+	const SkinningSource& model,
+	size_t clipIndex,
+	double timeSeconds,
+	bool loop,
+	std::vector<DirectX::XMMATRIX>& localNodeTransforms) {
+
+	const AnimationClip& clip = model.animationClips[std::min(clipIndex, model.animationClips.size() - 1)];
+	double timeTicks = timeSeconds * clip.ticksPerSecond;
+	if (loop && clip.durationTicks > 0.0) {
+
+		timeTicks = std::fmod(timeTicks, clip.durationTicks);
+
+	}
+	else {
+
+		timeTicks = std::min(timeTicks, clip.durationTicks);
+
+	}
+
+	for (const AnimationNodeChannel& channel : clip.channels) {
+
+		if (channel.nodeIndex < 0 ||
+			channel.nodeIndex >= static_cast<int>(localNodeTransforms.size())) {
+
+			continue;
+
+		}
+
+		localNodeTransforms[channel.nodeIndex] = SampleAnimationLocalTransform(
+			channel,
+			timeTicks,
+			localNodeTransforms[channel.nodeIndex]);
+
+	}
+
+}
+
+/// <summary>
 /// 現在Animation時刻とSway OverrideからSkeleton NodeのLocal Transform一覧を構築する。
+/// Clipの切り替え直後は、補間元Clipの姿勢から現在のClipの姿勢へNodeごとに補間する。
 /// </summary>
 /// <param name="model">更新または描画対象Model</param>
 /// <returns>対象Resourceの現在Transformを返す。</returns>
@@ -570,35 +646,60 @@ std::vector<DirectX::XMMATRIX> EvaluateAnimatedLocalTransforms(const SkinningSou
 
 	if (!model.animationClips.empty()) {
 
-		const size_t activeClipIndex = std::min(
-			model.animationPlayback.activeClipIndex,
-			model.animationClips.size() - 1);
-		const AnimationClip& clip = model.animationClips[activeClipIndex];
-		double timeTicks = model.animationPlayback.timeSeconds * clip.ticksPerSecond;
-		if (model.animationPlayback.loop && clip.durationTicks > 0.0) {
+		const AnimationPlaybackState& playback = model.animationPlayback;
+		std::vector<DirectX::XMMATRIX> fromTransforms;
+		const bool blending = playback.blendDuration > 0.0f && playback.blendElapsed < playback.blendDuration;
+		if (blending) {
 
-			timeTicks = std::fmod(timeTicks, clip.durationTicks);
-
-		}
-		else {
-
-			timeTicks = std::min(timeTicks, clip.durationTicks);
+			fromTransforms = localNodeTransforms;
+			SampleClipLocalTransforms(model, playback.blendFromClipIndex, playback.blendFromTimeSeconds, playback.blendFromLoop, fromTransforms);
 
 		}
+		SampleClipLocalTransforms(model, playback.activeClipIndex, playback.timeSeconds, playback.loop, localNodeTransforms);
 
-		for (const AnimationNodeChannel& channel : clip.channels) {
+		// 補間元と現在のClipを、拡大・回転・移動に分けてNodeごとに補間する。重みはSmoothstepで出入りをなめらかにする。
+		if (blending) {
 
-			if (channel.nodeIndex < 0 ||
-				channel.nodeIndex >= static_cast<int>(localNodeTransforms.size())) {
+			float weight = std::clamp(playback.blendElapsed / playback.blendDuration, 0.0f, 1.0f);
+			weight = weight * weight * (3.0f - 2.0f * weight);
+			for (size_t nodeIndex = 0; nodeIndex < localNodeTransforms.size(); ++nodeIndex) {
 
-				continue;
+				DirectX::XMVECTOR fromScale{};
+				DirectX::XMVECTOR fromRotation{};
+				DirectX::XMVECTOR fromTranslation{};
+				DirectX::XMVECTOR toScale{};
+				DirectX::XMVECTOR toRotation{};
+				DirectX::XMVECTOR toTranslation{};
+				if (!DirectX::XMMatrixDecompose(&fromScale, &fromRotation, &fromTranslation, fromTransforms[nodeIndex]) ||
+					!DirectX::XMMatrixDecompose(&toScale, &toRotation, &toTranslation, localNodeTransforms[nodeIndex])) {
+
+					continue;
+
+				}
+				localNodeTransforms[nodeIndex] =
+					DirectX::XMMatrixScalingFromVector(DirectX::XMVectorLerp(fromScale, toScale, weight)) *
+					DirectX::XMMatrixRotationQuaternion(DirectX::XMQuaternionSlerp(fromRotation, toRotation, weight)) *
+					DirectX::XMMatrixTranslationFromVector(DirectX::XMVectorLerp(fromTranslation, toTranslation, weight));
 
 			}
 
-			localNodeTransforms[channel.nodeIndex] = SampleAnimationLocalTransform(
-				channel,
-				timeTicks,
-				localNodeTransforms[channel.nodeIndex]);
+		}
+
+	}
+
+	// Gameplay側から重ねた回転は、Animationを読んだ後のBone Local空間で先に掛ける。
+	if (model.poseRotationEnabled.size() == model.skeletonNodes.size() &&
+		model.poseRotationOffsets.size() == model.skeletonNodes.size()) {
+
+		for (size_t nodeIndex = 0; nodeIndex < model.skeletonNodes.size(); ++nodeIndex) {
+
+			if (model.poseRotationEnabled[nodeIndex]) {
+
+				localNodeTransforms[nodeIndex] =
+					DirectX::XMMatrixRotationQuaternion(DirectX::XMLoadFloat4(&model.poseRotationOffsets[nodeIndex])) *
+					localNodeTransforms[nodeIndex];
+
+			}
 
 		}
 
@@ -706,10 +807,22 @@ Transform CreateTransformFromMatrix(DirectX::FXMMATRIX matrix) {
 /// </summary>
 /// <param name="animatedLocalTransform">Animation Sampling後のBone Local Transform</param>
 /// <param name="simulatedLocalTransform">Physics Sway結果を反映したBone Local Transform</param>
+/// <param name="animationFollowFactor">このFrameでAnimationの回転へ戻す割合(0〜1)</param>
+/// <param name="maxAngleFromAnimation">Animationの回転から離れてよい最大角度(ラジアン)</param>
+/// <param name="smoothingFactor">前Frameの描画回転から今Frameの目標回転へ近づける割合(0〜1)。1なら平滑化しない</param>
+/// <param name="displayRotation">前Frameの描画回転を読み、今Frameの描画回転を書き戻す入出力</param>
+/// <param name="hasDisplayRotation">displayRotationが有効かの入出力</param>
+/// <param name="outClamped">最大角度で制限した場合はtrueを書き込む出力先</param>
 /// <returns>対象Resourceの現在Transformを返す。</returns>
 DirectX::XMMATRIX CreateSwayLocalTransform(
 	DirectX::FXMMATRIX animatedLocalTransform,
-	DirectX::CXMMATRIX simulatedLocalTransform) {
+	DirectX::CXMMATRIX simulatedLocalTransform,
+	float animationFollowFactor,
+	float maxAngleFromAnimation,
+	float smoothingFactor,
+	DirectX::XMFLOAT4& displayRotation,
+	bool& hasDisplayRotation,
+	bool& outClamped) {
 
 	DirectX::XMVECTOR animatedScale{};
 	DirectX::XMVECTOR animatedRotation{};
@@ -737,10 +850,50 @@ DirectX::XMMATRIX CreateSwayLocalTransform(
 
 	}
 
+	// 物理結果を、Animationの回転へ向けて拘束してから描画へ使う。
+	// Joint Driveは1つ前の物理Bodyとの相対Poseを保つだけで、頭や胴の急な動きで起きる共振や衝突のばたつきを
+	// Animationの姿勢へ戻す力にはならない。そこで物理Bodyの運動はそのままにし、描画するBone回転だけを
+	// 「Animationからの最大角度で制限」→「Animationへ一定割合で戻す」→「前Frameの描画回転へ平滑化」の順で拘束する。
+	// Joint Drive(SLERP Drive)は休止Poseへ向かう設定のままにし、Animationの姿勢への引き戻しは物理へ力を足さない描画側の拘束だけで行う。
+	DirectX::XMVECTOR resultRotation = DirectX::XMQuaternionNormalize(simulatedRotation);
+	const DirectX::XMVECTOR animatedRotationNormalized = DirectX::XMQuaternionNormalize(animatedRotation);
+	const float dot = DirectX::XMVectorGetX(DirectX::XMQuaternionDot(resultRotation, animatedRotationNormalized));
+	const float angle = 2.0f * std::acos(std::clamp(std::fabs(dot), 0.0f, 1.0f));
+	outClamped = false;
+	if (maxAngleFromAnimation < DirectX::XM_PI && angle > maxAngleFromAnimation && angle > 1.0e-5f) {
+
+		outClamped = true;
+		resultRotation = DirectX::XMQuaternionSlerp(
+			animatedRotationNormalized,
+			resultRotation,
+			maxAngleFromAnimation / angle);
+
+	}
+	if (animationFollowFactor > 0.0f) {
+
+		resultRotation = DirectX::XMQuaternionSlerp(
+			resultRotation,
+			animatedRotationNormalized,
+			std::clamp(animationFollowFactor, 0.0f, 1.0f));
+
+	}
+
+	// 前Frameの描画回転から目標回転へ時定数で近づけ、物理の1Frame単位のばたつきが描画へ出ないようにする。
+	// 目標がAnimationから最大角度以内にあるため、補間結果も最大角度以内に収まる。
+	if (smoothingFactor < 1.0f && hasDisplayRotation) {
+
+		resultRotation = DirectX::XMQuaternionSlerp(
+			DirectX::XMLoadFloat4(&displayRotation),
+			DirectX::XMQuaternionNormalize(resultRotation),
+			smoothingFactor);
+
+	}
+	DirectX::XMStoreFloat4(&displayRotation, DirectX::XMQuaternionNormalize(resultRotation));
+	hasDisplayRotation = true;
+
 	return
 		DirectX::XMMatrixScalingFromVector(animatedScale) *
-		DirectX::XMMatrixRotationQuaternion(
-			DirectX::XMQuaternionNormalize(simulatedRotation)) *
+		DirectX::XMMatrixRotationQuaternion(DirectX::XMQuaternionNormalize(resultRotation)) *
 		DirectX::XMMatrixTranslationFromVector(animatedTranslation);
 
 }
@@ -823,6 +976,25 @@ void UpdateAnimationPlayback(AnimationSource& source, double deltaSeconds) {
 
 		source.animationPlayback.timeSeconds = 0.0;
 		return;
+
+	}
+
+	// 補間中は補間元Clipの時刻も進める。補間の経過は再生速度に関係なく実時間で進める。
+	AnimationPlaybackState& playback = source.animationPlayback;
+	if (playback.blendDuration > 0.0f && playback.blendElapsed < playback.blendDuration) {
+
+		playback.blendElapsed += static_cast<float>(deltaSeconds);
+		const AnimationClip& fromClip =
+			source.animationClips[std::min(playback.blendFromClipIndex, source.animationClips.size() - 1)];
+		if (fromClip.durationTicks > 0.0 && fromClip.ticksPerSecond > 0.0) {
+
+			const double fromDuration = fromClip.durationTicks / fromClip.ticksPerSecond;
+			playback.blendFromTimeSeconds += deltaSeconds * static_cast<double>(playback.blendFromSpeed);
+			playback.blendFromTimeSeconds = playback.blendFromLoop
+				? std::fmod(playback.blendFromTimeSeconds, fromDuration)
+				: std::min(playback.blendFromTimeSeconds, fromDuration);
+
+		}
 
 	}
 
@@ -909,6 +1081,8 @@ void ClearMorphTargets(MorphSource& source) {
 
 	}
 	source.morphPlayback.selectedCategory = MorphTargetCategory::Mouth;
+	source.morphPlayback.independent = false;
+	source.morphPlayback.independentCount = 0;
 	source.morphPlayback.mouthOpenedForTongue = false;
 
 }
@@ -936,6 +1110,7 @@ void ApplyMorphTargetRequest(
 	}
 
 	// 同じCategoryでは最後に設定したTargetを有効にする既存契約を維持する。
+	model.morphPlayback.independent = false;
 	const size_t targetIndex = static_cast<size_t>(
 		std::distance(model.morphTargetNames.begin(), iterator));
 	const MorphTargetCategory category = GetMorphTargetCategory(*iterator);
@@ -945,6 +1120,39 @@ void ApplyMorphTargetRequest(
 	state.targetCount = 1;
 	state.weight = weight;
 	state.activeVariantIndex = 0;
+
+}
+
+/// <summary>
+/// GPUの既存8 Slotへ名前と独立したWeightを解決する。
+/// </summary>
+/// <param name="model">対象Instance</param>
+/// <param name="requests">名前とWeightの一覧</param>
+void ApplyIndependentMorphs(ModelInstance& model, const std::vector<std::pair<std::string, float>>& requests) {
+
+	MorphPlaybackState next = model.morphPlayback;
+	next.independent = true;
+	next.independentCount = 0;
+	for (const auto& request : requests) {
+
+		const auto found = std::find(model.morphTargetNames.begin(), model.morphTargetNames.end(), request.first);
+		if (found == model.morphTargetNames.end()) {
+
+			std::string available;
+			for (const auto& name : model.morphTargetNames) {
+
+				available += name + ", ";
+
+			}
+			throw std::invalid_argument("Morph not found: " + request.first + ". Available: " + available);
+
+		}
+		next.independentIndices[next.independentCount] = std::distance(model.morphTargetNames.begin(), found);
+		next.independentWeights[next.independentCount] = request.second;
+		++next.independentCount;
+
+	}
+	model.morphPlayback = next;
 
 }
 
@@ -959,6 +1167,8 @@ struct ParticleDrawBatch {
 	UINT startVertex = 0;
 	// vertex Countを保持する。
 	UINT vertexCount = 0;
+	// アルファ合成の粒かを保持する。
+	bool alpha = false;
 
 };
 
@@ -1007,11 +1217,7 @@ void CheckHResult(HRESULT result, const char* message) {
 
 }
 
-#ifdef _DEBUG
 #define ThrowIfFailed(result, message) CheckHResult((result), (message))
-#else
-#define ThrowIfFailed(result, message) (result)
-#endif
 
 /// <summary>
 /// D3D12Rendererの描画状態と対応するNative Resourceを管理する。
@@ -1054,11 +1260,13 @@ public:
 	/// <summary>
 	/// 使用するResourceと初期状態を構築する。
 	/// </summary>
-	/// <param name="hwnd">描画対象Win32 WindowのHWND</param>
+	/// <param name="window">描画対象WindowとMessageを処理する管理元</param>
 	/// <param name="audioInitializationTimeMilliseconds">Audio Subsystem初期化に要した時間（ms）</param>
-	void Initialize(HWND hwnd, float audioInitializationTimeMilliseconds) {
+	void Initialize(WindowSystem& window, float audioInitializationTimeMilliseconds) {
 
 		using Clock = std::chrono::steady_clock;
+		m_windowSystem = &window;
+		const HWND hwnd = window.Handle();
 
 		m_startupTimings.clear();
 		m_modelImportTimeMilliseconds = 0.0f;
@@ -1159,16 +1367,20 @@ public:
 			"Audio device and context",
 			audioInitializationTimeMilliseconds });
 
-		measureInitializationStep("Debug UI", [this, hwnd]() {
+		if (m_debugUiEnabled) {
 
-			m_debugUi.Initialize(
-				hwnd,
-				m_device.Get(),
-				m_commandQueue.Get(),
-				m_frameBufferCount,
-				ColorBufferFormat);
+			measureInitializationStep("Debug UI", [this, hwnd]() {
 
-		});
+				m_debugUi.Initialize(
+					hwnd,
+					m_device.Get(),
+					m_commandQueue.Get(),
+					m_frameBufferCount,
+					ColorBufferFormat);
+
+			});
+
+		}
 
 		m_startupTimeMilliseconds =
 			std::chrono::duration<float, std::milli>(
@@ -1183,6 +1395,8 @@ public:
 	void AdvanceAnimations(double deltaSeconds) {
 
 		UpdateAnimations(deltaSeconds);
+		m_swayFrameDeltaSeconds = static_cast<float>(std::clamp(deltaSeconds, 1.0 / 1000.0, 0.1));
+		ApplySwayRootInertia(deltaSeconds);
 
 	}
 
@@ -1191,6 +1405,7 @@ public:
 	/// </summary>
 	void PreparePhysicsFrame() {
 
+		ResetDiscontinuousSwayPoses();
 		UpdateSwayKinematicTargets();
 
 	}
@@ -1221,6 +1436,12 @@ public:
 		double fps,
 		bool toggleVisibility,
 		const RenderingAudioDebugData& audioDebugData) {
+
+		if (!m_debugUiEnabled) {
+
+			return audioDebugData.selectedOutputDeviceIndex;
+
+		}
 
 		m_debugUi.BeginFrame();
 		if (toggleVisibility) {
@@ -1254,6 +1475,16 @@ public:
 		m_physicsDebugDrawEnabled = controls.physicsDebugDrawEnabled;
 		m_swayEnabled = controls.swayEnabled;
 		return controls.selectedAudioOutputDeviceIndex;
+
+	}
+
+	/// <summary>
+	/// Debug UIが表示中か返す。
+	/// </summary>
+	/// <returns>表示中ならtrue</returns>
+	bool IsDebugUiVisible() const{
+
+		return m_debugUiEnabled && m_debugUi.IsVisible();
 
 	}
 
@@ -1448,6 +1679,8 @@ public:
 		m_gpuInstancingEnabled = settings.gpuInstancingEnabled != 0;
 		m_bloomEnabled = settings.bloomEnabled != 0;
 		m_particleTrailEnabled = settings.particleTrailEnabled != 0;
+		m_debugUiEnabled = settings.debugUiEnabled != 0;
+		m_physicsDebugDrawEnabled = settings.physicsDebugDrawEnabled != 0;
 		m_swayEnabled = settings.swayEnabled != 0;
 		m_bloomThreshold = settings.bloomThreshold;
 		m_bloomKnee = settings.bloomKnee;
@@ -1553,7 +1786,26 @@ public:
 
 			}
 			definition.enabled = enabled;
-			m_modelResourcesDirty = true;
+			// 非Instanced ModelはDraw側でenabledを読むので、Poolの出入りで
+			// GPU Bufferや全Sway Bodyを再生成しない。Instancingは一覧を再構築する。
+			if (definition.settings.useInstancing) {
+
+				m_modelResourcesDirty = true;
+
+			}
+			else {
+
+				for (ModelInstance& model : m_modelInstances) {
+
+					if (model.runtimeId == modelId) {
+
+						model.enabled = enabled;
+
+					}
+
+				}
+
+			}
 
 		}
 
@@ -1602,6 +1854,7 @@ public:
 
 			if (model.runtimeId == modelId) {
 
+				RebaseSwayRootTransform(model, transform);
 				model.transform = transform;
 				return;
 
@@ -1721,11 +1974,55 @@ public:
 					throw std::runtime_error("Animation clip was not found: " + std::string(clipName));
 
 				}
-				model.animationPlayback.activeClipIndex = static_cast<size_t>(
+				const size_t nextClipIndex = static_cast<size_t>(
 					std::distance(model.animationClips.begin(), iterator));
+				const bool poseDiscontinuous = restart ||
+					model.animationPlayback.activeClipIndex != nextClipIndex;
+				// Swayの再同期は、Model JSONのswayResetAnimationsで指定したAnimationへ入る時と、
+				// そのAnimationから別のClipへ戻る時だけ行う。
+				// Idle / Walk同士の切り替えでは髪や尻尾の揺れを保ったまま自然につなげる。
+				const auto isSwayResetClip = [&model](const AnimationClip& clip) {
+
+					return std::any_of(
+						model.swayResetAnimations.begin(),
+						model.swayResetAnimations.end(),
+						[&clip](const std::string& resetAnimationName) {
+
+							return MatchesAnimationClipName(clip.name, resetAnimationName);
+
+						});
+
+				};
+				const size_t previousClipIndex = model.animationPlayback.activeClipIndex;
+				const bool leavingSwayResetClip =
+					previousClipIndex != nextClipIndex &&
+					previousClipIndex < model.animationClips.size() &&
+					isSwayResetClip(model.animationClips[previousClipIndex]);
+				const bool swayResetAnimation = isSwayResetClip(*iterator) || leavingSwayResetClip;
+
+				// Crossfadeが有効なら、切り替える直前の再生状態を補間元として残す。
+				const bool crossfade = poseDiscontinuous && model.animationPlayback.crossfadeSeconds > 0.0f;
+				if (crossfade) {
+
+					model.animationPlayback.blendFromClipIndex = model.animationPlayback.activeClipIndex;
+					model.animationPlayback.blendFromTimeSeconds = model.animationPlayback.timeSeconds;
+					model.animationPlayback.blendFromSpeed = model.animationPlayback.speed;
+					model.animationPlayback.blendFromLoop = model.animationPlayback.loop;
+					model.animationPlayback.blendDuration = model.animationPlayback.crossfadeSeconds;
+					model.animationPlayback.blendElapsed = 0.0f;
+
+				}
+				model.animationPlayback.activeClipIndex = nextClipIndex;
 					if (restart) {
 
 						model.animationPlayback.timeSeconds = 0.0;
+
+					}
+					// 姿勢が補間でつながる場合は揺れ物を再同期せず、そのまま揺れを続ける。
+					if (poseDiscontinuous && swayResetAnimation && !crossfade &&
+						(!model.swayChains.empty() || !model.swayColliders.empty())) {
+
+						model.swayPoseResetPending = true;
 
 					}
 					definition.animationPlayback = model.animationPlayback;
@@ -1789,6 +2086,139 @@ public:
 		}
 
 		/// <summary>
+		/// 現在のAnimation時刻でのSkeleton NodeのModel空間位置を取得する。
+		/// Skinningと同じ順でNodeのGlobal Transformを組み立て、Root逆行列と正規化を掛けた原点を返す。
+		/// </summary>
+		/// <param name="modelId">対象ModelのRuntime ID</param>
+		/// <param name="nodeName">Skeleton Node名</param>
+		/// <param name="outPosition">見つかった場合のModel空間位置</param>
+		/// <returns>Model Instanceが生成済みでNodeが見つかった場合はtrueを返す。</returns>
+		bool TryGetModelNodePosition(
+			std::uint64_t modelId,
+			std::string_view nodeName,
+			DirectX::XMFLOAT3& outPosition) {
+
+			FindRuntimeModelDefinition(modelId);
+			for (const ModelInstance& model : m_modelInstances) {
+
+				if (model.runtimeId != modelId) {
+
+					continue;
+
+				}
+				const int nodeIndex = FindSkeletonNodeIndex(model.skeletonNodes, std::string(nodeName));
+				if (nodeIndex < 0) {
+
+					return false;
+
+				}
+
+				// Skinning Matrixと同じ空間へ揃えるため、Root逆行列と正規化を同じ順で掛ける。
+				const std::vector<DirectX::XMMATRIX> globalNodeTransforms =
+					BuildGlobalNodeTransforms(model, EvaluateAnimatedLocalTransforms(model));
+				const DirectX::XMMATRIX nodeToModel =
+					globalNodeTransforms[nodeIndex] *
+					DirectX::XMLoadFloat4x4(&model.rootInverseTransform) *
+					DirectX::XMLoadFloat4x4(&model.normalizationTransform);
+				DirectX::XMStoreFloat3(
+					&outPosition,
+					DirectX::XMVector3TransformCoord(DirectX::XMVectorZero(), nodeToModel));
+				return true;
+
+			}
+			return false;
+
+		}
+
+		/// <summary>
+		/// 次のClip切り替えから使うCrossfadeの秒数を設定する。0ならカットで切り替える。
+		/// </summary>
+		/// <param name="modelId">対象ModelのRuntime ID</param>
+		/// <param name="seconds">補間にかける秒数</param>
+		void SetModelAnimationCrossfade(std::uint64_t modelId, float seconds) {
+
+			if (!std::isfinite(seconds) || seconds < 0.0f) {
+
+				throw std::invalid_argument("Animation crossfade seconds must be finite and not negative.");
+
+			}
+			RuntimeModelDefinition& definition = FindRuntimeModelDefinition(modelId);
+			definition.animationPlayback.crossfadeSeconds = seconds;
+			for (ModelInstance& model : m_modelInstances) {
+
+				if (model.runtimeId == modelId) {
+
+					model.animationPlayback.crossfadeSeconds = seconds;
+
+				}
+
+			}
+
+		}
+
+		/// <summary>
+		/// Skeleton NodeのLocal回転へ、Animationの上から重ねる回転Offsetを設定する。
+		/// </summary>
+		/// <param name="modelId">対象ModelのRuntime ID</param>
+		/// <param name="nodeName">Skeleton Node名</param>
+		/// <param name="rotation">重ねる回転（Quaternion）</param>
+		/// <returns>Model Instanceが生成済みでNodeが見つかった場合はtrueを返す。</returns>
+		bool SetModelNodeRotationOffset(
+			std::uint64_t modelId,
+			std::string_view nodeName,
+			const DirectX::XMFLOAT4& rotation) {
+
+			FindRuntimeModelDefinition(modelId);
+			for (ModelInstance& model : m_modelInstances) {
+
+				if (model.runtimeId != modelId) {
+
+					continue;
+
+				}
+				const int nodeIndex = FindSkeletonNodeIndex(model.skeletonNodes, std::string(nodeName));
+				if (nodeIndex < 0) {
+
+					return false;
+
+				}
+				if (model.poseRotationEnabled.size() != model.skeletonNodes.size()) {
+
+					model.poseRotationEnabled.assign(model.skeletonNodes.size(), 0);
+					model.poseRotationOffsets.assign(model.skeletonNodes.size(), DirectX::XMFLOAT4(0.0f, 0.0f, 0.0f, 1.0f));
+
+				}
+				DirectX::XMStoreFloat4(
+					&model.poseRotationOffsets[nodeIndex],
+					DirectX::XMQuaternionNormalize(DirectX::XMLoadFloat4(&rotation)));
+				model.poseRotationEnabled[nodeIndex] = 1;
+				return true;
+
+			}
+			return false;
+
+		}
+
+		/// <summary>
+		/// Animationの上から重ねた回転Offsetをすべて外す。
+		/// </summary>
+		/// <param name="modelId">対象ModelのRuntime ID</param>
+		void ClearModelNodeRotationOffsets(std::uint64_t modelId) {
+
+			FindRuntimeModelDefinition(modelId);
+			for (ModelInstance& model : m_modelInstances) {
+
+				if (model.runtimeId == modelId) {
+
+					std::fill(model.poseRotationEnabled.begin(), model.poseRotationEnabled.end(), 0);
+
+				}
+
+			}
+
+		}
+
+		/// <summary>
 		/// Model Animation Finishedかどうかを確認する。
 		/// </summary>
 		/// <param name="modelId">対象ModelのRuntime ID</param>
@@ -1827,6 +2257,91 @@ public:
 
 		}
 
+	/// <summary>
+	/// TargetごとのWeightを一括で置き換える。
+	/// </summary>
+	/// <param name="modelId">対象Model ID</param>
+	/// <param name="requests">最大8個の名前とWeight</param>
+	void SetModelMorphWeights(std::uint64_t modelId, const std::vector<std::pair<std::string, float>>& requests) {
+
+		RuntimeModelDefinition& definition = FindRuntimeModelDefinition(modelId);
+		if (definition.settings.useInstancing || !definition.settings.useMorphTargets || requests.size() > MorphTargetSlotCount) {
+
+			throw std::invalid_argument("Independent Morphs require a non-instanced Morph Model and at most 8 targets.");
+
+		}
+		for (ModelInstance& model : m_modelInstances) {
+
+			if (model.runtimeId == modelId) {
+
+				ApplyIndependentMorphs(model, requests);
+				definition.morphRequests = requests;
+				definition.independentMorphs = true;
+				return;
+
+			}
+
+		}
+		if (m_modelResourcesDirty && m_preparedAssets != nullptr) {
+
+			const auto prepared = m_preparedAssets->FindModel(definition.settings.modelKey);
+			if (prepared != nullptr) {
+
+				ModelInstance validationModel;
+				validationModel.morphTargetNames = prepared->morphTargetNames;
+				ApplyIndependentMorphs(validationModel, requests);
+				definition.morphRequests = requests;
+				definition.independentMorphs = true;
+				return;
+
+			}
+
+		}
+		throw std::runtime_error("Morph Model is not ready.");
+
+	}
+	/// <summary>
+	/// 読み込み済みのModelからMorph名を改行区切りで取得する。
+	/// </summary>
+	/// <param name="modelId">対象Model ID</param>
+	/// <returns>UTF-8の名前一覧</returns>
+	std::string GetModelMorphNames(std::uint64_t modelId) {
+
+		const RuntimeModelDefinition& definition = FindRuntimeModelDefinition(modelId);
+		for (const ModelInstance& model : m_modelInstances) {
+
+			if (model.runtimeId == modelId) {
+
+				std::string result;
+				for (const std::string& name : model.morphTargetNames) {
+
+					result += name + "\n";
+
+				}
+				return result;
+
+			}
+
+		}
+		if (m_preparedAssets != nullptr) {
+
+			const auto prepared = m_preparedAssets->FindModel(definition.settings.modelKey);
+			if (prepared != nullptr) {
+
+				std::string result;
+				for (const std::string& name : prepared->morphTargetNames) {
+
+					result += name + "\n";
+
+				}
+				return result;
+
+			}
+
+		}
+		throw std::runtime_error("Morph Model is not ready.");
+
+	}
 	/// <summary>
 	/// Model Morphを設定する。
 	/// </summary>
@@ -1867,6 +2382,7 @@ public:
 					}),
 				definition.morphRequests.end());
 			definition.morphRequests.emplace_back(std::string(targetName), weight);
+			definition.independentMorphs = false;
 			for (ModelInstance& model : m_modelInstances) {
 
 			if (model.runtimeId != modelId) {
@@ -1903,6 +2419,7 @@ public:
 
 				}
 				definition.morphRequests.clear();
+				definition.independentMorphs = false;
 			for (ModelInstance& model : m_modelInstances) {
 
 			if (model.runtimeId == modelId) {
@@ -1960,6 +2477,12 @@ public:
 		bool modelReferenceRemoved = false;
 		for (RuntimeModelDefinition& definition : m_runtimeModelDefinitions) {
 
+			if (definition.visual.allSlotsMaterialId == materialId) {
+
+				definition.visual.allSlotsMaterialId = 0;
+				modelReferenceRemoved = true;
+
+			}
 			for (std::uint64_t& materialOverride : definition.materialOverrides) {
 
 				if (materialOverride == materialId) {
@@ -2072,12 +2595,17 @@ public:
 			resource.material.constants.options[2] = value;
 
 		}
-		else if (name == "specularstrength") {
+			else if (name == "specularstrength") {
 
-			resource.material.constants.options[3] = value;
+				resource.material.constants.options[3] = value;
 
-		}
-			else if (name == "strength") {
+			}
+			else if (name == "normalstrength") {
+
+				resource.material.constants.normalStrength = value;
+
+			}
+				else if (name == "strength") {
 
 				resource.material.constants.customParameters[0] = value;
 
@@ -2241,11 +2769,66 @@ public:
 
 	}
 
+
 	/// <summary>
-	/// Material Blend Modeを設定する。
+	/// 元SlotのTextureとDiffuse色を引き継ぐか設定する。
 	/// </summary>
-	/// <param name="materialId">対象MaterialのRuntime ID</param>
-	/// <param name="blendMode">適用するOpaque / Transparent Blend Mode</param>
+	/// <param name="materialId">対象MaterialのID</param>
+	/// <param name="enabled">継承する場合はtrue</param>
+	void SetMaterialSurfaceInheritance(std::uint64_t materialId, bool enabled) {
+
+		FindRuntimeMaterial(materialId).material.inheritSurface = enabled;
+
+	}
+	/// <summary>
+	/// 元の合成方法とSlot名で演出の描画対象を制限する。
+	/// </summary>
+	/// <param name="materialId">対象MaterialのID</param>
+	/// <param name="opaqueOnly">元SlotがOpaqueの時だけ表示するか</param>
+	/// <param name="excludedSlots">除外する元Slot名</param>
+	void SetMaterialSurfaceSelection(std::uint64_t materialId, bool opaqueOnly, const std::vector<std::string>& excludedSlots) {
+
+		Material& material = FindRuntimeMaterial(materialId).material;
+		material.opaqueSurfaceOnly = opaqueOnly;
+		material.excludedSourceSlots.clear();
+		for (const std::string& slot : excludedSlots) {
+
+			material.excludedSourceSlots.insert(CoreUtilities::ToLowerAscii(slot));
+
+		}
+		if (!m_modelResourcesDirty) {
+
+			CreateDrawItemLists();
+
+		}
+
+	}
+	/// <summary>
+	/// 再生前にModelまたはFullscreenのPSOをCacheへ用意する。
+	/// </summary>
+	/// <param name="materialId">対象MaterialのID</param>
+	/// <param name="useSkinning">Skinningを使用するか</param>
+	/// <param name="fullscreen">画面全体を描くか</param>
+	void PrepareMaterial(std::uint64_t materialId, bool useSkinning, bool fullscreen) {
+
+		const RuntimeMaterialResource& resource = FindRuntimeMaterial(materialId);
+		if (fullscreen) {
+
+			ResolveFullscreenPipelineState(resource);
+
+		}
+		else {
+
+			ResolveModelPipelineState(resource.material, useSkinning, false, resource.material.blendMode);
+
+		}
+
+	}
+	/// <summary>
+	/// Materialの合成方法を設定する。
+	/// </summary>
+	/// <param name="materialId">対象MaterialのID</param>
+	/// <param name="blendMode">合成方法</param>
 	void SetMaterialBlendMode(
 		std::uint64_t materialId,
 		CoreBlendMode blendMode) {
@@ -2258,6 +2841,9 @@ public:
 			break;
 		case CoreBlendMode_Transparent:
 			resource.material.blendMode = BlendMode::Transparent;
+			break;
+		case CoreBlendMode_Additive:
+			resource.material.blendMode = BlendMode::Additive;
 			break;
 		default:
 			throw std::invalid_argument("Unsupported Material BlendMode.");
@@ -2722,7 +3308,7 @@ public:
 	/// <summary>
 	/// Shadow Map Passを描画する。
 	/// </summary>
-	void DrawShadowMapPass() {
+void DrawShadowMapPass() {
 
 		TransitionResource(
 			m_shadowMap.Get(),
@@ -2742,7 +3328,7 @@ public:
 			for (const ModelSubMeshDrawItem& drawItem : m_shadowModelDrawItems) {
 
 				const ModelInstance& model = m_modelInstances[drawItem.modelIndex];
-				if (!model.enabled) {
+				if (!model.enabled || model.visual.renderLayer != CoreRenderLayer_Scene) {
 
 					continue;
 
@@ -2852,6 +3438,14 @@ public:
 			DrawPostProcessStack();
 
 		}
+		// Scene Depthを保持したまま画面効果後のModelを重ね、UIはその後に描く。
+		D3D12_CPU_DESCRIPTOR_HANDLE dsvHandle = m_dsvHeap->GetCPUDescriptorHandleForHeapStart();
+		m_commandList->OMSetRenderTargets(1, &rtvHandle, FALSE, &dsvHandle);
+		m_commandList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
+		m_commandList->IASetVertexBuffers(0, 1, &m_vertexBufferView);
+		m_commandList->IASetIndexBuffer(&m_indexBufferView);
+		DrawNonOpaqueModelPass(CoreRenderLayer_AfterPostProcess);
+		m_commandList->OMSetRenderTargets(1, &rtvHandle, FALSE, nullptr);
 		DrawPhysicsDebugPass();
 		m_spriteRenderer.Render(
 			m_commandList.Get(),
@@ -2859,7 +3453,11 @@ public:
 			m_srvHeap.Get(),
 			m_srvHeap->GetGPUDescriptorHandleForHeapStart(),
 			m_srvDescriptorSize);
-		m_debugUi.Render(m_commandList.Get());
+		if (m_debugUiEnabled) {
+
+			m_debugUi.Render(m_commandList.Get());
+
+		}
 
 		TransitionResource(
 			m_renderTargets[m_frameIndex].Get(),
@@ -2923,7 +3521,6 @@ public:
 
 		}
 
-		m_commandList->SetPipelineState(m_pipelineStateManager.GetParticlePipelineState());
 		m_commandList->SetGraphicsRootConstantBufferView(
 			0,
 			m_particleConstantBuffers[m_frameIndex]->GetGPUVirtualAddress());
@@ -2934,18 +3531,27 @@ public:
 		m_commandList->IASetIndexBuffer(nullptr);
 		m_commandList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
 
-		for (const ParticleDrawBatch& batch : m_particleDrawBatches) {
+		// 加算の粒をすべて描いてから、アルファ合成の粒を重ねる。黒い粒が、内側や奥の光を隠せる。
+		for (const bool alpha : { false, true }) {
 
-			if (batch.textureIndex == InvalidTextureIndex || batch.vertexCount == 0) {
+			m_commandList->SetPipelineState(
+				alpha
+				? m_pipelineStateManager.GetParticleAlphaPipelineState()
+				: m_pipelineStateManager.GetParticlePipelineState());
+			for (const ParticleDrawBatch& batch : m_particleDrawBatches) {
 
-				continue;
+				if (batch.alpha != alpha || batch.textureIndex == InvalidTextureIndex || batch.vertexCount == 0) {
+
+					continue;
+
+				}
+
+				m_commandList->SetGraphicsRootDescriptorTable(
+					1,
+					m_textures[batch.textureIndex].srvGpuHandle);
+				m_commandList->DrawInstanced(batch.vertexCount, 1, batch.startVertex, 0);
 
 			}
-
-			m_commandList->SetGraphicsRootDescriptorTable(
-				1,
-				m_textures[batch.textureIndex].srvGpuHandle);
-			m_commandList->DrawInstanced(batch.vertexCount, 1, batch.startVertex, 0);
 
 		}
 
@@ -3035,12 +3641,12 @@ public:
 	/// <summary>
 	/// Model Passを描画する。
 	/// </summary>
-	/// <param name="blendMode">適用するOpaque / Transparent Blend Mode</param>
-	void DrawModelPass(BlendMode blendMode) {
+	/// <param name="blendMode">適用するOpaque / Transparent / Additive Blend Mode</param>
+void DrawModelPass(BlendMode blendMode) {
 
 		if (blendMode == BlendMode::Transparent) {
 
-			DrawTransparentModelPass();
+			DrawNonOpaqueModelPass();
 			return;
 
 		}
@@ -3049,7 +3655,7 @@ public:
 
 				// 頂点シェーダーで使う行列用ConstantBufferをモデルごとに切り替える。
 				const ModelInstance& model = m_modelInstances[drawItem.modelIndex];
-				if (!model.enabled) {
+				if (!model.enabled || model.visual.renderLayer != CoreRenderLayer_Scene) {
 
 					continue;
 
@@ -3080,18 +3686,19 @@ public:
 	}
 
 	/// <summary>
-	/// Transparent Model Passを描画する。
+	/// Non Opaque Model Passを描画する。
 	/// </summary>
-	void DrawTransparentModelPass() {
+	/// <param name="renderLayer">描画対象の層</param>
+	void DrawNonOpaqueModelPass(CoreRenderLayer renderLayer = CoreRenderLayer_Scene) {
 
-		if (!m_transparentModelDrawItems.empty()) {
+		if (!m_nonOpaqueModelDrawItems.empty()) {
 
 			const DirectX::XMVECTOR cameraPosition = DirectX::XMLoadFloat3(&m_camera.eye);
 
-				for (ModelSubMeshDrawItem& drawItem : m_transparentModelDrawItems) {
+				for (ModelSubMeshDrawItem& drawItem : m_nonOpaqueModelDrawItems) {
 
 					const ModelInstance& model = m_modelInstances[drawItem.modelIndex];
-					if (!model.enabled) {
+					if (!model.enabled || model.visual.renderLayer != renderLayer) {
 
 						drawItem.distanceSquared = -1.0f;
 						continue;
@@ -3106,18 +3713,42 @@ public:
 			}
 
 			std::sort(
-				m_transparentModelDrawItems.begin(),
-				m_transparentModelDrawItems.end(),
-				[](const ModelSubMeshDrawItem& left, const ModelSubMeshDrawItem& right) {
+				m_nonOpaqueModelDrawItems.begin(),
+				m_nonOpaqueModelDrawItems.end(),
+					[this](const ModelSubMeshDrawItem& left, const ModelSubMeshDrawItem& right) {
 
-					return left.distanceSquared > right.distanceSquared;
+					if (left.distanceSquared != right.distanceSquared) {
+
+						return left.distanceSquared > right.distanceSquared;
+
+					}
+					// 同じ位置の元の姿とOverlayを、Modelの登録順で安定して描く。
+					if (left.modelIndex != right.modelIndex) {
+
+						return left.modelIndex < right.modelIndex;
+
+					}
+					// 後描画でもOpaqueの本体を先に描き、元の透明・加算Slotをその上へ残す。
+					const ModelInstance& model = m_modelInstances[left.modelIndex];
+					if (model.visual.renderLayer == CoreRenderLayer_AfterPostProcess) {
+
+						const BlendMode leftSource = ResolveMaterial<ModelInstance>(model, m_subMeshes[left.subMeshIndex]).blendMode;
+						const BlendMode rightSource = ResolveMaterial<ModelInstance>(model, m_subMeshes[right.subMeshIndex]).blendMode;
+						if ((leftSource == BlendMode::Opaque) != (rightSource == BlendMode::Opaque)) {
+
+							return leftSource == BlendMode::Opaque;
+
+						}
+
+					}
+					return left.subMeshIndex < right.subMeshIndex;
 
 				});
 
-				for (const ModelSubMeshDrawItem& drawItem : m_transparentModelDrawItems) {
+				for (const ModelSubMeshDrawItem& drawItem : m_nonOpaqueModelDrawItems) {
 
 					const ModelInstance& model = m_modelInstances[drawItem.modelIndex];
-					if (!model.enabled) {
+					if (!model.enabled || model.visual.renderLayer != renderLayer) {
 
 						continue;
 
@@ -3145,7 +3776,11 @@ public:
 
 		}
 
-		DrawTransparentInstancedModelPass();
+		if (renderLayer == CoreRenderLayer_Scene) {
+
+			DrawNonOpaqueInstancedModelPass();
+
+		}
 
 	}
 
@@ -3161,6 +3796,34 @@ public:
 		const MorphPlaybackState& morphPlayback) {
 
 		MorphConstants morphConstants{};
+		if (morphPlayback.independent && subMesh.morphVertexCount > 0) {
+
+			for (UINT i = 0; i < morphPlayback.independentCount; ++i) {
+
+				size_t sourceIndex = morphPlayback.independentIndices[i];
+				if (sourceIndex >= morphTargetNames.size()) {
+
+					continue;
+
+				}
+				auto found = std::find(subMesh.morphTargetNames.begin(), subMesh.morphTargetNames.end(), morphTargetNames[sourceIndex]);
+				if (found == subMesh.morphTargetNames.end()) {
+
+					continue;
+
+				}
+				UINT slot = morphConstants.activeTargetCount++;
+				UINT index = static_cast<UINT>(std::distance(subMesh.morphTargetNames.begin(), found));
+				morphConstants.targetDataOffsets[slot] = subMesh.morphTargetDataOffset + index * subMesh.morphVertexCount;
+				morphConstants.weights[slot] = morphPlayback.independentWeights[i];
+
+			}
+			morphConstants.vertexOffset = subMesh.morphVertexOffset;
+			morphConstants.vertexCount = subMesh.morphVertexCount;
+			m_commandList->SetGraphicsRoot32BitConstants(10, static_cast<UINT>(sizeof(MorphConstants) / sizeof(UINT)), &morphConstants, 0);
+			return;
+
+		}
 		if (subMesh.morphVertexCount > 0) {
 
 			for (const MorphCategoryPlaybackState& categoryState : morphPlayback.categories) {
@@ -3309,7 +3972,7 @@ public:
 
 			D3D12_VERTEX_BUFFER_VIEW vertexBufferViews[] = {
 				m_vertexBufferView,
-				group.hasTransparentSubMeshes
+				group.hasNonOpaqueSubMeshes
 					? group.instanceBufferViews[m_frameIndex]
 					: group.instanceBufferView
 			};
@@ -3391,7 +4054,7 @@ public:
 
 			D3D12_VERTEX_BUFFER_VIEW vertexBufferViews[] = {
 				m_vertexBufferView,
-				group.hasTransparentSubMeshes
+				group.hasNonOpaqueSubMeshes
 					? group.instanceBufferViews[m_frameIndex]
 					: group.instanceBufferView
 			};
@@ -3472,11 +4135,11 @@ public:
 	}
 
 	/// <summary>
-	/// Transparent Instanced Model Passを描画する。
+	/// Non Opaque Instanced Model Passを描画する。
 	/// </summary>
-	void DrawTransparentInstancedModelPass() {
+	void DrawNonOpaqueInstancedModelPass() {
 
-		if (m_transparentInstancedDrawItems.empty()) {
+		if (m_nonOpaqueInstancedDrawItems.empty()) {
 
 			return;
 
@@ -3492,7 +4155,7 @@ public:
 		for (UINT groupIndex = 0; groupIndex < m_instancedModelGroups.size(); ++groupIndex) {
 
 			const InstancedModelGroup& group = m_instancedModelGroups[groupIndex];
-			if (group.instances.empty() || !group.hasTransparentSubMeshes) {
+			if (group.instances.empty() || !group.hasNonOpaqueSubMeshes) {
 
 				continue;
 
@@ -3515,7 +4178,7 @@ public:
 			}
 			m_commandList->IASetVertexBuffers(0, _countof(vertexBufferViews), vertexBufferViews);
 
-			for (const InstancedSubMeshDrawItem& drawItem : m_transparentInstancedDrawItems) {
+			for (const InstancedSubMeshDrawItem& drawItem : m_nonOpaqueInstancedDrawItems) {
 
 				if (drawItem.groupIndex != groupIndex) {
 
@@ -3638,14 +4301,14 @@ public:
 	/// <summary>
 	/// Non Instanced Model Passを描画する。
 	/// </summary>
-	/// <param name="blendMode">適用するOpaque / Transparent Blend Mode</param>
+	/// <param name="blendMode">適用するOpaque / Transparent / Additive Blend Mode</param>
 	void DrawNonInstancedModelPass(BlendMode blendMode) {
 
 		m_commandList->IASetVertexBuffers(0, 1, &m_vertexBufferView);
 		const std::vector<InstancedSubMeshDrawItem>& drawItems =
 			blendMode == BlendMode::Opaque
 			? m_opaqueInstancedDrawItems
-			: m_transparentInstancedDrawItems;
+			: m_nonOpaqueInstancedDrawItems;
 
 		for (UINT groupIndex = 0; groupIndex < m_instancedModelGroups.size(); ++groupIndex) {
 
@@ -3805,14 +4468,216 @@ public:
 	}
 
 	/// <summary>
-	/// Animationsを更新する。
+	/// 同一Import Modelの表示Poseを固定先へ複写する。
+	/// </summary>
+	/// <param name="destinationId">SwayとInstancingを使用しない固定先</param>
+	/// <param name="sourceId">取得元のRuntime ID</param>
+	void CopyModelPoseFrom(std::uint64_t destinationId, std::uint64_t sourceId) {
+
+		RuntimeModelDefinition& destination = FindRuntimeModelDefinition(destinationId);
+		const RuntimeModelDefinition& source = FindRuntimeModelDefinition(sourceId);
+		if (destinationId == sourceId || destination.settings.modelKey != source.settings.modelKey ||
+			destination.settings.useInstancing || source.settings.useInstancing ||
+			!destination.settings.useSkinning || !source.settings.useSkinning ||
+			destination.settings.useSway || destination.settings.physics.bodyType != PhysicsBodyType::None) {
+
+			throw std::invalid_argument("Pose copy requires matching skinned models and a distinct non-physical, non-instanced destination without sway.");
+
+		}
+		// 初回生成・再構築を済ませてから、物理を反映済みの表示Bone行列を取得する。
+		RebuildModelResourcesIfNeeded();
+		auto findInstance = [this](std::uint64_t id) -> ModelInstance& {
+
+			const auto iterator = std::find_if(m_modelInstances.begin(), m_modelInstances.end(),
+				[id](const ModelInstance& model) {
+
+					return model.runtimeId == id;
+
+				});
+			if (iterator == m_modelInstances.end()) {
+
+				throw std::invalid_argument("Pose copy model instance was not found.");
+
+			}
+			return *iterator;
+
+		};
+		const ModelInstance& sourceModel = findInstance(sourceId);
+		ModelInstance& destinationModel = findInstance(destinationId);
+		if (sourceModel.visual.poseFrozen) {
+
+			destination.visual.frozenPose = sourceModel.visual.frozenPose;
+
+		}
+		else {
+
+			BuildSkinningConstantBuffer(sourceModel, destination.visual.frozenPose);
+
+		}
+		destination.visual.poseFrozen = true;
+		destinationModel.visual = destination.visual;
+		// Morphも固定し、再構築後も同じShapeを維持する。
+		destination.morphRequests = source.morphRequests;
+		destination.independentMorphs = source.independentMorphs;
+		destinationModel.morphPlayback = sourceModel.morphPlayback;
+
+	}
+	/// <summary>
+	/// 全SlotのMaterialをResource再構築なしで設定する。
+	/// </summary>
+	/// <param name="modelId">対象Model ID</param>
+	/// <param name="materialId">Material ID。0で解除</param>
+	void SetModelMaterialForAllSlots(std::uint64_t modelId, std::uint64_t materialId) {
+
+		RuntimeModelDefinition& definition = FindRuntimeModelDefinition(modelId);
+		if (definition.settings.useInstancing) {
+
+			throw std::invalid_argument("All-slot Material override requires a non-instanced model.");
+
+		}
+		if (materialId != 0) {
+
+			const RuntimeMaterialResource& material = FindRuntimeMaterial(materialId);
+			if (!material.customShader && CoreUtilities::ToLowerAscii(material.builtinShader) != "phong") {
+
+				throw std::invalid_argument("Model Material requires Phong or a custom Model PixelShader.");
+
+			}
+
+		}
+		definition.visual.allSlotsMaterialId = materialId;
+		for (ModelInstance& model : m_modelInstances) {
+
+			if (model.runtimeId == modelId) {
+
+				model.visual.allSlotsMaterialId = materialId;
+
+			}
+
+		}
+		if (!m_modelInstances.empty()) {
+
+			CreateDrawItemLists();
+
+		}
+
+	}
+	/// <summary>
+	/// 指定した元SlotをこのModel Instanceだけ非表示にする。
+	/// </summary>
+	/// <param name="modelId">対象Model ID</param>
+	/// <param name="slots">非表示にする元Slot名</param>
+	void SetModelHiddenSourceSlots(std::uint64_t modelId, const std::vector<std::string>& slots) {
+
+		RuntimeModelDefinition& definition = FindRuntimeModelDefinition(modelId);
+		if (definition.settings.useInstancing) {
+
+			throw std::invalid_argument("Hidden source slots require a non-instanced model.");
+
+		}
+		definition.visual.hiddenSourceSlots.clear();
+		for (const std::string& slot : slots) {
+
+			definition.visual.hiddenSourceSlots.insert(CoreUtilities::ToLowerAscii(slot));
+
+		}
+		for (ModelInstance& model : m_modelInstances) {
+
+			if (model.runtimeId == modelId) {
+
+				model.visual.hiddenSourceSlots = definition.visual.hiddenSourceSlots;
+
+			}
+
+		}
+		if (!m_modelInstances.empty()) {
+
+			CreateDrawItemLists();
+
+		}
+
+	}
+	/// <summary>
+	/// 非Instanced Modelの描画層を設定する。
+	/// </summary>
+	/// <param name="modelId">対象Model ID</param>
+	/// <param name="renderLayer">Sceneまたは画面効果後</param>
+	void SetModelRenderLayer(std::uint64_t modelId, CoreRenderLayer renderLayer) {
+
+		RuntimeModelDefinition& definition = FindRuntimeModelDefinition(modelId);
+		if (definition.settings.useInstancing) {
+
+			throw std::invalid_argument("Render layer requires a non-instanced model.");
+
+		}
+		definition.visual.renderLayer = renderLayer;
+		for (ModelInstance& model : m_modelInstances) {
+
+			if (model.runtimeId == modelId) {
+
+				model.visual.renderLayer = renderLayer;
+
+			}
+
+		}
+		if (!m_modelInstances.empty()) {
+
+			CreateDrawItemLists();
+
+		}
+
+	}
+	/// <summary>
+	/// 共有Materialを触らずInstance固有の色・Alpha・合成を設定する。
+	/// </summary>
+	/// <param name="modelId">対象ModelのRuntime ID</param>
+	/// <param name="tint">RGB倍率とAlpha倍率</param>
+	/// <param name="blendMode">Instance固有の合成方法</param>
+	void SetModelTintOverride(std::uint64_t modelId, const DirectX::XMFLOAT4& tint, CoreBlendMode blendMode) {
+
+		RuntimeModelDefinition& definition = FindRuntimeModelDefinition(modelId);
+		if (definition.settings.useInstancing) {
+
+			throw std::invalid_argument("Per-model tint requires a non-instanced model.");
+
+		}
+		const bool changePass = !definition.visual.tintEnabled ||
+			definition.visual.blendMode != static_cast<BlendMode>(blendMode);
+		definition.visual.tintEnabled = true;
+		definition.visual.tint = tint;
+		definition.visual.blendMode = static_cast<BlendMode>(blendMode);
+		for (ModelInstance& model : m_modelInstances) {
+
+			if (model.runtimeId == modelId) {
+
+				model.visual.tintEnabled = true;
+				model.visual.tint = tint;
+				model.visual.blendMode = definition.visual.blendMode;
+
+			}
+
+		}
+		if (changePass && !m_modelInstances.empty()) {
+
+			CreateDrawItemLists();
+
+		}
+
+	}
+
+	/// <summary>
+	/// 固定Pose以外のAnimationを進める。
 	/// </summary>
 	/// <param name="deltaSeconds">前Frameからの経過秒数</param>
 	void UpdateAnimations(double deltaSeconds) {
 
 		for (ModelInstance& model : m_modelInstances) {
 
-			UpdateAnimationPlayback(model, deltaSeconds);
+			if (!model.visual.poseFrozen) {
+
+				UpdateAnimationPlayback(model, deltaSeconds);
+
+			}
 
 		}
 
@@ -3839,7 +4704,8 @@ public:
 	/// </summary>
 	void Shutdown() {
 
-		if (m_commandQueue != nullptr && m_fence != nullptr && m_fenceEvent != nullptr) {
+		if (m_commandQueue != nullptr && m_fence != nullptr && m_fenceEvent != nullptr &&
+			SUCCEEDED(m_device->GetDeviceRemovedReason())) {
 
 			WaitForGpu();
 
@@ -3965,12 +4831,74 @@ private:
 	}
 
 	/// <summary>
+	/// Instance固有の色・Alpha・合成を描画用のMaterialコピーへ適用する。
+	/// </summary>
+	/// <param name="model">描画対象Instance</param>
+	/// <param name="subMesh">Material Slotを持つSubMesh</param>
+	/// <returns>共有Assetを変更しない描画用Material</returns>
+	Material ResolveMaterial(const ModelInstance& model, const SubMesh& subMesh) const {
+
+		Material material = model.visual.allSlotsMaterialId != 0
+			? FindRuntimeMaterial(model.visual.allSlotsMaterialId).material
+			: ResolveMaterial<ModelInstance>(model, subMesh);
+		// 元のSlotを判定し、透明面や指定された発光・顔の部位へ演出を重ねない。
+		const Material& surface = model.visual.allSlotsMaterialId != 0
+			? ResolveMaterial<ModelInstance>(model, subMesh)
+			: m_materials[subMesh.materialIndex];
+		if ((material.inheritSurface && !surface.visible)
+			|| (material.opaqueSurfaceOnly && surface.blendMode != BlendMode::Opaque)
+			|| material.excludedSourceSlots.contains(m_materials[subMesh.materialIndex].sourceSlotName)
+			|| model.visual.hiddenSourceSlots.contains(m_materials[subMesh.materialIndex].sourceSlotName)) {
+
+			material.visible = false;
+
+		}
+		if (material.inheritSurface) {
+
+			// 全Slotの演出は下位Slot指定を引き継ぎ、Slot単独の演出はImport値を引き継ぐ。
+			const Material& source = model.visual.allSlotsMaterialId != 0
+				? ResolveMaterial<ModelInstance>(model, subMesh)
+				: m_materials[subMesh.materialIndex];
+			material.baseTexturePath = source.baseTexturePath;
+			material.baseTextureIndex = source.baseTextureIndex;
+			for (UINT index = 0; index < 4; ++index) {
+
+				material.constants.diffuseColor[index] *= source.constants.diffuseColor[index];
+
+			}
+
+		}
+		if (model.visual.tintEnabled) {
+
+			const auto& tint = model.visual.tint;
+			const float components[] = { tint.x, tint.y, tint.z };
+			for (UINT index = 0; index < 3; ++index) {
+
+				material.constants.diffuseColor[index] *= components[index];
+				material.constants.shadeColor[index] *= components[index];
+				material.constants.emissiveColor[index] *= components[index];
+
+			}
+			material.constants.diffuseColor[3] *= tint.w;
+			material.blendMode = model.visual.blendMode;
+
+		}
+		if (model.visual.renderLayer == CoreRenderLayer_AfterPostProcess && material.blendMode == BlendMode::Opaque) {
+
+			material.blendMode = BlendMode::Transparent;
+
+		}
+		return material;
+
+	}
+
+	/// <summary>
 	/// Model Pipeline Stateを設定値や登録情報から解決する。
 	/// </summary>
 	/// <param name="material">割り当てまたは更新するMaterial Resource</param>
 	/// <param name="useSkinning">Skinning機能を有効にする場合はtrue</param>
 	/// <param name="useInstancing">Instancing機能を有効にする場合はtrue</param>
-	/// <param name="blendMode">適用するOpaque / Transparent Blend Mode</param>
+	/// <param name="blendMode">適用するOpaque / Transparent / Additive Blend Mode</param>
 	/// <returns>現在状態が条件を満たす場合はtrueを返す。</returns>
 	ID3D12PipelineState* ResolveModelPipelineState(
 		const Material& material,
@@ -4028,8 +4956,42 @@ private:
 
 	}
 
+
 	/// <summary>
-	/// Post Process Stackを再構築する。
+	/// FullscreenのPSOを初回だけ作り、以降はCacheから返す。
+	/// </summary>
+	/// <param name="material">対象Material</param>
+	/// <returns>Cacheが所有するPSO</returns>
+	ComPtr<ID3D12PipelineState> ResolveFullscreenPipelineState(const RuntimeMaterialResource& material) {
+
+		if (!material.customShader) {
+
+			if (CoreUtilities::ToLowerAscii(material.builtinShader) != "fullscreen") {
+
+				throw std::invalid_argument("Fullscreen preparation requires Fullscreen or custom PixelShader.");
+
+			}
+			ComPtr<ID3D12PipelineState> pipeline;
+			pipeline = m_pipelineStateManager.GetFullscreenPipelineState();
+			return pipeline;
+
+		}
+		const std::string key = CoreUtilities::PathToUtf8(material.customShaderPath);
+		const auto cached = m_customFullscreenPipelineStates.find(key);
+		if (cached != m_customFullscreenPipelineStates.end()) {
+
+			return cached->second;
+
+		}
+		ComPtr<ID3D12PipelineState> pipeline = m_pipelineStateManager.CreateCustomFullscreenPipelineState(
+			material.customPixelShader.data(), material.customPixelShader.size());
+		m_customFullscreenPipelineStates.emplace(key, pipeline);
+		return pipeline;
+
+	}
+
+	/// <summary>
+	/// PostProcess Stackを再構築する。
 	/// </summary>
 	void RebuildPostProcessStack() {
 
@@ -4040,41 +5002,8 @@ private:
 			const RuntimeMaterialResource& material = FindRuntimeMaterial(materialId);
 			PostProcessRuntime runtime;
 			runtime.constants = material.material.constants;
-			if (material.customShader) {
-
-				runtime.pixelShader = material.customPixelShader;
-				const std::string cacheKey = CoreUtilities::PathToUtf8(material.customShaderPath);
-				const auto cached = m_customFullscreenPipelineStates.find(cacheKey);
-				if (cached != m_customFullscreenPipelineStates.end()) {
-
-					runtime.pipelineState = cached->second;
-
-				}
-				else {
-
-					ComPtr<ID3D12PipelineState> pipelineState =
-						m_pipelineStateManager.CreateCustomFullscreenPipelineState(
-							runtime.pixelShader.data(),
-							runtime.pixelShader.size());
-					runtime.pipelineState = pipelineState;
-					m_customFullscreenPipelineStates.emplace(cacheKey, std::move(pipelineState));
-
-				}
-
-			}
-			else {
-
-				const std::string shaderName =
-					CoreUtilities::ToLowerAscii(material.builtinShader);
-				if (shaderName != "fullscreen") {
-
-					throw std::invalid_argument(
-						"PostProcess Material must use Fullscreen or a custom PixelShader.");
-
-				}
-				runtime.pipelineState = m_pipelineStateManager.GetFullscreenPipelineState();
-
-			}
+			runtime.pixelShader = material.customPixelShader;
+			runtime.pipelineState = ResolveFullscreenPipelineState(material);
 			m_postProcess.push_back(std::move(runtime));
 
 		}
@@ -4268,13 +5197,17 @@ private:
 	/// </summary>
 	void CreateFactory() {
 
-		UINT factoryFlags = 0;
-
 #ifdef _DEBUG
-		factoryFlags = DXGI_CREATE_FACTORY_DEBUG;
+		// DXGIのDebug版は「グラフィックス ツール」が入っていないPCでは作れないため、
+		// 失敗した場合は通常のFactoryで続行し、Debug BuildでもGraphics Toolsを必須にしない。
+		if (SUCCEEDED(CreateDXGIFactory2(DXGI_CREATE_FACTORY_DEBUG, IID_PPV_ARGS(&m_factory)))) {
+
+			return;
+
+		}
 #endif
 
-		ThrowIfFailed(CreateDXGIFactory2(factoryFlags, IID_PPV_ARGS(&m_factory)), "CreateDXGIFactory2");
+		ThrowIfFailed(CreateDXGIFactory2(0, IID_PPV_ARGS(&m_factory)), "CreateDXGIFactory2");
 
 	}
 
@@ -5679,7 +6612,7 @@ private:
 			{ "POSITION", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, static_cast<UINT>(offsetof(Vertex, position)), D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 },
 			{ "COLOR", 0, DXGI_FORMAT_R32G32B32A32_FLOAT, 0, static_cast<UINT>(offsetof(Vertex, color)), D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 },
 			{ "NORMAL", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, static_cast<UINT>(offsetof(Vertex, normal)), D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 },
-			{ "TANGENT", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, static_cast<UINT>(offsetof(Vertex, tangent)), D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 },
+			{ "TANGENT", 0, DXGI_FORMAT_R32G32B32A32_FLOAT, 0, static_cast<UINT>(offsetof(Vertex, tangent)), D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 },
 			{ "TEXCOORD", 0, DXGI_FORMAT_R32G32_FLOAT, 0, static_cast<UINT>(offsetof(Vertex, texcoord)), D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 }
 
 		};
@@ -5689,7 +6622,7 @@ private:
 			{ "POSITION", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, static_cast<UINT>(offsetof(Vertex, position)), D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 },
 			{ "COLOR", 0, DXGI_FORMAT_R32G32B32A32_FLOAT, 0, static_cast<UINT>(offsetof(Vertex, color)), D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 },
 			{ "NORMAL", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, static_cast<UINT>(offsetof(Vertex, normal)), D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 },
-			{ "TANGENT", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, static_cast<UINT>(offsetof(Vertex, tangent)), D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 },
+			{ "TANGENT", 0, DXGI_FORMAT_R32G32B32A32_FLOAT, 0, static_cast<UINT>(offsetof(Vertex, tangent)), D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 },
 			{ "TEXCOORD", 0, DXGI_FORMAT_R32G32_FLOAT, 0, static_cast<UINT>(offsetof(Vertex, texcoord)), D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 },
 			{ "INSTANCEWORLD", 0, DXGI_FORMAT_R32G32B32A32_FLOAT, 1, static_cast<UINT>(offsetof(InstanceData, world) + sizeof(float) * 0), D3D12_INPUT_CLASSIFICATION_PER_INSTANCE_DATA, 1 },
 			{ "INSTANCEWORLD", 1, DXGI_FORMAT_R32G32B32A32_FLOAT, 1, static_cast<UINT>(offsetof(InstanceData, world) + sizeof(float) * 4), D3D12_INPUT_CLASSIFICATION_PER_INSTANCE_DATA, 1 },
@@ -5703,7 +6636,7 @@ private:
 			{ "POSITION", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, static_cast<UINT>(offsetof(Vertex, position)), D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 },
 			{ "COLOR", 0, DXGI_FORMAT_R32G32B32A32_FLOAT, 0, static_cast<UINT>(offsetof(Vertex, color)), D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 },
 			{ "NORMAL", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, static_cast<UINT>(offsetof(Vertex, normal)), D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 },
-			{ "TANGENT", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, static_cast<UINT>(offsetof(Vertex, tangent)), D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 },
+			{ "TANGENT", 0, DXGI_FORMAT_R32G32B32A32_FLOAT, 0, static_cast<UINT>(offsetof(Vertex, tangent)), D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 },
 			{ "TEXCOORD", 0, DXGI_FORMAT_R32G32_FLOAT, 0, static_cast<UINT>(offsetof(Vertex, texcoord)), D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 },
 			{ "BONEINDICES", 0, DXGI_FORMAT_R32G32B32A32_UINT, 0, static_cast<UINT>(offsetof(Vertex, boneIndices)), D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 },
 			{ "BONEWEIGHTS", 0, DXGI_FORMAT_R32G32B32A32_FLOAT, 0, static_cast<UINT>(offsetof(Vertex, boneWeights)), D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 }
@@ -5715,7 +6648,7 @@ private:
 			{ "POSITION", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, static_cast<UINT>(offsetof(Vertex, position)), D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 },
 			{ "COLOR", 0, DXGI_FORMAT_R32G32B32A32_FLOAT, 0, static_cast<UINT>(offsetof(Vertex, color)), D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 },
 			{ "NORMAL", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, static_cast<UINT>(offsetof(Vertex, normal)), D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 },
-			{ "TANGENT", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, static_cast<UINT>(offsetof(Vertex, tangent)), D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 },
+			{ "TANGENT", 0, DXGI_FORMAT_R32G32B32A32_FLOAT, 0, static_cast<UINT>(offsetof(Vertex, tangent)), D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 },
 			{ "TEXCOORD", 0, DXGI_FORMAT_R32G32_FLOAT, 0, static_cast<UINT>(offsetof(Vertex, texcoord)), D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 },
 			{ "BONEINDICES", 0, DXGI_FORMAT_R32G32B32A32_UINT, 0, static_cast<UINT>(offsetof(Vertex, boneIndices)), D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 },
 			{ "BONEWEIGHTS", 0, DXGI_FORMAT_R32G32B32A32_FLOAT, 0, static_cast<UINT>(offsetof(Vertex, boneWeights)), D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 },
@@ -6383,7 +7316,7 @@ private:
 			Material& material = runtimeMaterial.material;
 			material.baseTextureIndex = loadTexture(material.baseTexturePath, whiteTextureIndex);
 			material.shadowTextureIndex = loadTexture(material.shadowTexturePath, material.baseTextureIndex);
-			material.specularTextureIndex = loadTexture(material.specularTexturePath, blackTextureIndex);
+			material.specularTextureIndex = loadTexture(material.specularTexturePath, whiteTextureIndex);
 			material.emissionTextureIndex = loadTexture(material.emissionTexturePath, blackTextureIndex);
 			material.normalTextureIndex = loadTexture(material.normalTexturePath, flatNormalTextureIndex);
 
@@ -6434,7 +7367,7 @@ private:
 
 					material.baseTextureIndex = loadTexture(material.baseTexturePath, whiteTextureIndex);
 					material.shadowTextureIndex = loadTexture(material.shadowTexturePath, material.baseTextureIndex);
-					material.specularTextureIndex = loadTexture(material.specularTexturePath, blackTextureIndex);
+					material.specularTextureIndex = loadTexture(material.specularTexturePath, whiteTextureIndex);
 					material.emissionTextureIndex = loadTexture(material.emissionTexturePath, blackTextureIndex);
 					material.normalTextureIndex = loadTexture(material.normalTexturePath, flatNormalTextureIndex);
 					m_materials.push_back(std::move(material));
@@ -6518,6 +7451,7 @@ private:
 
 				model.swayChainSettings = setting.swayChains;
 				model.swayColliderSettings = setting.swayColliders;
+				model.swayResetAnimations = setting.swayResetAnimations;
 
 			}
 			if (loadedModel.defaultModel == DefaultModelType::None) {
@@ -6540,6 +7474,7 @@ private:
 				if (runtimeDefinitionIterator != runtimeDefinitions.end()) {
 
 					model.enabled = runtimeDefinitionIterator->enabled;
+					model.visual = runtimeDefinitionIterator->visual;
 					model.materialOverrides = runtimeDefinitionIterator->materialOverrides;
 					for (size_t materialSlot = model.materialCount;
 						materialSlot < model.materialOverrides.size();
@@ -6562,6 +7497,26 @@ private:
 				model.bones = loadedModel.bones;
 				model.skeletonNodes = loadedModel.skeletonNodes;
 				model.animationClips = loadedModel.animationClips;
+
+				// swayResetAnimationsの名前違いは再同期されないだけで気付きにくいため、読み込み時に検出する。
+				for (const std::string& resetAnimationName : model.swayResetAnimations) {
+
+					const bool clipExists = std::any_of(
+						model.animationClips.begin(),
+						model.animationClips.end(),
+						[&resetAnimationName](const AnimationClip& clip) {
+
+							return MatchesAnimationClipName(clip.name, resetAnimationName);
+
+						});
+					if (!clipExists) {
+
+						throw std::runtime_error(
+							"swayResetAnimations contains an unknown animation clip: " + resetAnimationName);
+
+					}
+
+				}
 				if (runtimeDefinitionIterator != runtimeDefinitions.end()) {
 
 					// Animationの再生時間・Loop・SpeedはRuntime IDに紐付く状態として
@@ -6599,6 +7554,11 @@ private:
 					for (const auto& request : runtimeDefinitionIterator->morphRequests) {
 
 						ApplyMorphTargetRequest(model, request.first, request.second);
+
+					}
+					if (runtimeDefinitionIterator->independentMorphs) {
+
+						ApplyIndependentMorphs(model, runtimeDefinitionIterator->morphRequests);
 
 					}
 
@@ -6751,10 +7711,10 @@ private:
 
 		m_shadowModelDrawItems.clear();
 		m_opaqueModelDrawItems.clear();
-		m_transparentModelDrawItems.clear();
+		m_nonOpaqueModelDrawItems.clear();
 		m_shadowInstancedDrawItems.clear();
 		m_opaqueInstancedDrawItems.clear();
-		m_transparentInstancedDrawItems.clear();
+		m_nonOpaqueInstancedDrawItems.clear();
 
 		for (UINT modelIndex = 0; modelIndex < m_modelInstances.size(); ++modelIndex) {
 
@@ -6778,7 +7738,7 @@ private:
 				}
 				else {
 
-					m_transparentModelDrawItems.push_back({ modelIndex, subMeshIndex, 0.0f });
+					m_nonOpaqueModelDrawItems.push_back({ modelIndex, subMeshIndex, 0.0f });
 
 				}
 
@@ -6789,7 +7749,7 @@ private:
 		for (UINT groupIndex = 0; groupIndex < m_instancedModelGroups.size(); ++groupIndex) {
 
 			InstancedModelGroup& group = m_instancedModelGroups[groupIndex];
-			group.hasTransparentSubMeshes = false;
+			group.hasNonOpaqueSubMeshes = false;
 			for (UINT subMeshOffset = 0; subMeshOffset < group.subMeshCount; ++subMeshOffset) {
 
 				const UINT subMeshIndex = group.subMeshStart + subMeshOffset;
@@ -6809,8 +7769,8 @@ private:
 				}
 				else {
 
-					group.hasTransparentSubMeshes = true;
-					m_transparentInstancedDrawItems.push_back({ groupIndex, subMeshIndex });
+					group.hasNonOpaqueSubMeshes = true;
+					m_nonOpaqueInstancedDrawItems.push_back({ groupIndex, subMeshIndex });
 
 				}
 
@@ -6902,7 +7862,7 @@ private:
 
 		const UINT instanceBufferSize =
 			static_cast<UINT>(group.instances.size() * sizeof(InstanceData));
-		if (!group.hasTransparentSubMeshes) {
+		if (!group.hasNonOpaqueSubMeshes) {
 
 			CreateStaticBuffer(
 				group.instances.data(),
@@ -7610,6 +8570,287 @@ private:
 	}
 
 	/// <summary>
+	/// Character Rootの位置・回転変化をSway Physics全体へ剛体的に適用し、
+	/// 不安定な座標ずれを発生させず相対PoseとVelocityを維持する。
+	/// </summary>
+	/// <param name="model">更新対象Sway Model</param>
+	/// <param name="newTransform">同期する新しいModel Root Transform</param>
+	void RebaseSwayRootTransform(
+		ModelInstance& model,
+		const Transform& newTransform) {
+
+		if (m_physicsSystem == nullptr ||
+			(model.swayChains.empty() && model.swayColliders.empty())) {
+
+			return;
+
+		}
+
+		const bool positionUnchanged =
+			model.transform.position.x == newTransform.position.x &&
+			model.transform.position.y == newTransform.position.y &&
+			model.transform.position.z == newTransform.position.z;
+		const bool rotationUnchanged = model.transform.useQuaternion == newTransform.useQuaternion &&
+			(model.transform.useQuaternion
+				? model.transform.rotationQuaternion.x == newTransform.rotationQuaternion.x &&
+					model.transform.rotationQuaternion.y == newTransform.rotationQuaternion.y &&
+					model.transform.rotationQuaternion.z == newTransform.rotationQuaternion.z &&
+					model.transform.rotationQuaternion.w == newTransform.rotationQuaternion.w
+				: model.transform.rotation.x == newTransform.rotation.x &&
+					model.transform.rotation.y == newTransform.rotation.y &&
+					model.transform.rotation.z == newTransform.rotation.z);
+		if (positionUnchanged && rotationUnchanged) {
+
+			return;
+
+		}
+		for (SwayChainRuntime& chain : model.swayChains) {
+
+			m_physicsSystem->RebaseBody(
+				chain.attachBodyHandle,
+				model.transform,
+				newTransform);
+			for (SwayBoneRuntime& swayBone : chain.bones) {
+
+				m_physicsSystem->RebaseBody(
+					swayBone.physicsBodyHandle,
+					model.transform,
+					newTransform);
+
+			}
+
+		}
+		for (SwayColliderRuntime& collider : model.swayColliders) {
+
+			m_physicsSystem->RebaseBody(
+				collider.physicsBodyHandle,
+				model.transform,
+				newTransform);
+
+		}
+
+	}
+
+	/// <summary>
+	/// Character Rootの加減速と旋回を安全に制限した角速度としてSway Boneへ戻す。
+	/// </summary>
+	/// <param name="deltaSeconds">前Frameからの経過秒数</param>
+	void ApplySwayRootInertia(double deltaSeconds) {
+
+		if (m_physicsSystem == nullptr) {
+
+			return;
+
+		}
+
+		const float frameDeltaSeconds = static_cast<float>(std::clamp(
+			deltaSeconds,
+			1.0 / 1000.0,
+			0.1));
+		const auto loadRootRotationQuaternion = [](const Transform& transform) {
+
+			if (transform.useQuaternion) {
+
+				return DirectX::XMQuaternionNormalize(
+					DirectX::XMLoadFloat4(&transform.rotationQuaternion));
+
+			}
+			return DirectX::XMQuaternionRotationRollPitchYaw(
+				transform.rotation.x,
+				transform.rotation.y,
+				transform.rotation.z);
+
+		};
+		const auto clampVectorLength = [](
+			DirectX::XMVECTOR value,
+			float maximumLength) {
+
+			const float length = DirectX::XMVectorGetX(
+				DirectX::XMVector3Length(value));
+			if (length > maximumLength && length > 0.000001f) {
+
+				return DirectX::XMVectorScale(value, maximumLength / length);
+
+			}
+			return value;
+
+		};
+		for (ModelInstance& model : m_modelInstances) {
+
+			if (model.swayChains.empty()) {
+
+				model.previousSwayRootVelocity = { 0.0f, 0.0f, 0.0f };
+				model.previousSwayRootAngularVelocity = { 0.0f, 0.0f, 0.0f };
+				model.swayRootMotionInitialized = false;
+				continue;
+
+			}
+			if (!m_swayEnabled) {
+
+				model.previousSwayRootVelocity = { 0.0f, 0.0f, 0.0f };
+				model.previousSwayRootAngularVelocity = { 0.0f, 0.0f, 0.0f };
+				model.swayRootMotionInitialized = false;
+				continue;
+
+			}
+			if (!model.swayRootMotionInitialized) {
+
+				model.previousSwayRootTransform = model.transform;
+				model.previousSwayRootVelocity = { 0.0f, 0.0f, 0.0f };
+				model.previousSwayRootAngularVelocity = { 0.0f, 0.0f, 0.0f };
+				model.swayRootMotionInitialized = true;
+				continue;
+
+			}
+
+			const DirectX::XMVECTOR previousRootPosition =
+				DirectX::XMLoadFloat3(&model.previousSwayRootTransform.position);
+			const DirectX::XMVECTOR currentRootPosition =
+				DirectX::XMLoadFloat3(&model.transform.position);
+			const DirectX::XMVECTOR rootTranslation = DirectX::XMVectorSubtract(
+				currentRootPosition,
+				previousRootPosition);
+			const float rootTranslationLength = DirectX::XMVectorGetX(
+				DirectX::XMVector3Length(rootTranslation));
+
+			const DirectX::XMVECTOR previousRootRotation =
+				loadRootRotationQuaternion(model.previousSwayRootTransform);
+			const DirectX::XMVECTOR currentRootRotation =
+				loadRootRotationQuaternion(model.transform);
+			DirectX::XMVECTOR rootRotationDelta = DirectX::XMQuaternionNormalize(
+				DirectX::XMQuaternionMultiply(
+					DirectX::XMQuaternionInverse(previousRootRotation),
+					currentRootRotation));
+			if (DirectX::XMVectorGetW(rootRotationDelta) < 0.0f) {
+
+				rootRotationDelta = DirectX::XMVectorNegate(rootRotationDelta);
+
+			}
+			DirectX::XMVECTOR rootRotationAxis;
+			float rootRotationAngle = 0.0f;
+			DirectX::XMQuaternionToAxisAngle(
+				&rootRotationAxis,
+				&rootRotationAngle,
+				rootRotationDelta);
+			rootRotationAxis = DirectX::XMVectorSetW(rootRotationAxis, 0.0f);
+			const float rootRotationAxisLengthSquared = DirectX::XMVectorGetX(
+				DirectX::XMVector3LengthSq(rootRotationAxis));
+			if (rootRotationAxisLengthSquared > 0.000001f) {
+
+				rootRotationAxis = DirectX::XMVector3Normalize(rootRotationAxis);
+
+			}
+			else {
+
+				rootRotationAxis = DirectX::XMVectorZero();
+
+			}
+			if (rootTranslationLength > SwayRootInertiaMaximumTranslationDiscontinuity ||
+				rootRotationAngle > SwayRootInertiaMaximumRotationDiscontinuity) {
+
+				model.previousSwayRootTransform = model.transform;
+				model.previousSwayRootVelocity = { 0.0f, 0.0f, 0.0f };
+				model.previousSwayRootAngularVelocity = { 0.0f, 0.0f, 0.0f };
+				continue;
+
+			}
+
+			const DirectX::XMVECTOR rootVelocityVector = DirectX::XMVectorScale(
+				rootTranslation,
+				1.0f / frameDeltaSeconds);
+			const DirectX::XMVECTOR rootAngularVelocityVector = DirectX::XMVectorScale(
+				rootRotationAxis,
+				rootRotationAngle / frameDeltaSeconds);
+
+			const DirectX::XMVECTOR previousRootVelocityVector =
+				DirectX::XMLoadFloat3(&model.previousSwayRootVelocity);
+			const DirectX::XMVECTOR previousRootAngularVelocityVector =
+				DirectX::XMLoadFloat3(&model.previousSwayRootAngularVelocity);
+			const DirectX::XMVECTOR rootVelocityChange = clampVectorLength(
+				DirectX::XMVectorSubtract(
+					rootVelocityVector,
+					previousRootVelocityVector),
+				SwayRootInertiaMaximumLinearVelocityChange);
+			const DirectX::XMVECTOR rootAngularVelocityChange = clampVectorLength(
+				DirectX::XMVectorSubtract(
+					rootAngularVelocityVector,
+					previousRootAngularVelocityVector),
+				SwayRootInertiaMaximumAngularVelocityChange);
+			model.previousSwayRootTransform = model.transform;
+			DirectX::XMStoreFloat3(
+				&model.previousSwayRootVelocity,
+				rootVelocityVector);
+			DirectX::XMStoreFloat3(
+				&model.previousSwayRootAngularVelocity,
+				rootAngularVelocityVector);
+
+			const std::size_t chainCount = std::min(
+				model.swayChains.size(),
+				model.swayChainSettings.size());
+			for (std::size_t chainIndex = 0; chainIndex < chainCount; ++chainIndex) {
+
+				SwayChainRuntime& chain = model.swayChains[chainIndex];
+				const SwayChainSettings& chainSettings =
+					model.swayChainSettings[chainIndex];
+				DirectX::XMVECTOR parentPosition =
+					DirectX::XMLoadFloat3(&chain.attachTransform.position);
+				for (SwayBoneRuntime& swayBone : chain.bones) {
+
+					const DirectX::XMVECTOR childPosition =
+						DirectX::XMLoadFloat3(&swayBone.bodyTransform.position);
+					const DirectX::XMVECTOR parentToChild = DirectX::XMVectorSubtract(
+						childPosition,
+						parentPosition);
+					const float parentToChildLengthSquared = std::max(
+						DirectX::XMVectorGetX(DirectX::XMVector3LengthSq(parentToChild)),
+						SwayRootInertiaMinimumBoneLength * SwayRootInertiaMinimumBoneLength);
+					const DirectX::XMVECTOR inertialLinearVelocity =
+						DirectX::XMVectorScale(
+							rootVelocityChange,
+							-chainSettings.rootTranslationInertia);
+					const DirectX::XMVECTOR translationAngularKick =
+						DirectX::XMVectorScale(
+							DirectX::XMVector3Cross(
+								parentToChild,
+								inertialLinearVelocity),
+							1.0f / parentToChildLengthSquared);
+					const DirectX::XMVECTOR rotationAngularKick =
+						DirectX::XMVectorScale(
+							rootAngularVelocityChange,
+							-chainSettings.rootRotationInertia);
+					const DirectX::XMVECTOR angularKick = clampVectorLength(
+						DirectX::XMVectorAdd(
+							translationAngularKick,
+							rotationAngularKick),
+						SwayRootInertiaMaximumAngularKick);
+
+					DirectX::XMFLOAT3 currentAngularVelocity;
+					currentAngularVelocity = m_physicsSystem->GetAngularVelocity(
+						swayBone.physicsBodyHandle);
+					DirectX::XMVECTOR resultingAngularVelocity = DirectX::XMVectorAdd(
+						DirectX::XMLoadFloat3(&currentAngularVelocity),
+						angularKick);
+					resultingAngularVelocity = clampVectorLength(
+						resultingAngularVelocity,
+						SwayRootInertiaMaximumAngularSpeed);
+					DirectX::XMFLOAT3 resultingAngularVelocityValue;
+					DirectX::XMStoreFloat3(
+						&resultingAngularVelocityValue,
+						resultingAngularVelocity);
+					m_physicsSystem->SetAngularVelocity(
+						swayBone.physicsBodyHandle,
+						resultingAngularVelocityValue);
+					parentPosition = childPosition;
+
+				}
+
+			}
+
+		}
+
+	}
+
+	/// <summary>
 	/// Sway Chainsを初期化する。
 	/// </summary>
 	void InitializeSwayChains() {
@@ -7750,7 +8991,9 @@ private:
 					bonePhysics.density = chainSettings.density;
 					bonePhysics.gravityScale = chainSettings.gravityScale;
 					bonePhysics.debugDraw = chainSettings.debugDraw;
-					bonePhysics.enableSpeculativeCcd = true;
+					// Root移動はSway全体をRebaseするため、Sway Boneは離散Collisionで解決する。
+					// Speculative CCDは今回のRebase構成でPhysX Bounds Assertの経路になったため使用しない。
+					bonePhysics.enableSpeculativeCcd = false;
 					bonePhysics.solverPositionIterations =
 						SwaySolverPositionIterationCount;
 					bonePhysics.solverVelocityIterations =
@@ -7791,14 +9034,14 @@ private:
 						bonePhysics.ignoredCollisionIds |= colliderIterator->second;
 
 					}
-						swayBone.physicsBodyHandle =
-							m_physicsSystem->AddBody(swayBone.bodyTransform, bonePhysics);
-						m_physicsSystem->SetBodyDamping(
-							swayBone.physicsBodyHandle,
-							chainSettings.linearDamping,
-							chainSettings.angularDamping);
-						swayBone.jointHandle = m_physicsSystem->CreateD6SwayJoint(
-							previousBodyHandle,
+					swayBone.physicsBodyHandle =
+						m_physicsSystem->AddBody(swayBone.bodyTransform, bonePhysics);
+					m_physicsSystem->SetBodyDamping(
+						swayBone.physicsBodyHandle,
+						chainSettings.linearDamping,
+						chainSettings.angularDamping);
+					swayBone.jointHandle = m_physicsSystem->CreateD6SwayJoint(
+						previousBodyHandle,
 						swayBone.physicsBodyHandle,
 						chainSettings.driveStiffness,
 						chainSettings.driveDamping,
@@ -7842,16 +9085,17 @@ private:
 				colliderPhysics.shapeType = colliderSettings.shapeType;
 				colliderPhysics.size = colliderSettings.size;
 				colliderPhysics.debugDraw = colliderSettings.debugDraw;
-				colliderPhysics.enableSpeculativeCcd = true;
+				// Kinematic Sway Colliderも同じ理由でSpeculative CCDを使用しない。
+				colliderPhysics.enableSpeculativeCcd = false;
 				colliderPhysics.collisionLayer =
 					colliderSettings.group == SwayColliderGroup::Head
-					? PhysicsCollisionLayerSwayHeadCollider
-					: PhysicsCollisionLayerSwayBodyCollider;
+						? PhysicsCollisionLayerSwayHeadCollider
+						: PhysicsCollisionLayerSwayBodyCollider;
 				colliderPhysics.collisionMask = PhysicsCollisionLayerSway;
-					colliderPhysics.collisionId = swayColliderIds.at(
-						colliderSettings.name);
-					collider.physicsBodyHandle =
-						m_physicsSystem->AddBody(collider.bodyTransform, colliderPhysics);
+				colliderPhysics.collisionId = swayColliderIds.at(
+					colliderSettings.name);
+				collider.physicsBodyHandle =
+					m_physicsSystem->AddBody(collider.bodyTransform, colliderPhysics);
 
 			}
 
@@ -7872,55 +9116,233 @@ private:
 
 			}
 
-			const DirectX::XMMATRIX characterWorld = CreateWorldMatrix(model.transform);
-			DirectX::XMVECTOR worldDeterminant{};
-			const DirectX::XMMATRIX inverseCharacterWorld =
-				DirectX::XMMatrixInverse(&worldDeterminant, characterWorld);
-			const DirectX::XMMATRIX rootInverseTransform =
-				DirectX::XMLoadFloat4x4(&model.rootInverseTransform);
-			const DirectX::XMMATRIX normalizationTransform =
-				DirectX::XMLoadFloat4x4(&model.normalizationTransform);
-			DirectX::XMVECTOR modelSpaceDeterminant{};
-			const DirectX::XMMATRIX inverseModelSpace =
-				DirectX::XMMatrixInverse(
-					&modelSpaceDeterminant,
-					rootInverseTransform * normalizationTransform);
-
 			std::vector<DirectX::XMMATRIX> localNodeTransforms =
 				EvaluateAnimatedLocalTransforms(model);
-			std::vector<DirectX::XMMATRIX> globalNodeTransforms =
-				BuildGlobalNodeTransforms(model, localNodeTransforms);
+			const std::size_t chainSettingsCount = std::min(
+				model.swayChains.size(),
+				model.swayChainSettings.size());
+			for (std::size_t chainIndex = 0; chainIndex < chainSettingsCount; ++chainIndex) {
 
-			for (SwayChainRuntime& chain : model.swayChains) {
+				SwayChainRuntime& chain = model.swayChains[chainIndex];
+				const SwayChainSettings& chainSettings = model.swayChainSettings[chainIndex];
+				// animationFollowは60FPS換算の1Frameあたりの割合。Frame時間が変わっても同じ追従速度になるよう変換する。
+				const float animationFollowFactor = chainSettings.animationFollow <= 0.0f
+					? 0.0f
+					: 1.0f - std::pow(
+						1.0f - std::min(chainSettings.animationFollow, 0.999f),
+						m_swayFrameDeltaSeconds * 60.0f);
+				// 平滑化の時定数(秒)から、このFrameで目標へ近づける割合を求める。
+				const float smoothingFactor = chainSettings.displaySmoothingSeconds <= 0.0f
+					? 1.0f
+					: 1.0f - std::exp(-m_swayFrameDeltaSeconds / chainSettings.displaySmoothingSeconds);
+				DirectX::XMMATRIX parentWorld = CreateWorldMatrix(chain.attachTransform);
 
 				for (SwayBoneRuntime& swayBone : chain.bones) {
 
 					const DirectX::XMMATRIX boneWorld =
 						CreateWorldMatrix(swayBone.bodyTransform);
-					const DirectX::XMMATRIX boneGlobal =
-						boneWorld * inverseCharacterWorld * inverseModelSpace;
-
-					DirectX::XMMATRIX parentGlobal = DirectX::XMMatrixIdentity();
-					const int parentIndex =
-						model.skeletonNodes[swayBone.nodeIndex].parentIndex;
-					if (parentIndex >= 0) {
-
-						parentGlobal = globalNodeTransforms[parentIndex];
-
-					}
-
 					DirectX::XMVECTOR parentDeterminant{};
 					const DirectX::XMMATRIX simulatedLocalTransform =
-						boneGlobal * DirectX::XMMatrixInverse(&parentDeterminant, parentGlobal);
+						boneWorld * DirectX::XMMatrixInverse(&parentDeterminant, parentWorld);
+					bool clamped = false;
 					const DirectX::XMMATRIX localTransform = CreateSwayLocalTransform(
 						localNodeTransforms[swayBone.nodeIndex],
-						simulatedLocalTransform);
+						simulatedLocalTransform,
+						animationFollowFactor,
+						chainSettings.maxAngleFromAnimation,
+						smoothingFactor,
+						swayBone.displayRotation,
+						swayBone.hasDisplayRotation,
+						clamped);
+					// 描画だけ制限しても物理Bodyが暴れ続けるため、制限に当たったBodyは角速度を半分へ落として制限内へ収まりやすくする。
+					if (clamped) {
+
+						const DirectX::XMFLOAT3 angularVelocity = m_physicsSystem->GetAngularVelocity(swayBone.physicsBodyHandle);
+						m_physicsSystem->SetAngularVelocity(
+							swayBone.physicsBodyHandle,
+							{ angularVelocity.x * 0.5f, angularVelocity.y * 0.5f, angularVelocity.z * 0.5f });
+
+					}
 					DirectX::XMStoreFloat4x4(
 						&model.swayLocalOverrides[swayBone.nodeIndex],
 						localTransform);
 					model.swayLocalOverrideEnabled[swayBone.nodeIndex] = 1;
 					localNodeTransforms[swayBone.nodeIndex] = localTransform;
-					globalNodeTransforms[swayBone.nodeIndex] = localTransform * parentGlobal;
+					parentWorld = boneWorld;
+
+				}
+
+			}
+
+		}
+
+	}
+
+	/// <summary>
+	/// Animation Clipの不連続切替後にSway Physicsを新しいAnimation Poseへ再同期する。
+	/// </summary>
+	void ResetDiscontinuousSwayPoses() {
+
+		if (m_physicsSystem == nullptr) {
+
+			return;
+
+		}
+		for (ModelInstance& model : m_modelInstances) {
+
+			if (!model.swayPoseResetPending) {
+
+				continue;
+
+			}
+			model.swayPoseResetPending = false;
+			std::fill(
+				model.swayLocalOverrideEnabled.begin(),
+				model.swayLocalOverrideEnabled.end(),
+				0);
+			const std::vector<DirectX::XMMATRIX> animatedLocalTransforms =
+				EvaluateAnimatedLocalTransforms(model);
+			const std::vector<DirectX::XMMATRIX> animatedGlobalTransforms =
+				BuildGlobalNodeTransforms(model, animatedLocalTransforms);
+
+			// 旧Clipの速度やConstraint誤差を新Clipへ持ち越さないよう、
+			// Chain全体を同じAnimation Poseへ移してDynamic Bodyの運動を消す。
+			for (SwayChainRuntime& chain : model.swayChains) {
+
+				chain.attachTransform = CreateTransformFromMatrix(
+					CreateBoneWorldMatrix(
+						model,
+						animatedGlobalTransforms[chain.attachNodeIndex]));
+				chain.attachTransform.scale = { 1.0f, 1.0f, 1.0f };
+				m_physicsSystem->SetBodyTransform(
+					chain.attachBodyHandle,
+					chain.attachTransform);
+				PhysicsSystem::BodyHandle previousBodyHandle = chain.attachBodyHandle;
+
+				for (SwayBoneRuntime& swayBone : chain.bones) {
+
+					swayBone.bodyTransform = CreateTransformFromMatrix(
+						CreateBoneWorldMatrix(
+							model,
+							animatedGlobalTransforms[swayBone.nodeIndex]));
+					swayBone.bodyTransform.scale = { 1.0f, 1.0f, 1.0f };
+					swayBone.hasDisplayRotation = false;
+					m_physicsSystem->ResetDynamicBody(
+						swayBone.physicsBodyHandle,
+						swayBone.bodyTransform);
+					m_physicsSystem->ResetSwayJointFrames(
+						swayBone.jointHandle,
+						previousBodyHandle,
+						swayBone.physicsBodyHandle);
+					previousBodyHandle = swayBone.physicsBodyHandle;
+
+				}
+
+			}
+			for (SwayColliderRuntime& collider : model.swayColliders) {
+
+				collider.bodyTransform = CreateSwayColliderTransform(
+					model,
+					animatedGlobalTransforms[collider.nodeIndex],
+					collider.localPosition);
+				m_physicsSystem->SetBodyTransform(
+					collider.physicsBodyHandle,
+					collider.bodyTransform);
+
+			}
+			model.previousSwayRootVelocity = { 0.0f, 0.0f, 0.0f };
+			model.previousSwayRootAngularVelocity = { 0.0f, 0.0f, 0.0f };
+			model.swayRootMotionInitialized = false;
+			for (SwayChainRuntime& chain : model.swayChains) {
+
+				chain.hasPreviousAttachModel = false;
+
+			}
+
+		}
+
+	}
+
+	/// <summary>
+	/// Attach Boneの前FrameからのModel空間の動きのうち、慣性として残さない分だけ揺れ物を剛体的に運ぶ。
+	/// 攻撃などで頭が素早く動いても、揺れ物へ伝わる加速を一部に抑え、Joint Driveが急に引っ張られるのを防ぐ。
+	/// </summary>
+	/// <param name="chain">運ぶSway Chain</param>
+	/// <param name="settings">Chainの物理設定</param>
+	/// <param name="currentAttachModel">今FrameのAttach BoneのModel空間Matrix</param>
+	/// <param name="modelWorld">ModelのWorld Matrix</param>
+	void CarrySwayChainWithAttach(
+		SwayChainRuntime& chain,
+		const SwayChainSettings& settings,
+		const DirectX::XMMATRIX& currentAttachModel,
+		const DirectX::XMMATRIX& modelWorld) {
+
+		DirectX::XMVECTOR previousScale{};
+		DirectX::XMVECTOR previousRotation{};
+		DirectX::XMVECTOR previousTranslation{};
+		DirectX::XMVECTOR currentScale{};
+		DirectX::XMVECTOR currentRotation{};
+		DirectX::XMVECTOR currentTranslation{};
+		if (!DirectX::XMMatrixDecompose(
+				&previousScale,
+				&previousRotation,
+				&previousTranslation,
+				DirectX::XMLoadFloat4x4(&chain.previousAttachModel)) ||
+			!DirectX::XMMatrixDecompose(
+				&currentScale,
+				&currentRotation,
+				&currentTranslation,
+				currentAttachModel)) {
+
+			return;
+
+		}
+
+		// 慣性として残す割合以外を運ぶ。Teleportのような大きな動きは全量運び、揺れ物が置いて行かれないようにする。
+		float carry = 1.0f - settings.attachInertia;
+		const float distance = DirectX::XMVectorGetX(DirectX::XMVector3Length(
+			DirectX::XMVectorSubtract(currentTranslation, previousTranslation)));
+		const float cosine = std::clamp(
+			std::fabs(DirectX::XMVectorGetX(DirectX::XMQuaternionDot(previousRotation, currentRotation))),
+			0.0f,
+			1.0f);
+		const float angle = 2.0f * std::acos(cosine);
+		if (distance > SwayAttachTeleportDistance || angle > SwayAttachTeleportAngle) {
+
+			carry = 1.0f;
+
+		}
+		if (carry <= 0.0f) {
+
+			return;
+
+		}
+
+		const DirectX::XMMATRIX fromModel =
+			DirectX::XMMatrixRotationQuaternion(previousRotation) *
+			DirectX::XMMatrixTranslationFromVector(previousTranslation);
+		const DirectX::XMMATRIX toModel =
+			DirectX::XMMatrixRotationQuaternion(DirectX::XMQuaternionSlerp(previousRotation, currentRotation, carry)) *
+			DirectX::XMMatrixTranslationFromVector(DirectX::XMVectorLerp(previousTranslation, currentTranslation, carry));
+		Transform fromWorld = CreateTransformFromMatrix(fromModel * modelWorld);
+		Transform toWorld = CreateTransformFromMatrix(toModel * modelWorld);
+		fromWorld.scale = { 1.0f, 1.0f, 1.0f };
+		toWorld.scale = { 1.0f, 1.0f, 1.0f };
+		for (SwayBoneRuntime& swayBone : chain.bones) {
+
+			m_physicsSystem->RebaseBody(swayBone.physicsBodyHandle, fromWorld, toWorld);
+
+			// 残った慣性でも暴れすぎないよう、移動速度に上限を設ける。
+			if (settings.maxLinearSpeed > 0.0f) {
+
+				const DirectX::XMFLOAT3 velocity = m_physicsSystem->GetLinearVelocity(swayBone.physicsBodyHandle);
+				const DirectX::XMVECTOR velocityVector = DirectX::XMLoadFloat3(&velocity);
+				const float speed = DirectX::XMVectorGetX(DirectX::XMVector3Length(velocityVector));
+				if (speed > settings.maxLinearSpeed) {
+
+					DirectX::XMFLOAT3 clamped{};
+					DirectX::XMStoreFloat3(&clamped, DirectX::XMVectorScale(velocityVector, settings.maxLinearSpeed / speed));
+					m_physicsSystem->SetLinearVelocity(swayBone.physicsBodyHandle, clamped);
 
 				}
 
@@ -7952,7 +9374,23 @@ private:
 			const std::vector<DirectX::XMMATRIX> animatedGlobalTransforms =
 				BuildGlobalNodeTransforms(model, animatedLocalTransforms);
 
-			for (SwayChainRuntime& chain : model.swayChains) {
+			const DirectX::XMMATRIX modelWorld = CreateWorldMatrix(model.transform);
+			const std::size_t chainCount = std::min(model.swayChains.size(), model.swayChainSettings.size());
+			for (std::size_t chainIndex = 0; chainIndex < chainCount; ++chainIndex) {
+
+				SwayChainRuntime& chain = model.swayChains[chainIndex];
+				const SwayChainSettings& chainSettings = model.swayChainSettings[chainIndex];
+
+				// Attach Boneの動きの大半を揺れ物ごと運び、慣性として残す分だけJoint Driveに追わせる。
+				const DirectX::XMMATRIX attachModel =
+					CreateBoneModelMatrix(model, animatedGlobalTransforms[chain.attachNodeIndex]);
+				if (m_swayEnabled && chain.hasPreviousAttachModel && chainSettings.attachInertia < 1.0f) {
+
+					CarrySwayChainWithAttach(chain, chainSettings, attachModel, modelWorld);
+
+				}
+				DirectX::XMStoreFloat4x4(&chain.previousAttachModel, attachModel);
+				chain.hasPreviousAttachModel = true;
 
 				chain.attachTransform = CreateTransformFromMatrix(
 					CreateBoneWorldMatrix(
@@ -8064,12 +9502,57 @@ private:
 		DirectX::XMVECTOR lightDirection = DirectX::XMLoadFloat3(&lightDirectionFloat);
 		lightDirection = DirectX::XMVector3Normalize(lightDirection);
 
-		const DirectX::XMVECTOR target = DirectX::XMLoadFloat3(&m_camera.target);
+		// Cameraが向いている地面方向(Y成分を除いた前方)を求める。真上や真下を向いて退化した場合はtarget方向だけで扱う。
+		const DirectX::XMVECTOR cameraEye = DirectX::XMLoadFloat3(&m_camera.eye);
+		const DirectX::XMVECTOR cameraTarget = DirectX::XMLoadFloat3(&m_camera.target);
+		DirectX::XMVECTOR groundForward = DirectX::XMVectorSubtract(cameraTarget, cameraEye);
+		groundForward = DirectX::XMVectorSetY(groundForward, 0.0f);
+		const bool hasGroundForward = DirectX::XMVectorGetX(DirectX::XMVector3LengthSq(groundForward)) > 1.0e-6f;
+		groundForward = hasGroundForward ? DirectX::XMVector3Normalize(groundForward) : DirectX::XMVectorZero();
+
+		// 影の範囲の中心を、Cameraの位置からCameraが向く方向へ影Sizeの0.4倍進めた点に置く。高さはCamera targetに合わせる。
+		DirectX::XMVECTOR shadowCenter = hasGroundForward
+			? DirectX::XMVectorAdd(cameraEye, DirectX::XMVectorScale(groundForward, m_shadowCameraSize * 0.4f))
+			: cameraTarget;
+		shadowCenter = DirectX::XMVectorSetY(shadowCenter, DirectX::XMVectorGetY(cameraTarget));
+
+		// Light空間の上方向は、Camera前方をLight方向に垂直な面へ射影したベクトルにする。範囲の長辺がCameraの向きに合う。
+		DirectX::XMVECTOR up = DirectX::XMVectorSubtract(
+			groundForward,
+			DirectX::XMVectorScale(lightDirection, DirectX::XMVectorGetX(DirectX::XMVector3Dot(groundForward, lightDirection))));
+		if (DirectX::XMVectorGetX(DirectX::XMVector3LengthSq(up)) < 1.0e-6f) {
+
+			up = DirectX::XMVectorSet(0.0f, 0.0f, 1.0f, 0.0f);
+			up = DirectX::XMVectorSubtract(
+				up,
+				DirectX::XMVectorScale(lightDirection, DirectX::XMVectorGetX(DirectX::XMVector3Dot(up, lightDirection))));
+			if (DirectX::XMVectorGetX(DirectX::XMVector3LengthSq(up)) < 1.0e-6f) {
+
+				up = DirectX::XMVectorSet(0.0f, 1.0f, 0.0f, 0.0f);
+
+			}
+
+		}
+		up = DirectX::XMVector3Normalize(up);
+
+		// Light空間のX/Y軸(LookAtLHと同じ向き)を作り、範囲の中心をShadow Mapの1 Texel刻みに丸めて移動中のチラつきを抑える。
+		const DirectX::XMVECTOR lightRight = DirectX::XMVector3Normalize(DirectX::XMVector3Cross(up, lightDirection));
+		const DirectX::XMVECTOR lightUp = DirectX::XMVector3Cross(lightDirection, lightRight);
+		const float texelSize = m_shadowCameraSize / static_cast<float>(m_shadowMapSize > 0 ? m_shadowMapSize : 1);
+		const float centerX = DirectX::XMVectorGetX(DirectX::XMVector3Dot(shadowCenter, lightRight));
+		const float centerY = DirectX::XMVectorGetX(DirectX::XMVector3Dot(shadowCenter, lightUp));
+		const float centerZ = DirectX::XMVectorGetX(DirectX::XMVector3Dot(shadowCenter, lightDirection));
+		const float snappedX = std::floor(centerX / texelSize) * texelSize;
+		const float snappedY = std::floor(centerY / texelSize) * texelSize;
+		const DirectX::XMVECTOR target = DirectX::XMVectorAdd(
+			DirectX::XMVectorAdd(
+				DirectX::XMVectorScale(lightRight, snappedX),
+				DirectX::XMVectorScale(lightUp, snappedY)),
+			DirectX::XMVectorScale(lightDirection, centerZ));
 
 		const DirectX::XMVECTOR eye = DirectX::XMVectorSubtract(
 			target,
 			DirectX::XMVectorScale(lightDirection, m_shadowCameraDistance));
-		const DirectX::XMVECTOR up = DirectX::XMVectorSet(0.0f, 1.0f, 0.0f, 0.0f);
 
 		const DirectX::XMMATRIX lightView = DirectX::XMMatrixLookAtLH(eye, target, up);
 		const DirectX::XMMATRIX lightProjection = DirectX::XMMatrixOrthographicLH(
@@ -8210,12 +9693,19 @@ private:
 						alpha
 					};
 
-					AppendParticleQuad(
-						particle.trailPositions[trailIndex],
-						color,
-						size,
-						right,
-						up);
+					if (particle.trailRibbon) {
+
+						const DirectX::XMFLOAT3& newer = trailIndex == 0
+							? particle.position : particle.trailPositions[trailIndex - 1];
+						AppendParticleRibbon(particle.trailPositions[trailIndex], newer, color,
+							particle.trailSize * fade, particle.trailSize * std::min(fade + 1.0f / static_cast<float>(trailSampleCount), 1.0f), forward, right);
+
+					}
+					else {
+
+						AppendParticleQuad(particle.trailPositions[trailIndex], color, size, right, up);
+
+					}
 
 				}
 
@@ -8237,7 +9727,11 @@ private:
 			const UINT batchVertexCount = m_particleVertexCount - batchStartVertex;
 			if (batchVertexCount > 0) {
 
-				m_particleDrawBatches.push_back({ textureIndex, batchStartVertex, batchVertexCount });
+				m_particleDrawBatches.push_back({
+					textureIndex,
+					batchStartVertex,
+					batchVertexCount,
+					particle.blend == ParticleBlendMode::Alpha });
 
 			}
 
@@ -8487,6 +9981,64 @@ private:
 	}
 
 	/// <summary>
+	/// 隣接するTrail Sample間へCameraを向く帯の四角形を追加する。
+	/// </summary>
+	/// <param name="older">古いSampleのWorld位置</param>
+	/// <param name="newer">新しいSampleのWorld位置</param>
+	/// <param name="color">フェードを反映したRGBA</param>
+	/// <param name="olderWidth">古い端の半幅</param>
+	/// <param name="newerWidth">新しい端の半幅</param>
+	/// <param name="cameraForward">Cameraの前方向</param>
+	/// <param name="cameraRight">Cameraと平行な線に使う幅方向</param>
+	void AppendParticleRibbon(const DirectX::XMFLOAT3& older, const DirectX::XMFLOAT3& newer,
+		const DirectX::XMFLOAT4& color, float olderWidth, float newerWidth,
+		DirectX::FXMVECTOR cameraForward, DirectX::FXMVECTOR cameraRight) {
+
+		if (m_particleVertexCount + 6 > ParticleVertexBufferMaxVertexCount) {
+
+			return;
+
+		}
+		const DirectX::XMVECTOR start = DirectX::XMLoadFloat3(&older);
+		const DirectX::XMVECTOR end = DirectX::XMLoadFloat3(&newer);
+		const DirectX::XMVECTOR tangent = DirectX::XMVectorSubtract(end, start);
+		if (DirectX::XMVectorGetX(DirectX::XMVector3LengthSq(tangent)) < 1.0e-8f) {
+
+			return;
+
+		}
+		// Cameraの視線と線分に直交する方向へ幅を持たせ、遠近の向きに依存しない帯にする。
+		DirectX::XMVECTOR side = DirectX::XMVector3Cross(cameraForward, tangent);
+		side = DirectX::XMVectorGetX(DirectX::XMVector3LengthSq(side)) < 1.0e-8f
+			? cameraRight : DirectX::XMVector3Normalize(side);
+		const DirectX::XMVECTOR startSide = DirectX::XMVectorScale(side, olderWidth);
+		const DirectX::XMVECTOR endSide = DirectX::XMVectorScale(side, newerWidth);
+		const std::array<DirectX::XMVECTOR, 4> corners = {
+			DirectX::XMVectorAdd(start, startSide), DirectX::XMVectorSubtract(start, startSide),
+			DirectX::XMVectorAdd(end, endSide), DirectX::XMVectorSubtract(end, endSide)
+		};
+		const std::array<UINT, 6> indices = { 0, 2, 1, 1, 2, 3 };
+		// RibbonのUV.xを負にし、Pixel Shaderへ幅方向の減衰を指定する。
+		const std::array<DirectX::XMFLOAT2, 4> texcoords = { DirectX::XMFLOAT2{-1, 0}, {-1, 1}, {-1, 0}, {-1, 1} };
+		for (UINT index : indices) {
+
+			ParticleVertex& vertex = m_particleVertexMappedData[m_frameIndex][m_particleVertexCount++];
+			DirectX::XMFLOAT3 position;
+			DirectX::XMStoreFloat3(&position, corners[index]);
+			vertex.position[0] = position.x;
+			vertex.position[1] = position.y;
+			vertex.position[2] = position.z;
+			vertex.color[0] = color.x;
+			vertex.color[1] = color.y;
+			vertex.color[2] = color.z;
+			vertex.color[3] = color.w;
+			vertex.texcoord[0] = texcoords[index].x;
+			vertex.texcoord[1] = texcoords[index].y;
+
+		}
+
+	}
+	/// <summary>
 	/// Particle Quadを追加する。
 	/// </summary>
 	/// <param name="center">BoundsまたはCollider中心</param>
@@ -8602,9 +10154,16 @@ private:
 			if (model.useSkinning && model.skinningConstantBufferMappedData[m_frameIndex] != nullptr) {
 
 				SkinningConstantBuffer skinningConstantBuffer{};
-				BuildSkinningConstantBuffer(
-					model,
-					skinningConstantBuffer);
+				if (model.visual.poseFrozen) {
+
+					skinningConstantBuffer = model.visual.frozenPose;
+
+				}
+				else {
+
+					BuildSkinningConstantBuffer(model, skinningConstantBuffer);
+
+				}
 
 				std::memcpy(
 					model.skinningConstantBufferMappedData[m_frameIndex],
@@ -8656,7 +10215,7 @@ private:
 
 			}
 
-			if (group.hasTransparentSubMeshes &&
+			if (group.hasNonOpaqueSubMeshes &&
 				group.instanceBufferMappedData[m_frameIndex] != nullptr) {
 
 				group.drawInstances = group.instances;
@@ -8692,7 +10251,7 @@ private:
 			}
 
 			const std::vector<InstanceData>& nonInstancedDrawInstances =
-				group.hasTransparentSubMeshes ? group.drawInstances : group.instances;
+				group.hasNonOpaqueSubMeshes ? group.drawInstances : group.instances;
 			for (size_t instanceIndex = 0; instanceIndex < nonInstancedDrawInstances.size(); ++instanceIndex) {
 
 				const DirectX::XMMATRIX world =
@@ -8912,20 +10471,40 @@ private:
 	}
 
 	/// <summary>
-	/// For Fence Valueの完了を待つ。
+	/// Message処理とDevice切断の確認を続けながらFence完了を待つ。
 	/// </summary>
 	/// <param name="fenceValue">GPU完了待ちの対象Fence値</param>
 	void WaitForFenceValue(uint64_t fenceValue) {
 
-		if (m_fence->GetCompletedValue() < fenceValue) {
+		uint64_t completedValue = m_fence->GetCompletedValue();
+		if (completedValue == std::numeric_limits<uint64_t>::max()) {
 
-			ThrowIfFailed(m_fence->SetEventOnCompletion(fenceValue, m_fenceEvent), "Fence SetEventOnCompletion");
-			WaitForSingleObject(m_fenceEvent, INFINITE);
+			// Device切断時のUINT64_MAXを、GPUが全作業を完了した値と扱わない。
+			ThrowIfFailed(m_device->GetDeviceRemovedReason(), "GPU fence device removed");
+			throw std::runtime_error("GPU fence returned an invalid completed value.");
+
+		}
+		if (completedValue >= fenceValue) {
+
+			return;
+
+		}
+
+		ThrowIfFailed(m_fence->SetEventOnCompletion(fenceValue, m_fenceEvent), "Fence SetEventOnCompletion");
+		while (completedValue < fenceValue) {
+
+			// Frame待ち・Upload・Resize・終了処理で同じ待ち方を使う。
+			// TimeoutはAllocatorの再利用許可ではなく、Device確認のためだけに使う。
+			m_windowSystem->WaitForEvent(m_fenceEvent, GpuWaitCheckMilliseconds);
+			ThrowIfFailed(m_device->GetDeviceRemovedReason(), "GPU fence wait device removed");
+			completedValue = m_fence->GetCompletedValue();
 
 		}
 
 	}
 
+	// Rendererより長く生存し、GPU待ち中のWindow Messageを処理する管理元を保持する。
+	WindowSystem* m_windowSystem = nullptr;
 	// factoryを保持する。
 	ComPtr<IDXGIFactory6> m_factory;
 	// deviceを保持する。
@@ -9086,9 +10665,9 @@ private:
 		std::unordered_map<std::wstring, UINT> m_texturePathIndices;
 		// 現在のModel / Runtime Materialが参照するTexture Cache Keyを保持する。
 		std::unordered_set<std::wstring> m_modelTextureCacheKeys;
-		// MaterialのBase Texture未指定時に使う1x1 White Texture Indexを保持する。
+		// Base / Specular Texture未指定時に使う1x1 White Texture Indexを保持する。
 		UINT m_whiteTextureIndex = InvalidTextureIndex;
-		// MaterialのSpecular / Emission未指定時に使う1x1 Black Texture Indexを保持する。
+		// Emission未指定時に使う1x1 Black Texture Indexを保持する。
 		UINT m_blackTextureIndex = InvalidTextureIndex;
 		// Normal Map未指定時に使うFlat Normal Texture Indexを保持する。
 		UINT m_flatNormalTextureIndex = InvalidTextureIndex;
@@ -9117,13 +10696,13 @@ private:
 	// opaque Model Draw Itemsを保持する。
 	std::vector<ModelSubMeshDrawItem> m_opaqueModelDrawItems;
 	// transparent Model Draw Itemsを保持する。
-	std::vector<ModelSubMeshDrawItem> m_transparentModelDrawItems;
+	std::vector<ModelSubMeshDrawItem> m_nonOpaqueModelDrawItems;
 	// shadow Instanced Draw Itemsを保持する。
 	std::vector<InstancedSubMeshDrawItem> m_shadowInstancedDrawItems;
 	// opaque Instanced Draw Itemsを保持する。
 	std::vector<InstancedSubMeshDrawItem> m_opaqueInstancedDrawItems;
 	// transparent Instanced Draw Itemsを保持する。
-	std::vector<InstancedSubMeshDrawItem> m_transparentInstancedDrawItems;
+	std::vector<InstancedSubMeshDrawItem> m_nonOpaqueInstancedDrawItems;
 		// particle Constant Buffer Mapped Dataを保持する。
 		std::array<uint8_t*, MaximumFrameBufferCount> m_particleConstantBufferMappedData{};
 		// particle Vertex Mapped Dataを保持する。
@@ -9200,10 +10779,14 @@ private:
 		bool m_bloomEnabled = false;
 		// particle Trail Enabledかどうかを保持する。
 		bool m_particleTrailEnabled = false;
-		// physics Debug Draw Enabledかどうかを保持する。
-		bool m_physicsDebugDrawEnabled = true;
+		// Debug UI Enabled flag.
+		bool m_debugUiEnabled = false;
+		// Physics Debug Draw Enabled flag.
+		bool m_physicsDebugDrawEnabled = false;
 		// sway Enabledかどうかを保持する。
 		bool m_swayEnabled = false;
+		// Sway Boneの描画回転をAnimationへ戻す計算に使う、直近Frameの経過秒数を保持する。
+		float m_swayFrameDeltaSeconds = 1.0f / 60.0f;
 		// vsync Enabledかどうかを保持する。
 		bool m_vsyncEnabled = false;
 	// tearing Supportedかどうかを保持する。
@@ -9262,14 +10845,14 @@ RenderingSystem::~RenderingSystem() {
 /// <summary>
 /// 使用するResourceと初期状態を構築する。
 /// </summary>
-/// <param name="hwnd">描画対象Win32 WindowのHWND</param>
+/// <param name="window">描画対象WindowとMessageを処理する管理元</param>
 /// <param name="settings">Initializeへ適用する設定Data</param>
 /// <param name="preparedAssets">Workerで準備済みCPU Asset Cache</param>
 /// <param name="physicsSystem">Bone Sway連携に参照するPhysicsSystem</param>
 /// <param name="particleEffects">描画対象Particle一覧</param>
 /// <param name="audioInitializationTimeMilliseconds">Audio Subsystem初期化に要した時間（ms）</param>
 void RenderingSystem::Initialize(
-	HWND hwnd,
+	WindowSystem& window,
 	const CoreBuildSettings& settings,
 	PreparedAssetCache& preparedAssets,
 	PhysicsSystem& physicsSystem,
@@ -9290,7 +10873,7 @@ void RenderingSystem::Initialize(
 			physicsSystem,
 			particleEffects);
 		m_implementation->renderer->Initialize(
-			hwnd,
+			window,
 			audioInitializationTimeMilliseconds);
 
 	}
@@ -9367,6 +10950,16 @@ int RenderingSystem::UpdateDebugUi(
 		fps,
 		toggleVisibility,
 		audioDebugData);
+
+}
+
+/// <summary>
+/// Debug UIが表示中か返す。
+/// </summary>
+/// <returns>表示中ならtrue</returns>
+bool RenderingSystem::IsDebugUiVisible() const{
+
+	return m_implementation->renderer->IsDebugUiVisible();
 
 }
 
@@ -9556,6 +11149,137 @@ bool RenderingSystem::IsModelAnimationFinished(std::uint64_t modelId) const{
 }
 
 /// <summary>
+/// 現在のAnimation時刻でのSkeleton NodeのModel空間位置を取得する。
+/// </summary>
+/// <param name="modelId">対象ModelのRuntime ID</param>
+/// <param name="nodeName">Skeleton Node名</param>
+/// <param name="outPosition">見つかった場合のModel空間位置</param>
+/// <returns>Model Instanceが生成済みでNodeが見つかった場合はtrueを返す。</returns>
+bool RenderingSystem::TryGetModelNodePosition(
+	std::uint64_t modelId,
+	std::string_view nodeName,
+	DirectX::XMFLOAT3& outPosition) const{
+
+	return m_implementation->renderer->TryGetModelNodePosition(modelId, nodeName, outPosition);
+
+}
+
+/// <summary>
+/// Skeleton NodeのLocal回転へ、Animationの上から重ねる回転Offsetを設定する。
+/// </summary>
+/// <param name="modelId">対象ModelのRuntime ID</param>
+/// <param name="nodeName">Skeleton Node名</param>
+/// <param name="rotation">重ねる回転（Quaternion）</param>
+/// <returns>Model Instanceが生成済みでNodeが見つかった場合はtrueを返す。</returns>
+bool RenderingSystem::SetModelNodeRotationOffset(
+	std::uint64_t modelId,
+	std::string_view nodeName,
+	const DirectX::XMFLOAT4& rotation) {
+
+	return m_implementation->renderer->SetModelNodeRotationOffset(modelId, nodeName, rotation);
+
+}
+
+/// <summary>
+/// Animationの上から重ねた回転Offsetをすべて外す。
+/// </summary>
+/// <param name="modelId">対象ModelのRuntime ID</param>
+void RenderingSystem::ClearModelNodeRotationOffsets(std::uint64_t modelId) {
+
+	m_implementation->renderer->ClearModelNodeRotationOffsets(modelId);
+
+}
+
+/// <summary>
+/// 次のClip切り替えから使うCrossfadeの秒数を設定する。0ならカットで切り替える。
+/// </summary>
+/// <param name="modelId">対象ModelのRuntime ID</param>
+/// <param name="seconds">補間にかける秒数</param>
+void RenderingSystem::SetModelAnimationCrossfade(std::uint64_t modelId, float seconds) {
+
+	m_implementation->renderer->SetModelAnimationCrossfade(modelId, seconds);
+
+}
+
+/// <summary>
+/// 同一Modelの表示Poseを複写し、AnimationとSwayを固定する。
+/// </summary>
+/// <param name="destinationId">固定表示先のRuntime ID</param>
+/// <param name="sourceId">表示Poseの取得元Runtime ID</param>
+void RenderingSystem::CopyModelPoseFrom(std::uint64_t destinationId, std::uint64_t sourceId) {
+
+	m_implementation->renderer->CopyModelPoseFrom(destinationId, sourceId);
+
+}
+
+/// <summary>
+/// Instanceだけの色・Alpha・合成方法を設定する。
+/// </summary>
+/// <param name="modelId">対象ModelのRuntime ID</param>
+/// <param name="tint">RGB倍率とAlpha倍率</param>
+/// <param name="blendMode">Instance固有の合成方法</param>
+void RenderingSystem::SetModelTintOverride(std::uint64_t modelId, const DirectX::XMFLOAT4& tint, CoreBlendMode blendMode) {
+
+	m_implementation->renderer->SetModelTintOverride(modelId, tint, blendMode);
+
+}
+
+/// <summary>
+/// 非Instanced Modelの描画層を設定する。
+/// </summary>
+/// <param name="modelId">対象Model ID</param>
+/// <param name="renderLayer">Sceneまたは画面効果後</param>
+void RenderingSystem::SetModelRenderLayer(std::uint64_t modelId, CoreRenderLayer renderLayer) {
+
+	m_implementation->renderer->SetModelRenderLayer(modelId, renderLayer);
+
+}
+
+/// <summary>
+/// 指定した元SlotをこのModel Instanceだけ非表示にする。
+/// </summary>
+/// <param name="modelId">対象Model ID</param>
+/// <param name="slots">非表示にする元Slot名</param>
+void RenderingSystem::SetModelHiddenSourceSlots(std::uint64_t modelId, const std::vector<std::string>& slots) {
+
+	m_implementation->renderer->SetModelHiddenSourceSlots(modelId, slots);
+
+}
+
+/// <summary>
+/// 非Instanced Modelの全SlotのMaterialを上書きする。
+/// </summary>
+/// <param name="modelId">対象Model ID</param>
+/// <param name="materialId">共有Material ID。0で解除</param>
+void RenderingSystem::SetModelMaterialForAllSlots(std::uint64_t modelId, std::uint64_t materialId) {
+
+	m_implementation->renderer->SetModelMaterialForAllSlots(modelId, materialId);
+
+}
+
+/// <summary>
+/// 独立したMorph Weightを置き換える。
+/// </summary>
+/// <param name="modelId">対象Model ID</param>
+/// <param name="requests">名前とWeight</param>
+void RenderingSystem::SetModelMorphWeights(std::uint64_t modelId, const std::vector<std::pair<std::string, float>>& requests) {
+
+	m_implementation->renderer->SetModelMorphWeights(modelId, requests);
+
+}
+
+/// <summary>
+/// 読み込み済みModelのMorph名を取得する。
+/// </summary>
+/// <param name="modelId">対象Model ID</param>
+/// <returns>改行区切りのUTF-8名</returns>
+std::string RenderingSystem::GetModelMorphNames(std::uint64_t modelId) {
+
+	return m_implementation->renderer->GetModelMorphNames(modelId);
+
+}
+
+/// <summary>
 /// Model Morphを設定する。
 /// </summary>
 /// <param name="modelId">対象ModelのRuntime ID</param>
@@ -9682,11 +11406,47 @@ void RenderingSystem::SetMaterialVisible(std::uint64_t materialId, bool visible)
 
 }
 
+
 /// <summary>
-/// Material Blend Modeを設定する。
+/// 元の合成方法とSlot名で演出の描画対象を制限する。
+/// </summary>
+/// <param name="materialId">対象MaterialのID</param>
+/// <param name="opaqueOnly">元SlotがOpaqueの時だけ表示するか</param>
+/// <param name="excludedSlots">除外する元Slot名</param>
+void RenderingSystem::SetMaterialSurfaceSelection(std::uint64_t materialId, bool opaqueOnly, const std::vector<std::string>& excludedSlots) {
+
+	m_implementation->renderer->SetMaterialSurfaceSelection(materialId, opaqueOnly, excludedSlots);
+
+}
+
+/// <summary>
+/// Slotの元TextureとDiffuse色を演出Materialへ引き継ぐかを設定する。
 /// </summary>
 /// <param name="materialId">対象MaterialのRuntime ID</param>
-/// <param name="blendMode">適用するOpaque / Transparent Blend Mode</param>
+/// <param name="enabled">継承する場合はtrue</param>
+void RenderingSystem::SetMaterialSurfaceInheritance(std::uint64_t materialId, bool enabled) {
+
+	m_implementation->renderer->SetMaterialSurfaceInheritance(materialId, enabled);
+
+}
+
+/// <summary>
+/// 描画用途に対応するPSOを再生前にCacheへ用意する。
+/// </summary>
+/// <param name="materialId">対象MaterialのRuntime ID</param>
+/// <param name="useSkinning">SkinningのModel描画</param>
+/// <param name="fullscreen">画面全体の描画</param>
+void RenderingSystem::PrepareMaterial(std::uint64_t materialId, bool useSkinning, bool fullscreen) {
+
+	m_implementation->renderer->PrepareMaterial(materialId, useSkinning, fullscreen);
+
+}
+
+/// <summary>
+/// Materialの合成方法を設定する。
+/// </summary>
+/// <param name="materialId">対象MaterialのRuntime ID</param>
+/// <param name="blendMode">合成方法</param>
 void RenderingSystem::SetMaterialBlendMode(
 	std::uint64_t materialId,
 	CoreBlendMode blendMode) {

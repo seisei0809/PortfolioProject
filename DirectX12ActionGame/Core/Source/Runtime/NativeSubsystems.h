@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 
 #include <Core/CoreAPI.h>
 
@@ -228,6 +228,15 @@ public:
 		std::uint64_t triggerBodyId,
 		std::uint64_t otherBodyId) const;
 	/// <summary>
+	/// PhysX SceneへRaycastする。
+	/// </summary>
+	/// <param name="raycastData">RayとCollision Filter設定</param>
+	/// <param name="outHit">Hit結果を書き込む出力先</param>
+	/// <returns>Hitした場合はtrueを返す。</returns>
+	bool RaycastPhysics(
+		const CorePhysicsRaycastData& raycastData,
+		CorePhysicsRaycastHit& outHit) const;
+	/// <summary>
 	/// Physics Bodyを破棄する。
 	/// </summary>
 	/// <param name="bodyId">対象Physics BodyのRuntime ID</param>
@@ -247,6 +256,24 @@ public:
 	/// <param name="effectHandle">対象Particle EffectのHandle</param>
 	/// <param name="position">対象のPosition</param>
 	void SetParticleEffectPosition(int effectHandle, const DirectX::XMFLOAT3& position);
+	/// <summary>
+	/// Particle Effectの広がりと粒の大きさへ掛ける倍率を設定する。
+	/// </summary>
+	/// <param name="effectHandle">対象Particle EffectのHandle</param>
+	/// <param name="scale">倍率</param>
+	void SetParticleEffectScale(int effectHandle, float scale);
+	/// <summary>
+	/// Instance位置を中心にParticle本体とTrailを回転する。
+	/// </summary>
+	/// <param name="effectHandle">対象Particle EffectのHandle</param>
+	/// <param name="rotation">X・Y・ZのEuler角、度</param>
+	void SetParticleEffectRotation(int effectHandle, const DirectX::XMFLOAT3& rotation);
+	/// <summary>
+	/// Particle Effect Instance単位の時間倍率を設定する。
+	/// </summary>
+	/// <param name="effectHandle">対象Particle EffectのHandle</param>
+	/// <param name="timeScale">時間倍率</param>
+	void SetParticleEffectTimeScale(int effectHandle, float timeScale);
 	/// <summary>
 	/// Particle Effect Flagを設定する。
 	/// </summary>

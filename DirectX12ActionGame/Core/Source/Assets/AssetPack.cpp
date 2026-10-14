@@ -73,14 +73,14 @@ void AssetPack::Load(const std::filesystem::path& path) {
 	std::ifstream file(path, std::ios::binary | std::ios::ate);
 	if (!file) {
 
-		throw std::runtime_error("Failed to open AssetPack: " + path.string());
+		throw std::runtime_error("Failed to open AssetPack: " + CoreUtilities::PathToUtf8(path));
 
 	}
 
 	const std::streamsize fileSize = file.tellg();
 	if (fileSize <= 0) {
 
-		throw std::runtime_error("AssetPack is empty: " + path.string());
+		throw std::runtime_error("AssetPack is empty: " + CoreUtilities::PathToUtf8(path));
 
 	}
 
@@ -88,7 +88,7 @@ void AssetPack::Load(const std::filesystem::path& path) {
 	file.seekg(0, std::ios::beg);
 	if (!file.read(reinterpret_cast<char*>(m_data.data()), fileSize)) {
 
-		throw std::runtime_error("Failed to read AssetPack: " + path.string());
+		throw std::runtime_error("Failed to read AssetPack: " + CoreUtilities::PathToUtf8(path));
 
 	}
 

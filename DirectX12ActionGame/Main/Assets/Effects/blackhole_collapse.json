@@ -1,0 +1,55 @@
+{
+  "name": "blackhole_collapse",
+  "loop": false,
+  "emitter": {
+    "count": 128,
+    "phaseSpread": true
+  },
+  "render": {
+    "color": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+    ],
+    "texture": "Textures/Fairy.png",
+    "headSize": 0.1,
+    "headBrightness": 9.0,
+    "trailEnabled": true,
+    "trailSampleCount": 12,
+    "trailSize": 0.07,
+    "trailBrightness": 6.0
+  },
+  "states": [
+    {
+      "name": "shrink",
+      "motion": "sphere",
+      "ease": "easeInCubic",
+      "duration": 0.25,
+      "next": "pop",
+      "localPosition": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "radius": 0.05,
+      "angularSpeed": 10.0,
+      "noiseStrength": 0.0,
+      "noiseSpeed": 1.0
+    },
+    {
+      "name": "pop",
+      "motion": "relative",
+      "ease": "easeOutExpo",
+      "duration": 0.5,
+      "localPosition": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "spread": 6.0,
+      "noiseStrength": 0.1,
+      "noiseSpeed": 3.0
+    }
+  ]
+}

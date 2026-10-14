@@ -17,6 +17,49 @@ public:
 	static constexpr JointHandle InvalidJointHandle = -1;
 
 	/// <summary>
+	/// Scene Query Raycastの入力設定を保持する。
+	/// </summary>
+	struct RaycastQuery {
+
+		// Ray Originを保持する。
+		DirectX::XMFLOAT3 origin{};
+		// Normalized Ray Directionを保持する。
+		DirectX::XMFLOAT3 direction{};
+		// Ray Maximum Distanceを保持する。
+		float distance = 0.0f;
+		// Query Collision Layerを保持する。
+		std::uint32_t collisionLayer = PhysicsCollisionLayerDefault;
+		// Query Collision Maskを保持する。
+		std::uint32_t collisionMask = PhysicsCollisionMaskAll;
+		// Query Collision Idを保持する。
+		std::uint32_t collisionId = 0;
+		// Queryで無視するCollision Id bit列を保持する。
+		std::uint32_t ignoredCollisionIds = 0;
+		// Trigger ShapeをHit対象に含める場合はtrue。
+		bool hitTriggers = false;
+		// Static ActorをHit対象に含める場合はtrue。
+		bool hitStatic = true;
+		// Dynamic / Kinematic ActorをHit対象に含める場合はtrue。
+		bool hitDynamic = true;
+
+	};
+	/// <summary>
+	/// Scene Query RaycastのHit情報を保持する。
+	/// </summary>
+	struct RaycastHit {
+
+		// Hit Positionを保持する。
+		DirectX::XMFLOAT3 position{};
+		// Hit Surface Normalを保持する。
+		DirectX::XMFLOAT3 normal{};
+		// Ray OriginからHit Pointまでの距離を保持する。
+		float distance = 0.0f;
+		// Hit ShapeのCollision Idを保持する。
+		std::uint32_t collisionId = 0;
+
+	};
+
+	/// <summary>
 	/// Physics Systemを初期化する。
 	/// </summary>
 	PhysicsSystem() = default;
@@ -74,6 +117,16 @@ public:
 		float twistLimit,
 		float swingLimit);
 	/// <summary>
+	/// Sway JointのLocal Frameを現在のParent / Child Poseへ合わせる。
+	/// </summary>
+	/// <param name="jointHandle">再同期するJoint Handle</param>
+	/// <param name="parentHandle">Parent Body Handle</param>
+	/// <param name="childHandle">Child Body Handle</param>
+	void ResetSwayJointFrames(
+		JointHandle jointHandle,
+		BodyHandle parentHandle,
+		BodyHandle childHandle);
+	/// <summary>
 	/// Jointを削除する。
 	/// </summary>
 	/// <param name="handle">操作対象ResourceのHandle</param>
@@ -91,6 +144,16 @@ public:
 	/// <param name="handle">操作対象ResourceのHandle</param>
 	/// <param name="transform">対象Objectへ適用するTransform</param>
 	void SetBodyTransform(BodyHandle handle, const Transform& transform);
+	/// <summary>
+	/// 親Root座標系の変化をBodyへ剛体変換として適用し、相対PoseとVelocityを維持する。
+	/// </summary>
+	/// <param name="handle">操作対象ResourceのHandle</param>
+	/// <param name="previousRootTransform">変化前の親Root Transform</param>
+	/// <param name="currentRootTransform">変化後の親Root Transform</param>
+	void RebaseBody(
+		BodyHandle handle,
+		const Transform& previousRootTransform,
+		const Transform& currentRootTransform);
 	/// <summary>
 	/// Kinematic Targetを設定する。
 	/// </summary>
@@ -116,6 +179,18 @@ public:
 	/// <returns>現在状態から求めたベクトル値を返す。</returns>
 	DirectX::XMFLOAT3 GetLinearVelocity(BodyHandle handle) const;
 	/// <summary>
+	/// Angular Velocityを設定する。
+	/// </summary>
+	/// <param name="handle">操作対象ResourceのHandle</param>
+	/// <param name="velocity">Dynamic Bodyへ適用する角速度</param>
+	void SetAngularVelocity(BodyHandle handle, const DirectX::XMFLOAT3& velocity);
+	/// <summary>
+	/// Angular Velocityを取得する。
+	/// </summary>
+	/// <param name="handle">操作対象ResourceのHandle</param>
+	/// <returns>現在状態から求めた角速度を返す。</returns>
+	DirectX::XMFLOAT3 GetAngularVelocity(BodyHandle handle) const;
+	/// <summary>
 	/// Impulseを追加する。
 	/// </summary>
 	/// <param name="handle">操作対象ResourceのHandle</param>
@@ -128,6 +203,13 @@ public:
 	/// <param name="otherHandle">操作対象otherのOpaque Handle</param>
 	/// <returns>条件を満たす場合はtrueを返す。</returns>
 	bool IsTriggerOverlapping(BodyHandle triggerHandle, BodyHandle otherHandle) const;
+	/// <summary>
+	/// PhysX SceneへRaycastし、最も近いBlocking Hitを取得する。
+	/// </summary>
+	/// <param name="query">RayとCollision Filter設定</param>
+	/// <param name="hit">Hit時の位置・法線・距離・Collision ID出力先</param>
+	/// <returns>Hitした場合はtrueを返す。</returns>
+	bool Raycast(const RaycastQuery& query, RaycastHit& hit) const;
 	/// <summary>
 	/// Debug Shapesを取得する。
 	/// </summary>

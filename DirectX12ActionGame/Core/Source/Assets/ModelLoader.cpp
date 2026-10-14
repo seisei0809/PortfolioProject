@@ -173,6 +173,12 @@ bool TryReadBlendMode(const Json& json, const char* key, BlendMode& destination)
 		return true;
 
 	}
+	if (blendMode == "additive") {
+
+		destination = BlendMode::Additive;
+		return true;
+
+	}
 
 	throw std::runtime_error("Unknown blendMode: " + iterator->get<std::string>());
 
@@ -451,6 +457,20 @@ void ReadSwayChains(const Json& modelJson, std::vector<SwayChainSettings>& swayC
 		JsonHelpers::TryReadFloat(chainJson, "linearDamping", settings.linearDamping);
 		JsonHelpers::TryReadFloat(chainJson, "angularDamping", settings.angularDamping);
 		JsonHelpers::TryReadFloat(chainJson, "gravityScale", settings.gravityScale);
+		JsonHelpers::TryReadFloat(
+			chainJson,
+			"rootTranslationInertia",
+			settings.rootTranslationInertia);
+		JsonHelpers::TryReadFloat(
+			chainJson,
+			"rootRotationInertia",
+			settings.rootRotationInertia);
+		JsonHelpers::TryReadFloat(chainJson, "attachInertia", settings.attachInertia);
+		JsonHelpers::TryReadFloat(chainJson, "maxLinearSpeed", settings.maxLinearSpeed);
+		JsonHelpers::TryReadFloat(chainJson, "displaySmoothingSeconds", settings.displaySmoothingSeconds);
+		JsonHelpers::TryReadFloat(chainJson, "animationFollow", settings.animationFollow);
+		float maxAngleFromAnimationDegrees = 180.0f;
+		JsonHelpers::TryReadFloat(chainJson, "maxAngleFromAnimation", maxAngleFromAnimationDegrees);
 		JsonHelpers::TryReadFloat(chainJson, "twistLimit", settings.twistLimit);
 		JsonHelpers::TryReadFloat(chainJson, "swingLimit", settings.swingLimit);
 		JsonHelpers::TryReadBool(
@@ -471,6 +491,26 @@ void ReadSwayChains(const Json& modelJson, std::vector<SwayChainSettings>& swayC
 			settings.linearDamping < 0.0f ||
 			settings.angularDamping < 0.0f ||
 			settings.gravityScale < 0.0f ||
+			!std::isfinite(settings.rootTranslationInertia) ||
+			settings.rootTranslationInertia < 0.0f ||
+			settings.rootTranslationInertia > 1.0f ||
+			!std::isfinite(settings.rootRotationInertia) ||
+			settings.rootRotationInertia < 0.0f ||
+			settings.rootRotationInertia > 1.0f ||
+			!std::isfinite(settings.attachInertia) ||
+			settings.attachInertia < 0.0f ||
+			settings.attachInertia > 1.0f ||
+			!std::isfinite(settings.maxLinearSpeed) ||
+			settings.maxLinearSpeed < 0.0f ||
+			!std::isfinite(settings.displaySmoothingSeconds) ||
+			settings.displaySmoothingSeconds < 0.0f ||
+			settings.displaySmoothingSeconds > 1.0f ||
+			!std::isfinite(settings.animationFollow) ||
+			settings.animationFollow < 0.0f ||
+			settings.animationFollow > 1.0f ||
+			!std::isfinite(maxAngleFromAnimationDegrees) ||
+			maxAngleFromAnimationDegrees < 0.0f ||
+			maxAngleFromAnimationDegrees > 180.0f ||
 			settings.twistLimit <= 0.0f ||
 			settings.twistLimit >= DirectX::XM_PI ||
 			settings.swingLimit <= 0.0f ||
@@ -479,6 +519,7 @@ void ReadSwayChains(const Json& modelJson, std::vector<SwayChainSettings>& swayC
 			throw std::runtime_error("swayChains contains an invalid physical value.");
 
 		}
+		settings.maxAngleFromAnimation = DirectX::XMConvertToRadians(maxAngleFromAnimationDegrees);
 		swayChains.push_back(std::move(settings));
 
 	}
@@ -565,6 +606,43 @@ void ReadSwayColliders(
 }
 
 /// <summary>
+/// 入る時と抜ける時にSwayを新しいAnimation Poseへ再同期するAnimation名一覧を読み取る。
+/// Idle / Walkのように連続して切り替わるAnimationは指定せず、Poseが大きく飛ぶ攻撃などだけを指定する。
+/// </summary>
+/// <param name="modelJson">解析済みModel設定JSON</param>
+/// <param name="swayResetAnimations">Model JSONから読み込んだAnimation名一覧</param>
+void ReadSwayResetAnimations(
+	const Json& modelJson,
+	std::vector<std::string>& swayResetAnimations) {
+
+	const auto resetAnimationsJson = modelJson.find("swayResetAnimations");
+	if (resetAnimationsJson == modelJson.end()) {
+
+		return;
+
+	}
+
+	if (!resetAnimationsJson->is_array()) {
+
+		throw std::runtime_error("Model swayResetAnimations must be an array.");
+
+	}
+	swayResetAnimations.clear();
+
+	for (const Json& animationJson : *resetAnimationsJson) {
+
+		if (!animationJson.is_string() || animationJson.get<std::string>().empty()) {
+
+			throw std::runtime_error("Each swayResetAnimations entry must be a non-empty string.");
+
+		}
+		swayResetAnimations.push_back(animationJson.get<std::string>());
+
+	}
+
+}
+
+/// <summary>
 /// Cube Vertexを生成する。
 /// </summary>
 /// <param name="x">X成分</param>
@@ -606,6 +684,7 @@ Vertex CreateCubeVertex(
 	vertex.tangent[0] = tangentX;
 	vertex.tangent[1] = tangentY;
 	vertex.tangent[2] = tangentZ;
+	vertex.tangent[3] = 1.0f;
 	vertex.texcoord[0] = u;
 	vertex.texcoord[1] = v;
 	vertex.boneIndices[0] = 0;
@@ -655,6 +734,7 @@ Vertex CreateCapsuleVertex(
 	vertex.tangent[0] = tangentX;
 	vertex.tangent[1] = 0.0f;
 	vertex.tangent[2] = tangentZ;
+	vertex.tangent[3] = 1.0f;
 	vertex.texcoord[0] = u;
 	vertex.texcoord[1] = v;
 	vertex.boneIndices[0] = 0;
@@ -1161,8 +1241,8 @@ MeshData CreateCubeMeshData() {
 MeshData CreateCapsuleMeshData() {
 
 	constexpr UINT CapsuleSliceCount = 24;
-	constexpr UINT CapsuleHemisphereStackCount = 8;
 	constexpr float CapsuleRadius = 0.5f;
+	constexpr UINT CapsuleHemisphereStackCount = 8;
 	constexpr float CapsuleHalfHeight = 0.5f;
 	constexpr UINT CapsuleRingCount = (CapsuleHemisphereStackCount + 1) * 2;
 
@@ -1325,6 +1405,7 @@ MaterialOverride ReadMaterialOverride(
 	materialOverride.hasShadowThreshold = JsonHelpers::TryReadFloat(json, "shadowThreshold", materialOverride.shadowThreshold);
 	materialOverride.hasShadowSmoothness = JsonHelpers::TryReadFloat(json, "shadowSmoothness", materialOverride.shadowSmoothness);
 	materialOverride.hasSpecularStrength = JsonHelpers::TryReadFloat(json, "specularStrength", materialOverride.specularStrength);
+	materialOverride.hasNormalStrength = JsonHelpers::TryReadFloat(json, "normalStrength", materialOverride.normalStrength);
 	materialOverride.hasVisible = JsonHelpers::TryReadBool(json, "visible", materialOverride.visible);
 	materialOverride.hasBlendMode = TryReadBlendMode(json, "blendMode", materialOverride.blendMode);
 
@@ -1414,6 +1495,12 @@ void ApplyMaterialOverride(const MaterialOverride& materialOverride, Material& m
 	if (materialOverride.hasSpecularStrength) {
 
 		material.constants.options[3] = materialOverride.specularStrength;
+
+	}
+
+	if (materialOverride.hasNormalStrength) {
+
+		material.constants.normalStrength = materialOverride.normalStrength;
 
 	}
 
@@ -1573,6 +1660,7 @@ ModelLoadSettings ReadModelLoadSettings(
 	ReadPhysicsSettings(modelJson, setting.physics);
 	ReadSwayChains(modelJson, setting.swayChains);
 	ReadSwayColliders(modelJson, setting.swayColliders);
+	ReadSwayResetAnimations(modelJson, setting.swayResetAnimations);
 
 	const auto pathIterator = modelJson.find("path");
 	const auto defaultModelIterator = modelJson.find("defaultModel");
@@ -1747,7 +1835,7 @@ std::vector<ModelLoadSettings> ModelLoader::LoadSceneConfig(const std::filesyste
 	const auto models = root.find("models");
 	if (models == root.end() || !models->is_array()) {
 
-		throw std::runtime_error("Scene config needs models array: " + path.string());
+		throw std::runtime_error("Scene config needs models array: " + CoreUtilities::PathToUtf8(path));
 
 	}
 
@@ -1896,6 +1984,7 @@ MeshData ModelLoader::LoadModelFile(
 		const aiMaterial* assimpMaterial = scene->mMaterials[materialIndex];
 		Material material;
 		const std::string materialName = GetAssimpMaterialName(assimpMaterial);
+		material.sourceSlotName = ToLowerString(materialName);
 
 		aiColor4D diffuseColor(1.0f, 1.0f, 1.0f, 1.0f);
 		if (AI_SUCCESS == aiGetMaterialColor(assimpMaterial, AI_MATKEY_COLOR_DIFFUSE, &diffuseColor)) {
@@ -2064,6 +2153,7 @@ MeshData ModelLoader::LoadModelFile(
 			vertex.tangent[0] = 1.0f;
 			vertex.tangent[1] = 0.0f;
 			vertex.tangent[2] = 0.0f;
+			vertex.tangent[3] = 1.0f;
 			vertex.color[0] = 1.0f;
 			vertex.color[1] = 1.0f;
 			vertex.color[2] = 1.0f;
@@ -2083,9 +2173,16 @@ MeshData ModelLoader::LoadModelFile(
 			if (mesh->HasTangentsAndBitangents()) {
 
 				const aiVector3D& tangent = mesh->mTangents[i];
+				const aiVector3D& bitangent = mesh->mBitangents[i];
 				vertex.tangent[0] = tangent.x;
 				vertex.tangent[1] = tangent.y;
 				vertex.tangent[2] = tangent.z;
+				const aiVector3D sourceNormal = mesh->HasNormals()
+					? mesh->mNormals[i]
+					: aiVector3D(0.0f, 1.0f, 0.0f);
+				const float tangentHandedness =
+					(sourceNormal ^ tangent) * bitangent;
+				vertex.tangent[3] = tangentHandedness < 0.0f ? -1.0f : 1.0f;
 
 			}
 

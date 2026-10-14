@@ -1,0 +1,49 @@
+{
+  "name": "blackhole_rim",
+  "loop": true,
+  "emitter": {
+    "count": 96,
+    "phaseSpread": true
+  },
+  "render": {
+    "color": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+    ],
+    "texture": "Textures/Fairy.png",
+    "headSize": 0.06,
+    "headBrightness": 8.0,
+    "trailEnabled": true,
+    "trailSampleCount": 10,
+    "trailSize": 0.04,
+    "trailBrightness": 6.0
+  },
+  "states": [
+    {
+      "name": "spin",
+      "motion": "orbit",
+      "ease": "linear",
+      "loop": true,
+      "duration": 1.0,
+      "localPosition": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "direction": [
+        0.2,
+        1.0,
+        0.3
+      ],
+      "radius": 1.5,
+      "radiusTo": 1.5,
+      "heightFrom": 0.0,
+      "heightTo": 0.0,
+      "angularSpeed": 12.0,
+      "noiseStrength": 0.0,
+      "noiseSpeed": 1.0
+    }
+  ]
+}

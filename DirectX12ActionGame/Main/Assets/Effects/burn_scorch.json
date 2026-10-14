@@ -1,0 +1,72 @@
+{
+  "name": "burn_scorch",
+  "loop": false,
+  "emitter": {
+    "count": 96,
+    "phaseSpread": true
+  },
+  "render": {
+    "color": [
+      1.0,
+      0.0,
+      0.0,
+      1.0
+    ],
+    "texture": "Textures/Fairy.png",
+    "headSize": 0.09,
+    "headBrightness": 7.0,
+    "trailEnabled": true,
+    "trailSampleCount": 6,
+    "trailSize": 0.06,
+    "trailBrightness": 4.0
+  },
+  "states": [
+    {
+      "name": "spread",
+      "motion": "orbit",
+      "ease": "easeOutExpo",
+      "duration": 0.45,
+      "next": "burn",
+      "localPosition": [
+        0.0,
+        -1.15,
+        0.0
+      ],
+      "direction": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "radius": 0.2,
+      "radiusTo": 3.0,
+      "heightFrom": 0.0,
+      "heightTo": 0.0,
+      "angularSpeed": 0.5,
+      "noiseStrength": 0.0,
+      "noiseSpeed": 1.0
+    },
+    {
+      "name": "burn",
+      "motion": "orbit",
+      "ease": "linear",
+      "duration": 0.6,
+      "localPosition": [
+        0.0,
+        -1.15,
+        0.0
+      ],
+      "direction": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "radius": 3.0,
+      "radiusTo": 3.1,
+      "heightFrom": 0.0,
+      "heightTo": 0.3,
+      "angularSpeed": 0.3,
+      "noiseStrength": 0.15,
+      "noiseSpeed": 6.0
+    }
+  ]
+}

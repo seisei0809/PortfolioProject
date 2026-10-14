@@ -1,0 +1,53 @@
+{
+  "shader": {
+    "custom": "Shaders/TimeStopActorPixelShader.cso"
+  },
+  "textures": {},
+  "renderSettings": {
+    "blendMode": "Additive",
+    "inheritSurface": true,
+    "opaqueSurfaceOnly": true,
+    "excludedSourceSlots": [
+      "Eyes",
+      "EyesHL",
+      "Head",
+      "Skin",
+      "Shirt",
+      "HoodieBackLED"
+    ]
+  },
+  "parameters": {
+    "DiffuseColor": [
+      1,
+      1,
+      1,
+      1
+    ],
+    "EmissiveColor": [
+      0,
+      1,
+      1,
+      1.5
+    ],
+    "SpecularColor": [
+      1,
+      1,
+      30,
+      12
+    ],
+    "AmbientColor": [
+      40,
+      2,
+      1,
+      0.2
+    ],
+    "Shininess": 0,
+    "ShadowThreshold": 0,
+    "ShadowSmoothness": 0.5,
+    "SpecularStrength": 0,
+    "CustomFloat0": 0,
+    "CustomFloat1": 0.05,
+    "CustomFloat2": 0,
+    "CustomFloat3": 0
+  }
+}

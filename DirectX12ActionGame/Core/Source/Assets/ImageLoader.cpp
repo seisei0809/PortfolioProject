@@ -1,7 +1,8 @@
-#include "pch.h"
+﻿#include "pch.h"
 
 #include "ImageLoader.h"
 #include "AssetPack.h"
+#include "CoreUtilities.h"
 
 namespace {
 
@@ -84,7 +85,7 @@ public:
 		const AssetView asset = AssetStore::Read(path);
 		if (asset.size > std::numeric_limits<DWORD>::max()) {
 
-			throw std::runtime_error("Texture asset is too large: " + path.string());
+			throw std::runtime_error("Texture asset is too large: " + CoreUtilities::PathToUtf8(path));
 
 		}
 
@@ -153,7 +154,7 @@ ImageData ImageLoader::LoadImage(const std::filesystem::path& path) {
 		static_cast<size_t>(imageInfo.width) * BytesPerPixel >
 		std::numeric_limits<size_t>::max() / imageInfo.height) {
 
-		throw std::runtime_error("Texture pixel buffer is too large: " + path.string());
+		throw std::runtime_error("Texture pixel buffer is too large: " + CoreUtilities::PathToUtf8(path));
 
 	}
 
@@ -188,7 +189,7 @@ ImageFileInfo ImageLoader::ReadImageFileInfo(const std::filesystem::path& path) 
 		"IWICBitmapFrameDecode GetSize");
 	if (imageInfo.width == 0 || imageInfo.height == 0) {
 
-		throw std::runtime_error("Texture size is zero: " + path.string());
+		throw std::runtime_error("Texture size is zero: " + CoreUtilities::PathToUtf8(path));
 
 	}
 	return imageInfo;
@@ -212,12 +213,12 @@ void ImageLoader::DecodeImageFile(
 
 	if (destination == nullptr) {
 
-		throw std::runtime_error("Texture decode destination is null: " + path.string());
+		throw std::runtime_error("Texture decode destination is null: " + CoreUtilities::PathToUtf8(path));
 
 	}
 	if (imageInfo.width == 0 || imageInfo.height == 0) {
 
-		throw std::runtime_error("Texture size is zero: " + path.string());
+		throw std::runtime_error("Texture size is zero: " + CoreUtilities::PathToUtf8(path));
 
 	}
 
@@ -230,7 +231,7 @@ void ImageLoader::DecodeImageFile(
 		destinationSize < requiredSize ||
 		destinationSize > std::numeric_limits<UINT>::max()) {
 
-		throw std::runtime_error("Texture decode destination size is invalid: " + path.string());
+		throw std::runtime_error("Texture decode destination size is invalid: " + CoreUtilities::PathToUtf8(path));
 
 	}
 
@@ -244,7 +245,7 @@ void ImageLoader::DecodeImageFile(
 		"IWICBitmapFrameDecode GetSize");
 	if (width != imageInfo.width || height != imageInfo.height) {
 
-		throw std::runtime_error("Texture size changed while decoding: " + path.string());
+		throw std::runtime_error("Texture size changed while decoding: " + CoreUtilities::PathToUtf8(path));
 
 	}
 
