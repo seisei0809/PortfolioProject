@@ -22,7 +22,7 @@ internal sealed class GravityBindingField {
     /// <summary>
     /// 敵ごとに、この領域が所有する位置拘束を保持する。
     /// </summary>
-    private readonly Dictionary<Character, CharacterMotor.PositionHold> _holds = [];
+    private readonly Dictionary<Character, PositionBindingDebuff> _holds = [];
     /// <summary>
     /// 同じ領域で再戦した敵を再拘束しないための捕捉履歴を保持する。
     /// </summary>
@@ -43,6 +43,10 @@ internal sealed class GravityBindingField {
     /// 領域を展開中かを保持する。
     /// </summary>
     private bool _active;
+    /// <summary>
+    /// 展開した円柱Triggerを保持する。
+    /// </summary>
+    private CombatColliderLease? _collider;
 
     /// <summary>
     /// 領域の所有元・設定・表示プールへ接続する。
@@ -63,6 +67,10 @@ internal sealed class GravityBindingField {
 
         Reset();
         _center = _owner.Position;
+        GravityBindingSettings settings = _skill.JustDodgeGravity;
+        _collider = _owner.DamageSource.CombatColliders.Rent(Seisei3DActionGame.Physics.PhysicsShape.Cylinder);
+        _collider.Trigger.Place(_center + Vector3.UnitY * (settings.CollisionHeight * 0.5f), new Vector3(settings.Radius * 2.0f, settings.CollisionHeight, settings.Radius * 2.0f));
+        _collider.Trigger.SetEnabled(true);
         _visuals.Show(_center);
         _active = true;
 
@@ -123,9 +131,11 @@ internal sealed class GravityBindingField {
     /// </summary>
     internal void Reset() {
 
-        foreach (CharacterMotor.PositionHold hold in _holds.Values) {
+        _collider?.Dispose();
+        _collider = null;
+        foreach (Character enemy in _holds.Keys) {
 
-            hold.Dispose();
+            enemy.Debuffs.RemoveSource(this);
 
         }
 
@@ -144,7 +154,6 @@ internal sealed class GravityBindingField {
     /// </summary>
     private void CaptureEnemies() {
 
-        float radius = _skill.JustDodgeGravity.Radius;
         foreach (Character enemy in _owner.Combatants) {
 
             if (enemy.Team == _owner.Team || !enemy.IsCombatActive || _captured.Contains(enemy)) {
@@ -153,10 +162,9 @@ internal sealed class GravityBindingField {
 
             }
 
-            Vector3 offset = enemy.Position - _center;
-            if (offset.X * offset.X + offset.Z * offset.Z <= radius * radius) {
+            if (_collider is { IsActive: true } && enemy.Overlaps(_collider.Trigger)) {
 
-                _holds.Add(enemy, enemy.Motor.HoldPosition());
+                _holds.Add(enemy, enemy.Debuffs.Add(new PositionBindingDebuff(this, _skill.JustDodgeGravity.Debuff, enemy.Motor.HoldPosition())));
                 _captured.Add(enemy);
 
             }
@@ -169,11 +177,11 @@ internal sealed class GravityBindingField {
     /// </summary>
     private void ReleaseInvalidEnemies() {
 
-        foreach ((Character enemy, CharacterMotor.PositionHold hold) in _holds.ToArray()) {
+        foreach ((Character enemy, PositionBindingDebuff hold) in _holds.ToArray()) {
 
             if (!enemy.IsCombatActive || !hold.IsActive) {
 
-                hold.Dispose();
+                enemy.Debuffs.RemoveSource(this);
                 _holds.Remove(enemy);
 
             }

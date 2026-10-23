@@ -30,41 +30,6 @@ internal sealed class PlayerTargeting {
     public LockOnTarget? LockOnTarget => _lockOn.Target;
 
     /// <summary>
-    /// 最も近い生きた敵を選択する。
-    /// </summary>
-    /// <param name = "range">選択距離</param>
-    /// <returns>対象。範囲外ならnull</returns>
-    public Character? FindNearestEnemy(float range) {
-
-        Character? nearest = null;
-        float best = range;
-        foreach (Character character in _registry.Characters) {
-
-            if (character.Team == _actor.Team || !character.IsAlive || !character.IsRuntimeReady) {
-
-                continue;
-
-            }
-
-            float distance = Vector3.Distance(character.Position, _motion.Position);
-            if (distance <= best) {
-
-                best = distance;
-                nearest = character;
-
-            }
-
-        }
-
-        return nearest;
-
-    }
-    /// <summary>
-    /// Lock-onを解除する。
-    /// </summary>
-    public void Clear() => _lockOn.Clear();
-
-    /// <summary>
     /// 検証済みBuilderの値を、このPlayerTargetingへ固定する。
     /// </summary>
     /// <param name = "builder">必須項目を確認した構築設定</param>
@@ -81,6 +46,40 @@ internal sealed class PlayerTargeting {
 
     }
 
+    /// <summary>
+    /// 被弾形状までの3次元距離が最も近い生きた敵を選択する。通常攻撃の妖精と同じ測り方をする。
+    /// </summary>
+    /// <param name = "range">選択距離</param>
+    /// <returns>対象。範囲外ならnull</returns>
+    public Character? FindNearestEnemy(float range) {
+
+        Character? nearest = null;
+        float best = range;
+        foreach (Character character in _registry.Characters) {
+
+            if (character.Team == _actor.Team || !character.IsAlive || !character.IsRuntimeReady) {
+
+                continue;
+
+            }
+
+            float distance = character.DistanceToHurtShape(_motion.AimPoint);
+            if (distance <= best) {
+
+                best = distance;
+                nearest = character;
+
+            }
+
+        }
+
+        return nearest;
+
+    }
+    /// <summary>
+    /// Lock-onを解除する。
+    /// </summary>
+    public void Clear() => _lockOn.Clear();
     /// <summary>
     /// PlayerTargetingの依存と開始設定を名前付きで組み立てる。
     /// </summary>
@@ -106,19 +105,19 @@ internal sealed class PlayerTargeting {
         /// <summary>
         /// 位置・向き・速度を扱う移動契約を保持する。
         /// </summary>
-        internal PlayerMotion Motion => _motion!;
+        internal PlayerMotion Motion => BuilderValidation.Required(_motion, nameof(Motion));
         /// <summary>
         /// 行動と描画の基準となる所有者を保持する。
         /// </summary>
-        internal ICombatant Actor => _actor!;
+        internal ICombatant Actor => BuilderValidation.Required(_actor, nameof(Actor));
         /// <summary>
         /// 現在のLock-on相手を保持する照準管理を保持する。
         /// </summary>
-        internal PlayerLockOn LockOn => _lockOn!;
+        internal PlayerLockOn LockOn => BuilderValidation.Required(_lockOn, nameof(LockOn));
         /// <summary>
         /// Scene内の戦闘対象を登録する一覧を保持する。
         /// </summary>
-        internal CombatRegistry Registry => _registry!;
+        internal CombatRegistry Registry => BuilderValidation.Required(_registry, nameof(Registry));
 
         /// <summary>
         /// 位置・向き・速度を扱う移動契約を指定する。

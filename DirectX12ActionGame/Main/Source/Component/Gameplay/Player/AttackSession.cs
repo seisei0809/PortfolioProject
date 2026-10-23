@@ -13,7 +13,7 @@ internal sealed class AttackSession {
     /// <summary>
     /// 射程を取得する。
     /// </summary>
-    public float FairyReach { get; }
+    public float AimRange { get; }
     /// <summary>
     /// 属性Damage倍率を取得する。
     /// </summary>
@@ -73,6 +73,61 @@ internal sealed class AttackSession {
     internal float HeavyChargeFullSeconds { get; }
 
     /// <summary>
+    /// 元の攻撃を複写し、最大溜めの倍率だけを切り替える。
+    /// </summary>
+    /// <param name="source">開始時のSession</param>
+    /// <param name="full">最大溜めならtrue</param>
+    /// <param name="charge">検証済みの共通溜め倍率</param>
+    private AttackSession(AttackSession source, bool full, PlayerHeavyChargeSettings charge) {
+
+        Serial = source.Serial;
+        ElementId = source.ElementId;
+        AimRange = source.AimRange;
+        HeavyChargeFullSeconds = source.HeavyChargeFullSeconds;
+        ElementAttackScale = source.ElementAttackScale;
+        HeavyTrailEffect = source.HeavyTrailEffect;
+        HeavyChargeEffect = source.HeavyChargeEffect;
+        HeavyChargeFullEffect = source.HeavyChargeFullEffect;
+        HitEvents = source.HitEvents;
+        HeavyHitEvents = source.HeavyHitEvents;
+        DamageMultiplier = source.DamageMultiplier;
+        _damage = source._damage;
+        IsFull = full;
+        SweepScale = full ? charge.SweepScale : 1;
+        EffectScale = full ? charge.EffectScale : 1;
+        Impact = full ? charge.Impact : null;
+
+    }
+    /// <summary>
+    /// 検証済みBuilderの値を、このAttackSessionへ固定する。
+    /// </summary>
+    /// <param name = "builder">必須項目を確認した構築設定</param>
+    private AttackSession(Builder builder) {
+
+        int serial = builder.Serial;
+        ElementDefinition element = builder.Element;
+        PlayerHeavyChargeSettings charge = builder.Charge;
+        PlayerDamageSettings damage = builder.Damage;
+        Serial = serial;
+        ElementId = element.Id;
+        HitEvents = Array.AsReadOnly(element.HitEvents.ToArray());
+        HeavyHitEvents = Array.AsReadOnly(element.HeavyHitEvents.ToArray());
+        DamageMultiplier = builder.DamageMultiplier;
+        HeavyChargeEffect = element.HeavyChargeEffect;
+        HeavyChargeFullEffect = element.HeavyChargeFullEffect;
+        IsFull = false;
+        AimRange = element.AimRange;
+        HeavyChargeFullSeconds = element.HeavyChargeFullSeconds ?? charge.FullSeconds;
+        ElementAttackScale = element.DamageScale;
+        HeavyTrailEffect = element.HeavyTrailEffect;
+        SweepScale = 1;
+        EffectScale = 1;
+        Impact = null;
+        _damage = damage.Attacks.ToDictionary(pair => pair.Key, pair => pair.Value.Total);
+
+    }
+
+    /// <summary>
     /// 固定した合計Damageを予定発射数で等分する。
     /// </summary>
     /// <param name = "damageKey">Damage参照キー</param>
@@ -99,62 +154,6 @@ internal sealed class AttackSession {
     internal AttackSession WithFullCharge(bool full, PlayerHeavyChargeSettings charge) => new(this, full, charge);
 
     /// <summary>
-    /// 元の攻撃を複写し、最大溜めの倍率だけを切り替える。
-    /// </summary>
-    /// <param name="source">開始時のSession</param>
-    /// <param name="full">最大溜めならtrue</param>
-    /// <param name="charge">検証済みの共通溜め倍率</param>
-    private AttackSession(AttackSession source, bool full, PlayerHeavyChargeSettings charge) {
-
-        Serial = source.Serial;
-        ElementId = source.ElementId;
-        FairyReach = source.FairyReach;
-        HeavyChargeFullSeconds = source.HeavyChargeFullSeconds;
-        ElementAttackScale = source.ElementAttackScale;
-        HeavyTrailEffect = source.HeavyTrailEffect;
-        HeavyChargeEffect = source.HeavyChargeEffect;
-        HeavyChargeFullEffect = source.HeavyChargeFullEffect;
-        HitEvents = source.HitEvents;
-        HeavyHitEvents = source.HeavyHitEvents;
-        DamageMultiplier = source.DamageMultiplier;
-        _damage = source._damage;
-        IsFull = full;
-        SweepScale = full ? charge.SweepScale : 1;
-        EffectScale = full ? charge.EffectScale : 1;
-        Impact = full ? charge.Impact : null;
-
-    }
-    /// <summary>
-    /// 検証済みBuilderの値を、このAttackSessionへ固定する。
-    /// </summary>
-    /// <param name = "builder">必須項目を確認した構築設定</param>
-    private AttackSession(Builder builder) {
-
-        int serial = builder.Serial;
-        ElementDefinition element = builder.Element;
-        PlayerHeavyChargeSettings charge = builder.Charge;
-        PlayerDamageSettings damage = builder.Damage;
-        bool full = builder.Full;
-        Serial = serial;
-        ElementId = element.Id;
-        HitEvents = Array.AsReadOnly(element.HitEvents.ToArray());
-        HeavyHitEvents = Array.AsReadOnly(element.HeavyHitEvents.ToArray());
-        DamageMultiplier = builder.DamageMultiplier;
-        HeavyChargeEffect = element.HeavyChargeEffect;
-        HeavyChargeFullEffect = element.HeavyChargeFullEffect;
-        IsFull = full;
-        FairyReach = element.FairyReach ?? element.AimRange;
-        HeavyChargeFullSeconds = element.HeavyChargeFullSeconds ?? charge.FullSeconds;
-        ElementAttackScale = element.DamageScale;
-        HeavyTrailEffect = element.HeavyTrailEffect;
-        SweepScale = full ? charge.SweepScale : 1;
-        EffectScale = full ? charge.EffectScale : 1;
-        Impact = full ? charge.Impact : null;
-        _damage = damage.Attacks.ToDictionary(pair => pair.Key, pair => pair.Value.Total);
-
-    }
-
-    /// <summary>
     /// AttackSessionの依存と開始設定を名前付きで組み立てる。
     /// </summary>
     public sealed class Builder {
@@ -172,13 +171,9 @@ internal sealed class AttackSession {
         /// </summary>
         private PlayerHeavyChargeSettings? _charge;
         /// <summary>
-        /// Profileに置いた共通Damageの参照表を保持する。
+        /// Playerの攻撃Damage設定を保持する。
         /// </summary>
         private PlayerDamageSettings? _damage;
-        /// <summary>
-        /// Fullを明示的に指定したかを保持する。
-        /// </summary>
-        private bool _hasFull;
         /// <summary>
         /// 開始属性のスキルの追加倍率の取得口を保持する。
         /// </summary>
@@ -191,23 +186,19 @@ internal sealed class AttackSession {
         /// <summary>
         /// 開始時点の属性設定の取得口を保持する。
         /// </summary>
-        internal ElementDefinition Element => _element!;
+        internal ElementDefinition Element => BuilderValidation.Required(_element, nameof(Element));
         /// <summary>
         /// 強攻撃の溜め時間・倍率・演出設定を保持する。
         /// </summary>
-        internal PlayerHeavyChargeSettings Charge => _charge!;
+        internal PlayerHeavyChargeSettings Charge => BuilderValidation.Required(_charge, nameof(Charge));
         /// <summary>
-        /// Profileに置いた共通Damageの参照表を保持する。
+        /// Playerの攻撃Damage設定を取得する。
         /// </summary>
-        internal PlayerDamageSettings Damage => _damage!;
-        /// <summary>
-        /// Fullとして使用する構築値を保持する。
-        /// </summary>
-        internal bool Full { get; private set; }
+        internal PlayerDamageSettings Damage => BuilderValidation.Required(_damage, nameof(Damage));
         /// <summary>
         /// 開始属性のスキルの追加倍率の取得口を取得する。
         /// </summary>
-        internal Func<Character, float> DamageMultiplier => _damageMultiplier!;
+        internal Func<Character, float> DamageMultiplier => BuilderValidation.Required(_damageMultiplier, nameof(DamageMultiplier));
 
         /// <summary>
         /// 攻撃の通し番号を取得する関数を指定する。
@@ -244,25 +235,13 @@ internal sealed class AttackSession {
 
         }
         /// <summary>
-        /// Profileに置いた共通Damageの参照表を指定する。
+        /// Playerの攻撃Damage設定を指定する。
         /// </summary>
-        /// <param name = "value">Profileに置いた共通Damageの参照表</param>
+        /// <param name = "value">Playerの攻撃Damage設定</param>
         /// <returns>このBuilder</returns>
         public Builder WithDamage(PlayerDamageSettings value) {
 
             _damage = value;
-            return this;
-
-        }
-        /// <summary>
-        /// Fullとして使用する構築値を指定する。
-        /// </summary>
-        /// <param name = "value">Fullとして使用する構築値</param>
-        /// <returns>このBuilder</returns>
-        public Builder WithFull(bool value) {
-
-            Full = value;
-            _hasFull = true;
             return this;
 
         }
@@ -305,12 +284,6 @@ internal sealed class AttackSession {
             if (_damage is null) {
 
                 missing.Add(nameof(Damage));
-
-            }
-
-            if (!_hasFull) {
-
-                missing.Add(nameof(Full));
 
             }
 

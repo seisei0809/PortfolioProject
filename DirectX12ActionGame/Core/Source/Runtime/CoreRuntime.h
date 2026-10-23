@@ -4,6 +4,8 @@
 #include "CoreBuildSettings.h"
 #include "NativeRuntimeBackend.h"
 
+struct DecalDrawData;
+
 /// <summary>
 /// AssetPackを所有し、C ABIからNative Runtime BackendへEngine操作を配送する。
 /// </summary>
@@ -86,6 +88,16 @@ public:
 	/// <param name="camera">描画とAudio Listenerへ反映するCamera Data</param>
 	void SetCamera(const CoreCameraData& camera);
 	/// <summary>
+	/// Skyboxと距離Fogの設定を描画担当へ渡す。
+	/// </summary>
+	/// <param name="environment">描画する環境設定</param>
+	void SetEnvironment(const CoreEnvironmentData& environment);
+	/// <summary>
+	/// 検証・Handle解決済みのデカール一覧を描画担当へ渡す。
+	/// </summary>
+	/// <param name="decals">描画順の投影箱</param>
+	void SetDecals(const std::vector<DecalDrawData>& decals);
+	/// <summary>
 	/// Render Settingsを設定する。
 	/// </summary>
 	/// <param name="renderSettings">描画へ反映する設定Data</param>
@@ -158,6 +170,13 @@ public:
 	/// <returns>指定SlotのGamepad状態を返す。</returns>
 	CoreGamepadState GetGamepadState(int gamepadIndex) const;
 	/// <summary>
+	/// 接続中の全GamepadへRumbleを送る。
+	/// </summary>
+	/// <param name="lowFrequency">低周波モーターの強さ（0から1）</param>
+	/// <param name="highFrequency">高周波モーターの強さ（0から1）</param>
+	/// <param name="durationMilliseconds">Rumbleの持続時間（ミリ秒）</param>
+	void SetGamepadRumble(float lowFrequency, float highFrequency, std::uint32_t durationMilliseconds);
+	/// <summary>
 	/// Modelを生成する。
 	/// </summary>
 	/// <param name="createData">createへ適用するData</param>
@@ -217,6 +236,12 @@ public:
 	/// <param name="speed">再生または移動に使用するSpeed</param>
 	void SetModelAnimationPlayback(std::uint64_t modelId, bool loop, float speed);
 	/// <summary>
+	/// 現在Clipの指定秒へ移り、切替中の補間と揺れ物を再同期する。
+	/// </summary>
+	/// <param name="modelId">対象ModelのRuntime ID</param>
+	/// <param name="seconds">0以上の有限秒。準備済みClipの終端を超える値は終端へ収める</param>
+	void SetModelAnimationTime(std::uint64_t modelId, float seconds);
+	/// <summary>
 	/// Model Animation Finishedかどうかを確認する。
 	/// </summary>
 	/// <param name="modelId">対象ModelのRuntime ID</param>
@@ -268,6 +293,12 @@ public:
 	/// <param name="modelId">対象Model ID</param>
 	/// <param name="renderLayer">Sceneまたは画面効果後</param>
 	void SetModelRenderLayer(std::uint64_t modelId, CoreRenderLayer renderLayer);
+	/// <summary>
+	/// 対象Modelの不透明面へ投影を重ねるかを設定する。
+	/// </summary>
+	/// <param name="modelId">対象Model ID</param>
+	/// <param name="receivesDecals">投影を受けるか</param>
+	void SetModelReceivesDecals(std::uint64_t modelId, bool receivesDecals);
 	/// <summary>
 	/// 非Instanced Modelの全SlotのMaterialを上書きする。
 	/// </summary>
@@ -389,8 +420,8 @@ public:
 	/// </summary>
 	/// <param name="materialId">対象MaterialのRuntime ID</param>
 	/// <param name="useSkinning">SkinningのModel描画</param>
-	/// <param name="fullscreen">画面全体の描画</param>
-	void PrepareMaterial(std::uint64_t materialId, bool useSkinning, bool fullscreen);
+	/// <param name="usage">Model・Fullscreen・Decalの準備用途</param>
+	void PrepareMaterial(std::uint64_t materialId, bool useSkinning, CoreMaterialUsage usage);
 	/// <summary>
 	/// Post Processをクリアする。
 	/// </summary>
@@ -593,6 +624,21 @@ public:
 	/// <returns>取得したPhysics Body Transformを返す。</returns>
 	Transform GetPhysicsBodyTransform(std::uint64_t bodyId) const;
 	/// <summary>
+	/// Actorを維持して形状の寸法を更新する。
+	/// </summary>
+	/// <param name="bodyId">更新するBody</param>
+	/// <param name="size">正の有限な全寸法</param>
+	void ResizePhysicsBody(std::uint64_t bodyId, const DirectX::XMFLOAT3& size);
+	/// <summary>
+	/// 最新のPhysX形状を移動前から現在位置まで掃引する。
+	/// </summary>
+	/// <param name="triggerBodyId">移動するTrigger</param>
+	/// <param name="otherBodyId">検査するBody</param>
+	/// <param name="previousPosition">移動前の中心</param>
+	/// <param name="fraction">最初の接触割合</param>
+	/// <returns>接触した場合はtrue</returns>
+	bool SweepPhysicsBody(std::uint64_t triggerBodyId, std::uint64_t otherBodyId, const DirectX::XMFLOAT3& previousPosition, float& fraction) const;
+	/// <summary>
 	/// Physics Body Trigger Overlappingかどうかを確認する。
 	/// </summary>
 	/// <param name="triggerBodyId">操作対象triggerBodyのRuntime ID</param>
@@ -671,6 +717,11 @@ public:
 	/// </summary>
 	/// <param name="effectHandle">対象Particle EffectのHandle</param>
 	void StopParticleEffect(int effectHandle);
+	/// <summary>
+	/// Effekseer Systemを参照する。所有権はRenderingSystemに残る。
+	/// </summary>
+	/// <returns>Effekseer Systemへの参照</returns>
+	EffekseerSystem& Effekseer();
 
 private:
 	// Settingsを保持する。

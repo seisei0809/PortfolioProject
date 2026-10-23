@@ -1,4 +1,5 @@
 ﻿using Seisei3DActionGame.Framework;
+using Seisei3DActionGame.Gameplay;
 using Seisei3DActionGame.Native;
 
 namespace Seisei3DActionGame.Physics;
@@ -19,10 +20,10 @@ public abstract class PhysicsCollider : Component {
     [SerializeField]
     private bool isTrigger = false;
     /// <summary>
-    /// Physics Debug Drawを有効化するかを保持する。
+    /// 全体のPhysics DebugがONの時に表示するかを保持する。既定で表示対象とする。
     /// </summary>
     [SerializeField]
-    private bool debugDraw = false;
+    private bool debugDraw = true;
     /// <summary>
     /// Collisionを無効化するかを保持する。
     /// </summary>
@@ -137,11 +138,13 @@ public abstract class PhysicsCollider : Component {
     /// </summary>
     internal void ValidateSettings() {
 
-        if (size.Length != 3 || size.Any(value => !float.IsFinite(value) || value <= 0.0f) || !float.IsFinite(staticFriction) || staticFriction < 0.0f || !float.IsFinite(dynamicFriction) || dynamicFriction < 0.0f || !float.IsFinite(restitution) || restitution is < 0.0f or > 1.0f || !PhysicsCollisionLayers.IsValid(collisionLayer) || !PhysicsCollisionLayers.IsValid(collisionMask)) {
-
-            throw new InvalidDataException("PhysicsCollider size, material, or collision layer settings are invalid.");
-
-        }
+        SettingsValidation.Require(size.Length == 3, "PhysicsCollider.size", "three values required");
+        SettingsValidation.Require(size.All(value => float.IsFinite(value) && value > 0.0f), "PhysicsCollider.size", "positive finite values required");
+        SettingsValidation.Number(staticFriction, "PhysicsCollider.staticFriction", 0.0f);
+        SettingsValidation.Number(dynamicFriction, "PhysicsCollider.dynamicFriction", 0.0f);
+        SettingsValidation.Number(restitution, "PhysicsCollider.restitution", 0.0f, 1.0f);
+        SettingsValidation.Require(PhysicsCollisionLayers.IsValid(collisionLayer), "PhysicsCollider.collisionLayer", "gameplay layer range required");
+        SettingsValidation.Require(PhysicsCollisionLayers.IsValid(collisionMask), "PhysicsCollider.collisionMask", "gameplay layer range required");
 
     }
 

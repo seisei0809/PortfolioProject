@@ -6,7 +6,7 @@ namespace Seisei3DActionGame.Gameplay;
 /// <summary>
 /// 被弾による硬直。攻撃元の反対側へ押し出され、被弾Timelineが終わると移動状態へ戻る。
 /// </summary>
-internal sealed class PlayerHitState : IState<PlayerStateLifetime> {
+internal sealed class PlayerHitState : PlayerState {
 
     /// <summary>
     /// PlayerHitReactionSettingsの依存を保持する。
@@ -41,10 +41,6 @@ internal sealed class PlayerHitState : IState<PlayerStateLifetime> {
     /// </summary>
     private readonly PlayerActionCoordinator _actions;
     /// <summary>
-    /// PlayerStatePresentationの依存を保持する。
-    /// </summary>
-    private readonly PlayerStatePresentation Presentation;
-    /// <summary>
     /// 受けたDamageを保持する。
     /// </summary>
     private readonly DamageInfo _damage;
@@ -54,37 +50,42 @@ internal sealed class PlayerHitState : IState<PlayerStateLifetime> {
     private float _knockbackElapsed;
 
     /// <summary>
-    /// 行動の表示名を取得する。
+    /// 検証済みの依存と被弾情報を、このPlayerHitStateへ固定する。
     /// </summary>
-    public string DisplayName => Presentation.DisplayName;
-    /// <summary>
-    /// 表情の参照キーを取得する。
-    /// </summary>
-    public string ExpressionKey => Presentation.Expression;
-    /// <summary>
-    /// 表情の優先度を取得する。
-    /// </summary>
-    public int ExpressionPriority => Presentation.Priority;
+    /// <param name = "builder">必須項目を確認した構築設定</param>
+    private PlayerHitState(Builder builder) : base(builder.Presentation) {
+
+        _damage = builder.Damage;
+        _hitSettings = builder.HitSettings;
+        _motion = builder.Motion;
+        _hitTimeline = builder.HitTimeline;
+        _animation = builder.Animation;
+        _timelinePlayer = builder.TimelinePlayer;
+        _events = builder.Events;
+        _input = builder.Input;
+        _actions = builder.Actions;
+
+    }
 
     /// <summary>
     /// 攻撃元へ向き直し、被弾Timelineを再生する。
     /// </summary>
-    /// <param name = "owner">行動を所有するCharacterまたはStateのLifecycle</param>
-    public void Enter(PlayerStateLifetime owner) {
+    /// <param name = "owner">状態が行動を実行するPlayerの共通Lifetime</param>
+    public override void Enter(PlayerStateLifetime owner) {
 
         _knockbackElapsed = 0.0f;
-        _motion.Motor.FaceImmediately(_damage.Source.Position - _motion.Position);
-        ActionTimeline timeline = _hitTimeline!;
-        _animation!.Play(new AnimationPlayback() { Clip = timeline.Animation, Loop = false, Restart = true, Speed = timeline.AnimationSpeed });
-        _timelinePlayer.Start(timeline, timelineEvent => _events!.Dispatch(new TimelineDispatch() { TimelineEvent = timelineEvent, Target = _damage.Source }));
+        _motion.FaceToward(_damage.Source);
+        ActionTimeline timeline = _hitTimeline;
+        _animation.Play(new AnimationPlayback() { Clip = timeline.Animation, Loop = false, Restart = true, Speed = timeline.AnimationSpeed });
+        _timelinePlayer.Start(timeline, timelineEvent => _events.Dispatch(new TimelineDispatch() { TimelineEvent = timelineEvent, Target = _damage.Source }));
 
     }
     /// <summary>
     /// 押し出しとTimelineを進め、終われば移動状態へ戻る。回避で抜けられる時間窓があれば割り込む。
     /// </summary>
-    /// <param name = "owner">行動を所有するCharacterまたはStateのLifecycle</param>
+    /// <param name = "owner">状態が行動を実行するPlayerの共通Lifetime</param>
     /// <param name = "deltaSeconds">このFrameで進める実時間の秒数</param>
-    public void Tick(PlayerStateLifetime owner, float deltaSeconds) {
+    public override void Tick(PlayerStateLifetime owner, float deltaSeconds) {
 
         if (deltaSeconds <= 0.0f) {
 
@@ -99,13 +100,13 @@ internal sealed class PlayerHitState : IState<PlayerStateLifetime> {
             float previous = _knockbackElapsed / knockbackSeconds;
             _knockbackElapsed = MathF.Min(knockbackSeconds, _knockbackElapsed + deltaSeconds);
             float current = _knockbackElapsed / knockbackSeconds;
-            float travelled = (1.0f - (1.0f - current) * (1.0f - current)) - (1.0f - (1.0f - previous) * (1.0f - previous));
+            float travelled = EaseCurves.EaseOutQuadratic(current) - EaseCurves.EaseOutQuadratic(previous);
             _motion.Motor.MoveHorizontal(_damage.Knockback * travelled);
 
         }
 
-        _timelinePlayer.Advance(deltaSeconds, timelineEvent => _events!.Dispatch(new TimelineDispatch() { TimelineEvent = timelineEvent, Target = _damage.Source }));
-        if (_timelinePlayer.CanCancelInto("dodge") && _input.ConsumeDodge() && _actions.StartDodge()) {
+        _timelinePlayer.Advance(deltaSeconds, timelineEvent => _events.Dispatch(new TimelineDispatch() { TimelineEvent = timelineEvent, Target = _damage.Source }));
+        if (_actions.TryStartBufferedAction(PlayerActionChoices.DodgeOnly(_timelinePlayer))) {
 
             return;
 
@@ -121,49 +122,19 @@ internal sealed class PlayerHitState : IState<PlayerStateLifetime> {
     /// <summary>
     /// Timelineを止める。
     /// </summary>
-    /// <param name = "owner">行動を所有するCharacterまたはStateのLifecycle</param>
-    public void Exit(PlayerStateLifetime owner) {
+    /// <param name = "owner">状態が行動を実行するPlayerの共通Lifetime</param>
+    public override void Exit(PlayerStateLifetime owner) {
 
         _timelinePlayer.Stop();
 
     }
-
-    /// <summary>
-    /// 検証済みBuilderの値を、このPlayerHitStateへ固定する。
-    /// </summary>
-    /// <param name = "builder">必須項目を確認した構築設定</param>
-    private PlayerHitState(Builder builder) {
-
-        DamageInfo damage = builder.Damage;
-        PlayerHitReactionSettings hitSettings = builder.HitSettings;
-        PlayerMotion motion = builder.Motion;
-        ActionTimeline hitTimeline = builder.HitTimeline;
-        PlayerAnimator animation = builder.Animation;
-        ActionTimelinePlayer timelinePlayer = builder.TimelinePlayer;
-        TimelineEventDispatcher events = builder.Events;
-        PlayerInputReader input = builder.Input;
-        PlayerActionCoordinator actions = builder.Actions;
-        PlayerStatePresentation presentation = builder.Presentation;
-        _hitSettings = hitSettings;
-        _motion = motion;
-        _hitTimeline = hitTimeline;
-        _animation = animation;
-        _timelinePlayer = timelinePlayer;
-        _events = events;
-        _input = input;
-        _actions = actions;
-        Presentation = presentation;
-        _damage = damage;
-
-    }
-
     /// <summary>
     /// PlayerHitStateの依存と開始設定を名前付きで組み立てる。
     /// </summary>
     public sealed class Builder {
 
         /// <summary>
-        /// Profileに置いた共通Damageの参照表を保持する。
+        /// 受けた被弾の情報（攻撃元・押し出し量など）を保持する。
         /// </summary>
         private DamageInfo? _damage;
         /// <summary>
@@ -187,7 +158,7 @@ internal sealed class PlayerHitState : IState<PlayerStateLifetime> {
         /// </summary>
         private ActionTimelinePlayer? _timelinePlayer;
         /// <summary>
-        /// 検証するTimelineイベントの一覧を保持する。
+        /// Timelineイベントを登録Handlerへ配信する実行口を保持する。
         /// </summary>
         private TimelineEventDispatcher? _events;
         /// <summary>
@@ -204,50 +175,50 @@ internal sealed class PlayerHitState : IState<PlayerStateLifetime> {
         private PlayerStatePresentation? _presentation;
 
         /// <summary>
-        /// Profileに置いた共通Damageの参照表を保持する。
+        /// 受けた被弾の情報を取得する。
         /// </summary>
-        internal DamageInfo Damage => _damage!.Value;
+        internal DamageInfo Damage => BuilderValidation.RequiredValue(_damage, nameof(Damage));
         /// <summary>
-        /// 被弾時の押し出し・減衰・復帰の設定を保持する。
+        /// 被弾時の押し出し・減衰・復帰の設定を取得する。
         /// </summary>
-        internal PlayerHitReactionSettings HitSettings => _hitSettings!;
+        internal PlayerHitReactionSettings HitSettings => BuilderValidation.Required(_hitSettings, nameof(HitSettings));
         /// <summary>
-        /// 位置・向き・速度を扱う移動契約を保持する。
+        /// 位置・向き・速度を扱う移動契約を取得する。
         /// </summary>
-        internal PlayerMotion Motion => _motion!;
+        internal PlayerMotion Motion => BuilderValidation.Required(_motion, nameof(Motion));
         /// <summary>
-        /// 被弾Clipと取消窓のTimelineを保持する。
+        /// 被弾Clipと取消窓のTimelineを取得する。
         /// </summary>
-        internal ActionTimeline HitTimeline => _hitTimeline!;
+        internal ActionTimeline HitTimeline => BuilderValidation.Required(_hitTimeline, nameof(HitTimeline));
         /// <summary>
-        /// Clipを再生するAnimation契約を保持する。
+        /// Clipを再生するAnimation契約を取得する。
         /// </summary>
-        internal PlayerAnimator Animation => _animation!;
+        internal PlayerAnimator Animation => BuilderValidation.Required(_animation, nameof(Animation));
         /// <summary>
-        /// 行動の時刻とイベントを管理するTimelineを保持する。
+        /// 行動の時刻とイベントを管理するTimelineを取得する。
         /// </summary>
-        internal ActionTimelinePlayer TimelinePlayer => _timelinePlayer!;
+        internal ActionTimelinePlayer TimelinePlayer => BuilderValidation.Required(_timelinePlayer, nameof(TimelinePlayer));
         /// <summary>
-        /// Timelineイベントを登録Handlerへ配信する実行口を保持する。
+        /// Timelineイベントを登録Handlerへ配信する実行口を取得する。
         /// </summary>
-        internal TimelineEventDispatcher Events => _events!;
+        internal TimelineEventDispatcher Events => BuilderValidation.Required(_events, nameof(Events));
         /// <summary>
-        /// 先行入力と移動意図を読み取る入力契約を保持する。
+        /// 先行入力と移動意図を読み取る入力契約を取得する。
         /// </summary>
-        internal PlayerInputReader Input => _input!;
+        internal PlayerInputReader Input => BuilderValidation.Required(_input, nameof(Input));
         /// <summary>
-        /// 入力意図を状態遷移へ変換する行動契約を保持する。
+        /// 入力を検査して状態遷移を要求する行動契約を取得する。
         /// </summary>
-        internal PlayerActionCoordinator Actions => _actions!;
+        internal PlayerActionCoordinator Actions => BuilderValidation.Required(_actions, nameof(Actions));
         /// <summary>
-        /// 表示名・表情または描画部品の所有者を保持する。
+        /// 表示名・表情または描画部品の所有者を取得する。
         /// </summary>
-        internal PlayerStatePresentation Presentation => _presentation!;
+        internal PlayerStatePresentation Presentation => BuilderValidation.Required(_presentation, nameof(Presentation));
 
         /// <summary>
-        /// Profileに置いた共通Damageの参照表を指定する。
+        /// 受けた被弾の情報を指定する。
         /// </summary>
-        /// <param name = "value">Profileに置いた共通Damageの参照表</param>
+        /// <param name = "value">受けた被弾の情報</param>
         /// <returns>このBuilder</returns>
         public Builder WithDamage(DamageInfo value) {
 
@@ -333,9 +304,9 @@ internal sealed class PlayerHitState : IState<PlayerStateLifetime> {
 
         }
         /// <summary>
-        /// 入力意図を状態遷移へ変換する行動契約を指定する。
+        /// 入力を検査して状態遷移を要求する行動契約を指定する。
         /// </summary>
-        /// <param name = "value">入力意図を状態遷移へ変換する行動契約</param>
+        /// <param name = "value">入力を検査して状態遷移を要求する行動契約</param>
         /// <returns>このBuilder</returns>
         public Builder WithActions(PlayerActionCoordinator value) {
 
@@ -361,72 +332,17 @@ internal sealed class PlayerHitState : IState<PlayerStateLifetime> {
         public PlayerHitState Build() {
 
             List<string> missing = [];
-            if (_damage is null) {
-
-                missing.Add(nameof(Damage));
-
-            }
-
-            if (_hitSettings is null) {
-
-                missing.Add(nameof(HitSettings));
-
-            }
-
-            if (_motion is null) {
-
-                missing.Add(nameof(Motion));
-
-            }
-
-            if (_hitTimeline is null) {
-
-                missing.Add(nameof(HitTimeline));
-
-            }
-
-            if (_animation is null) {
-
-                missing.Add(nameof(Animation));
-
-            }
-
-            if (_timelinePlayer is null) {
-
-                missing.Add(nameof(TimelinePlayer));
-
-            }
-
-            if (_events is null) {
-
-                missing.Add(nameof(Events));
-
-            }
-
-            if (_input is null) {
-
-                missing.Add(nameof(Input));
-
-            }
-
-            if (_actions is null) {
-
-                missing.Add(nameof(Actions));
-
-            }
-
-            if (_presentation is null) {
-
-                missing.Add(nameof(Presentation));
-
-            }
-
-            if (missing.Count > 0) {
-
-                throw new InvalidOperationException("PlayerHitState.Builder missing: " + string.Join(", ", missing));
-
-            }
-
+            BuilderValidation.RequireValue(missing, nameof(Damage), _damage);
+            BuilderValidation.RequireValue(missing, nameof(HitSettings), _hitSettings);
+            BuilderValidation.RequireValue(missing, nameof(Motion), _motion);
+            BuilderValidation.RequireValue(missing, nameof(HitTimeline), _hitTimeline);
+            BuilderValidation.RequireValue(missing, nameof(Animation), _animation);
+            BuilderValidation.RequireValue(missing, nameof(TimelinePlayer), _timelinePlayer);
+            BuilderValidation.RequireValue(missing, nameof(Events), _events);
+            BuilderValidation.RequireValue(missing, nameof(Input), _input);
+            BuilderValidation.RequireValue(missing, nameof(Actions), _actions);
+            BuilderValidation.RequireValue(missing, nameof(Presentation), _presentation);
+            BuilderValidation.ThrowIfMissing("PlayerHitState.Builder", missing);
             return new PlayerHitState(this);
 
         }

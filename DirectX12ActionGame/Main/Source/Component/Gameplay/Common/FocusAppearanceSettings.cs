@@ -28,18 +28,25 @@ public sealed class FocusAppearanceSettings : IValidatable {
     /// Bloom込みのScene表示をそのまま残すSlot名を取得または設定する。
     /// </summary>
     public List<string> RetainedSceneSlots { get; set; } = [];
-
     /// <summary>
     /// 表示色と参照先の欠落・不正値を拒否する。
     /// </summary>
     /// <param name = "path">設定のPath</param>
     public void Validate(string path) {
 
-        if (OverlayOffsetsPixels is null || OverlayOffsetsPixels.Length is < 1 or > 8 || OverlayOffsetsPixels.Any(v => !float.IsFinite(v)) || string.IsNullOrWhiteSpace(OverlayMaterial) || RetainedSceneSlots is null || RetainedSceneSlots.Any(slot => string.IsNullOrWhiteSpace(slot) || slot.Contains('\0')) || !Enum.IsDefined(OverlayLayer)) {
+        SettingsValidation.NotNull(OverlayOffsetsPixels, $"{path}.overlayOffsetsPixels", "overlay offsets required");
+        SettingsValidation.Require(OverlayOffsetsPixels.Length is >= 1 and <= 8, $"{path}.overlayOffsetsPixels", "one to eight offsets required");
+        SettingsValidation.Require(OverlayOffsetsPixels.All(v => float.IsFinite(v)), $"{path}.overlayOffsetsPixels", "finite offsets required");
+        SettingsValidation.Text(OverlayMaterial, $"{path}.overlayMaterial");
+        SettingsValidation.NotNull(RetainedSceneSlots, $"{path}.retainedSceneSlots", "retained scene slots required");
+        foreach (string slot in RetainedSceneSlots) {
 
-            throw new InvalidDataException($"Invalid focus appearance: {path}");
+            SettingsValidation.Text(slot, $"{path}.retainedSceneSlots");
+            SettingsValidation.Require(!slot.Contains('\0'), $"{path}.retainedSceneSlots", "slot name must not contain NUL");
 
         }
+
+        SettingsValidation.Require(Enum.IsDefined(OverlayLayer), $"{path}.overlayLayer", "defined overlay layer required");
 
     }
 

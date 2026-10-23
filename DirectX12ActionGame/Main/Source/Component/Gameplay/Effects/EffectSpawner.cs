@@ -25,9 +25,9 @@ public sealed class EffectSpawner : Component {
     private int maximumActive = 4;
 
     /// <summary>
-    /// 再生中のEffectを古い順に保持する。
+    /// 再生中のEffectを古い順に保持する。上限・追い出し・解放の共通処理を使う。
     /// </summary>
-    private readonly List<ActiveEffect> _active = [];
+    private readonly ActiveEffectBook<ActiveEffect> _active = new();
     /// <summary>
     /// Effect JSONごとに必要なTextureのPack内Pathを保持する。Textureを使わない場合はnull。
     /// </summary>
@@ -38,11 +38,8 @@ public sealed class EffectSpawner : Component {
     /// </summary>
     public override void Start() {
 
-        if (preload is null || maximumActive <= 0) {
-
-            throw new InvalidDataException("EffectSpawner settings are invalid.");
-
-        }
+        SettingsValidation.NotNull(preload, "effectSpawner.preload", "preload settings required");
+        SettingsValidation.Require(maximumActive > 0, "effectSpawner.maximumActive", "positive maximumActive required");
 
         foreach (string effect in preload) {
 
@@ -57,7 +54,7 @@ public sealed class EffectSpawner : Component {
     /// <param name = "deltaSeconds">経過秒数</param>
     public override void Update(float deltaSeconds) {
 
-        foreach (ActiveEffect active in _active) {
+        foreach (ActiveEffect active in _active.Entries) {
 
             if (active.Owner is null || !active.Owner.IsRuntimeReady || !active.Effect.IsPlaying) {
 
@@ -82,16 +79,7 @@ public sealed class EffectSpawner : Component {
     /// <param name = "deltaSeconds">経過秒数</param>
     public override void LateUpdate(float deltaSeconds) {
 
-        for (int index = _active.Count - 1; index >= 0; --index) {
-
-            if (!_active[index].Effect.IsPlaying) {
-
-                _active[index].Effect.Dispose();
-                _active.RemoveAt(index);
-
-            }
-
-        }
+        _active.RemoveFinished(active => active.Effect.IsPlaying, active => active.Effect.Dispose());
 
     }
     /// <summary>
@@ -99,13 +87,7 @@ public sealed class EffectSpawner : Component {
     /// </summary>
     public override void OnDestroy() {
 
-        foreach (ActiveEffect active in _active) {
-
-            active.Effect.Dispose();
-
-        }
-
-        _active.Clear();
+        _active.Clear(active => active.Effect.Dispose());
 
     }
 
@@ -116,7 +98,7 @@ public sealed class EffectSpawner : Component {
     /// <param name = "position">World空間の発生位置</param>
     /// <param name = "scale">今回適用する速度または演出の倍率</param>
     /// <param name = "timeScale">Particleの更新時間へ掛ける倍率</param>
-    /// <param name = "owner">行動を所有するCharacterまたはStateのLifecycle</param>
+    /// <param name = "owner">効果を出す所有者のCharacter</param>
     /// <param name = "rotation">発射時に固定するWorld回転</param>
     /// <returns>Spawnの処理結果</returns>
     internal NativeParticleEffect? Spawn(string effect, Vector3 position, float scale = 1.0f, float timeScale = 1.0f, Character? owner = null, Vector3 rotation = default) {
@@ -135,13 +117,12 @@ public sealed class EffectSpawner : Component {
         }
 
         // 上限を超える時は一番古いEffectを止めて枠を空ける。
-        if (_active.Count >= maximumActive) {
+        _active.EvictOldestIfFull(maximumActive, active => {
 
-            _active[0].Effect.Stop();
-            _active[0].Effect.Dispose();
-            _active.RemoveAt(0);
+            active.Effect.Stop();
+            active.Effect.Dispose();
 
-        }
+        });
 
         NativeParticleEffect played = Core.PlayParticleEffect(AssetPath.Normalize(effect), new Vector3(position.X, position.Y, position.Z));
         if (scale != 1.0f) {
@@ -163,7 +144,7 @@ public sealed class EffectSpawner : Component {
 
         }
 
-        _active.Add(new ActiveEffect(played, owner, effectiveTimeScale));
+        _active.Add(new ActiveEffect { Effect = played, Owner = owner, TimeScale = effectiveTimeScale });
         return played;
 
     }
@@ -174,7 +155,7 @@ public sealed class EffectSpawner : Component {
     /// <param name = "position">World位置</param>
     internal void Move(NativeParticleEffect effect, Vector3 position) {
 
-        if (_active.Any(active => ReferenceEquals(active.Effect, effect)) && effect.IsPlaying) {
+        if (_active.Entries.Any(active => ReferenceEquals(active.Effect, effect)) && effect.IsPlaying) {
 
             effect.SetPosition(position.X, position.Y, position.Z);
 
@@ -214,7 +195,6 @@ public sealed class EffectSpawner : Component {
         return texture;
 
     }
-
     /// <summary>
     /// 再生中のEffectと、その持ち主・今の時間倍率。
     /// </summary>
@@ -223,29 +203,15 @@ public sealed class EffectSpawner : Component {
         /// <summary>
         /// 再生中のNative Effectを保持する。
         /// </summary>
-        public NativeParticleEffect Effect { get; }
+        public required NativeParticleEffect Effect { get; init; }
         /// <summary>
         /// Effectを出したCharacterを保持する。持ち主がいなければnull。
         /// </summary>
-        public Character? Owner { get; }
+        public Character? Owner { get; init; }
         /// <summary>
         /// Effectへ設定済みの時間倍率を取得または設定する。
         /// </summary>
         public float TimeScale { get; set; }
-
-        /// <summary>
-        /// ActiveEffectを再生中のEffectと持ち主で初期化する。
-        /// </summary>
-        /// <param name = "effect">再生中のNative Effect</param>
-        /// <param name = "owner">Effectを出したCharacter。いなければnull</param>
-        /// <param name = "timeScale">設定済みの時間倍率</param>
-        public ActiveEffect(NativeParticleEffect effect, Character? owner, float timeScale) {
-
-            Effect = effect;
-            Owner = owner;
-            TimeScale = timeScale;
-
-        }
 
     }
 

@@ -9,6 +9,10 @@ internal abstract class PlayerSkill {
     /// 所有者の必要な機能を取得する。
     /// </summary>
     protected PlayerSkillContext Context { get; }
+    /// <summary>
+    /// 使用可能になるまでの進み具合を0から1で取得する。
+    /// </summary>
+    protected abstract float ChargeRatio { get; }
 
     /// <summary>
     /// スキルの識別子を取得する。
@@ -23,15 +27,15 @@ internal abstract class PlayerSkill {
     /// </summary>
     internal abstract bool CanUse { get; }
     /// <summary>
-    /// HUDへ表示する状態を取得する。
+    /// HUDのゲージの割合（0から1）を取得する。使用可能なときだけ1になる。
     /// </summary>
-    internal abstract string StatusText { get; }
+    internal float GaugeRatio => CanUse ? 1.0f : Math.Clamp(ChargeRatio, 0.0f, 0.99f);
 
     /// <summary>
     /// 識別子と必要な機能を保持する。
     /// </summary>
     /// <param name = "id">登録対象を識別するID</param>
-    /// <param name = "context">Core・Asset・Input・Sceneの共有サービス</param>
+    /// <param name = "context">スキルが使う実行文脈</param>
     protected PlayerSkill(string id, PlayerSkillContext context) {
 
         Id = id;
@@ -59,6 +63,12 @@ internal abstract class PlayerSkill {
     /// 状態と見た目を初期化する。
     /// </summary>
     internal abstract void Reset();
+    /// <summary>
+    /// 区切りの突破時に敵へ残した蓄積・領域を解除する。スキルの使用条件は初期化しない。
+    /// </summary>
+    internal virtual void EndEncounter() {
+
+    }
     /// <summary>
     /// 死亡・無効化・破棄で回避特典の飛行や拘束を解除する。
     /// </summary>

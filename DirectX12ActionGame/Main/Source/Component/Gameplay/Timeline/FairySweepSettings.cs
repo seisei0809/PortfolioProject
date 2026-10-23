@@ -10,9 +10,9 @@ public sealed class FairySweepSettings {
     /// </summary>
     public float Radius { get; set; }
     /// <summary>
-    /// 爪の接触判定の太さをメートルで取得または設定する。
+    /// 到着位置へ置く箱の全幅・全高・奥行き（m）を取得または設定する。
     /// </summary>
-    public float HitRadius { get; set; }
+    public float[] HitboxSize { get; set; } = [];
     /// <summary>
     /// 左から右は正、右から左は負の掃引角度を取得または設定する。
     /// </summary>

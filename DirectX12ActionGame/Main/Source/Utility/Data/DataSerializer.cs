@@ -1,4 +1,5 @@
-﻿using System.Text.Json;
+﻿using Seisei3DActionGame.Data;
+using System.Text.Json;
 using System.Text.Json.Serialization;
 using Seisei3DActionGame.Assets;
 
@@ -12,11 +13,15 @@ public static class DataSerializer {
     /// <summary>
     /// 読み込み用の共通設定を保持する。
     /// </summary>
-    private static readonly JsonSerializerOptions s_options = CreateOptions(indented: false);
+    private static JsonSerializerOptions? s_options;
     /// <summary>
     /// 書き出し用の共通設定を保持する。読みやすいように字下げする。
     /// </summary>
-    private static readonly JsonSerializerOptions s_writeOptions = CreateOptions(indented: true);
+    private static JsonSerializerOptions? s_writeOptions;
+    /// <summary>
+    /// 起動時に登録された型付きConverterを保持する。Optionsを作った後は変更できない。
+    /// </summary>
+    private static readonly List<JsonConverter> s_extraConverters = [];
 
     /// <summary>
     /// 木として読む時の設定を取得する。
@@ -28,6 +33,30 @@ public static class DataSerializer {
 
     };
 
+    /// <summary>
+    /// 読み込み用の共通設定を取得する。最初の利用時に作る。
+    /// </summary>
+    private static JsonSerializerOptions ReadOptions => s_options ??= CreateOptions(indented: false);
+    /// <summary>
+    /// 書き出し用の共通設定を取得する。最初の利用時に作る。
+    /// </summary>
+    private static JsonSerializerOptions WriteOptions => s_writeOptions ??= CreateOptions(indented: true);
+
+    /// <summary>
+    /// 読み込み・書き出しを始める前に、種類表を使うConverterを登録する。
+    /// </summary>
+    /// <param name = "converters">データ読込の窓口へ追加するConverter</param>
+    public static void ConfigureConverters(IEnumerable<JsonConverter> converters) {
+
+        if (s_options is not null || s_writeOptions is not null) {
+
+            throw new InvalidOperationException("DataSerializer converters must be configured before the first read or write.");
+
+        }
+
+        s_extraConverters.AddRange(converters);
+
+    }
     /// <summary>
     /// Pack内PathのデータをT型として読み込む。空のデータや解析できないデータは、Pathつきの例外にする。
     /// </summary>
@@ -92,7 +121,7 @@ public static class DataSerializer {
 
         try {
 
-            return JsonSerializer.Deserialize<T>(stream, s_options) ?? throw new InvalidDataException($"Data is empty: {source}");
+            return DataValidation.Required(JsonSerializer.Deserialize<T>(stream, ReadOptions), $"Data is empty: {source}");
 
         }
         catch (JsonException exception) {
@@ -111,7 +140,7 @@ public static class DataSerializer {
 
         try {
 
-            return node.Element.Deserialize<T>(s_options);
+            return node.Element.Deserialize<T>(ReadOptions);
 
         }
         catch (JsonException exception) {
@@ -125,13 +154,13 @@ public static class DataSerializer {
     /// 木を実行時に決まる型へ変換する。Componentの保存項目の読み込みに使う。
     /// </summary>
     /// <param name = "node">Scene JSONの読み込み対象Node</param>
-    /// <param name = "type">登録表で選択する実装の識別子</param>
+    /// <param name = "type">変換先の型</param>
     /// <returns>変換した値</returns>
     public static object? Deserialize(DataNode node, Type type) {
 
         try {
 
-            return node.Element.Deserialize(type, s_options);
+            return node.Element.Deserialize(type, ReadOptions);
 
         }
         catch (JsonException exception) {
@@ -144,16 +173,16 @@ public static class DataSerializer {
     /// <summary>
     /// 値を文字列へ書き出す。
     /// </summary>
-    /// <param name = "value">この項目に指定する値</param>
+    /// <param name = "value">変換する値</param>
     /// <returns>JSON文字列</returns>
-    public static string Serialize<T>(T value) => JsonSerializer.Serialize(value, s_writeOptions);
+    public static string Serialize<T>(T value) => JsonSerializer.Serialize(value, WriteOptions);
     /// <summary>
     /// 実行時の型で値を文字列へ書き出す。名前と値を持つ辞書や配列を入れ子にした値もそのまま書き出せる。
     /// </summary>
-    /// <param name = "value">この項目に指定する値</param>
-    /// <param name = "type">登録表で選択する実装の識別子</param>
+    /// <param name = "value">変換する値</param>
+    /// <param name = "type">変換先の型</param>
     /// <returns>JSON文字列</returns>
-    public static string Serialize(object? value, Type type) => JsonSerializer.Serialize(value, type, s_writeOptions);
+    public static string Serialize(object? value, Type type) => JsonSerializer.Serialize(value, type, WriteOptions);
     /// <summary>
     /// 文字列を木として読み込む。
     /// </summary>
@@ -166,22 +195,27 @@ public static class DataSerializer {
     /// </summary>
     /// <param name = "indented">JSONを字下げして保存するか</param>
     /// <returns>設定</returns>
-    private static JsonSerializerOptions CreateOptions(bool indented) => new() {
+    private static JsonSerializerOptions CreateOptions(bool indented) {
 
-        PropertyNameCaseInsensitive = true,
-        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
-        ReadCommentHandling = JsonCommentHandling.Skip,
-        AllowTrailingCommas = true,
-        WriteIndented = indented,
-        Converters = {
+        JsonSerializerOptions options = new() {
 
-            new JsonStringEnumConverter(),
-            new SkillSettingsJsonConverter(),
-            new TimelineEventJsonConverter()
+            PropertyNameCaseInsensitive = true,
+            PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+            ReadCommentHandling = JsonCommentHandling.Skip,
+            AllowTrailingCommas = true,
+            WriteIndented = indented
+
+        };
+        options.Converters.Add(new JsonStringEnumConverter());
+        foreach (JsonConverter converter in s_extraConverters) {
+
+            options.Converters.Add(converter);
 
         }
 
-    };
+        return options;
+
+    }
     /// <summary>
     /// 文字列をT型として読み込む。解析に失敗した場合はPathつきの例外にする。
     /// </summary>
@@ -192,7 +226,7 @@ public static class DataSerializer {
 
         try {
 
-            return JsonSerializer.Deserialize<T>(text, s_options) ?? throw new InvalidDataException($"Data is empty: {source}");
+            return DataValidation.Required(JsonSerializer.Deserialize<T>(text, ReadOptions), $"Data is empty: {source}");
 
         }
         catch (JsonException exception) {

@@ -1,4 +1,5 @@
-﻿using System.Reflection;
+﻿using Seisei3DActionGame.Gameplay;
+using System.Reflection;
 using Seisei3DActionGame.Data;
 using Seisei3DActionGame.Rendering;
 
@@ -23,11 +24,10 @@ public sealed class PhysicsBuildSettings {
     /// </summary>
     internal void Validate() {
 
-        if (Gravity is null || Gravity.Length != 3 || Gravity.Any(value => !float.IsFinite(value)) || !float.IsFinite(FixedDeltaSeconds) || FixedDeltaSeconds <= 0.0f) {
-
-            throw new InvalidDataException("Physics build settings are invalid.");
-
-        }
+        SettingsValidation.NotNull(Gravity, "physics.gravity", "three finite values required");
+        SettingsValidation.Require(Gravity.Length == 3, "physics.gravity", "three values required");
+        SettingsValidation.Require(Gravity.All(value => float.IsFinite(value)), "physics.gravity", "finite values required");
+        SettingsValidation.Number(FixedDeltaSeconds, "physics.fixedDeltaSeconds", 0.0f, inclusiveMinimum: false);
 
     }
 
@@ -81,7 +81,7 @@ public sealed class BuildSettings {
     /// <summary>
     /// Sceneを取得または設定する。
     /// </summary>
-    public string Scene { get; set; } = "Scenes/Main.scene.json";
+    public string Scene { get; set; } = "Scenes/BossBattle.scene.json";
     /// <summary>
     /// Input Action Map Assetを取得または設定する。
     /// </summary>
@@ -103,7 +103,7 @@ public sealed class BuildSettings {
 
         // 実行Assemblyへ埋め込んだJSONをManifest Resource名から開く。
         Assembly assembly = Assembly.GetExecutingAssembly();
-        using Stream stream = assembly.GetManifestResourceStream("Seisei3DActionGame.Config.BuildSetting.json") ?? throw new InvalidOperationException("Embedded BuildSetting.json was not found. Rebuild Main after changing BuildSetting.json.");
+        using Stream stream = DataValidation.Required(assembly.GetManifestResourceStream("Seisei3DActionGame.Config.BuildSetting.json"), "Embedded BuildSetting.json was not found. Rebuild Main after changing BuildSetting.json.");
         BuildSettings settings = DataSerializer.Deserialize<BuildSettings>(stream, "BuildSetting.json");
         settings.Validate();
         return settings;
@@ -115,44 +115,19 @@ public sealed class BuildSettings {
     /// </summary>
     private void Validate() {
 
-        if (string.IsNullOrWhiteSpace(WindowTitle) || string.IsNullOrWhiteSpace(AssetPack) || string.IsNullOrWhiteSpace(Scene) || string.IsNullOrWhiteSpace(InputActions)) {
-
-            throw new InvalidDataException("Window title, asset pack, scene, and input actions must not be empty.");
-
-        }
-
-        if (WindowWidth == 0 || WindowHeight == 0) {
-
-            throw new InvalidDataException("Window size must be greater than zero.");
-
-        }
-
-        if (ReferenceWidth == 0 || ReferenceHeight == 0) {
-
-            throw new InvalidDataException("Reference resolution must be greater than zero.");
-
-        }
-
-        if (BackBufferCount is < 2 or > 3) {
-
-            throw new InvalidDataException("backBufferCount must be 2 or 3.");
-
-        }
-
-        if (ShadowMapSize is < 256 or > 8192) {
-
-            throw new InvalidDataException("shadowMapSize must be between 256 and 8192.");
-
-        }
-
-        if (!WindowMode.Equals("Windowed", StringComparison.OrdinalIgnoreCase) && !WindowMode.Equals("Fullscreen", StringComparison.OrdinalIgnoreCase)) {
-
-            throw new InvalidDataException("windowMode must be Windowed or Fullscreen.");
-
-        }
-
-        (Physics ?? throw new InvalidDataException("physics settings are missing.")).Validate();
-        (Rendering ?? throw new InvalidDataException("rendering settings are missing.")).Validate();
+        SettingsValidation.Text(WindowTitle, "windowTitle");
+        SettingsValidation.Text(AssetPack, "assetPack");
+        SettingsValidation.Text(Scene, "scene");
+        SettingsValidation.Text(InputActions, "inputActions");
+        SettingsValidation.Require(WindowWidth != 0 && WindowHeight != 0, "windowSize", "window size must be greater than zero");
+        SettingsValidation.Require(ReferenceWidth != 0 && ReferenceHeight != 0, "referenceResolution", "reference resolution must be greater than zero");
+        SettingsValidation.Require(BackBufferCount is 2 or 3, "backBufferCount", "must be 2 or 3");
+        SettingsValidation.Require(ShadowMapSize is >= 256 and <= 8192, "shadowMapSize", "must be between 256 and 8192");
+        SettingsValidation.Require(WindowMode.Equals("Windowed", StringComparison.OrdinalIgnoreCase) || WindowMode.Equals("Fullscreen", StringComparison.OrdinalIgnoreCase), "windowMode", "must be Windowed or Fullscreen");
+        SettingsValidation.NotNull(Physics, "physics", "physics settings are missing");
+        Physics.Validate();
+        SettingsValidation.NotNull(Rendering, "rendering", "rendering settings are missing");
+        Rendering.Validate();
 
     }
 

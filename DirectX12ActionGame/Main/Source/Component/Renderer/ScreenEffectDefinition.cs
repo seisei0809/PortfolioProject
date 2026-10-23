@@ -1,5 +1,6 @@
 ﻿using Seisei3DActionGame.Data;
 using Seisei3DActionGame.Framework;
+using Seisei3DActionGame.Gameplay;
 using System.Numerics;
 
 namespace Seisei3DActionGame.Rendering;
@@ -29,37 +30,35 @@ public sealed class ScreenEffectDefinition {
     /// 演出中心をPlayerの足元からずらすWorld Offsetを取得または設定する。
     /// </summary>
     public float[] FrameWorldOffset { get; set; } = [0.0f, 0.0f, 0.0f];
-
     /// <summary>
     /// 値の範囲とKeyframeの並びを検証する。
     /// </summary>
     /// <param name = "logicalPath">Packから読むAssetの相対Path</param>
     public void Validate(string logicalPath) {
 
-        if (string.IsNullOrWhiteSpace(Material) || !float.IsFinite(Duration) || Duration <= 0.0f || Tracks is null || FrameWorldOffset is null || FrameWorldOffset.Length != 3 || FrameWorldOffset.Any(value => !float.IsFinite(value)) || FrameParameter is null || (FrameParameter.Length > 0 && (FrameParameter is not ("AmbientColor" or "SpecularColor" or "EmissiveColor" or "ShadeColor" or "CustomVector0" or "CustomVector1") || Tracks.ContainsKey(FrameParameter)))) {
+        SettingsValidation.Text(Material, $"{logicalPath}.material");
+        SettingsValidation.Number(Duration, $"{logicalPath}.duration", 0.0f, inclusiveMinimum: false);
+        SettingsValidation.NotNull(Tracks, $"{logicalPath}.tracks", "tracks required");
+        SettingsValidation.NotNull(FrameWorldOffset, $"{logicalPath}.frameWorldOffset", "frame world offset required");
+        SettingsValidation.Require(FrameWorldOffset.Length == 3 && FrameWorldOffset.All(value => float.IsFinite(value)), $"{logicalPath}.frameWorldOffset", "three finite values required");
+        SettingsValidation.NotNull(FrameParameter, $"{logicalPath}.frameParameter", "frame parameter required");
+        SettingsValidation.Require(FrameParameter.Length == 0 || ((FrameParameter is ("AmbientColor" or "SpecularColor" or "EmissiveColor" or "ShadeColor" or "CustomVector0" or "CustomVector1")) && !Tracks.ContainsKey(FrameParameter)), $"{logicalPath}.frameParameter", "must be an empty value or a non-track shader parameter");
 
-            throw new InvalidDataException($"Screen effect values are invalid: {logicalPath}");
+        foreach ((string name, List<float[]> keys) in Tracks) {
 
-        }
-
-        foreach ((string name, List<float[]> keys)in Tracks) {
-
-            if (string.IsNullOrWhiteSpace(name) || keys is null || keys.Count == 0) {
-
-                throw new InvalidDataException($"Screen effect track needs keys: {logicalPath} ({name})");
-
-            }
+            SettingsValidation.Text(name, $"{logicalPath}.tracks");
+            SettingsValidation.NotNull(keys, $"{logicalPath}.tracks.{name}", "track keys required");
+            SettingsValidation.Require(keys.Count > 0, $"{logicalPath}.tracks.{name}", "track needs keys");
 
             // 全Keyの成分数をそろえ、時刻は0以上かつ昇順にする。
             int width = keys[0]?.Length ?? 0;
             float previous = -1.0f;
             foreach (float[] key in keys) {
 
-                if (key is null || key.Length != width || (width != 2 && width != 4 && width != 5) || key.Any(value => !float.IsFinite(value)) || key[0] < 0.0f || key[0] < previous || key[0] > Duration + 0.001f) {
-
-                    throw new InvalidDataException($"Screen effect keys are invalid: {logicalPath} ({name})");
-
-                }
+                SettingsValidation.NotNull(key, $"{logicalPath}.tracks.{name}", "key required");
+                SettingsValidation.Require(key.Length == width && (width is 2 or 4 or 5), $"{logicalPath}.tracks.{name}", "key width must be 2, 4 or 5 and identical");
+                SettingsValidation.Require(key.All(value => float.IsFinite(value)), $"{logicalPath}.tracks.{name}", "key values must be finite");
+                SettingsValidation.Require(key[0] >= 0.0f && key[0] >= previous && key[0] <= Duration + 0.001f, $"{logicalPath}.tracks.{name}", "key times must be ordered within duration");
 
                 previous = key[0];
 

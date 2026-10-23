@@ -16,13 +16,13 @@ public sealed class PointLight : LightComponent {
     private float lightRange = 10.0f;
 
     /// <summary>
-    /// Light Typeを取得する。
-    /// </summary>
-    private protected override CoreLightType LightType => CoreLightType.CoreLightType_Point;
-
-    /// <summary>
     /// Rangeを取得する。
     /// </summary>
     protected override float Range => lightRange;
+
+    /// <summary>
+    /// Light Typeを取得する。
+    /// </summary>
+    private protected override CoreLightType LightType => CoreLightType.CoreLightType_Point;
 
 }

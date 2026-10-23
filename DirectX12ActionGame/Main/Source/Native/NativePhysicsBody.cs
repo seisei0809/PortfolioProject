@@ -56,6 +56,27 @@ internal unsafe sealed class NativePhysicsBody : IDisposable {
     /// </summary>
     internal void SetData(CorePhysicsBodyData data) => CoreException.ThrowIfFailed(NativeMethods.PhysicsBody_SetData(Handle, &data));
     /// <summary>
+    /// Actorを維持したまま形状の全寸法を変える。
+    /// </summary>
+    /// <param name="size">正の有限な全寸法</param>
+    internal void SetSize(Vector3 size) => CoreException.ThrowIfFailed(NativeMethods.PhysicsBody_SetSize(Handle, size.X, size.Y, size.Z));
+    /// <summary>
+    /// 以前の中心から現在位置へのPhysX Sweepを調べる。
+    /// </summary>
+    /// <param name="other">対象のBody</param>
+    /// <param name="previous">以前の中心</param>
+    /// <param name="fraction">最初の接触割合</param>
+    /// <returns>接触したか</returns>
+    internal bool Sweep(NativePhysicsBody other, Vector3 previous, out float fraction) {
+
+        float nativeFraction = 1.0f;
+        int hit = 0;
+        CoreException.ThrowIfFailed(NativeMethods.PhysicsBody_Sweep(Handle, other.Handle, previous.X, previous.Y, previous.Z, &nativeFraction, &hit));
+        fraction = nativeFraction;
+        return hit != 0;
+
+    }
+    /// <summary>
     /// false中はPhysX Simulation、Trigger判定、Debug Drawへの参加を停止する。
     /// </summary>
     internal void SetEnabled(bool enabled) => CoreException.ThrowIfFailed(NativeMethods.PhysicsBody_SetEnabled(Handle, enabled ? 1 : 0));

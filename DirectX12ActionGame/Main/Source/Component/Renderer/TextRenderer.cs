@@ -1,4 +1,5 @@
-﻿using System.Numerics;
+﻿using Seisei3DActionGame.Gameplay;
+using System.Numerics;
 using Seisei3DActionGame.Framework;
 using Seisei3DActionGame.Native;
 using Seisei3DActionGame.UI;
@@ -78,14 +79,25 @@ public sealed class TextRenderer : Component {
     private string _lastText = string.Empty;
 
     /// <summary>
-    /// Readyかどうかを取得する。
-    /// </summary>
-    internal bool IsReady => _nativeText is not null;
-
-    /// <summary>
     /// HUDに表示する文字列を取得または設定する。
     /// </summary>
     public string Text { get => text; set => text = value ?? throw new ArgumentNullException(nameof(value)); }
+    /// <summary>
+    /// 文字色（RGBA）を取得または設定する。
+    /// </summary>
+    public Vector4 Color { get => new(color[0], color[1], color[2], color[3]); set { color[0] = value.X; color[1] = value.Y; color[2] = value.Z; color[3] = value.W; } }
+    /// <summary>
+    /// 文字の大きさ（UIの基準解像度でのPixel）を取得または設定する。
+    /// </summary>
+    public float FontSize { get => fontSize; set => fontSize = MathF.Max(value, 1.0f); }
+    /// <summary>
+    /// 描画するかを取得または設定する。
+    /// </summary>
+    public bool Visible { get => visible; set => visible = value; }
+    /// <summary>
+    /// 表示内容の更新・読込を続けたまま、演出中の描画参加を切り替える。
+    /// </summary>
+    public bool PresentationVisible { get; set; } = true;
     /// <summary>
     /// Anchorからの表示位置（UIの基準解像度での座標）を取得または設定する。
     /// </summary>
@@ -106,6 +118,11 @@ public sealed class TextRenderer : Component {
         }
 
     }
+
+    /// <summary>
+    /// Readyかどうかを取得する。
+    /// </summary>
+    internal bool IsReady => _nativeText is not null;
 
     /// <summary>
     /// Component開始時の初期化処理を行う。
@@ -184,6 +201,20 @@ public sealed class TextRenderer : Component {
     }
 
     /// <summary>
+    /// コードから追加するTextの、配置の基準・文字揃え・描画順を設定する。Component追加時のcallbackから、Startより前に呼ぶ。
+    /// </summary>
+    /// <param name="uiAnchor">UIの配置基準</param>
+    /// <param name="horizontalAlignment">文字の水平揃え</param>
+    /// <param name="drawLayer">描画順。大きいほど手前</param>
+    internal void Configure(UIAnchor uiAnchor, TextHorizontalAlignment horizontalAlignment, float drawLayer) {
+
+        anchor = uiAnchor;
+        alignment = horizontalAlignment;
+        layer = drawLayer;
+
+    }
+
+    /// <summary>
     /// Native Dataを生成する。
     /// </summary>
     private CoreTextData CreateNativeData() {
@@ -202,7 +233,7 @@ public sealed class TextRenderer : Component {
                 TextHorizontalAlignment.Center => CoreTextHorizontalAlignment.CoreTextHorizontalAlignment_Center,
                 TextHorizontalAlignment.Right => CoreTextHorizontalAlignment.CoreTextHorizontalAlignment_Right,
                 _ => throw new ArgumentOutOfRangeException("Alignment")},
-            visible = visible && IsEffectivelyActive ? 1 : 0
+            visible = visible && PresentationVisible && IsEffectivelyActive ? 1 : 0
 
         };
         data.position[0] = x;
@@ -219,11 +250,14 @@ public sealed class TextRenderer : Component {
     /// </summary>
     private void Validate() {
 
-        if (string.IsNullOrWhiteSpace(font) || position.Length != 2 || color.Length != 4 || position.Any(value => !float.IsFinite(value)) || color.Any(value => !float.IsFinite(value)) || !float.IsFinite(fontSize) || fontSize <= 0.0f || !float.IsFinite(layer) || !Enum.IsDefined(alignment)) {
-
-            throw new InvalidDataException("TextRenderer settings are invalid.");
-
-        }
+        SettingsValidation.Text(font, "TextRenderer.font");
+        SettingsValidation.Require(position.Length == 2, "TextRenderer.position", "two values required");
+        SettingsValidation.Require(color.Length == 4, "TextRenderer.color", "four values required");
+        SettingsValidation.Require(position.All(value => float.IsFinite(value)), "TextRenderer.position", "finite values required");
+        SettingsValidation.Require(color.All(value => float.IsFinite(value)), "TextRenderer.color", "finite values required");
+        SettingsValidation.Number(fontSize, "TextRenderer.fontSize", 0.0f, inclusiveMinimum: false);
+        SettingsValidation.Finite(layer, "TextRenderer.layer");
+        SettingsValidation.Require(Enum.IsDefined(alignment), "TextRenderer.alignment", "defined alignment required");
 
     }
 

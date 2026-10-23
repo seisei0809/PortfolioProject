@@ -1,4 +1,5 @@
-﻿namespace Seisei3DActionGame.Rendering;
+﻿
+namespace Seisei3DActionGame.Rendering;
 
 /// <summary>
 /// 妖精の発光を保護する画面Materialの閾値を検証する。
@@ -20,11 +21,7 @@ internal static class JustDodgeScreenValidation {
 
         ) {
 
-            if (!material.Parameters.TryGetValue(name, out float[]? values) || values.Length != 1 || !float.IsFinite(values[0]) || values[0] < 0 || values[0] >= 1) {
-
-                throw new InvalidDataException($"Highlight protection needs {name} in [0,1): {material.AssetPath}");
-
-            }
+            SettingsValidation.Require(material.Parameters.TryGetValue(name, out float[]? values) && values.Length == 1 && float.IsFinite(values[0]) && values[0] >= 0 && values[0] < 1, $"{material.AssetPath}.{name}", "finite value in [0,1) required");
 
         }
 

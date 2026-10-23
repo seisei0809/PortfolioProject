@@ -92,6 +92,17 @@ public:
 	/// <param name="camera">描画とAudio Listenerへ反映するCamera Data</param>
 	CORE_API void SetCamera(const CoreCameraData& camera);
 	/// <summary>
+	/// Skyboxと距離Fogの設定を反映する。
+	/// </summary>
+	/// <param name="environment">環境設定</param>
+	CORE_API void SetEnvironment(const CoreEnvironmentData& environment);
+	/// <summary>
+	/// デカール一覧を同じCoreのMaterialと投影箱から設定する。
+	/// </summary>
+	/// <param name="decals">呼出し中に有効な配列</param>
+	/// <param name="count">0〜128の要素数</param>
+	CORE_API void SetDecals(const CoreDecalData* decals, std::uint32_t count);
+	/// <summary>
 	/// Render Settingsを設定する。
 	/// </summary>
 	/// <param name="renderSettings">描画へ反映する設定Data</param>

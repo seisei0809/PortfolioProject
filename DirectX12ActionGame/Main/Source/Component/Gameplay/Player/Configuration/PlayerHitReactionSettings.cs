@@ -1,7 +1,7 @@
 ﻿using Seisei3DActionGame.Assets;
 using Seisei3DActionGame.Data;
 using Seisei3DActionGame.Rendering;
-using static Seisei3DActionGame.Gameplay.SettingsValidation;
+using static Seisei3DActionGame.SettingsValidation;
 
 namespace Seisei3DActionGame.Gameplay;
 
@@ -14,7 +14,6 @@ public sealed class PlayerHitReactionSettings : IValidatable {
     /// 攻撃元と反対へ押し出される秒数を取得または設定する。距離は最初ほど大きく、徐々に弱まる。
     /// </summary>
     public float KnockbackSeconds { get; set; } = 0.25f;
-
     /// <summary>
     /// この設定の必須値と範囲を検証する。
     /// </summary>

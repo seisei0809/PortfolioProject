@@ -2,8 +2,10 @@ param(
     [ValidateSet("Debug", "Release", "All")]
     [string]$Configuration = "All",
 
-    [ValidateSet("Assimp", "OpenAL", "PhysX", "SDL3")]
-    [string[]]$Libraries = @("Assimp", "OpenAL", "PhysX", "SDL3"),
+    [ValidateSet("Assimp", "OpenAL", "PhysX", "SDL3", "Effekseer")]
+    [string[]]$Libraries = @("Assimp", "OpenAL", "PhysX", "SDL3", "Effekseer"),
+
+    [string]$EffekseerArchive = "",
 
     [switch]$Clean
 )
@@ -26,6 +28,10 @@ $PhysXCommit = "517a0073715120e114ee055b63b26c95e00d9039"
 $SdlRepository = "https://github.com/libsdl-org/SDL.git"
 $SdlTag = "release-3.4.16"
 $SdlCommit = "fa2c02bb6e21974a89ea9824bc53c9932abe5f9c"
+
+$EffekseerVersion = "1.80.7"
+$EffekseerUrl = "https://github.com/effekseer/Effekseer/releases/download/1.80.7/EffekseerForCpp1.80.7.zip"
+$EffekseerSha256 = "92ba44ba838706f9f0cf0b0bc507e0a8a0427ef57793cecf29c5ca621a34c3b5"
 
 $ThirdPartyDirectory = Split-Path -Parent $MyInvocation.MyCommand.Path
 $CoreDirectory = Split-Path -Parent $ThirdPartyDirectory
@@ -353,6 +359,103 @@ function Build-PhysX {
     }
 }
 
+function Ensure-EffekseerSource {
+    param(
+        [Parameter(Mandatory = $true)]
+        [string]$Destination
+    )
+
+    Assert-PathUnderRoot -Path $Destination -Root $SourceRoot
+
+    if (!(Test-Path -LiteralPath (Join-Path $Destination "CMakeLists.txt"))) {
+        New-Item -ItemType Directory -Force -Path $Destination | Out-Null
+        $archive = $EffekseerArchive
+        if ([string]::IsNullOrWhiteSpace($archive)) {
+            $archive = Join-Path $SourceRoot "EffekseerForCpp$EffekseerVersion.zip"
+            Invoke-WebRequest -Uri $EffekseerUrl -OutFile $archive
+        }
+
+        $actualHash = (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash.ToLowerInvariant()
+        if ($actualHash -ne $EffekseerSha256) {
+            throw "Effekseer archive hash mismatch. Expected $EffekseerSha256, actual $actualHash."
+        }
+
+        Expand-Archive -LiteralPath $archive -DestinationPath $Destination -Force
+    }
+
+    Write-Host "Effekseer source verified: $EffekseerVersion"
+}
+
+function Build-Effekseer {
+    param(
+        [Parameter(Mandatory = $true)]
+        [string]$SourceDirectory,
+
+        [Parameter(Mandatory = $true)]
+        [string]$BuildConfiguration
+    )
+
+    $configurationLower = $BuildConfiguration.ToLowerInvariant()
+    $buildDirectory = Join-Path $BuildRoot "effekseer-$configurationLower-static"
+    Prepare-BuildDirectory -Directory $buildDirectory
+
+    Invoke-CheckedCommand -Command "cmake" -Arguments @(
+        "-S", $SourceDirectory,
+        "-B", $buildDirectory,
+        "-G", "NMake Makefiles",
+        "-DCMAKE_BUILD_TYPE=$BuildConfiguration",
+        "-DCMAKE_POLICY_DEFAULT_CMP0091=NEW",
+        "-DCMAKE_POLICY_VERSION_MINIMUM=3.5",
+        "-DUSE_MSVC_RUNTIME_LIBRARY_DLL=OFF",
+        "-DBUILD_EXAMPLES=OFF",
+        "-DBUILD_GL=OFF",
+        "-DBUILD_DX9=OFF",
+        "-DBUILD_DX11=OFF",
+        "-DBUILD_DX12=ON",
+        "-DBUILD_VULKAN=OFF",
+        "-DUSE_XAUDIO2=OFF",
+        "-DUSE_DSOUND=OFF",
+        "-DUSE_OPENAL=OFF"
+    )
+    Invoke-CheckedCommand -Command "cmake" -Arguments @("--build", $buildDirectory, "--target", "EffekseerRendererDX12")
+
+    $destination = Join-Path $ThirdPartyDirectory "Effekseer\lib-static\$BuildConfiguration"
+    foreach ($libraryName in @(
+        "Effekseer.lib",
+        "EffekseerRendererCommon.lib",
+        "EffekseerRendererLLGI.lib",
+        "EffekseerRendererDX12.lib",
+        "LLGI.lib"
+    )) {
+        Copy-Library -Source (Get-OnlyFile -Root $buildDirectory -Filter $libraryName) -DestinationDirectory $destination
+    }
+
+    # Effekseer headers include each other by Source Tree relative paths, so copy only headers keeping the same layout.
+    $destinationRoot = Join-Path $ThirdPartyDirectory "Effekseer"
+    $headerRoot = Join-Path $destinationRoot "include"
+    if (Test-Path -LiteralPath $headerRoot) {
+        Remove-Item -LiteralPath $headerRoot -Recurse -Force
+    }
+    foreach ($headerDirectory in @(
+        "src\Effekseer",
+        "src\EffekseerRendererCommon",
+        "src\EffekseerRendererLLGI",
+        "src\EffekseerRendererDX12",
+        "src\3rdParty\LLGI\src"
+    )) {
+        $headerSource = Join-Path $SourceDirectory $headerDirectory
+        $headerDestination = Join-Path $headerRoot $headerDirectory.Substring(4)
+        Get-ChildItem -LiteralPath $headerSource -Recurse -File | Where-Object { $_.Extension -in @(".h", ".inl") } | ForEach-Object {
+            $relative = $_.FullName.Substring($headerSource.Length).TrimStart("\")
+            $target = Join-Path $headerDestination $relative
+            New-Item -ItemType Directory -Force -Path (Split-Path -Parent $target) | Out-Null
+            Copy-Item -LiteralPath $_.FullName -Destination $target -Force
+        }
+    }
+    Copy-Item -LiteralPath (Join-Path $SourceDirectory "LICENSE.txt") -Destination (Join-Path $destinationRoot "LICENSE.txt") -Force
+    Write-Host "Effekseer public headers synchronized."
+}
+
 function Build-Sdl {
     param(
         [Parameter(Mandatory = $true)]
@@ -403,6 +506,7 @@ $assimpSource = Join-Path $SourceRoot "assimp"
 $openAlSource = Join-Path $SourceRoot "openal-soft"
 $physXSource = Join-Path $SourceRoot "physx"
 $sdlSource = Join-Path $SourceRoot "sdl3"
+$effekseerSource = Join-Path $SourceRoot "effekseer"
 
 if ($Libraries -contains "Assimp") {
     Ensure-PinnedRepository -Name "Assimp" -Repository $AssimpRepository -Tag $AssimpTag -Commit $AssimpCommit -Destination $assimpSource
@@ -415,6 +519,10 @@ if ($Libraries -contains "PhysX") {
 }
 if ($Libraries -contains "SDL3") {
     Ensure-PinnedRepository -Name "SDL3" -Repository $SdlRepository -Tag $SdlTag -Commit $SdlCommit -Destination $sdlSource
+}
+
+if ($Libraries -contains "Effekseer") {
+    Ensure-EffekseerSource -Destination $effekseerSource
 }
 
 $configurations = if ($Configuration -eq "All") {
@@ -445,6 +553,11 @@ foreach ($buildConfiguration in $configurations) {
         Write-Host "=== SDL3 $buildConfiguration ==="
         Build-Sdl -SourceDirectory $sdlSource -BuildConfiguration $buildConfiguration
     }
+    if ($Libraries -contains "Effekseer") {
+        Write-Host ""
+        Write-Host "=== Effekseer $buildConfiguration ==="
+        Build-Effekseer -SourceDirectory $effekseerSource -BuildConfiguration $buildConfiguration
+    }
 }
 
 Write-Host ""
@@ -453,3 +566,4 @@ Write-Host "Assimp:     $AssimpTag ($AssimpCommit)"
 Write-Host "OpenAL Soft: $OpenAlTag ($OpenAlCommit)"
 Write-Host "PhysX:       $PhysXTag ($PhysXCommit)"
 Write-Host "SDL3:        $SdlTag ($SdlCommit)"
+Write-Host "Effekseer:   $EffekseerVersion"

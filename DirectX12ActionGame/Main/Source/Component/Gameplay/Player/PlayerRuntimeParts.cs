@@ -112,4 +112,15 @@ internal sealed record PlayerRuntimeParts {
     /// </summary>
     internal required SkillVisual? Platform { get; init; }
 
+    /// <summary>
+    /// 一時的な表示と回避の特典を解除する。被弾による死亡とPlayerRuntimeで共有する。
+    /// </summary>
+    internal void ClearPresentation() {
+
+        Skills.CancelJustDodgeBonuses();
+        JustDodge.Reset();
+        Presentation.Clear();
+
+    }
+
 }

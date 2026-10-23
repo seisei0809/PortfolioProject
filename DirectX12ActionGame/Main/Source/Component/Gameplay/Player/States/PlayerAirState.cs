@@ -3,9 +3,9 @@
 namespace Seisei3DActionGame.Gameplay;
 
 /// <summary>
-/// ジャンプ開始・上昇下降・二段目・着地のClipと空中操作を担当する状態。
+/// ジャンプ開始・上昇下降・二段目・着地のClipと空中操作を担当する状態。開始段階は遷移時の引数で受け取る。
 /// </summary>
-internal sealed class PlayerAirState : IState<PlayerStateLifetime> {
+internal sealed class PlayerAirState : PlayerState {
 
     /// <summary>
     /// PlayerActionCoordinatorの依存を保持する。
@@ -32,71 +32,89 @@ internal sealed class PlayerAirState : IState<PlayerStateLifetime> {
     /// </summary>
     private readonly PlayerInputReader _input;
     /// <summary>
-    /// PlayerStatePresentationの依存を保持する。
-    /// </summary>
-    private readonly PlayerStatePresentation Presentation;
-    /// <summary>
     /// 再生中の空中動作を保持する。
     /// </summary>
-    private Phase _phase;
+    private AirPhase _phase;
     /// <summary>
     /// 動作の経過秒数を保持する。
     /// </summary>
     private float _elapsed;
-    /// <summary>
-    /// 一段目の踏み切りを処理済みかを保持する。
-    /// </summary>
-    private bool _launched;
     /// <summary>
     /// 空中Loopに落下用Clipを選択しているかを保持する。
     /// </summary>
     private bool _falling;
 
     /// <summary>
-    /// HUDへ表示する空中動作名を取得する。
+    /// HUDへ表示する空中動作名を取得する。Phaseごとの表示はProfileのvariantsで決める。
     /// </summary>
-    public string DisplayName => Presentation.For(_phase.ToString()).DisplayName;
+    public override string DisplayName => Presentation.For(VariantName).DisplayName;
     /// <summary>
-    /// 着地だけneutral、それ以外は空中の表情を参照する。
+    /// 空中動作ごとの表情を参照する。
     /// </summary>
-    public string ExpressionKey => Presentation.For(_phase.ToString()).Expression;
-    /// <summary>
-    /// 空中の表情優先度を取得する。
-    /// </summary>
-    public int ExpressionPriority => Presentation.Priority;
+    public override string ExpressionKey => Presentation.For(VariantName).Expression;
 
     /// <summary>
-    /// 一段目の予備動作中かを取得する。まだ地面にいても着地として扱わない。
+    /// 一段目の予備動作中（まだ踏み切っていない）かを取得する。まだ地面にいても着地として扱わない。
     /// </summary>
-    internal bool TakeoffPending => _phase == Phase.Start && !_launched;
+    internal bool TakeoffPending => _phase == AirPhase.Takeoff;
+
+    /// <summary>
+    /// 空中Phaseに対応するProfileのvariant名を取得する。踏み切りの前後は同じ表示を使う。
+    /// </summary>
+    private string VariantName => _phase switch {
+
+        AirPhase.Takeoff or AirPhase.Rising => PlayerKeys.Variant.AirStart,
+        AirPhase.Double => PlayerKeys.Variant.Double,
+        AirPhase.Land => PlayerKeys.Variant.Land,
+        _ => PlayerKeys.Variant.Air
+
+    };
+    /// <summary>
+    /// 踏み切りの前後を含む、ジャンプの開始段階かを取得する。
+    /// </summary>
+    private bool IsStartPhase => _phase is AirPhase.Takeoff or AirPhase.Rising;
+    /// <summary>
+    /// 検証済みの依存と開始段階を、このPlayerAirStateへ固定する。
+    /// </summary>
+    /// <param name = "builder">必須項目を確認した構築設定</param>
+    private PlayerAirState(Builder builder) : base(builder.Presentation) {
+
+        _actions = builder.Actions;
+        _jumpSettings = builder.JumpSettings;
+        _movementSettings = builder.MovementSettings;
+        _motion = builder.Motion;
+        _animation = builder.Animation;
+        _input = builder.Input;
+        _phase = builder.Phase;
+
+    }
 
     /// <summary>
     /// 動作に対応するClipを先頭から再生する。
     /// </summary>
-    /// <param name = "owner">行動を所有するCharacterまたはStateのLifecycle</param>
-    public void Enter(PlayerStateLifetime owner) {
+    /// <param name = "owner">状態が行動を実行するPlayerの共通Lifetime</param>
+    public override void Enter(PlayerStateLifetime owner) {
 
         _elapsed = 0.0f;
-        _launched = _phase != Phase.Start;
         PlayerJumpSettings jump = _jumpSettings;
         _falling = _motion.Motor.VerticalVelocity <= 0.0f;
         string clip = _phase switch {
 
-            Phase.Start => jump.StartAnimation,
-            Phase.Double => jump.DoubleAnimation,
-            Phase.Land => jump.LandAnimation,
+            AirPhase.Takeoff or AirPhase.Rising => jump.StartAnimation,
+            AirPhase.Double => jump.DoubleAnimation,
+            AirPhase.Land => jump.LandAnimation,
             _ => _falling ? jump.FallAnimation : jump.AirAnimation
 
         };
-        _animation!.Play(new AnimationPlayback() { Clip = clip, Loop = _phase == Phase.Air, Restart = true });
+        _animation.Play(new AnimationPlayback() { Clip = clip, Loop = _phase == AirPhase.Air, Restart = true });
 
     }
     /// <summary>
     /// 踏み切り、二段目、空中移動と空中攻撃を処理する。着地硬直は操作で即座に抜ける。
     /// </summary>
-    /// <param name = "owner">行動を所有するCharacterまたはStateのLifecycle</param>
+    /// <param name = "owner">状態が行動を実行するPlayerの共通Lifetime</param>
     /// <param name = "deltaSeconds">このFrameで進める実時間の秒数</param>
-    public void Tick(PlayerStateLifetime owner, float deltaSeconds) {
+    public override void Tick(PlayerStateLifetime owner, float deltaSeconds) {
 
         if (deltaSeconds <= 0.0f) {
 
@@ -106,7 +124,7 @@ internal sealed class PlayerAirState : IState<PlayerStateLifetime> {
 
         PlayerJumpSettings jump = _jumpSettings;
         _elapsed += deltaSeconds;
-        if (_phase == Phase.Land) {
+        if (_phase == AirPhase.Land) {
 
             // 着地時の再入力はLocomotionで同じFrameに処理し、Move入力でも硬直を残さない。
             if (_elapsed >= jump.LandSeconds || _input.HasMovementActionInput) {
@@ -120,34 +138,17 @@ internal sealed class PlayerAirState : IState<PlayerStateLifetime> {
 
         }
 
+        // 予備動作の時間が過ぎたら一度だけ上昇の速度を与え、開始Clipは終わるまで続ける。
         if (TakeoffPending && _elapsed >= jump.TakeoffTime) {
 
-            _launched = true;
+            _phase = AirPhase.Rising;
             _motion.Motor.Launch(jump.JumpVelocity);
 
         }
 
         if (!TakeoffPending) {
 
-            if (_input.ConsumeJump() && _actions.TryJump()) {
-
-                return;
-
-            }
-
-            if (_input.ConsumeDodge() && _actions.StartDodge()) {
-
-                return;
-
-            }
-
-            if (_input.ConsumeSkill() && _actions.TryUseSkill()) {
-
-                return;
-
-            }
-
-            if (_actions.TryBufferedAttack()) {
+            if (_actions.TryStartBufferedAction(PlayerActionChoices.Standard)) {
 
                 return;
 
@@ -156,26 +157,26 @@ internal sealed class PlayerAirState : IState<PlayerStateLifetime> {
             float magnitude = _input.MoveInput.Length();
             if (magnitude > _movementSettings.IdleThreshold) {
 
-                _motion.Motor.MoveHorizontal(_input.MoveInput * jump.AirMoveSpeed * deltaSeconds);
+                _motion.Motor.MoveHorizontal(_input.MoveInput * jump.AirMoveSpeed * _motion.MovementSpeedScale * deltaSeconds);
                 _motion.Motor.Face(_input.MoveInput, jump.AirRotationSpeed * deltaSeconds);
 
             }
 
         }
 
-        if ((_phase == Phase.Start && _elapsed >= jump.StartSeconds) || (_phase == Phase.Double && _elapsed >= jump.DoubleSeconds)) {
+        if ((IsStartPhase && _elapsed >= jump.StartSeconds) || (_phase == AirPhase.Double && _elapsed >= jump.DoubleSeconds)) {
 
-            _phase = Phase.Air;
+            _phase = AirPhase.Air;
             _falling = _motion.Motor.VerticalVelocity <= 0.0f;
-            _animation!.Play(new AnimationPlayback() { Clip = _falling ? jump.FallAnimation : jump.AirAnimation, Loop = true, Restart = true });
+            _animation.Play(new AnimationPlayback() { Clip = _falling ? jump.FallAnimation : jump.AirAnimation, Loop = true, Restart = true });
 
         }
 
-        if (_phase == Phase.Air && _falling != (_motion.Motor.VerticalVelocity <= 0.0f)) {
+        if (_phase == AirPhase.Air && _falling != (_motion.Motor.VerticalVelocity <= 0.0f)) {
 
             // 頂点で一度だけClipを切り替え、既存Crossfadeで上昇姿勢から落下姿勢へつなぐ。
             _falling = _motion.Motor.VerticalVelocity <= 0.0f;
-            _animation!.Play(new AnimationPlayback() { Clip = _falling ? jump.FallAnimation : jump.AirAnimation, Loop = true, Restart = true });
+            _animation.Play(new AnimationPlayback() { Clip = _falling ? jump.FallAnimation : jump.AirAnimation, Loop = true, Restart = true });
 
         }
 
@@ -183,57 +184,35 @@ internal sealed class PlayerAirState : IState<PlayerStateLifetime> {
     /// <summary>
     /// 次の状態へClipの切り替えを委ねる。
     /// </summary>
-    /// <param name = "owner">行動を所有するCharacterまたはStateのLifecycle</param>
-    public void Exit(PlayerStateLifetime owner) {
+    /// <param name = "owner">状態が行動を実行するPlayerの共通Lifetime</param>
+    public override void Exit(PlayerStateLifetime owner) {
 
     }
 
     /// <summary>
-    /// 地上または二段目の動作を準備する。
+    /// 接地している時、空中の足場と使用履歴を整理し、空中状態からなら着地Clipへ切り替える。踏み切りの予備動作中は着地として扱わない。
     /// </summary>
-    /// <param name = "first">コンボの第1段として実行するか</param>
-    internal void PrepareJump(bool first) {
+    /// <param name = "context">行動の条件・遷移・空中足場をまとめた実行部品</param>
+    internal static void ResolveLanding(PlayerActionContext context) {
 
-        _phase = first ? Phase.Start : Phase.Double;
+        if (!context.Motor.IsGrounded || !context.Airborne.Active || context.Airborne.PlatformActive) {
 
-    }
-    /// <summary>
-    /// 落下中のLoopを準備する。
-    /// </summary>
-    internal void PrepareFall() {
+            return;
 
-        _phase = Phase.Air;
+        }
 
-    }
-    /// <summary>
-    /// 接地した直後の短い着地動作を準備する。
-    /// </summary>
-    internal void PrepareLanding() {
+        if (context.CurrentState is PlayerAirState { TakeoffPending: true }) {
 
-        _phase = Phase.Land;
+            return;
 
-    }
+        }
 
-    /// <summary>
-    /// 検証済みBuilderの値を、このPlayerAirStateへ固定する。
-    /// </summary>
-    /// <param name = "builder">必須項目を確認した構築設定</param>
-    private PlayerAirState(Builder builder) {
+        context.Airborne.Reset();
+        if (context.CurrentState is PlayerAirState) {
 
-        PlayerActionCoordinator actions = builder.Actions;
-        PlayerJumpSettings jumpSettings = builder.JumpSettings;
-        PlayerMovementSettings movementSettings = builder.MovementSettings;
-        PlayerMotion motion = builder.Motion;
-        PlayerAnimator animation = builder.Animation;
-        PlayerInputReader input = builder.Input;
-        PlayerStatePresentation presentation = builder.Presentation;
-        _actions = actions;
-        _jumpSettings = jumpSettings;
-        _movementSettings = movementSettings;
-        _motion = motion;
-        _animation = animation;
-        _input = input;
-        Presentation = presentation;
+            context.ChangeState(context.States.Create<PlayerAirState, AirArguments>(new(AirPhase.Land)));
+
+        }
 
     }
 
@@ -270,35 +249,47 @@ internal sealed class PlayerAirState : IState<PlayerStateLifetime> {
         /// Profileで定義した表示名・表情・優先度を保持する。
         /// </summary>
         private PlayerStatePresentation? _presentation;
+        /// <summary>
+        /// 開始する空中動作の段階を保持する。
+        /// </summary>
+        private AirPhase _phase;
+        /// <summary>
+        /// 開始段階を明示的に指定したかを保持する。
+        /// </summary>
+        private bool _hasPhase;
 
         /// <summary>
-        /// 入力意図を状態遷移へ変換する行動契約を保持する。
+        /// 入力意図を状態遷移へ変換する行動契約を取得する。
         /// </summary>
-        internal PlayerActionCoordinator Actions => _actions!;
+        internal PlayerActionCoordinator Actions => BuilderValidation.Required(_actions, nameof(Actions));
         /// <summary>
-        /// 上昇・落下・空中回数とClipの設定を保持する。
+        /// 上昇・落下・空中回数とClipの設定を取得する。
         /// </summary>
-        internal PlayerJumpSettings JumpSettings => _jumpSettings!;
+        internal PlayerJumpSettings JumpSettings => BuilderValidation.Required(_jumpSettings, nameof(JumpSettings));
         /// <summary>
-        /// 地上の移動速度と旋回速度の設定を保持する。
+        /// 地上の移動速度と旋回速度の設定を取得する。
         /// </summary>
-        internal PlayerMovementSettings MovementSettings => _movementSettings!;
+        internal PlayerMovementSettings MovementSettings => BuilderValidation.Required(_movementSettings, nameof(MovementSettings));
         /// <summary>
-        /// 位置・向き・速度を扱う移動契約を保持する。
+        /// 位置・向き・速度を扱う移動契約を取得する。
         /// </summary>
-        internal PlayerMotion Motion => _motion!;
+        internal PlayerMotion Motion => BuilderValidation.Required(_motion, nameof(Motion));
         /// <summary>
-        /// Clipを再生するAnimation契約を保持する。
+        /// Clipを再生するAnimation契約を取得する。
         /// </summary>
-        internal PlayerAnimator Animation => _animation!;
+        internal PlayerAnimator Animation => BuilderValidation.Required(_animation, nameof(Animation));
         /// <summary>
-        /// 先行入力と移動意図を読み取る入力契約を保持する。
+        /// 先行入力と移動意図を読み取る入力契約を取得する。
         /// </summary>
-        internal PlayerInputReader Input => _input!;
+        internal PlayerInputReader Input => BuilderValidation.Required(_input, nameof(Input));
         /// <summary>
-        /// 表示名・表情または描画部品の所有者を保持する。
+        /// 表示名・表情または描画部品の所有者を取得する。
         /// </summary>
-        internal PlayerStatePresentation Presentation => _presentation!;
+        internal PlayerStatePresentation Presentation => BuilderValidation.Required(_presentation, nameof(Presentation));
+        /// <summary>
+        /// 開始する空中動作の段階を取得する。
+        /// </summary>
+        internal AirPhase Phase => _phase;
 
         /// <summary>
         /// 入力意図を状態遷移へ変換する行動契約を指定する。
@@ -378,60 +369,33 @@ internal sealed class PlayerAirState : IState<PlayerStateLifetime> {
 
         }
         /// <summary>
+        /// 開始する空中動作の段階を指定する。
+        /// </summary>
+        /// <param name = "value">開始する空中動作の段階</param>
+        /// <returns>このBuilder</returns>
+        public Builder WithPhase(AirPhase value) {
+
+            _phase = value;
+            _hasPhase = true;
+            return this;
+
+        }
+        /// <summary>
         /// 不足項目をまとめて検証し、構築値を固定する。
         /// </summary>
         /// <returns>検証済みのPlayerAirState</returns>
         public PlayerAirState Build() {
 
             List<string> missing = [];
-            if (_actions is null) {
-
-                missing.Add(nameof(Actions));
-
-            }
-
-            if (_jumpSettings is null) {
-
-                missing.Add(nameof(JumpSettings));
-
-            }
-
-            if (_movementSettings is null) {
-
-                missing.Add(nameof(MovementSettings));
-
-            }
-
-            if (_motion is null) {
-
-                missing.Add(nameof(Motion));
-
-            }
-
-            if (_animation is null) {
-
-                missing.Add(nameof(Animation));
-
-            }
-
-            if (_input is null) {
-
-                missing.Add(nameof(Input));
-
-            }
-
-            if (_presentation is null) {
-
-                missing.Add(nameof(Presentation));
-
-            }
-
-            if (missing.Count > 0) {
-
-                throw new InvalidOperationException("PlayerAirState.Builder missing: " + string.Join(", ", missing));
-
-            }
-
+            BuilderValidation.RequireValue(missing, nameof(Actions), _actions);
+            BuilderValidation.RequireValue(missing, nameof(JumpSettings), _jumpSettings);
+            BuilderValidation.RequireValue(missing, nameof(MovementSettings), _movementSettings);
+            BuilderValidation.RequireValue(missing, nameof(Motion), _motion);
+            BuilderValidation.RequireValue(missing, nameof(Animation), _animation);
+            BuilderValidation.RequireValue(missing, nameof(Input), _input);
+            BuilderValidation.RequireValue(missing, nameof(Presentation), _presentation);
+            BuilderValidation.RequireFlag(missing, nameof(Phase), _hasPhase);
+            BuilderValidation.ThrowIfMissing("PlayerAirState.Builder", missing);
             return new PlayerAirState(this);
 
         }
@@ -443,8 +407,9 @@ internal sealed class PlayerAirState : IState<PlayerStateLifetime> {
         /// <param name = "parts">登録時だけ参照する解決済み実行部品</param>
         internal static void Register(PlayerStateFactory states, PlayerStateServices parts) {
 
-            // 必要な部品だけをBuilderへ渡し、状態が保持する依存を固定する。
-            states.Register<PlayerAirState, NoStateArguments>(arguments => new Builder()
+            // 必要な部品だけをBuilderへ渡し、遷移ごとの開始段階を状態に固定する。
+            states.Register<PlayerAirState, AirArguments>(arguments => new Builder()
+                .WithPhase(arguments.Phase)
                 .WithActions(parts.ActionCoordinator)
                 .WithJumpSettings(parts.JumpSettings)
                 .WithMovementSettings(parts.MovementSettings)
@@ -458,28 +423,32 @@ internal sealed class PlayerAirState : IState<PlayerStateLifetime> {
 
     }
 
+}
+
+/// <summary>
+/// 空中状態内の動作の段階。遷移の開始引数として渡す。
+/// </summary>
+internal enum AirPhase {
+
     /// <summary>
-    /// 空中状態内で切り替える動作。
+    /// 踏み切り前の予備動作。まだ上昇していない。
     /// </summary>
-    private enum Phase {
-
-        /// <summary>
-        /// 一段目の予備動作と踏み切り。
-        /// </summary>
-        Start,
-        /// <summary>
-        /// 上昇と落下のLoop。
-        /// </summary>
-        Air,
-        /// <summary>
-        /// 二段目の宙返り。
-        /// </summary>
-        Double,
-        /// <summary>
-        /// 接地直後の衝撃吸収。
-        /// </summary>
-        Land
-
-    }
+    Takeoff,
+    /// <summary>
+    /// 踏み切り後、開始Clipの残りを再生して上昇している。
+    /// </summary>
+    Rising,
+    /// <summary>
+    /// 上昇と落下のLoop。
+    /// </summary>
+    Air,
+    /// <summary>
+    /// 二段目の宙返り。
+    /// </summary>
+    Double,
+    /// <summary>
+    /// 接地直後の衝撃吸収。
+    /// </summary>
+    Land
 
 }

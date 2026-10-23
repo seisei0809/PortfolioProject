@@ -1,140 +1,58 @@
-﻿using Seisei3DActionGame.Rendering;
-using System.Numerics;
+﻿using System.Numerics;
 
 namespace Seisei3DActionGame.Gameplay;
 
 /// <summary>
 /// 紫影のスキル。ブラックホールの詠唱を専用Clipで再生し、Profileで決めた時刻にブラックホールを置く。 詠唱の開始時に置く地点を決めて地面へ目印を出し、狙う向きへ体を向ける。 回避で詠唱を中断できる。置く前に中断した場合はブラックホールも再使用待ちも発生しない。 置いた後もブラックホールは残り、Playerは詠唱が終わればそのまま動ける。
 /// </summary>
-internal sealed class PlayerBlackHoleState : IState<PlayerStateLifetime> {
+internal sealed class PlayerBlackHoleState : TimedSkillActionState {
 
-    /// <summary>
-    /// PlayerActionCoordinatorの依存を保持する。
-    /// </summary>
-    private readonly PlayerActionCoordinator _actions;
     /// <summary>
     /// PlayerMotionの依存を保持する。
     /// </summary>
     private readonly PlayerMotion _motion;
     /// <summary>
-    /// PlayerAnimatorの依存を保持する。
-    /// </summary>
-    private readonly PlayerAnimator _animation;
-    /// <summary>
-    /// PlayerInputReaderの依存を保持する。
-    /// </summary>
-    private readonly PlayerInputReader _input;
-    /// <summary>
-    /// PlayerStatePresentationの依存を保持する。
-    /// </summary>
-    private readonly PlayerStatePresentation Presentation;
-    /// <summary>
     /// この行動に対応するスキルのInstanceを保持する。
     /// </summary>
     private readonly BlackHoleSkill _skill;
+
     /// <summary>
-    /// 詠唱の経過秒数を保持する。
+    /// 詠唱で再生するClip名を取得する。
     /// </summary>
-    private float _elapsed;
+    protected override string ClipName => _skill.Settings.Animation;
     /// <summary>
-    /// ブラックホールを置いたかを保持する。連続Frameでの二重生成を防ぐ。
+    /// ブラックホールを置く経過秒数を取得する。
     /// </summary>
-    private bool _generated;
-
+    protected override float TriggerSeconds => _skill.Settings.GenerateTime;
     /// <summary>
-    /// このスキルの表示名を取得する。
+    /// 詠唱を終えて移動へ戻る経過秒数を取得する。
     /// </summary>
-    public string DisplayName => Presentation.DisplayName;
-    /// <summary>
-    /// スキル中であることを取得する。
-    /// </summary>
-    public bool IsSkill => true;
-    /// <summary>
-    /// スキルの表情を参照する。
-    /// </summary>
-    public string ExpressionKey => Presentation.Expression;
-    /// <summary>
-    /// スキルの表情優先度を取得する。
-    /// </summary>
-    public int ExpressionPriority => Presentation.Priority;
+    protected override float EndSeconds => _skill.Settings.CastSeconds;
 
     /// <summary>
-    /// 置く地点を決めて目印を出し、狙う向きへ向いて詠唱のClipを先頭から再生する。
-    /// </summary>
-    /// <param name = "owner">行動を所有するCharacterまたはStateのLifecycle</param>
-    public void Enter(PlayerStateLifetime owner) {
-
-        BlackHoleSkillSettings hole = _skill.Settings;
-        _elapsed = 0.0f;
-        _generated = false;
-        Vector3 aim = _skill.Field.BeginBlackHoleCast();
-        _motion.Motor.FaceImmediately(aim);
-        _animation!.Play(new AnimationPlayback() { Clip = hole.Animation, Loop = false, Restart = true });
-
-    }
-    /// <summary>
-    /// 詠唱を進め、置く時刻に生成し、詠唱が終われば移動へ戻る。
-    /// </summary>
-    /// <param name = "owner">行動を所有するCharacterまたはStateのLifecycle</param>
-    /// <param name = "deltaSeconds">このFrameで進める実時間の秒数</param>
-    public void Tick(PlayerStateLifetime owner, float deltaSeconds) {
-
-        if (deltaSeconds <= 0.0f) {
-
-            return;
-
-        }
-
-        if (_input.ConsumeDodge() && _actions.StartDodge()) {
-
-            return;
-
-        }
-
-        BlackHoleSkillSettings hole = _skill.Settings;
-        _elapsed += deltaSeconds;
-        if (!_generated && _elapsed >= hole.GenerateTime) {
-
-            _generated = true;
-            _skill.Field.GenerateBlackHole();
-
-        }
-
-        if (_elapsed >= hole.CastSeconds) {
-
-            _actions.EnterLocomotion();
-
-        }
-
-    }
-    /// <summary>
-    /// 後始末はない。置いたブラックホールはPlayerSkillsが管理する。
-    /// </summary>
-    /// <param name = "owner">行動を所有するCharacterまたはStateのLifecycle</param>
-    public void Exit(PlayerStateLifetime owner) {
-
-    }
-
-    /// <summary>
-    /// 検証済みBuilderの値を、このPlayerBlackHoleStateへ固定する。
+    /// 検証済みの依存を、このPlayerBlackHoleStateへ固定する。
     /// </summary>
     /// <param name = "builder">必須項目を確認した構築設定</param>
-    private PlayerBlackHoleState(Builder builder) {
+    private PlayerBlackHoleState(Builder builder) : base(builder.Actions, builder.Animation, builder.Input, builder.Presentation) {
 
-        BlackHoleSkill skill = builder.Skill;
-        PlayerActionCoordinator actions = builder.Actions;
-        PlayerMotion motion = builder.Motion;
-        PlayerAnimator animation = builder.Animation;
-        PlayerInputReader input = builder.Input;
-        PlayerStatePresentation presentation = builder.Presentation;
-        _actions = actions;
-        _motion = motion;
-        _animation = animation;
-        _input = input;
-        Presentation = presentation;
-        _skill = skill;
+        _motion = builder.Motion;
+        _skill = builder.Skill;
 
     }
+
+    /// <summary>
+    /// 置く地点を決めて目印を出し、その地点へ向く。
+    /// </summary>
+    protected override void BeginCast() {
+
+        Vector3 aim = _skill.Field.BeginBlackHoleCast();
+        _motion.Motor.FaceImmediately(aim);
+
+    }
+    /// <summary>
+    /// 詠唱の時刻に、決めた地点へブラックホールを生成する。
+    /// </summary>
+    protected override void OnRelease() => _skill.Field.GenerateBlackHole();
 
     /// <summary>
     /// PlayerBlackHoleStateの依存と開始設定を名前付きで組み立てる。
@@ -167,29 +85,29 @@ internal sealed class PlayerBlackHoleState : IState<PlayerStateLifetime> {
         private PlayerStatePresentation? _presentation;
 
         /// <summary>
-        /// 属性に対応するスキル実行部品を保持する。
+        /// 属性に対応するスキル実行部品を取得する。
         /// </summary>
-        internal BlackHoleSkill Skill => _skill!;
+        internal BlackHoleSkill Skill => BuilderValidation.Required(_skill, nameof(Skill));
         /// <summary>
-        /// 入力意図を状態遷移へ変換する行動契約を保持する。
+        /// 入力意図を状態遷移へ変換する行動契約を取得する。
         /// </summary>
-        internal PlayerActionCoordinator Actions => _actions!;
+        internal PlayerActionCoordinator Actions => BuilderValidation.Required(_actions, nameof(Actions));
         /// <summary>
-        /// 位置・向き・速度を扱う移動契約を保持する。
+        /// 位置・向き・速度を扱う移動契約を取得する。
         /// </summary>
-        internal PlayerMotion Motion => _motion!;
+        internal PlayerMotion Motion => BuilderValidation.Required(_motion, nameof(Motion));
         /// <summary>
-        /// Clipを再生するAnimation契約を保持する。
+        /// Clipを再生するAnimation契約を取得する。
         /// </summary>
-        internal PlayerAnimator Animation => _animation!;
+        internal PlayerAnimator Animation => BuilderValidation.Required(_animation, nameof(Animation));
         /// <summary>
-        /// 先行入力と移動意図を読み取る入力契約を保持する。
+        /// 先行入力と移動意図を読み取る入力契約を取得する。
         /// </summary>
-        internal PlayerInputReader Input => _input!;
+        internal PlayerInputReader Input => BuilderValidation.Required(_input, nameof(Input));
         /// <summary>
-        /// 表示名・表情または描画部品の所有者を保持する。
+        /// 表示名・表情または描画部品の所有者を取得する。
         /// </summary>
-        internal PlayerStatePresentation Presentation => _presentation!;
+        internal PlayerStatePresentation Presentation => BuilderValidation.Required(_presentation, nameof(Presentation));
 
         /// <summary>
         /// 属性に対応するスキル実行部品を指定する。
@@ -264,48 +182,13 @@ internal sealed class PlayerBlackHoleState : IState<PlayerStateLifetime> {
         public PlayerBlackHoleState Build() {
 
             List<string> missing = [];
-            if (_skill is null) {
-
-                missing.Add(nameof(Skill));
-
-            }
-
-            if (_actions is null) {
-
-                missing.Add(nameof(Actions));
-
-            }
-
-            if (_motion is null) {
-
-                missing.Add(nameof(Motion));
-
-            }
-
-            if (_animation is null) {
-
-                missing.Add(nameof(Animation));
-
-            }
-
-            if (_input is null) {
-
-                missing.Add(nameof(Input));
-
-            }
-
-            if (_presentation is null) {
-
-                missing.Add(nameof(Presentation));
-
-            }
-
-            if (missing.Count > 0) {
-
-                throw new InvalidOperationException("PlayerBlackHoleState.Builder missing: " + string.Join(", ", missing));
-
-            }
-
+            BuilderValidation.RequireValue(missing, nameof(Skill), _skill);
+            BuilderValidation.RequireValue(missing, nameof(Actions), _actions);
+            BuilderValidation.RequireValue(missing, nameof(Motion), _motion);
+            BuilderValidation.RequireValue(missing, nameof(Animation), _animation);
+            BuilderValidation.RequireValue(missing, nameof(Input), _input);
+            BuilderValidation.RequireValue(missing, nameof(Presentation), _presentation);
+            BuilderValidation.ThrowIfMissing("PlayerBlackHoleState.Builder", missing);
             return new PlayerBlackHoleState(this);
 
         }

@@ -41,6 +41,23 @@ public sealed class ModelPoseSnapshot : IDisposable {
     private readonly Transform _offsetTransform = new();
 
     /// <summary>
+    /// 検証済みBuilderの値を、このModelPoseSnapshotへ固定する。
+    /// </summary>
+    /// <param name = "builder">必須項目を確認した構築設定</param>
+    private ModelPoseSnapshot(Builder builder) {
+
+        NativeModel model = builder.Model;
+        CoreRuntime core = builder.Core;
+        bool usesSkinning = builder.UsesSkinning;
+        string assetPath = builder.AssetPath;
+        _model = model;
+        _core = core;
+        _usesSkinning = usesSkinning;
+        _assetPath = assetPath;
+
+    }
+
+    /// <summary>
     /// 表示中の位置・回転・Scaleと、Animation・Morph・Sway込みのPoseを固定する。
     /// </summary>
     /// <param name = "source">同じAssetを使用する表示中のModel</param>
@@ -125,23 +142,6 @@ public sealed class ModelPoseSnapshot : IDisposable {
     public void Dispose() => _model.Dispose();
 
     /// <summary>
-    /// 検証済みBuilderの値を、このModelPoseSnapshotへ固定する。
-    /// </summary>
-    /// <param name = "builder">必須項目を確認した構築設定</param>
-    private ModelPoseSnapshot(Builder builder) {
-
-        NativeModel model = builder.Model;
-        CoreRuntime core = builder.Core;
-        bool usesSkinning = builder.UsesSkinning;
-        string assetPath = builder.AssetPath;
-        _model = model;
-        _core = core;
-        _usesSkinning = usesSkinning;
-        _assetPath = assetPath;
-
-    }
-
-    /// <summary>
     /// ModelPoseSnapshotの依存と開始設定を名前付きで組み立てる。
     /// </summary>
     internal sealed class Builder {
@@ -166,11 +166,11 @@ public sealed class ModelPoseSnapshot : IDisposable {
         /// <summary>
         /// Poseの取得先となるNative Modelを保持する。
         /// </summary>
-        internal NativeModel Model => _model!;
+        internal NativeModel Model => BuilderValidation.Required(_model, nameof(Model));
         /// <summary>
         /// Native Resourceを確定するCore Runtimeを保持する。
         /// </summary>
-        internal CoreRuntime Core => _core!;
+        internal CoreRuntime Core => BuilderValidation.Required(_core, nameof(Core));
         /// <summary>
         /// 骨行列を持つ描画コピーかを保持する。
         /// </summary>
@@ -178,7 +178,7 @@ public sealed class ModelPoseSnapshot : IDisposable {
         /// <summary>
         /// ModelまたはFontのPack内Pathを保持する。
         /// </summary>
-        internal string AssetPath => _assetPath!;
+        internal string AssetPath => BuilderValidation.Required(_assetPath, nameof(AssetPath));
 
         /// <summary>
         /// Poseの取得先となるNative Modelを指定する。

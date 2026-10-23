@@ -18,7 +18,6 @@ internal sealed class InputBuffer {
     /// 消費されていない押下が残っているかを取得する。
     /// </summary>
     internal bool IsPending => _remaining > 0.0f;
-
     /// <summary>
     /// InputBufferを保持秒数で初期化する。
     /// </summary>

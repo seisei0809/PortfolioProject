@@ -25,7 +25,6 @@ public class EffectTimelineEvent : TimelineEvent {
     /// Effect / Fairy：粒本体とTrailへ掛けるEuler角の補正（X・Y・Z、度）を取得または設定する。
     /// </summary>
     public float[] Rotation { get; set; } = [0.0f, 0.0f, 0.0f];
-
     /// <summary>
     /// イベントの種類を初期化する。
     /// </summary>

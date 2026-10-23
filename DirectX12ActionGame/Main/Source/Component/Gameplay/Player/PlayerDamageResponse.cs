@@ -29,15 +29,14 @@ internal sealed class PlayerDamageResponse {
 
         if (!_parts.Actor.IsAlive) {
 
-            _parts.Skills.CancelJustDodgeBonuses();
-            _parts.JustDodge.Reset();
-            _parts.Presentation.Clear();
+            _parts.Skills.EndEncounter();
+            _parts.ClearPresentation();
             _parts.Actions.ChangeState(_parts.Dead);
             return;
 
         }
 
-        if (damage.Flinch && _parts.Timeline.Active(TimelineWindowType.SuperArmor)is null && _parts.Machine.Current?.PreventsFlinch != true) {
+        if (damage.Flinch && _parts.Timeline.Active(TimelineWindowType.SuperArmor) is null && _parts.Machine.Current?.PreventsFlinch != true) {
 
             _parts.Actions.ChangeState(_parts.States.Create<PlayerHitState, HitArguments>(new(damage, _parts.HitTimeline)));
 
@@ -50,16 +49,14 @@ internal sealed class PlayerDamageResponse {
     /// <param name = "attacker">回避した相手</param>
     internal void OnAttackEvaded(Character attacker) {
 
-        if (_parts.Machine.Current is not TimelineActionState { IsJustDodgeEligible: true }) {
+        if (_parts.Machine.Current is not PlayerState { AllowsJustDodge: true }) {
 
             return;
 
         }
 
         _parts.JustDodge.Trigger(attacker);
-        Vector3 away = _parts.Actor.Position - attacker.Position;
-        away.Y = 0;
-        Vector3 direction = away.LengthSquared() > 0.0001f ? Vector3.Normalize(away) : -_parts.Actor.Forward;
+        Vector3 direction = GameMath.FlatDirection(_parts.Actor.Position - attacker.Position, PlayerThresholds.DegenerateDirectionSquared, -_parts.Actor.Forward);
         _parts.Actions.ChangeState(_parts.States.Create<JustDodgeState, JustDodgeArguments>(new(_parts.JustDodgeTimeline, direction, -direction)));
 
     }

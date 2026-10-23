@@ -26,11 +26,6 @@ public sealed class SpotLight : LightComponent {
     private float outerAngle = 35.0f;
 
     /// <summary>
-    /// Light Typeを取得する。
-    /// </summary>
-    private protected override CoreLightType LightType => CoreLightType.CoreLightType_Spot;
-
-    /// <summary>
     /// Rangeを取得する。
     /// </summary>
     protected override float Range => lightRange;
@@ -42,5 +37,10 @@ public sealed class SpotLight : LightComponent {
     /// Outer Cone Angle Degreesを取得する。
     /// </summary>
     protected override float OuterConeAngleDegrees => outerAngle;
+
+    /// <summary>
+    /// Light Typeを取得する。
+    /// </summary>
+    private protected override CoreLightType LightType => CoreLightType.CoreLightType_Spot;
 
 }

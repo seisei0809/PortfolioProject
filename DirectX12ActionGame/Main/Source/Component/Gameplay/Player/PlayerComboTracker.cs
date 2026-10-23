@@ -6,6 +6,14 @@
 internal sealed class PlayerComboTracker {
 
     /// <summary>
+    /// 最終段後の通常攻撃の再開待ち秒数（Profileの値）を保持する。
+    /// </summary>
+    private readonly float _cooldownSeconds;
+    /// <summary>
+    /// 強攻撃を使ったコンボ終了後の強攻撃の再使用待ち秒数（Profileの値）を保持する。
+    /// </summary>
+    private readonly float _heavyCooldownSeconds;
+    /// <summary>
     /// 次に出す通常攻撃の段を保持する。
     /// </summary>
     private int _normal;
@@ -30,7 +38,17 @@ internal sealed class PlayerComboTracker {
     /// 次の強攻撃までの残り秒数を取得する。通常攻撃と移動中にも進む。
     /// </summary>
     internal float HeavyCooldownRemaining { get; private set; }
+    /// <summary>
+    /// Profileの再開待ち秒数を受け取り、段数と待ちを初期化する。
+    /// </summary>
+    /// <param name = "cooldownSeconds">最終段後の通常攻撃の再開待ち秒数</param>
+    /// <param name = "heavyCooldownSeconds">強攻撃を使ったコンボ終了後の強攻撃の再使用待ち秒数</param>
+    internal PlayerComboTracker(float cooldownSeconds, float heavyCooldownSeconds) {
 
+        _cooldownSeconds = cooldownSeconds;
+        _heavyCooldownSeconds = heavyCooldownSeconds;
+
+    }
     /// <summary>
     /// 指定した種類の攻撃を開始できるかを確認する。
     /// </summary>
@@ -70,13 +88,11 @@ internal sealed class PlayerComboTracker {
     /// <summary>
     /// コンボを切り、通常の再開待ちと強攻撃専用の再使用待ちを設定する。
     /// </summary>
-    /// <param name = "cooldownSeconds">最終段後の待ち時間</param>
-    /// <param name = "heavyCooldownSeconds">強攻撃を使ったコンボ終了後の強攻撃専用の待ち時間</param>
-    internal void Finish(float cooldownSeconds, float heavyCooldownSeconds) {
+    internal void Finish() {
 
         if (IsFinal) {
 
-            CooldownRemaining = cooldownSeconds;
+            CooldownRemaining = _cooldownSeconds;
 
         }
 
@@ -84,7 +100,7 @@ internal sealed class PlayerComboTracker {
         // 通常攻撃のコンボが終わっても、進行中の強攻撃の待ちは消さない。
         if (_heavy > 0) {
 
-            HeavyCooldownRemaining = MathF.Max(HeavyCooldownRemaining, heavyCooldownSeconds);
+            HeavyCooldownRemaining = MathF.Max(HeavyCooldownRemaining, _heavyCooldownSeconds);
 
         }
 

@@ -39,6 +39,45 @@ public sealed class AudioPreloadRequest {
 }
 
 /// <summary>
+/// Effekseer EffectをMain Threadで読み込み、AssetManagerのCacheへ入れる準備処理を表す。
+/// </summary>
+internal sealed class EffekseerPreparation : IAssetPreparation {
+
+    /// <summary>
+    /// 読込先のAssetManagerを保持する。
+    /// </summary>
+    private readonly AssetManager _assets;
+    /// <summary>
+    /// 読み込むEffect FileのPack内Pathを保持する。
+    /// </summary>
+    private readonly string _path;
+
+    /// <summary>
+    /// EffekseerPreparationを初期化する。
+    /// </summary>
+    /// <param name = "assets">読込先のAssetManager</param>
+    /// <param name = "path">Pack内のEffect File Path</param>
+    internal EffekseerPreparation(AssetManager assets, string path) {
+
+        _assets = assets;
+        _path = path;
+
+    }
+
+    /// <summary>
+    /// Effectを読み込み、完了を知らせる。
+    /// </summary>
+    /// <returns>読み込めたらtrue。失敗時は例外を投げる</returns>
+    public bool TryPrepare() {
+
+        _assets.TryLoadEffekseer(_path);
+        return true;
+
+    }
+
+}
+
+/// <summary>
 /// Scene開始前に必要なAsset Requestをまとめ、Load進捗と完了状態を管理する。
 /// </summary>
 [SceneComponent("AssetPreloader")]
@@ -64,6 +103,16 @@ public sealed class AssetPreloader : Component {
     /// </summary>
     [SerializeField]
     private List<string> fonts = [];
+    /// <summary>
+    /// 読み込むEffekseer Effectのパック内Path一覧を保持する。Loading画面の進捗に含まれる。
+    /// </summary>
+    [SerializeField]
+    private List<string> effekseer = [];
+    /// <summary>
+    /// Textureと投影用PSOまで準備するMaterialのPath一覧を保持する。
+    /// </summary>
+    [SerializeField]
+    private List<string> decalMaterials = [];
     /// <summary>
     /// Start時に自動でLoadを開始するかを保持する。
     /// </summary>
@@ -374,6 +423,18 @@ public sealed class AssetPreloader : Component {
         }
 
         _loadStarted = true;
+        foreach (string path in decalMaterials) {
+
+            RegisterPreparation(new DecalMaterialPreparation(Assets, Core, path));
+
+        }
+        // Effekseer EffectのTexture生成はMain Threadで行うため、進捗に数える準備処理として登録する。
+        foreach (string effectPath in effekseer) {
+
+            RegisterPreparation(new EffekseerPreparation(Assets, effectPath));
+
+        }
+
         for (int index = 0; index < models.Count; ++index) {
 
             ModelPreloadRequest request = models[index];

@@ -44,6 +44,29 @@ public sealed class FontResource : IDisposable {
     public uint GlyphPadding { get; }
 
     /// <summary>
+    /// 検証済みBuilderの値を、このFontResourceへ固定する。
+    /// </summary>
+    /// <param name = "builder">必須項目を確認した構築設定</param>
+    private FontResource(Builder builder) {
+
+        string assetPath = builder.AssetPath;
+        string fontAssetPath = builder.FontAssetPath;
+        string registeredCharacters = builder.RegisteredCharacters;
+        float sourcePixelHeight = builder.SourcePixelHeight;
+        uint atlasWidth = builder.AtlasWidth;
+        uint atlasHeight = builder.AtlasHeight;
+        uint glyphPadding = builder.GlyphPadding;
+        AssetPath = assetPath;
+        FontAssetPath = fontAssetPath;
+        RegisteredCharacters = registeredCharacters;
+        SourcePixelHeight = sourcePixelHeight;
+        AtlasWidth = atlasWidth;
+        AtlasHeight = atlasHeight;
+        GlyphPadding = glyphPadding;
+
+    }
+
+    /// <summary>
     /// 所有しているResourceを解放する。
     /// </summary>
     public void Dispose() {
@@ -94,36 +117,14 @@ public sealed class FontResource : IDisposable {
         uint atlasWidth = root.TryGet("atlasWidth", out DataNode width) ? width.AsUInt() : 2048;
         uint atlasHeight = root.TryGet("atlasHeight", out DataNode height) ? height.AsUInt() : 2048;
         uint glyphPadding = root.TryGet("glyphPadding", out DataNode padding) ? padding.AsUInt() : 8;
-        if (!assets.Exists(fontAssetPath) || string.IsNullOrEmpty(registeredCharacters) || !float.IsFinite(sourcePixelHeight) || sourcePixelHeight <= 0.0f || atlasWidth is < 64 or > 4096 || atlasHeight is < 64 or > 4096 || glyphPadding is 0 or > 64) {
-
-            throw new InvalidDataException($"Font Resource settings are invalid: {normalizedPath}");
-
-        }
+        SettingsValidation.Require(assets.Exists(fontAssetPath), normalizedPath, "font asset must exist");
+        SettingsValidation.Require(!string.IsNullOrEmpty(registeredCharacters), normalizedPath, "registered characters required");
+        SettingsValidation.Number(sourcePixelHeight, $"{normalizedPath}.sourcePixelHeight", 0.0f, inclusiveMinimum: false);
+        SettingsValidation.Require(atlasWidth is >= 64 and <= 4096, $"{normalizedPath}.atlasWidth", "must be between 64 and 4096");
+        SettingsValidation.Require(atlasHeight is >= 64 and <= 4096, $"{normalizedPath}.atlasHeight", "must be between 64 and 4096");
+        SettingsValidation.Require(glyphPadding is not (0 or > 64), $"{normalizedPath}.glyphPadding", "must not be 0 and must be at most 64");
 
         return new FontResource.Builder().WithAssetPath(normalizedPath).WithFontAssetPath(fontAssetPath).WithRegisteredCharacters(registeredCharacters).WithSourcePixelHeight(sourcePixelHeight).WithAtlasWidth(atlasWidth).WithAtlasHeight(atlasHeight).WithGlyphPadding(glyphPadding).Build();
-
-    }
-
-    /// <summary>
-    /// 検証済みBuilderの値を、このFontResourceへ固定する。
-    /// </summary>
-    /// <param name = "builder">必須項目を確認した構築設定</param>
-    private FontResource(Builder builder) {
-
-        string assetPath = builder.AssetPath;
-        string fontAssetPath = builder.FontAssetPath;
-        string registeredCharacters = builder.RegisteredCharacters;
-        float sourcePixelHeight = builder.SourcePixelHeight;
-        uint atlasWidth = builder.AtlasWidth;
-        uint atlasHeight = builder.AtlasHeight;
-        uint glyphPadding = builder.GlyphPadding;
-        AssetPath = assetPath;
-        FontAssetPath = fontAssetPath;
-        RegisteredCharacters = registeredCharacters;
-        SourcePixelHeight = sourcePixelHeight;
-        AtlasWidth = atlasWidth;
-        AtlasHeight = atlasHeight;
-        GlyphPadding = glyphPadding;
 
     }
 
@@ -164,15 +165,15 @@ public sealed class FontResource : IDisposable {
         /// <summary>
         /// ModelまたはFontのPack内Pathを保持する。
         /// </summary>
-        internal string AssetPath => _assetPath!;
+        internal string AssetPath => BuilderValidation.Required(_assetPath, nameof(AssetPath));
         /// <summary>
         /// Pack内のFont FileのPathを保持する。
         /// </summary>
-        internal string FontAssetPath => _fontAssetPath!;
+        internal string FontAssetPath => BuilderValidation.Required(_fontAssetPath, nameof(FontAssetPath));
         /// <summary>
         /// Font Atlasへ登録する文字の一覧を保持する。
         /// </summary>
-        internal string RegisteredCharacters => _registeredCharacters!;
+        internal string RegisteredCharacters => BuilderValidation.Required(_registeredCharacters, nameof(RegisteredCharacters));
         /// <summary>
         /// Fontを焼き込む基準のPixel高さを保持する。
         /// </summary>

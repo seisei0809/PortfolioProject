@@ -81,6 +81,19 @@ internal sealed class PlayerAnimator {
         }
 
     }
+    /// <summary>
+    /// PlayerAnimatorをRendererと代用Clipで初期化する。
+    /// </summary>
+    /// <param name = "renderer">PoseまたはAnimationを操作するModel Renderer</param>
+    /// <param name = "fallbackClip">行動Clipがないときに再生する登録済みClip</param>
+    /// <param name = "crossfadeSeconds">Animation切替時の補間秒数</param>
+    internal PlayerAnimator(RiggedModelRenderer renderer, string fallbackClip, float crossfadeSeconds) {
+
+        _crossfadeSeconds = crossfadeSeconds;
+        _renderer = renderer ?? throw new ArgumentNullException(nameof(renderer));
+        _fallbackClip = string.IsNullOrWhiteSpace(fallbackClip) ? throw new ArgumentException("Fallback clip must not be empty.", nameof(fallbackClip)) : fallbackClip;
+
+    }
 
     /// <summary>
     /// ClipとLoop・速度・再開条件をAnimation表示へ渡す。
@@ -138,16 +151,15 @@ internal sealed class PlayerAnimator {
     }
 
     /// <summary>
-    /// PlayerAnimatorをRendererと代用Clipで初期化する。
+    /// 既存Clipの一姿勢を指定秒から取り出して保持する。
     /// </summary>
-    /// <param name = "renderer">PoseまたはAnimationを操作するModel Renderer</param>
-    /// <param name = "fallbackClip">行動Clipがないときに再生する登録済みClip</param>
-    /// <param name = "crossfadeSeconds">Animation切替時の補間秒数</param>
-    internal PlayerAnimator(RiggedModelRenderer renderer, string fallbackClip, float crossfadeSeconds) {
+    /// <param name="clip">使用する既存Clip</param>
+    /// <param name="seconds">Clip先頭からの実秒数</param>
+    internal void HoldPose(string clip, float seconds) {
 
-        _crossfadeSeconds = crossfadeSeconds;
-        _renderer = renderer ?? throw new ArgumentNullException(nameof(renderer));
-        _fallbackClip = string.IsNullOrWhiteSpace(fallbackClip) ? throw new ArgumentException("Fallback clip must not be empty.", nameof(fallbackClip)) : fallbackClip;
+        Play(new AnimationPlayback { Clip = clip, Loop = false, Restart = true });
+        _renderer.SetAnimationTime(seconds);
+        SetPaused(true);
 
     }
     /// <summary>

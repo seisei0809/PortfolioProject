@@ -46,6 +46,32 @@ internal sealed class FocusTargetController : IDisposable {
     private readonly HashSet<ModelRenderer> _selected = [];
 
     /// <summary>
+    /// 検証済みBuilderの値を、このFocusTargetControllerへ固定する。
+    /// </summary>
+    /// <param name = "builder">必須項目を確認した構築設定</param>
+    private FocusTargetController(Builder builder) {
+
+        Func<IEnumerable<IFocusTarget>> targets = builder.Targets;
+        IFocusTarget owner = builder.Owner;
+        Func<IFocusTarget?> locked = builder.Locked;
+        Func<bool> isActive = builder.IsActive;
+        FocusSettings settings = builder.Settings;
+        IReadOnlyDictionary<string, Material> materials = builder.Materials;
+        _targets = targets;
+        _owner = owner;
+        _locked = locked;
+        _isActive = isActive;
+        _settings = settings;
+        _materials = materials;
+        foreach (Material material in materials.Values) {
+
+            FocusMaterialValidation.Validate(material);
+
+        }
+
+    }
+
+    /// <summary>
     /// 所有する色保護の描画コピーを解放する。
     /// </summary>
     public void Dispose() {
@@ -145,7 +171,7 @@ internal sealed class FocusTargetController : IDisposable {
 
         foreach (Material material in _materials.Values) {
 
-            material.SetFloat("CustomFloat0", _elapsed);
+            material.SetFloat(MaterialParameterNames.CustomFloat0, _elapsed);
 
         }
 
@@ -172,7 +198,7 @@ internal sealed class FocusTargetController : IDisposable {
 
         }
 
-        foreach ((ModelRenderer renderer, FocusActorVisual snapshot)in _snapshots.ToArray()) {
+        foreach ((ModelRenderer renderer, FocusActorVisual snapshot) in _snapshots.ToArray()) {
 
             if (!_selected.Contains(renderer)) {
 
@@ -206,32 +232,6 @@ internal sealed class FocusTargetController : IDisposable {
     }
 
     /// <summary>
-    /// 検証済みBuilderの値を、このFocusTargetControllerへ固定する。
-    /// </summary>
-    /// <param name = "builder">必須項目を確認した構築設定</param>
-    private FocusTargetController(Builder builder) {
-
-        Func<IEnumerable<IFocusTarget>> targets = builder.Targets;
-        IFocusTarget owner = builder.Owner;
-        Func<IFocusTarget?> locked = builder.Locked;
-        Func<bool> isActive = builder.IsActive;
-        FocusSettings settings = builder.Settings;
-        IReadOnlyDictionary<string, Material> materials = builder.Materials;
-        _targets = targets;
-        _owner = owner;
-        _locked = locked;
-        _isActive = isActive;
-        _settings = settings;
-        _materials = materials;
-        foreach (Material material in materials.Values) {
-
-            FocusMaterialValidation.Validate(material);
-
-        }
-
-    }
-
-    /// <summary>
     /// FocusTargetControllerの依存と開始設定を名前付きで組み立てる。
     /// </summary>
     public sealed class Builder {
@@ -241,7 +241,7 @@ internal sealed class FocusTargetController : IDisposable {
         /// </summary>
         private Func<IEnumerable<IFocusTarget>>? _targets;
         /// <summary>
-        /// 行動を所有するCharacterまたはStateのLifecycleを保持する。
+        /// 焦点を持つ所有者（IFocusTarget）を保持する。
         /// </summary>
         private IFocusTarget? _owner;
         /// <summary>
@@ -264,27 +264,27 @@ internal sealed class FocusTargetController : IDisposable {
         /// <summary>
         /// Sceneに登録済みの戦闘対象の取得口を保持する。
         /// </summary>
-        internal Func<IEnumerable<IFocusTarget>> Targets => _targets!;
+        internal Func<IEnumerable<IFocusTarget>> Targets => BuilderValidation.Required(_targets, nameof(Targets));
         /// <summary>
         /// 行動と描画の基準となる所有者を保持する。
         /// </summary>
-        internal IFocusTarget Owner => _owner!;
+        internal IFocusTarget Owner => BuilderValidation.Required(_owner, nameof(Owner));
         /// <summary>
         /// 現在Lock-onしている対象の取得口を保持する。
         /// </summary>
-        internal Func<IFocusTarget?> Locked => _locked!;
+        internal Func<IFocusTarget?> Locked => BuilderValidation.Required(_locked, nameof(Locked));
         /// <summary>
         /// 表示期間と所有者の有効状態を判定する述語を保持する。
         /// </summary>
-        internal Func<bool> IsActive => _isActive!;
+        internal Func<bool> IsActive => BuilderValidation.Required(_isActive, nameof(IsActive));
         /// <summary>
         /// 検証済みAssetの設定を保持する。
         /// </summary>
-        internal FocusSettings Settings => _settings!;
+        internal FocusSettings Settings => BuilderValidation.Required(_settings, nameof(Settings));
         /// <summary>
         /// 役割ID別の共有Materialを保持する。
         /// </summary>
-        internal IReadOnlyDictionary<string, Material> Materials => _materials!;
+        internal IReadOnlyDictionary<string, Material> Materials => BuilderValidation.Required(_materials, nameof(Materials));
 
         /// <summary>
         /// Sceneに登録済みの戦闘対象の取得口を指定する。

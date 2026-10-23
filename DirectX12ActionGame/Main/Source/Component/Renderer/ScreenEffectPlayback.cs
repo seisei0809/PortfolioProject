@@ -23,13 +23,17 @@ internal sealed class ScreenEffectPlayback {
     /// </summary>
     private readonly Scene _scene;
     /// <summary>
-    /// 再生中の画面演出の定義を保持する。
+    /// 再生中の画面演出の定義とMaterialを保持する。
     /// </summary>
-    private ScreenEffectDefinition? _current;
+    private PlaybackBound? _bound;
     /// <summary>
-    /// 再生中の演出が使うMaterialを保持する。
+    /// 再生中の状態を取得する。停止中に呼ばれたら例外にする。
     /// </summary>
-    private Material? _material;
+    private PlaybackBound Bound => _bound ?? throw new InvalidOperationException("画面演出の再生状態が無い。");
+    /// <summary>
+    /// 再生中の画面演出の定義とMaterialの組。
+    /// </summary>
+    private sealed record PlaybackBound(ScreenEffectDefinition Definition, Material Material);
     /// <summary>
     /// Scene PostProcessへ追加した項目を保持する。取り除く時に使う。
     /// </summary>
@@ -58,34 +62,12 @@ internal sealed class ScreenEffectPlayback {
     /// <summary>
     /// 画面演出を再生中かを取得する。
     /// </summary>
-    public bool IsPlaying => _current is not null;
+    public bool IsPlaying => _bound is not null;
 
     /// <summary>
     /// 実経過秒をTrackとShaderで共用する基準尺の経過秒へ変換する。
     /// </summary>
-    private float DefinitionTime => _current is null ? 0.0f : (_elapsed / _duration) * _current.Duration;
-
-    /// <summary>
-    /// 再生中の演出を取り消し、Post Processから取り除く。
-    /// </summary>
-    public void Stop() {
-
-        if (_entry is not null && IsEffectivelyAttached()) {
-
-            _scene.PostProcess.Remove(_entry);
-
-        }
-
-        _entry = null;
-        _material = null;
-        _current = null;
-        CurrentPath = string.Empty;
-        _elapsed = 0.0f;
-        _duration = 0.0f;
-        _subject = null;
-        _camera = null;
-
-    }
+    private float DefinitionTime => _bound is null ? 0.0f : (_elapsed / _duration) * _bound.Definition.Duration;
 
     /// <summary>
     /// 演出1つをSceneとCoreへ接続する。
@@ -100,13 +82,35 @@ internal sealed class ScreenEffectPlayback {
         _scene = scene;
 
     }
+
+    /// <summary>
+    /// 再生中の演出を取り消し、Post Processから取り除く。
+    /// </summary>
+    public void Stop() {
+
+        if (_entry is not null && IsEffectivelyAttached()) {
+
+            _scene.PostProcess.Remove(_entry);
+
+        }
+
+        _entry = null;
+        _bound = null;
+        CurrentPath = string.Empty;
+        _elapsed = 0.0f;
+        _duration = 0.0f;
+        _subject = null;
+        _camera = null;
+
+    }
+
     /// <summary>
     /// 再生中の演出を実時間で進め、Parameterを更新する。終わったらPost Processから取り除く。
     /// </summary>
     /// <param name = "deltaSeconds">このFrameで進める実時間の秒数</param>
     internal void Update(float deltaSeconds) {
 
-        if (_current is null) {
+        if (_bound is null) {
 
             return;
 
@@ -157,7 +161,7 @@ internal sealed class ScreenEffectPlayback {
 
         Stop();
         // MaterialをPost Processの末尾へ加え、最初のFrameから0秒の値で描く。
-        _material = _assets.LoadMaterial(definition.Material);
+        Material material = _assets.LoadMaterial(definition.Material);
         _entry = new PostProcessEffect {
 
             Material = definition.Material,
@@ -165,7 +169,7 @@ internal sealed class ScreenEffectPlayback {
 
         };
         _scene.PostProcess.Add(_entry);
-        _current = definition;
+        _bound = new PlaybackBound(definition, material);
         CurrentPath = path;
         _elapsed = 0.0f;
         _duration = durationSeconds ?? definition.Duration;
@@ -200,14 +204,14 @@ internal sealed class ScreenEffectPlayback {
     /// </summary>
     private void ApplyFrameParameter() {
 
-        if (_current is null || _material is null || _current.FrameParameter.Length == 0) {
+        if (_bound is not { } playback || playback.Definition.FrameParameter.Length == 0) {
 
             return;
 
         }
 
         Vector2 uv = new(0.5f);
-        if (_subject is not null && _camera is not null && _camera.TryWorldToScreen(new Vector3(_subject.Transform.Position[0] + _current.FrameWorldOffset[0], _subject.Transform.Position[1] + _current.FrameWorldOffset[1], _subject.Transform.Position[2] + _current.FrameWorldOffset[2]), out Vector2 screen)) {
+        if (_subject is not null && _camera is not null && _camera.TryWorldToScreen(new Vector3(_subject.Transform.Position[0] + playback.Definition.FrameWorldOffset[0], _subject.Transform.Position[1] + playback.Definition.FrameWorldOffset[1], _subject.Transform.Position[2] + playback.Definition.FrameWorldOffset[2]), out Vector2 screen)) {
 
             (uint width, uint height) = _core.GetClientSize();
             if (width > 0 && height > 0) {
@@ -218,7 +222,7 @@ internal sealed class ScreenEffectPlayback {
 
         }
 
-        _material.SetVector4(_current.FrameParameter, new Vector4(uv.X, uv.Y, DefinitionTime, 1.0f));
+        playback.Material.SetVector4(playback.Definition.FrameParameter, new Vector4(uv.X, uv.Y, DefinitionTime, 1.0f));
 
     }
     /// <summary>
@@ -227,17 +231,18 @@ internal sealed class ScreenEffectPlayback {
     /// <param name = "time">イベントが発生するTimeline上の秒数</param>
     private void ApplyTracks(float time) {
 
-        foreach ((string name, List<float[]> keys)in _current!.Tracks) {
+        PlaybackBound playback = Bound;
+        foreach ((string name, List<float[]> keys) in playback.Definition.Tracks) {
 
             float[] value = ScreenEffectDefinition.Evaluate(keys, time);
             if (value.Length == 1) {
 
-                _material!.SetFloat(name, value[0]);
+                playback.Material.SetFloat(name, value[0]);
 
             }
             else {
 
-                _material!.SetVector4(name, new Vector4(value[0], value[1], value[2], value.Length == 4 ? value[3] : 1.0f));
+                playback.Material.SetVector4(name, new Vector4(value[0], value[1], value[2], value.Length == 4 ? value[3] : 1.0f));
 
             }
 

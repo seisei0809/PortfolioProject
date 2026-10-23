@@ -1,4 +1,5 @@
-﻿using Seisei3DActionGame.Framework;
+﻿using Seisei3DActionGame.Debugging;
+using Seisei3DActionGame.Framework;
 using Seisei3DActionGame.Native;
 using Seisei3DActionGame.Rendering;
 
@@ -49,6 +50,14 @@ public sealed class AssetManager : IDisposable {
     /// Fontsを保持する。
     /// </summary>
     private readonly Dictionary<string, FontResource> _fonts = new(StringComparer.OrdinalIgnoreCase);
+    /// <summary>
+    /// Load済みEffekseer Effectを保持する。
+    /// </summary>
+    private readonly Dictionary<string, EffekseerEffect> _effekseerEffects = new(StringComparer.OrdinalIgnoreCase);
+    /// <summary>
+    /// Pack内に見つからず、すでにログを出したEffekseer Effectのpathを保持する。
+    /// </summary>
+    private readonly HashSet<string> _missingEffekseer = new(StringComparer.OrdinalIgnoreCase);
     /// <summary>
     /// Disposedを保持する。
     /// </summary>
@@ -157,7 +166,6 @@ public sealed class AssetManager : IDisposable {
         }
 
     }
-
     /// <summary>
     /// AssetManagerを初期化する。
     /// </summary>
@@ -377,6 +385,70 @@ public sealed class AssetManager : IDisposable {
 
     }
     /// <summary>
+    /// Effekseer Effectを読み込む。同じPathと拡大率はCacheを共有する。GPU Resourceを作るためMain Threadで呼ぶ。
+    /// </summary>
+    /// <param name = "logicalPath">Pack内のEffect File Path（.efkefcまたは.efk）</param>
+    /// <param name = "magnification">読込時にEffect全体へ掛ける拡大率（0より大きい値）</param>
+    /// <returns>共有されるEffect Asset。呼び出し側はDisposeしない</returns>
+    public EffekseerEffect LoadEffekseer(string logicalPath, float magnification = 1.0f) {
+
+        // 入力を検証し、Cacheにあれば再利用する。
+        string normalizedPath = AssetPath.Normalize(logicalPath);
+        if (!float.IsFinite(magnification) || magnification <= 0.0f) {
+
+            throw new ArgumentOutOfRangeException(nameof(magnification));
+
+        }
+
+        string key = $"{normalizedPath}|{magnification:R}";
+        if (_effekseerEffects.TryGetValue(key, out EffekseerEffect? cached)) {
+
+            return cached;
+
+        }
+
+        // Pack内に存在しない場合は、Nativeの汎用Errorより先に分かりやすい例外にする。
+        if (!_reader.Exists(normalizedPath)) {
+
+            throw new FileNotFoundException($"Effekseer effect was not found in GameAssets.pack: {normalizedPath}");
+
+        }
+
+        EffekseerEffect effect = new(normalizedPath, _core.LoadEffekseerEffect(normalizedPath, magnification));
+        _effekseerEffects.Add(key, effect);
+        return effect;
+
+    }
+    /// <summary>
+    /// Effekseer EffectのFileがPackにあるかを返す。
+    /// </summary>
+    /// <param name = "logicalPath">Pack内のEffect File Path</param>
+    /// <returns>存在する場合はtrue</returns>
+    public bool HasEffekseer(string logicalPath) => _reader.Exists(AssetPath.Normalize(logicalPath));
+    /// <summary>
+    /// Effekseer Effectを読み込む。Pack内にFileが無い場合は、一度だけログを出してnullを返す。後から差し替える演出素材を参照だけ先に置くために使う。
+    /// </summary>
+    /// <param name = "logicalPath">Pack内のEffect File Path</param>
+    /// <returns>読み込んだEffect。Fileが無ければnull</returns>
+    public EffekseerEffect? TryLoadEffekseer(string logicalPath) {
+
+        string normalizedPath = AssetPath.Normalize(logicalPath);
+        if (!_reader.Exists(normalizedPath)) {
+
+            if (_missingEffekseer.Add(normalizedPath)) {
+
+                Debug.Log($"[Effekseer] effect not found, skipped: {normalizedPath}");
+
+            }
+
+            return null;
+
+        }
+
+        return LoadEffekseer(normalizedPath);
+
+    }
+    /// <summary>
     /// 所有しているResourceを解放する。
     /// </summary>
     public void Dispose() {
@@ -407,7 +479,7 @@ public sealed class AssetManager : IDisposable {
 
         for (int index = 0; index < requests.Length; ++index) {
 
-            requests[index].Worker.Join();
+            requests[index].WorkerThread.Join();
 
         }
 
@@ -425,6 +497,13 @@ public sealed class AssetManager : IDisposable {
         }
 
         _materials.Clear();
+        foreach (EffekseerEffect effect in _effekseerEffects.Values) {
+
+            effect.Dispose();
+
+        }
+
+        _effekseerEffects.Clear();
         // 共有状態をLockして、複数Threadからの更新を直列化する。
         lock (_fontsSync) {
 
@@ -559,7 +638,6 @@ public sealed class AssetManager : IDisposable {
     /// </summary>
     /// <param name = "normalizedPath">normalizedのLogical PathまたはFile Path</param>
     private static string BuildFontRequestKey(string normalizedPath) => $"Font|{normalizedPath}";
-
     /// <summary>
     /// 1件の非同期Asset Prepare Task、状態、例外を追跡する。
     /// </summary>
@@ -581,7 +659,11 @@ public sealed class AssetManager : IDisposable {
         /// <summary>
         /// Workerを取得または設定する。
         /// </summary>
-        internal Thread Worker { get; private set; } = null!;
+        internal Thread? Worker { get; private set; }
+        /// <summary>
+        /// 起動済みの読み込みThreadを取得する。未起動なら例外にする。
+        /// </summary>
+        internal Thread WorkerThread => Worker ?? throw new InvalidOperationException("読み込みThreadが無い。");
         /// <summary>
         /// Stateを取得する。
         /// </summary>

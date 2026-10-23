@@ -43,6 +43,14 @@ internal sealed class BlackHoleField {
     /// 次の継続Damageまでの残り秒数を保持する。
     /// </summary>
     private float _blackHoleTickRemaining;
+    /// <summary>
+    /// この領域がデバフを付与した敵を保持する。終了時は付与元単位で解除する。
+    /// </summary>
+    private readonly HashSet<Character> _affected = [];
+    /// <summary>
+    /// 展開中の球Triggerを保持する。
+    /// </summary>
+    private CombatColliderLease? _collider;
 
     /// <summary>
     /// 紫影のブラックホールの再使用待ちの残り秒数を取得する。
@@ -64,11 +72,10 @@ internal sealed class BlackHoleField {
     /// ブラックホールを詠唱できるかを取得する。再使用待ちが終わっていて、展開中でないこと。
     /// </summary>
     internal bool BlackHoleReady => BlackHoleCooldownRemaining <= 0.0f && !BlackHoleActive;
-
     /// <summary>
     /// 所有者・設定・解決済みの見た目へ接続する。
     /// </summary>
-    /// <param name = "owner">行動を所有するCharacterまたはStateのLifecycle</param>
+    /// <param name = "owner">スキルが使う実行文脈</param>
     /// <param name = "settings">読み込み時に検証した行動または描画の設定</param>
     /// <param name = "visuals">配置または解除するVisualの一覧</param>
     internal BlackHoleField(PlayerSkillContext owner, BlackHoleSkillSettings settings, IReadOnlyList<SkillVisual> visuals) {
@@ -91,9 +98,8 @@ internal sealed class BlackHoleField {
         Vector3 aim = _owner.Forward;
         if (locked is not null) {
 
-            Vector3 toLocked = locked.Position - _owner.Position;
-            toLocked.Y = 0.0f;
-            if (toLocked.LengthSquared() > 0.0001f) {
+            Vector3 toLocked = GameMath.Flat(locked.Position - _owner.Position);
+            if (toLocked.LengthSquared() > PlayerThresholds.DegenerateDirectionSquared) {
 
                 aim = Vector3.Normalize(toLocked);
 
@@ -133,15 +139,20 @@ internal sealed class BlackHoleField {
         _blackHoleElapsed = 0.0f;
         _blackHoleTickRemaining = hole.TickSeconds;
         BlackHoleActive = true;
+        _collider?.Dispose();
+        _collider = _owner.DamageSource.CombatColliders.Rent(Seisei3DActionGame.Physics.PhysicsShape.Sphere);
+        _collider.Trigger.Place(_blackHoleCenter, new Vector3(hole.Radius * 2.0f));
+        _collider.Trigger.SetEnabled(true);
         BlackHoleCooldownRemaining = hole.Cooldown;
         if (!string.IsNullOrWhiteSpace(hole.SpawnEffect)) {
 
-            _effects?.Spawn(effect: hole.SpawnEffect, position: _blackHoleCenter, scale: 1.0f, timeScale: 1.0f, owner: _owner.DamageSource);
+            _effects?.Spawn(effect: hole.SpawnEffect, position: _blackHoleCenter, scale: hole.VisualScale, timeScale: 1.0f, owner: _owner.DamageSource);
 
         }
 
         foreach (SkillVisual layer in _blackHoleLayers) {
 
+            layer.SetScale(hole.VisualScale);
             layer.Show(_blackHoleCenter);
 
         }
@@ -158,7 +169,7 @@ internal sealed class BlackHoleField {
     /// </summary>
     /// <param name = "target">今回の攻撃またはスキルの相手</param>
     /// <returns>Damage倍率</returns>
-    internal float BlackHoleDamageMultiplier(Character target) => BlackHoleActive && HorizontalDistance(target.Position, _blackHoleCenter) <= _settings.Radius ? _settings.VoidDamageMultiplier : 1.0f;
+    internal float BlackHoleDamageMultiplier(Character target) => BlackHoleActive && _collider is { IsActive: true } && target.Overlaps(_collider.Trigger) ? _settings.VoidDamageMultiplier : 1.0f;
     /// <summary>
     /// 経過時間を部品の状態へ反映する。
     /// </summary>
@@ -179,6 +190,15 @@ internal sealed class BlackHoleField {
     internal void Reset() {
 
         BlackHoleCooldownRemaining = 0.0f;
+        Cancel();
+
+    }
+    /// <summary>
+    /// 再使用待ちを戻さず、展開中と詠唱予定の領域だけを消す。
+    /// </summary>
+    internal void Cancel() {
+
+        ReleaseDebuffs();
         BlackHoleActive = false;
         _plannedBlackHoleTarget = null;
         foreach (SkillVisual visual in _blackHoleLayers) {
@@ -190,12 +210,11 @@ internal sealed class BlackHoleField {
     }
 
     /// <summary>
-    /// 2点の水平距離を求める。
+    /// 被弾形状の論理中心からブラックホールまでの上下を含む差を求める。
     /// </summary>
-    /// <param name = "left">払いまたは曲線の左側の制御位置</param>
-    /// <param name = "right">Camera基準または払い基準の右方向</param>
-    /// <returns>水平距離（m）</returns>
-    private static float HorizontalDistance(Vector3 left, Vector3 right) => MathF.Sqrt((left.X - right.X) * (left.X - right.X) + (left.Z - right.Z) * (left.Z - right.Z));
+    /// <param name="target">吸引する対象</param>
+    /// <returns>ブラックホールへの3次元の差</returns>
+    private Vector3 PullOffset(Character target) => _blackHoleCenter - (target.Position + Vector3.UnitY * target.Settings.HurtboxHeight);
     /// <summary>
     /// ブラックホールの足元の地点を決める。Lock-on中ならその敵の足元、いなければPlayerの正面を、Arenaの縁から margin だけ内側へ収める。
     /// </summary>
@@ -248,28 +267,26 @@ internal sealed class BlackHoleField {
 
         foreach (Character enemy in _owner.Combatants) {
 
-            if (enemy.Team == _owner.Team || !enemy.IsAlive || !enemy.IsRuntimeReady) {
+            if (enemy.Team == _owner.Team || !enemy.IsCombatActive) {
 
                 continue;
 
             }
 
-            Vector3 toCenter = _blackHoleCenter - enemy.Position;
-            toCenter.Y = 0.0f;
+            Vector3 toCenter = PullOffset(enemy);
             float distance = toCenter.Length();
-            if (distance > hole.Radius) {
+            if (_collider is not { IsActive: true } || !enemy.Overlaps(_collider.Trigger)) {
 
                 continue;
 
             }
 
-            // 中心へ近いほど速く引き寄せ、中心の手前 HoldDistance で止める。1Frameの移動は残りの距離を超えない。
-            if (distance > hole.HoldDistance && distance > float.Epsilon) {
-
-                float step = MathF.Min(hole.PullSpeedAt(distance) * deltaSeconds, distance - hole.HoldDistance);
-                enemy.Motor.MoveHorizontal(toCenter / distance * step);
-
-            }
+            // 範囲内にいる間は、中心で止まっていても移動を制限中として扱う。
+            PullRestraintDebuff restraint = enemy.Debuffs.Find<PullRestraintDebuff>(this, hole.Debuff.Id) ?? enemy.Debuffs.Add(new PullRestraintDebuff(this, hole.Debuff, enemy.Motor));
+            restraint.Refresh(hole.RestrainSeconds);
+            _affected.Add(enemy);
+            // 被弾形状の中心を吸引点へ近づける。縦横の合計移動量を制限し、重力と地面への瞬間移動を競合させない。
+            restraint.MoveTowards(enemy.Motor.Position + toCenter, hole.PullSpeedAt(distance) * deltaSeconds, hole.HoldDistance);
 
             // 継続Damageは敵の行動を止めない。
             for (int tick = 0; tick < ticks && enemy.CanReceiveDamage; ++tick) {
@@ -286,6 +303,7 @@ internal sealed class BlackHoleField {
     /// </summary>
     private void CollapseBlackHole() {
 
+        ReleaseDebuffs();
         BlackHoleSkillSettings hole = _settings;
         BlackHoleActive = false;
         foreach (SkillVisual layer in _blackHoleLayers) {
@@ -296,7 +314,7 @@ internal sealed class BlackHoleField {
 
         if (!string.IsNullOrWhiteSpace(hole.CollapseEffect)) {
 
-            _effects?.Spawn(effect: hole.CollapseEffect, position: _blackHoleCenter, scale: 1.0f, timeScale: 1.0f, owner: _owner.DamageSource);
+            _effects?.Spawn(effect: hole.CollapseEffect, position: _blackHoleCenter, scale: hole.VisualScale, timeScale: 1.0f, owner: _owner.DamageSource);
 
         }
 
@@ -305,6 +323,21 @@ internal sealed class BlackHoleField {
             _owner.Dispatch(new TimelineDispatch() { TimelineEvent = collapseEvent, Target = null });
 
         }
+
+    }
+    /// <summary>
+    /// 終了時に自身が付与した移動制限だけを解除する。
+    /// </summary>
+    private void ReleaseDebuffs() {
+
+        _collider?.Dispose();
+        _collider = null;
+        foreach (Character enemy in _affected) {
+
+            enemy.Debuffs.RemoveSource(this);
+
+        }
+        _affected.Clear();
 
     }
 

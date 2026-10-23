@@ -31,20 +31,19 @@ public sealed class FocusSettings : IValidatable {
     /// 対戦相手に適用する表示設定のIDを取得または設定する。
     /// </summary>
     public string OpponentAppearance { get; set; } = string.Empty;
-
     /// <summary>
     /// 選別範囲の欠落と不正値を拒否する。
     /// </summary>
     /// <param name = "path">設定のPath</param>
     public void Validate(string path) {
 
-        if (Appearances is null || string.IsNullOrWhiteSpace(OwnerAppearance) || string.IsNullOrWhiteSpace(OpponentAppearance) || !Appearances.ContainsKey(OwnerAppearance) || !Appearances.ContainsKey(OpponentAppearance)) {
+        SettingsValidation.NotNull(Appearances, $"{path}.appearances", "appearances required");
+        SettingsValidation.Text(OwnerAppearance, $"{path}.ownerAppearance");
+        SettingsValidation.Text(OpponentAppearance, $"{path}.opponentAppearance");
+        SettingsValidation.Require(Appearances.ContainsKey(OwnerAppearance), $"{path}.ownerAppearance", "owner appearance must exist in appearances");
+        SettingsValidation.Require(Appearances.ContainsKey(OpponentAppearance), $"{path}.opponentAppearance", "opponent appearance must exist in appearances");
 
-            throw new InvalidDataException($"Focus needs owner / opponent appearances: {path}");
-
-        }
-
-        foreach ((string role, FocusAppearanceSettings appearance)in Appearances) {
+        foreach ((string role, FocusAppearanceSettings appearance) in Appearances) {
 
             if (appearance is null) {
 
@@ -56,11 +55,7 @@ public sealed class FocusSettings : IValidatable {
 
         }
 
-        if (!float.IsFinite(EnemyRadius) || EnemyRadius <= 0.0f) {
-
-            throw new InvalidDataException($"Invalid focus.enemyRadius: {path}");
-
-        }
+        SettingsValidation.Number(EnemyRadius, $"{path}.enemyRadius", 0.0f, inclusiveMinimum: false);
 
     }
 

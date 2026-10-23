@@ -62,6 +62,21 @@ public sealed class GameObject {
     public Scene? Scene { get; private set; }
 
     /// <summary>
+    /// 検証済みBuilderの値を、このGameObjectへ固定する。
+    /// </summary>
+    /// <param name = "builder">必須項目を確認した構築設定</param>
+    private GameObject(string name, Builder builder) {
+
+        Transform? transform = builder.Transform;
+        string? id = builder.Id;
+        Name = string.IsNullOrWhiteSpace(name) ? throw new ArgumentException("GameObject name must not be empty.", nameof(name)) : name;
+        Id = string.IsNullOrWhiteSpace(id) ? Guid.NewGuid().ToString("N") : id;
+        Transform = transform ?? new Transform();
+        Transform.Validate();
+
+    }
+
+    /// <summary>
     /// Componentを追加する。
     /// </summary>
     public T AddComponent<T>()
@@ -252,22 +267,6 @@ public sealed class GameObject {
     }
 
     /// <summary>
-    /// 検証済みBuilderの値を、このGameObjectへ固定する。
-    /// </summary>
-    /// <param name = "builder">必須項目を確認した構築設定</param>
-    private GameObject(Builder builder) {
-
-        string name = builder.Name;
-        Transform? transform = builder.Transform;
-        string? id = builder.Id;
-        Name = string.IsNullOrWhiteSpace(name) ? throw new ArgumentException("GameObject name must not be empty.", nameof(name)) : name;
-        Id = string.IsNullOrWhiteSpace(id) ? Guid.NewGuid().ToString("N") : id;
-        Transform = transform ?? new Transform();
-        Transform.Validate();
-
-    }
-
-    /// <summary>
     /// GameObjectの依存と開始設定を名前付きで組み立てる。
     /// </summary>
     public sealed class Builder {
@@ -277,10 +276,6 @@ public sealed class GameObject {
         /// </summary>
         private string? _name;
 
-        /// <summary>
-        /// Scene ObjectまたはMaterial Parameterの識別名を保持する。
-        /// </summary>
-        internal string Name => _name!;
         /// <summary>
         /// 位置・回転・Scaleを持つScene Transformを保持する。
         /// </summary>
@@ -329,20 +324,14 @@ public sealed class GameObject {
         /// <returns>検証済みのGameObject</returns>
         public GameObject Build() {
 
-            List<string> missing = [];
-            if (_name is null) {
+            // 識別名が揃っている場合だけ、非nullの名前としてGameObjectへ渡す。
+            if (_name is not { } name) {
 
-                missing.Add(nameof(Name));
-
-            }
-
-            if (missing.Count > 0) {
-
-                throw new InvalidOperationException("GameObject.Builder missing: " + string.Join(", ", missing));
+                throw new InvalidOperationException("GameObject.Builder missing: " + nameof(Name));
 
             }
 
-            return new GameObject(this);
+            return new GameObject(name, this);
 
         }
 

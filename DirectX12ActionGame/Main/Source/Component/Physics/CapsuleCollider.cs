@@ -10,6 +10,11 @@ namespace Seisei3DActionGame.Physics;
 public sealed class CapsuleCollider : PhysicsCollider {
 
     /// <summary>
+    /// Shape Typeを取得する。
+    /// </summary>
+    internal override CorePhysicsShapeType ShapeType => CorePhysicsShapeType.CorePhysicsShapeType_Capsule;
+
+    /// <summary>
     /// CapsuleColliderを初期化する。
     /// </summary>
     public CapsuleCollider() {
@@ -17,10 +22,5 @@ public sealed class CapsuleCollider : PhysicsCollider {
         SetDefaultSize([1.0f, 2.0f, 1.0f]);
 
     }
-
-    /// <summary>
-    /// Shape Typeを取得する。
-    /// </summary>
-    internal override CorePhysicsShapeType ShapeType => CorePhysicsShapeType.CorePhysicsShapeType_Capsule;
 
 }

@@ -9,6 +9,9 @@ namespace Seisei3DActionGame.Gameplay;
 /// </summary>
 public sealed class PlayerAfterimageSettings : IValidatable {
 
+    // 残像1種類が保持できる数の上限。Poolの確保量を抑えるための値。
+    private const int MaximumCountLimit = 64;
+
     /// <summary>
     /// Capture間隔を実時間の秒で取得または設定する。
     /// </summary>
@@ -53,18 +56,24 @@ public sealed class PlayerAfterimageSettings : IValidatable {
     /// AdditiveまたはTransparentの合成方法を取得または設定する。
     /// </summary>
     public MaterialBlendMode BlendMode { get; set; } = MaterialBlendMode.Transparent;
-
     /// <summary>
     /// 時間・Pool数・色・輪郭・縞・Material Pathを検証する。
     /// </summary>
     /// <param name = "logicalPath">Packから読むAssetの相対Path</param>
     public void Validate(string logicalPath) {
 
-        if (!float.IsFinite(IntervalSeconds) || IntervalSeconds <= 0 || MaximumCount < 1 || MaximumCount > 64 || !float.IsFinite(FadeSeconds) || FadeSeconds <= 0 || string.IsNullOrWhiteSpace(Material) || !Material.EndsWith(".material.json", StringComparison.OrdinalIgnoreCase) || NeonColor is null || NeonColor.Length != 3 || NeonColor.Any(value => !float.IsFinite(value) || value < 0 || value > 1) || !float.IsFinite(BodyOpacity) || BodyOpacity <= 0 || BodyOpacity > 1 || !float.IsFinite(RimStrength) || RimStrength <= 0 || !float.IsFinite(RimPower) || RimPower <= 0 || !float.IsFinite(StripeSpacingPixels) || StripeSpacingPixels <= 0 || !float.IsFinite(StripeSpeedPixelsPerSecond) || StripeSpeedPixelsPerSecond <= 0 || BlendMode is not (MaterialBlendMode.Additive or MaterialBlendMode.Transparent)) {
-
-            throw new InvalidDataException($"Player afterimage values are invalid: {logicalPath}");
-
-        }
+        SettingsValidation.Number(IntervalSeconds, logicalPath + ".intervalSeconds", 0.0f, float.PositiveInfinity, inclusiveMinimum: false);
+        SettingsValidation.Require(MaximumCount >= 1 && MaximumCount <= MaximumCountLimit, logicalPath + ".maximumCount", "1 to 64 required");
+        SettingsValidation.Number(FadeSeconds, logicalPath + ".fadeSeconds", 0.0f, float.PositiveInfinity, inclusiveMinimum: false);
+        SettingsValidation.Text(Material, logicalPath + ".material");
+        SettingsValidation.Require(Material.EndsWith(".material.json", StringComparison.OrdinalIgnoreCase), logicalPath + ".material", ".material.json required");
+        SettingsValidation.Require(NeonColor is { Length: 3 } neonColor && neonColor.All(value => float.IsFinite(value) && value >= 0 && value <= 1), logicalPath + ".neonColor", "three values from 0 to 1 required");
+        SettingsValidation.Number(BodyOpacity, logicalPath + ".bodyOpacity", 0.0f, 1.0f, inclusiveMinimum: false);
+        SettingsValidation.Number(RimStrength, logicalPath + ".rimStrength", 0.0f, float.PositiveInfinity, inclusiveMinimum: false);
+        SettingsValidation.Number(RimPower, logicalPath + ".rimPower", 0.0f, float.PositiveInfinity, inclusiveMinimum: false);
+        SettingsValidation.Number(StripeSpacingPixels, logicalPath + ".stripeSpacingPixels", 0.0f, float.PositiveInfinity, inclusiveMinimum: false);
+        SettingsValidation.Number(StripeSpeedPixelsPerSecond, logicalPath + ".stripeSpeedPixelsPerSecond", 0.0f, float.PositiveInfinity, inclusiveMinimum: false);
+        SettingsValidation.Require(BlendMode is MaterialBlendMode.Additive or MaterialBlendMode.Transparent, logicalPath + ".blendMode", "additive or transparent required");
 
     }
 

@@ -7,6 +7,8 @@ namespace Seisei3DActionGame.Gameplay;
 /// </summary>
 internal sealed class PlayerSkillContext {
 
+    // Effekseerを元の大きさと再生速度で出すための倍率。
+    private const float UnitEffectValue = 1.0f;
     /// <summary>
     /// 所有者を保持する。
     /// </summary>
@@ -23,6 +25,14 @@ internal sealed class PlayerSkillContext {
     /// イベント送り先を保持する。
     /// </summary>
     private readonly TimelineEventDispatcher _events;
+    /// <summary>
+    /// 属性の一覧を保持し、スキルIDから属性の射程を引く。
+    /// </summary>
+    private readonly ElementRegistry _elements;
+    /// <summary>
+    /// 属性が射程を指定しない時に使う通常攻撃の到達距離（m）を保持する。
+    /// </summary>
+    private readonly float _normalReach;
 
     /// <summary>
     /// DamageSourceを取得する。
@@ -65,6 +75,14 @@ internal sealed class PlayerSkillContext {
     /// </summary>
     public EffectSpawner? Effects { get; }
     /// <summary>
+    /// 追従するオーラなどのEffekseer再生を取得する。
+    /// </summary>
+    public EffekseerSpawner? Effekseer { get; }
+    /// <summary>
+    /// 基準値を変えない速度補正の管理を取得する。
+    /// </summary>
+    public PlayerSpeedModifiers SpeedModifiers => _motion.SpeedModifiers;
+    /// <summary>
     /// 見た目の解決役を取得する。
     /// </summary>
     public SkillVisualResolver Visuals { get; }
@@ -76,18 +94,6 @@ internal sealed class PlayerSkillContext {
     /// 空中状態を取得する。
     /// </summary>
     public PlayerAirborne Air { get; }
-
-    /// <summary>
-    /// 実行時情報を作り直さずTimelineの登録Handlerへ渡す。
-    /// </summary>
-    /// <param name = "request">イベントと発火時の情報</param>
-    public void Dispatch(TimelineDispatch request) => _events.Dispatch(request);
-    /// <summary>
-    /// 指定位置にEffectを出す。
-    /// </summary>
-    /// <param name = "effect">再生するParticle AssetのPath</param>
-    /// <param name = "position">World空間の発生位置</param>
-    public void SpawnEffect(string effect, Vector3 position) => Effects?.Spawn(effect: effect, position: position, scale: 1, timeScale: 1, owner: DamageSource);
 
     /// <summary>
     /// 検証済みBuilderの値を、このPlayerSkillContextへ固定する。
@@ -115,9 +121,29 @@ internal sealed class PlayerSkillContext {
         Air = air;
         Visuals = visuals;
         Effects = effects;
+        Effekseer = builder.Effekseer;
+        _elements = builder.Elements;
+        _normalReach = builder.NormalReach;
 
     }
 
+    /// <summary>
+    /// 実行時情報を作り直さずTimelineの登録Handlerへ渡す。
+    /// </summary>
+    /// <param name = "request">イベントと発火時の情報</param>
+    public void Dispatch(TimelineDispatch request) => _events.Dispatch(request);
+    /// <summary>
+    /// 指定位置にEffectを出す。
+    /// </summary>
+    /// <param name = "effect">再生するParticle AssetのPath</param>
+    /// <param name = "position">World空間の発生位置</param>
+    public void SpawnEffect(string effect, Vector3 position) => Effects?.Spawn(effect: effect, position: position, scale: UnitEffectValue, timeScale: UnitEffectValue, owner: DamageSource);
+    /// <summary>
+    /// スキルIDを持つ属性の射程を、通常攻撃と同じ解決方法で求める。乗るスキルは自分の射程をこの値から決める。
+    /// </summary>
+    /// <param name = "skillId">属性が参照するスキルID</param>
+    /// <returns>その属性の射程（m）</returns>
+    public float ResolveShotRange(string skillId) => _elements.First(e => e.SkillId == skillId).ResolveAimRange(_normalReach);
     /// <summary>
     /// PlayerSkillContextの依存と開始設定を名前付きで組み立てる。
     /// </summary>
@@ -144,7 +170,7 @@ internal sealed class PlayerSkillContext {
         /// </summary>
         private TimelineEventDispatcher? _events;
         /// <summary>
-        /// Profileに置いた共通Damageの参照表を保持する。
+        /// Playerの攻撃Damage設定を保持する。
         /// </summary>
         private PlayerDamageSettings? _damage;
         /// <summary>
@@ -163,47 +189,73 @@ internal sealed class PlayerSkillContext {
         /// 構築に必要なEffectsを保持する。
         /// </summary>
         private EffectSpawner? _effects;
+        /// <summary>
+        /// Effekseer再生の送り先を保持する。
+        /// </summary>
+        private EffekseerSpawner? _effekseer;
+
+        /// <summary>
+        /// 属性の一覧を保持する。
+        /// </summary>
+        private ElementRegistry? _elements;
+        /// <summary>
+        /// 属性が射程を指定しない時の通常攻撃の到達距離（m）を保持する。
+        /// </summary>
+        private float? _normalReach;
 
         /// <summary>
         /// 行動と描画の基準となる所有者を保持する。
         /// </summary>
-        internal Character Source => _source!;
+        internal Character Source => BuilderValidation.Required(_source, nameof(Source));
         /// <summary>
         /// 位置・向き・速度を扱う移動契約を保持する。
         /// </summary>
-        internal PlayerMotion Motion => _motion!;
+        internal PlayerMotion Motion => BuilderValidation.Required(_motion, nameof(Motion));
         /// <summary>
         /// 射程内の相手とLock-onを解決する照準契約を保持する。
         /// </summary>
-        internal PlayerTargeting Targeting => _targeting!;
+        internal PlayerTargeting Targeting => BuilderValidation.Required(_targeting, nameof(Targeting));
         /// <summary>
         /// Scene内の戦闘対象を登録する一覧を保持する。
         /// </summary>
-        internal CombatRegistry Registry => _registry!;
+        internal CombatRegistry Registry => BuilderValidation.Required(_registry, nameof(Registry));
         /// <summary>
         /// Timelineイベントを登録Handlerへ配信する実行口を保持する。
         /// </summary>
-        internal TimelineEventDispatcher Events => _events!;
+        internal TimelineEventDispatcher Events => BuilderValidation.Required(_events, nameof(Events));
         /// <summary>
-        /// Profileに置いた共通Damageの参照表を保持する。
+        /// Playerの攻撃Damage設定を取得する。
         /// </summary>
-        internal PlayerDamageSettings Damage => _damage!;
+        internal PlayerDamageSettings Damage => BuilderValidation.Required(_damage, nameof(Damage));
         /// <summary>
         /// 狭い契約からStateを生成するFactoryを保持する。
         /// </summary>
-        internal PlayerStateFactory States => _states!;
+        internal PlayerStateFactory States => BuilderValidation.Required(_states, nameof(States));
         /// <summary>
         /// ジャンプ回数と空中行動の取得口を保持する。
         /// </summary>
-        internal PlayerAirborne Air => _air!;
+        internal PlayerAirborne Air => BuilderValidation.Required(_air, nameof(Air));
         /// <summary>
         /// Visualsとして使用する構築値を保持する。
         /// </summary>
-        internal SkillVisualResolver Visuals => _visuals!;
+        internal SkillVisualResolver Visuals => BuilderValidation.Required(_visuals, nameof(Visuals));
+
+        /// <summary>
+        /// 属性の一覧を取得する。
+        /// </summary>
+        internal ElementRegistry Elements => BuilderValidation.Required(_elements, nameof(Elements));
+        /// <summary>
+        /// 属性が射程を指定しない時の通常攻撃の到達距離を取得する。
+        /// </summary>
+        internal float NormalReach => BuilderValidation.RequiredValue(_normalReach, nameof(NormalReach));
         /// <summary>
         /// Particleを発生させる送り先を保持する。
         /// </summary>
-        internal EffectSpawner? Effects => _effects!;
+        internal EffectSpawner? Effects => _effects;
+        /// <summary>
+        /// Effekseerの再生先を取得する。
+        /// </summary>
+        internal EffekseerSpawner? Effekseer => _effekseer;
 
         /// <summary>
         /// 行動と描画の基準となる所有者を指定する。
@@ -261,9 +313,9 @@ internal sealed class PlayerSkillContext {
 
         }
         /// <summary>
-        /// Profileに置いた共通Damageの参照表を指定する。
+        /// Playerの攻撃Damage設定を指定する。
         /// </summary>
-        /// <param name = "value">Profileに置いた共通Damageの参照表</param>
+        /// <param name = "value">Playerの攻撃Damage設定</param>
         /// <returns>このBuilder</returns>
         public Builder WithDamage(PlayerDamageSettings value) {
 
@@ -376,6 +428,18 @@ internal sealed class PlayerSkillContext {
 
             }
 
+            if (_elements is null) {
+
+                missing.Add(nameof(Elements));
+
+            }
+
+            if (_normalReach is null) {
+
+                missing.Add(nameof(NormalReach));
+
+            }
+
             if (missing.Count > 0) {
 
                 throw new InvalidOperationException("PlayerSkillContext.Builder missing: " + string.Join(", ", missing));
@@ -383,6 +447,39 @@ internal sealed class PlayerSkillContext {
             }
 
             return new PlayerSkillContext(this);
+
+        }
+        /// <summary>
+        /// 属性の一覧を指定する。
+        /// </summary>
+        /// <param name = "value">属性の一覧</param>
+        /// <returns>このBuilder</returns>
+        public Builder WithElements(ElementRegistry value) {
+
+            _elements = value;
+            return this;
+
+        }
+        /// <summary>
+        /// 属性が射程を指定しない時の通常攻撃の到達距離を指定する。
+        /// </summary>
+        /// <param name = "value">通常攻撃の到達距離（m）</param>
+        /// <returns>このBuilder</returns>
+        public Builder WithNormalReach(float value) {
+
+            _normalReach = value;
+            return this;
+
+        }
+        /// <summary>
+        /// Effekseer再生の送り先を指定する。
+        /// </summary>
+        /// <param name="value">SceneのEffekseer再生担当</param>
+        /// <returns>このBuilder</returns>
+        public Builder WithEffekseer(EffekseerSpawner? value) {
+
+            _effekseer = value;
+            return this;
 
         }
 

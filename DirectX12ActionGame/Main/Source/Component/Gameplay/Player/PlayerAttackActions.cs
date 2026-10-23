@@ -35,20 +35,44 @@ internal sealed class PlayerAttackActions {
     /// <summary>
     /// 攻撃速度を取得する。
     /// </summary>
-    /// <param name = "heavy">強攻撃か</param>
     /// <returns>Timelineの進行倍率</returns>
-    public float AttackSpeedFor(bool heavy) => _elements.Current.AttackSpeed * (heavy ? _elements.Current.HeavySpeedScale : 1);
+    public float AttackSpeed => _elements.Current.AttackSpeed;
+    /// <summary>
+    /// 一時的な攻撃速度の補正倍率を取得する。
+    /// </summary>
+    public float SpeedMultiplier => _skills.AttackSpeedMultiplier;
+
+    /// <summary>
+    /// 検証済みBuilderの値を、このPlayerAttackActionsへ固定する。
+    /// </summary>
+    /// <param name = "builder">必須項目を確認した構築設定</param>
+    private PlayerAttackActions(Builder builder) {
+
+        PlayerElementController elements = builder.Elements;
+        PlayerHeavyChargeSettings charge = builder.Charge;
+        PlayerDamageSettings damage = builder.Damage;
+        PlayerSkills skills = builder.Skills;
+        TimelineEventDispatcher events = builder.Events;
+        Func<int> serial = builder.Serial;
+        _elements = elements;
+        _charge = charge;
+        _damage = damage;
+        _skills = skills;
+        _events = events;
+        _serial = serial;
+
+    }
+
     /// <summary>
     /// 発射時の属性・基準Damage・最大溜め倍率を固定する。
     /// </summary>
     /// <param name = "heavy">強攻撃として扱うか</param>
-    /// <param name = "full">最大溜めとして扱うか</param>
     /// <returns>CreateSessionの処理結果</returns>
-    public AttackSession CreateSession(bool heavy, bool full = false) {
+    public AttackSession CreateSession(bool heavy) {
 
         ElementDefinition element = _elements.Current;
         PlayerSkill skill = _skills.Current(element.Id);
-        return new AttackSession.Builder().WithSerial(_serial()).WithElement(element).WithCharge(_charge).WithDamage(_damage).WithFull(heavy && full).WithDamageMultiplier(skill.DamageMultiplier).Build();
+        return new AttackSession.Builder().WithSerial(_serial()).WithElement(element).WithCharge(_charge).WithDamage(_damage).WithDamageMultiplier(skill.DamageMultiplier).Build();
 
     }
     /// <summary>
@@ -79,28 +103,6 @@ internal sealed class PlayerAttackActions {
         }
 
     }
-
-    /// <summary>
-    /// 検証済みBuilderの値を、このPlayerAttackActionsへ固定する。
-    /// </summary>
-    /// <param name = "builder">必須項目を確認した構築設定</param>
-    private PlayerAttackActions(Builder builder) {
-
-        PlayerElementController elements = builder.Elements;
-        PlayerHeavyChargeSettings charge = builder.Charge;
-        PlayerDamageSettings damage = builder.Damage;
-        PlayerSkills skills = builder.Skills;
-        TimelineEventDispatcher events = builder.Events;
-        Func<int> serial = builder.Serial;
-        _elements = elements;
-        _charge = charge;
-        _damage = damage;
-        _skills = skills;
-        _events = events;
-        _serial = serial;
-
-    }
-
     /// <summary>
     /// PlayerAttackActionsの依存と開始設定を名前付きで組み立てる。
     /// </summary>
@@ -115,7 +117,7 @@ internal sealed class PlayerAttackActions {
         /// </summary>
         private PlayerHeavyChargeSettings? _charge;
         /// <summary>
-        /// Profileに置いた共通Damageの参照表を保持する。
+        /// Playerの攻撃Damage設定を保持する。
         /// </summary>
         private PlayerDamageSettings? _damage;
         /// <summary>
@@ -134,27 +136,27 @@ internal sealed class PlayerAttackActions {
         /// <summary>
         /// 現在属性と攻撃Timelineを管理する部品を保持する。
         /// </summary>
-        internal PlayerElementController Elements => _elements!;
+        internal PlayerElementController Elements => BuilderValidation.Required(_elements, nameof(Elements));
         /// <summary>
         /// 強攻撃の溜め時間・倍率・演出設定を保持する。
         /// </summary>
-        internal PlayerHeavyChargeSettings Charge => _charge!;
+        internal PlayerHeavyChargeSettings Charge => BuilderValidation.Required(_charge, nameof(Charge));
         /// <summary>
-        /// Profileに置いた共通Damageの参照表を保持する。
+        /// Playerの攻撃Damage設定を取得する。
         /// </summary>
-        internal PlayerDamageSettings Damage => _damage!;
+        internal PlayerDamageSettings Damage => BuilderValidation.Required(_damage, nameof(Damage));
         /// <summary>
         /// 属性に対応するスキル実行部品を保持する。
         /// </summary>
-        internal PlayerSkills Skills => _skills!;
+        internal PlayerSkills Skills => BuilderValidation.Required(_skills, nameof(Skills));
         /// <summary>
         /// Timelineイベントを登録Handlerへ配信する実行口を保持する。
         /// </summary>
-        internal TimelineEventDispatcher Events => _events!;
+        internal TimelineEventDispatcher Events => BuilderValidation.Required(_events, nameof(Events));
         /// <summary>
         /// 攻撃の通し番号を取得する関数を保持する。
         /// </summary>
-        internal Func<int> Serial => _serial!;
+        internal Func<int> Serial => BuilderValidation.Required(_serial, nameof(Serial));
 
         /// <summary>
         /// 現在属性と攻撃Timelineを管理する部品を指定する。
@@ -179,9 +181,9 @@ internal sealed class PlayerAttackActions {
 
         }
         /// <summary>
-        /// Profileに置いた共通Damageの参照表を指定する。
+        /// Playerの攻撃Damage設定を指定する。
         /// </summary>
-        /// <param name = "value">Profileに置いた共通Damageの参照表</param>
+        /// <param name = "value">Playerの攻撃Damage設定</param>
         /// <returns>このBuilder</returns>
         public Builder WithDamage(PlayerDamageSettings value) {
 

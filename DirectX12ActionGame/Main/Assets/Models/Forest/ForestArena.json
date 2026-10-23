@@ -1,0 +1,18 @@
+{
+  "path": "Models/Forest/ForestArena.fbx",
+  "sourceUnitScale": 0.01,
+  "materials": {
+    "ForestGround": {
+      "diffuseColor": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "specularStrength": 0,
+      "textures": {
+        "base": "Textures/ForestFloor.png"
+      }
+    }
+  }
+}

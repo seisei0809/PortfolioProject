@@ -36,7 +36,6 @@ public sealed class ScreenEffectController : Component {
     /// 1つ以上再生中かを取得する。
     /// </summary>
     public bool IsPlaying => _playing.Count > 0;
-
     /// <summary>
     /// 事前指定の定義を検証する。
     /// </summary>

@@ -13,13 +13,15 @@ internal sealed class FairyEventHandler : TimelineEventHandler<FairyTimelineEven
     /// <summary>
     /// 発射とSweepの設定を検証する。
     /// </summary>
-    /// <param name = "value">この項目に指定する値</param>
+    /// <param name = "value">検証・実行するTimelineイベント</param>
     /// <param name = "path">検証結果に添えるJSONの設定Path</param>
     protected override void ValidateData(FairyTimelineEvent value, string path) {
 
+        RequireFinite(path, ("duration", value.Duration), ("arrive", value.Arrive), ("shake", value.Shake), ("interval", value.Interval), ("reach", value.Reach), ("damage", value.Damage), ("hitStop", value.HitStop), ("stagger", value.Stagger), ("fan", value.Fan), ("distance", value.Distance), ("height", value.Height), ("side", value.Side), ("fov", value.Fov));
+
         SettingsValidation.Number(value: value.Duration, path: path + ".duration", inclusiveMinimum: false);
         SettingsValidation.Number(value: value.Arrive, path: path + ".arrive", inclusiveMinimum: false);
-        foreach ((string name, float number)in new[] {
+        foreach ((string name, float number) in new[] {
 
             ("shake", value.Shake),
             ("interval", value.Interval),
@@ -36,7 +38,7 @@ internal sealed class FairyEventHandler : TimelineEventHandler<FairyTimelineEven
 
         }
 
-        foreach ((string name, float[] vector)in new[] {
+        foreach ((string name, float[] vector) in new[] {
 
             ("offset", value.Offset),
             ("rotation", value.Rotation),
@@ -61,11 +63,11 @@ internal sealed class FairyEventHandler : TimelineEventHandler<FairyTimelineEven
     /// <summary>
     /// 狭い攻撃サービスへ発射を委譲する。
     /// </summary>
-    /// <param name = "context">Core・Asset・Input・Sceneの共有サービス</param>
-    /// <param name = "value">この項目に指定する値</param>
+    /// <param name = "context">Timelineイベントの実行文脈（所有者・演出サービス・発火情報）</param>
+    /// <param name = "value">検証・実行するTimelineイベント</param>
     protected override void ExecuteData(TimelineEventContext context, FairyTimelineEvent value) {
 
-        FairyAttackService service = context.Services.Get<FairyAttackService>() ?? throw new InvalidOperationException("FairyAttackService is not registered.");
+        FairyAttackService service = context.Services.Fairies ?? throw new InvalidOperationException("FairyAttackService is not registered.");
         FairyActionRegistry.Get(value.Action).Execute(service, value, context);
 
     }

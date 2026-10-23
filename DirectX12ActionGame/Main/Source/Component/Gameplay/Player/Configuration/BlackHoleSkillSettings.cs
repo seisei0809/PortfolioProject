@@ -6,86 +6,102 @@
 public sealed class BlackHoleSkillSettings : SkillSettings {
 
     /// <summary>
+    /// 引き寄せ中のデバフの表示定義を取得または設定する。
+    /// </summary>
+    public required DebuffDefinition Debuff { get; set; }
+    /// <summary>
+    /// 範囲を出た後に移動制限を残す対象行動秒数を取得または設定する。
+    /// </summary>
+    public float RestrainSeconds { get; set; }
+    /// <summary>
     /// ジャスト回避で展開する重力拘束を取得または設定する。
     /// </summary>
-    public GravityBindingSettings JustDodgeGravity { get; set; } = null!;
+    public required GravityBindingSettings JustDodgeGravity { get; set; }
     /// <summary>
     /// 詠唱の動作に使う非Loop Clip名を取得または設定する。
     /// </summary>
-    public string Animation { get; set; } = string.Empty;
+    public required string Animation { get; set; }
     /// <summary>
     /// 詠唱の動作全体の秒数を取得または設定する。この間は他の行動に移れない（回避を除く）。
     /// </summary>
-    public float CastSeconds { get; set; } = 0.9f;
+    public required float CastSeconds { get; set; }
     /// <summary>
     /// 詠唱の開始からブラックホールが現れるまでの秒数を取得または設定する。
     /// </summary>
-    public float GenerateTime { get; set; } = 0.37f;
+    public required float GenerateTime { get; set; }
     /// <summary>
     /// Lock-onしていない時に、Playerの正面から置く地点までの水平距離（m）を取得または設定する。
     /// </summary>
-    public float DistanceWithoutLockOn { get; set; } = 2.0f;
+    public required float DistanceWithoutLockOn { get; set; }
     /// <summary>
     /// 置く地点の地面からの高さ（m）を取得または設定する。
     /// </summary>
-    public float Height { get; set; } = 1.5f;
+    public required float Height { get; set; }
     /// <summary>
     /// 置く地点をArenaの縁から内側へ離す距離（m）を取得または設定する。
     /// </summary>
-    public float ArenaMargin { get; set; } = 1.0f;
+    public required float ArenaMargin { get; set; }
     /// <summary>
     /// 現れてから崩れるまでの秒数を取得または設定する。
     /// </summary>
-    public float Duration { get; set; } = 5.0f;
+    public required float Duration { get; set; }
     /// <summary>
     /// 現れてから次に詠唱できるまでの秒数を取得または設定する。
     /// </summary>
-    public float Cooldown { get; set; } = 12.0f;
+    public required float Cooldown { get; set; }
     /// <summary>
-    /// 引き寄せと継続Damageが及ぶ水平半径（m）を取得または設定する。
+    /// 引き寄せと継続Damageが及ぶ3次元の半径（m）を取得または設定する。
     /// </summary>
-    public float Radius { get; set; } = 6.0f;
+    public required float Radius { get; set; }
+    /// <summary>
+    /// 本体と出現・崩壊の演出へ掛ける表示倍率を取得または設定する。
+    /// </summary>
+    public required float VisualScale { get; set; }
     /// <summary>
     /// 範囲の縁での引き寄せ速度（m/s）を取得または設定する。
     /// </summary>
-    public float PullSpeedEdge { get; set; } = 2.0f;
+    public required float PullSpeedEdge { get; set; }
     /// <summary>
     /// 中心のそばでの引き寄せ速度（m/s）を取得または設定する。縁から中心へ線形に速くなる。
     /// </summary>
-    public float PullSpeedCenter { get; set; } = 8.0f;
+    public required float PullSpeedCenter { get; set; }
     /// <summary>
     /// 中心からこの距離（m）まで近づいたら引き寄せを止める。細かい往復で震えないための距離。
     /// </summary>
-    public float HoldDistance { get; set; } = 0.4f;
+    public required float HoldDistance { get; set; }
     /// <summary>
     /// 継続Damageを与える間隔（秒）を取得または設定する。
     /// </summary>
-    public float TickSeconds { get; set; } = 0.25f;
+    public required float TickSeconds { get; set; }
     /// <summary>
     /// 範囲内の敵に紫影の射撃が当たった時のDamage倍率を取得または設定する。
     /// </summary>
-    public float VoidDamageMultiplier { get; set; } = 1.5f;
+    public required float VoidDamageMultiplier { get; set; }
     /// <summary>
     /// 現れる地点の地面に、詠唱の開始から現れるまで出す目印のEffect JSONのPack内Pathを取得または設定する。
     /// </summary>
-    public string MarkerEffect { get; set; } = string.Empty;
+    public required string MarkerEffect { get; set; }
     /// <summary>
     /// 現れた瞬間に一度だけ出すEffect JSONのPack内Pathを取得または設定する。
     /// </summary>
-    public string SpawnEffect { get; set; } = string.Empty;
+    public required string SpawnEffect { get; set; }
     /// <summary>
     /// 崩れる時に一度だけ出すEffect JSONのPack内Pathを取得または設定する。
     /// </summary>
-    public string CollapseEffect { get; set; } = string.Empty;
+    public required string CollapseEffect { get; set; }
     /// <summary>
     /// 現れた瞬間に実行するイベント（Cameraなど）を取得または設定する。
     /// </summary>
-    public List<TimelineEvent> GenerateEvents { get; set; } = [];
+    public required List<TimelineEvent> GenerateEvents { get; set; }
     /// <summary>
     /// 崩れる瞬間に実行するイベント（Cameraなど）を取得または設定する。
     /// </summary>
-    public List<TimelineEvent> CollapseEvents { get; set; } = [];
-
+    public required List<TimelineEvent> CollapseEvents { get; set; }
+    /// <summary>
+    /// 引き寄せと重力拘束の定義を返す。
+    /// </summary>
+    /// <returns>付与するデバフ</returns>
+    public override IEnumerable<DebuffDefinition> DebuffDefinitions() => [Debuff, JustDodgeGravity.Debuff];
     /// <summary>
     /// 中心からの水平距離に応じた引き寄せ速度を求める。縁で PullSpeedEdge、中心で PullSpeedCenter になる。
     /// </summary>
@@ -101,21 +117,48 @@ public sealed class BlackHoleSkillSettings : SkillSettings {
     /// 型付きの数値・参照・イベントと必要なDamageを検証する。
     /// </summary>
     /// <param name = "path">検証結果に添えるJSONの設定Path</param>
-    /// <param name = "damage">Profileに置いた共通Damageの参照表</param>
+    /// <param name = "damage">Playerの攻撃Damage設定</param>
     public override void Validate(string path, PlayerDamageSettings damage) {
 
         base.Validate(path, damage);
-        if (!VisualGroups.ContainsKey("main") || !VisualGroups.ContainsKey("gravity") || !VisualGroups.ContainsKey("gravityPressure") || !VisualGroups.ContainsKey("gravityCeiling")) {
+        SettingsValidation.Finite(CastSeconds, path + ".castSeconds");
+        SettingsValidation.Finite(GenerateTime, path + ".generateTime");
+        SettingsValidation.Finite(DistanceWithoutLockOn, path + ".distanceWithoutLockOn");
+        SettingsValidation.Finite(Height, path + ".height");
+        SettingsValidation.Finite(ArenaMargin, path + ".arenaMargin");
+        SettingsValidation.Finite(Duration, path + ".duration");
+        SettingsValidation.Finite(Cooldown, path + ".cooldown");
+        SettingsValidation.Finite(Radius, path + ".radius");
+        SettingsValidation.Finite(VisualScale, path + ".visualScale");
+        SettingsValidation.Finite(PullSpeedEdge, path + ".pullSpeedEdge");
+        SettingsValidation.Finite(PullSpeedCenter, path + ".pullSpeedCenter");
+        SettingsValidation.Finite(HoldDistance, path + ".holdDistance");
+        SettingsValidation.Finite(TickSeconds, path + ".tickSeconds");
+        SettingsValidation.Finite(VoidDamageMultiplier, path + ".voidDamageMultiplier");
+        SettingsValidation.Part(Debuff, path + ".debuff");
+        SettingsValidation.Number(RestrainSeconds, path + ".restrainSeconds", inclusiveMinimum: false);
+        SettingsValidation.Number(VisualScale, path + ".visualScale", inclusiveMinimum: false);
+        SettingsValidation.Require(VisualGroups.ContainsKey(PlayerKeys.VisualGroup.Main) && VisualGroups.ContainsKey(PlayerKeys.VisualGroup.Gravity) && VisualGroups.ContainsKey(PlayerKeys.VisualGroup.GravityPressure) && VisualGroups.ContainsKey(PlayerKeys.VisualGroup.GravityCeiling), path + ".visualGroups", "main, gravity, gravityPressure and gravityCeiling visual groups required");
 
-            throw new InvalidDataException($"Missing visual group: {path}");
-
-        }
-
-        if (Animation is null || !(CastSeconds > 0.0f) || !(GenerateTime >= 0.0f) || GenerateTime > CastSeconds || !(DistanceWithoutLockOn >= 0.0f) || !float.IsFinite(Height) || !(ArenaMargin >= 0.0f) || !(Duration > 0.0f) || !(Cooldown >= 0.0f) || !(Radius > 0.0f) || !(PullSpeedEdge >= 0.0f) || !(PullSpeedCenter >= PullSpeedEdge) || !(HoldDistance >= 0.0f) || !(TickSeconds > 0.0f) || !(VoidDamageMultiplier >= 0.0f) || MarkerEffect is null || SpawnEffect is null || CollapseEffect is null || GenerateEvents is null || CollapseEvents is null) {
-
-            throw new InvalidDataException($"Invalid BlackHole skill: {path}");
-
-        }
+        SettingsValidation.NotNull(Animation, path + ".animation", "text required");
+        SettingsValidation.Require(CastSeconds > 0.0f, path + ".castSeconds", "positive number required");
+        SettingsValidation.Require(GenerateTime >= 0.0f, path + ".generateTime", "non-negative number required");
+        SettingsValidation.Require(GenerateTime <= CastSeconds, path + ".generateTime", "must not exceed castSeconds");
+        SettingsValidation.Require(DistanceWithoutLockOn >= 0.0f, path + ".distanceWithoutLockOn", "non-negative number required");
+        SettingsValidation.Require(ArenaMargin >= 0.0f, path + ".arenaMargin", "non-negative number required");
+        SettingsValidation.Require(Duration > 0.0f, path + ".duration", "positive number required");
+        SettingsValidation.Require(Cooldown >= 0.0f, path + ".cooldown", "non-negative number required");
+        SettingsValidation.Require(Radius > 0.0f, path + ".radius", "positive number required");
+        SettingsValidation.Require(PullSpeedEdge >= 0.0f, path + ".pullSpeedEdge", "non-negative number required");
+        SettingsValidation.Require(PullSpeedCenter >= PullSpeedEdge, path + ".pullSpeedCenter", "must not be below pullSpeedEdge");
+        SettingsValidation.Require(HoldDistance >= 0.0f, path + ".holdDistance", "non-negative number required");
+        SettingsValidation.Require(TickSeconds > 0.0f, path + ".tickSeconds", "positive number required");
+        SettingsValidation.Require(VoidDamageMultiplier >= 0.0f, path + ".voidDamageMultiplier", "non-negative number required");
+        SettingsValidation.NotNull(MarkerEffect, path + ".markerEffect", "text required");
+        SettingsValidation.NotNull(SpawnEffect, path + ".spawnEffect", "text required");
+        SettingsValidation.NotNull(CollapseEffect, path + ".collapseEffect", "text required");
+        SettingsValidation.NotNull(GenerateEvents, path + ".generateEvents", "list required");
+        SettingsValidation.NotNull(CollapseEvents, path + ".collapseEvents", "list required");
 
         ActionTimeline.ValidateEvents(GenerateEvents, null, path);
         damage.ValidateEvents(GenerateEvents, path);
@@ -134,7 +177,8 @@ public sealed class BlackHoleSkillSettings : SkillSettings {
     /// <param name="path">スキルのJSON Path</param>
     public override void ValidateExpressions(FaceSettings face, string path) {
 
-        base.ValidateExpressions(face, path);
+        face.ValidateEvents(GenerateEvents, path + ".GenerateEvents");
+        face.ValidateEvents(CollapseEvents, path + ".CollapseEvents");
         face.ValidateEvents(JustDodgeGravity.PressEvents, path + ".justDodgeGravity.pressEvents");
 
     }

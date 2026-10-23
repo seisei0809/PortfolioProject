@@ -3,9 +3,9 @@
 namespace Seisei3DActionGame.Gameplay;
 
 /// <summary>
-/// Camera基準の移動と待機。倒し量で歩きと走りを切り替え、回避・攻撃の入力があれば行動状態へ移る。
+/// Camera基準の移動と待機。入力側の走行許可と倒し量で歩きと走りを切り替え、回避・攻撃の入力があれば行動状態へ移る。
 /// </summary>
-internal sealed class PlayerLocomotionState : IState<PlayerStateLifetime> {
+internal sealed class PlayerLocomotionState : PlayerState {
 
     /// <summary>
     /// PlayerActionCoordinatorの依存を保持する。
@@ -32,32 +32,35 @@ internal sealed class PlayerLocomotionState : IState<PlayerStateLifetime> {
     /// </summary>
     private readonly PlayerAnimator _animation;
     /// <summary>
-    /// PlayerStatePresentationの依存を保持する。
-    /// </summary>
-    private readonly PlayerStatePresentation Presentation;
-    /// <summary>
     /// 前Frameの移動の種類を保持する。nullは状態に入った直後。
     /// </summary>
     private Gait? _previousGait;
 
     /// <summary>
-    /// 行動の表示名を取得する。
+    /// 走っている時だけProfileの走りの表情を使い、歩きと待機は既定の表情を使う。
     /// </summary>
-    public string DisplayName => Presentation.DisplayName;
+    public override string ExpressionKey => Presentation.For(_previousGait == Gait.Run ? PlayerKeys.Variant.Run : string.Empty).Expression;
+
     /// <summary>
-    /// 表情の参照キーを取得する。
+    /// 検証済みの依存を、このPlayerLocomotionStateへ固定する。
     /// </summary>
-    public string ExpressionKey => Presentation.For(_previousGait?.ToString() ?? string.Empty).Expression;
-    /// <summary>
-    /// 表情の優先度を取得する。
-    /// </summary>
-    public int ExpressionPriority => Presentation.Priority;
+    /// <param name = "builder">必須項目を確認した構築設定</param>
+    private PlayerLocomotionState(Builder builder) : base(builder.Presentation) {
+
+        _actions = builder.Actions;
+        _movementSettings = builder.MovementSettings;
+        _animationSettings = builder.AnimationSettings;
+        _motion = builder.Motion;
+        _input = builder.Input;
+        _animation = builder.Animation;
+
+    }
 
     /// <summary>
     /// 移動の種類を次のTickで判定し直す。
     /// </summary>
-    /// <param name = "owner">行動を所有するCharacterまたはStateのLifecycle</param>
-    public void Enter(PlayerStateLifetime owner) {
+    /// <param name = "owner">状態が行動を実行するPlayerの共通Lifetime</param>
+    public override void Enter(PlayerStateLifetime owner) {
 
         _previousGait = null;
 
@@ -65,70 +68,52 @@ internal sealed class PlayerLocomotionState : IState<PlayerStateLifetime> {
     /// <summary>
     /// 回避、攻撃、移動の順に入力を処理する。
     /// </summary>
-    /// <param name = "owner">行動を所有するCharacterまたはStateのLifecycle</param>
+    /// <param name = "owner">状態が行動を実行するPlayerの共通Lifetime</param>
     /// <param name = "deltaSeconds">このFrameで進める実時間の秒数</param>
-    public void Tick(PlayerStateLifetime owner, float deltaSeconds) {
+    public override void Tick(PlayerStateLifetime owner, float deltaSeconds) {
 
         if (!_motion.Motor.IsGrounded) {
 
-            _actions.BeginFall();
-            _actions.TickAir(deltaSeconds);
-            return;
-
-        }
-
-        if (_input.ConsumeJump() && _actions.TryJump()) {
-
+            _actions.BeginFallAndTick(deltaSeconds);
             return;
 
         }
 
         // 同時に押された場合は身を守る回避を優先する。スタミナが足りなければ回避しない。
-        if (_input.ConsumeDodge() && _actions.StartDodge()) {
+        if (_actions.TryStartBufferedAction(PlayerActionChoices.Standard)) {
 
             return;
 
         }
 
-        if (_input.ConsumeSkill() && _actions.TryUseSkill()) {
-
-            return;
-
-        }
-
-        if (_actions.TryBufferedAttack()) {
-
-            return;
-
-        }
-
-        // 倒し量がRunThreshold以上なら走り、それ未満なら倒し量に比例した速さで歩く。
+        // Keyboardは回避後の保持中だけ、Stickは従来どおり倒し量で走りを選ぶ。
         PlayerMovementSettings movement = _movementSettings;
         PlayerAnimationSettings animations = _animationSettings;
         float magnitude = _input.MoveInput.Length();
-        Gait gait = magnitude <= movement.IdleThreshold ? Gait.Idle : magnitude >= movement.RunThreshold && !string.IsNullOrWhiteSpace(animations.Run) ? Gait.Run : Gait.Walk;
+        Gait gait = magnitude <= movement.IdleThreshold ? Gait.Idle : _input.AllowsRun && magnitude >= movement.RunThreshold && !string.IsNullOrWhiteSpace(animations.Run) ? Gait.Run : Gait.Walk;
         if (gait != Gait.Idle) {
 
             float speed = gait == Gait.Run ? movement.RunSpeed : movement.WalkSpeed * magnitude;
-            _motion.Motor.MoveHorizontal(_input.MoveInput / magnitude * speed * deltaSeconds);
+            _motion.Motor.MoveHorizontal(_input.MoveInput / magnitude * speed * _motion.MovementSpeedScale * deltaSeconds);
             _motion.Motor.Face(_input.MoveInput, movement.RotationSpeed * deltaSeconds);
 
         }
 
         // 移動の種類が変わった時だけClipを先頭から再生し、歩きの間は倒し量に合わせて再生速度を変える。
-        float walkAnimationSpeed = movement.WalkAnimationSpeed * Math.Clamp(magnitude, movement.WalkAnimationMinimum, 1.0f);
+        float walkAnimationSpeed = movement.WalkAnimationSpeed * Math.Clamp(magnitude, movement.WalkAnimationMinimum, 1.0f) * _motion.MovementSpeedScale;
+        float runAnimationSpeed = movement.RunAnimationSpeed * _motion.MovementSpeedScale;
         if (_previousGait != gait) {
 
             switch (gait) {
 
                 case Gait.Run:
-                    _animation!.Play(new AnimationPlayback() { Clip = animations.Run, Loop = true, Restart = true, Speed = movement.RunAnimationSpeed });
+                    _animation.Play(new AnimationPlayback() { Clip = animations.Run, Loop = true, Restart = true, Speed = runAnimationSpeed });
                     break;
                 case Gait.Walk:
-                    _animation!.Play(new AnimationPlayback() { Clip = animations.Walk, Loop = true, Restart = true, Speed = walkAnimationSpeed });
+                    _animation.Play(new AnimationPlayback() { Clip = animations.Walk, Loop = true, Restart = true, Speed = walkAnimationSpeed });
                     break;
                 default:
-                    _animation!.Play(new AnimationPlayback() { Clip = animations.Idle, Loop = true, Restart = true });
+                    _animation.Play(new AnimationPlayback() { Clip = animations.Idle, Loop = true, Restart = true });
                     break;
 
             }
@@ -138,7 +123,12 @@ internal sealed class PlayerLocomotionState : IState<PlayerStateLifetime> {
         }
         else if (gait == Gait.Walk) {
 
-            _animation!.SetSpeed(walkAnimationSpeed);
+            _animation.SetSpeed(walkAnimationSpeed);
+
+        }
+        else if (gait == Gait.Run) {
+
+            _animation.SetSpeed(runAnimationSpeed);
 
         }
 
@@ -146,34 +136,10 @@ internal sealed class PlayerLocomotionState : IState<PlayerStateLifetime> {
     /// <summary>
     /// 次の行動へ移る。Clipの切り替えは次の状態に任せる。
     /// </summary>
-    /// <param name = "owner">行動を所有するCharacterまたはStateのLifecycle</param>
-    public void Exit(PlayerStateLifetime owner) {
+    /// <param name = "owner">状態が行動を実行するPlayerの共通Lifetime</param>
+    public override void Exit(PlayerStateLifetime owner) {
 
     }
-
-    /// <summary>
-    /// 検証済みBuilderの値を、このPlayerLocomotionStateへ固定する。
-    /// </summary>
-    /// <param name = "builder">必須項目を確認した構築設定</param>
-    private PlayerLocomotionState(Builder builder) {
-
-        PlayerActionCoordinator actions = builder.Actions;
-        PlayerMovementSettings movementSettings = builder.MovementSettings;
-        PlayerAnimationSettings animationSettings = builder.AnimationSettings;
-        PlayerMotion motion = builder.Motion;
-        PlayerInputReader input = builder.Input;
-        PlayerAnimator animation = builder.Animation;
-        PlayerStatePresentation presentation = builder.Presentation;
-        _actions = actions;
-        _movementSettings = movementSettings;
-        _animationSettings = animationSettings;
-        _motion = motion;
-        _input = input;
-        _animation = animation;
-        Presentation = presentation;
-
-    }
-
     /// <summary>
     /// PlayerLocomotionStateの依存と開始設定を名前付きで組み立てる。
     /// </summary>
@@ -209,33 +175,33 @@ internal sealed class PlayerLocomotionState : IState<PlayerStateLifetime> {
         private PlayerStatePresentation? _presentation;
 
         /// <summary>
-        /// 入力意図を状態遷移へ変換する行動契約を保持する。
+        /// 入力意図を状態遷移へ変換する行動契約を取得する。
         /// </summary>
-        internal PlayerActionCoordinator Actions => _actions!;
+        internal PlayerActionCoordinator Actions => BuilderValidation.Required(_actions, nameof(Actions));
         /// <summary>
-        /// 地上の移動速度と旋回速度の設定を保持する。
+        /// 地上の移動速度と旋回速度の設定を取得する。
         /// </summary>
-        internal PlayerMovementSettings MovementSettings => _movementSettings!;
+        internal PlayerMovementSettings MovementSettings => BuilderValidation.Required(_movementSettings, nameof(MovementSettings));
         /// <summary>
-        /// Idle・Walk・Sprint・死亡Clipの設定を保持する。
+        /// Idle・Walk・Sprint・死亡Clipの設定を取得する。
         /// </summary>
-        internal PlayerAnimationSettings AnimationSettings => _animationSettings!;
+        internal PlayerAnimationSettings AnimationSettings => BuilderValidation.Required(_animationSettings, nameof(AnimationSettings));
         /// <summary>
-        /// 位置・向き・速度を扱う移動契約を保持する。
+        /// 位置・向き・速度を扱う移動契約を取得する。
         /// </summary>
-        internal PlayerMotion Motion => _motion!;
+        internal PlayerMotion Motion => BuilderValidation.Required(_motion, nameof(Motion));
         /// <summary>
-        /// 先行入力と移動意図を読み取る入力契約を保持する。
+        /// 先行入力と移動意図を読み取る入力契約を取得する。
         /// </summary>
-        internal PlayerInputReader Input => _input!;
+        internal PlayerInputReader Input => BuilderValidation.Required(_input, nameof(Input));
         /// <summary>
-        /// Clipを再生するAnimation契約を保持する。
+        /// Clipを再生するAnimation契約を取得する。
         /// </summary>
-        internal PlayerAnimator Animation => _animation!;
+        internal PlayerAnimator Animation => BuilderValidation.Required(_animation, nameof(Animation));
         /// <summary>
-        /// 表示名・表情または描画部品の所有者を保持する。
+        /// 表示名・表情または描画部品の所有者を取得する。
         /// </summary>
-        internal PlayerStatePresentation Presentation => _presentation!;
+        internal PlayerStatePresentation Presentation => BuilderValidation.Required(_presentation, nameof(Presentation));
 
         /// <summary>
         /// 入力意図を状態遷移へ変換する行動契約を指定する。
@@ -321,54 +287,14 @@ internal sealed class PlayerLocomotionState : IState<PlayerStateLifetime> {
         public PlayerLocomotionState Build() {
 
             List<string> missing = [];
-            if (_actions is null) {
-
-                missing.Add(nameof(Actions));
-
-            }
-
-            if (_movementSettings is null) {
-
-                missing.Add(nameof(MovementSettings));
-
-            }
-
-            if (_animationSettings is null) {
-
-                missing.Add(nameof(AnimationSettings));
-
-            }
-
-            if (_motion is null) {
-
-                missing.Add(nameof(Motion));
-
-            }
-
-            if (_input is null) {
-
-                missing.Add(nameof(Input));
-
-            }
-
-            if (_animation is null) {
-
-                missing.Add(nameof(Animation));
-
-            }
-
-            if (_presentation is null) {
-
-                missing.Add(nameof(Presentation));
-
-            }
-
-            if (missing.Count > 0) {
-
-                throw new InvalidOperationException("PlayerLocomotionState.Builder missing: " + string.Join(", ", missing));
-
-            }
-
+            BuilderValidation.RequireValue(missing, nameof(Actions), _actions);
+            BuilderValidation.RequireValue(missing, nameof(MovementSettings), _movementSettings);
+            BuilderValidation.RequireValue(missing, nameof(AnimationSettings), _animationSettings);
+            BuilderValidation.RequireValue(missing, nameof(Motion), _motion);
+            BuilderValidation.RequireValue(missing, nameof(Input), _input);
+            BuilderValidation.RequireValue(missing, nameof(Animation), _animation);
+            BuilderValidation.RequireValue(missing, nameof(Presentation), _presentation);
+            BuilderValidation.ThrowIfMissing("PlayerLocomotionState.Builder", missing);
             return new PlayerLocomotionState(this);
 
         }

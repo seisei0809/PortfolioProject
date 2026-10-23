@@ -21,13 +21,12 @@ public sealed class LockOnTarget : Component {
     /// 現在Lock-onできる状態かを取得する。
     /// </summary>
     public bool IsTargetable => _character is not null && IsEffectivelyActive && _character.IsAlive;
-
     /// <summary>
     /// 同じGameObjectのCharacterを取得する。
     /// </summary>
     public override void Start() {
 
-        _character = GameObject.GetComponent<Character>() ?? throw new InvalidDataException($"{GameObject.Name}: LockOnTarget requires a Character on the same GameObject.");
+        _character = GameObject.RequireComponent<Character>($"{GameObject.Name}: LockOnTarget requires a Character on the same GameObject.");
         CombatRegistry.For(Scene).Add(this);
 
     }

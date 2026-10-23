@@ -471,7 +471,8 @@ void SpriteRenderer::CreatePipelineState(
 		{ "POSITION", 0, DXGI_FORMAT_R32G32_FLOAT, 0, static_cast<UINT>(offsetof(SpriteVertex, position)), D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 },
 		{ "COLOR", 0, DXGI_FORMAT_R32G32B32A32_FLOAT, 0, static_cast<UINT>(offsetof(SpriteVertex, color)), D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 },
 		{ "TEXCOORD", 0, DXGI_FORMAT_R32G32_FLOAT, 0, static_cast<UINT>(offsetof(SpriteVertex, texcoord)), D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 },
-		{ "SDF", 0, DXGI_FORMAT_R32_FLOAT, 0, static_cast<UINT>(offsetof(SpriteVertex, signedDistanceField)), D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 }
+		{ "SDF", 0, DXGI_FORMAT_R32_FLOAT, 0, static_cast<UINT>(offsetof(SpriteVertex, signedDistanceField)), D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 },
+		{ "RADIAL", 0, DXGI_FORMAT_R32G32_FLOAT, 0, static_cast<UINT>(offsetof(SpriteVertex, radialFill)), D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 }
 
 	};
 
@@ -675,6 +676,8 @@ void SpriteRenderer::AppendSpriteVertices(const SpriteDrawData& drawData) {
 		vertex.texcoord[0] = texcoords[cornerIndex].x;
 		vertex.texcoord[1] = texcoords[cornerIndex].y;
 		vertex.signedDistanceField = drawData.usesSignedDistanceField ? 1.0f : 0.0f;
+		vertex.radialFill[0] = drawData.usesRadialFill ? 1.0f : 0.0f;
+		vertex.radialFill[1] = drawData.radialFill;
 		m_vertices.push_back(vertex);
 
 	}

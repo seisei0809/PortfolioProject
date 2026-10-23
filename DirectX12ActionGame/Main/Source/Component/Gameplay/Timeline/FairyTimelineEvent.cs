@@ -8,7 +8,7 @@ public sealed class FairyTimelineEvent : EffectTimelineEvent, ICameraEventData, 
     /// <summary>
     /// Camera：効果を戻すまでの秒数を取得または設定する。
     /// </summary>
-    public float Duration { get; set; } = 0.3f;
+    public float Duration { get; set; } = ICameraEventData.DefaultDuration;
     /// <summary>
     /// Camera：Cameraの距離へ加える値を取得または設定する。負の値で寄る。
     /// </summary>
@@ -74,7 +74,7 @@ public sealed class FairyTimelineEvent : EffectTimelineEvent, ICameraEventData, 
     /// </summary>
     public int Count { get; set; }
     /// <summary>
-    /// Fairy：このイベントで妖精が届く水平距離（m）を取得または設定する。0なら、射撃属性は elements.<属性>.aimRange、それ以外は Profile の fairy.reach を使う（優先順位: イベントの reach、属性の aimRange、fairy.reach）。
+    /// このイベントだけの到達距離（m）を取得または設定する。0なら属性のaimRange、それも0なら共通fairy.reachを使う。判定は被弾形状までの3次元距離。
     /// </summary>
     public float Reach { get; set; }
     /// <summary>
@@ -85,7 +85,6 @@ public sealed class FairyTimelineEvent : EffectTimelineEvent, ICameraEventData, 
     /// Fairy：横薙ぎの半径・角度・爪の間隔を取得または設定する。sweepでのみ使う。
     /// </summary>
     public FairySweepSettings? Sweep { get; set; }
-
     /// <summary>
     /// イベントの種類を初期化する。
     /// </summary>

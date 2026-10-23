@@ -1,6 +1,6 @@
 ﻿using System.Text.Json.Serialization;
 using Seisei3DActionGame.Data;
-using static Seisei3DActionGame.Gameplay.SettingsValidation;
+using static Seisei3DActionGame.SettingsValidation;
 
 namespace Seisei3DActionGame.Gameplay;
 
@@ -22,7 +22,6 @@ public sealed class PlayerGroundingSettings : IValidatable {
     /// 乗る演出などの追加高さを目標へ近づける速さを取得または設定する。大きいほど速い。
     /// </summary>
     public float OffsetSharpness { get; set; } = 18.0f;
-
     /// <summary>
     /// この設定の必須値と範囲を検証する。
     /// </summary>

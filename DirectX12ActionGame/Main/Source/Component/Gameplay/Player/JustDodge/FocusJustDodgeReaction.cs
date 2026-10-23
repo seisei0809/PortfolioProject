@@ -14,6 +14,11 @@ internal sealed class FocusJustDodgeReaction : IJustDodgeReaction {
     private readonly FocusTargetController _focus;
 
     /// <summary>
+    /// 戦闘ボーナスを含まない既存の表示反応であることを取得する。
+    /// </summary>
+    public bool PresentationOnly => true;
+
+    /// <summary>
     /// この反応の依存を受け取る。
     /// </summary>
     /// <param name = "focus">focusの依存</param>

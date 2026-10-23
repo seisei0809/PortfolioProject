@@ -10,12 +10,16 @@ public unsafe sealed class CoreBuilder : IDisposable {
     /// <summary>
     /// MainがBuildされた時点で要求するC ABI世代。 DLL自身から取得したVersionをそのまま戻すのではなく、Main側の期待値と照合する。
     /// </summary>
-    internal const uint ExpectedCoreApiVersion = 17;
+    internal const uint ExpectedCoreApiVersion = 30;
 
     /// <summary>
     /// Handleを保持する。
     /// </summary>
     private void* _handle;
+    /// <summary>
+    /// 起動時のWindow ModeがFullscreenかを保持する。構築したCoreRuntimeへ現在の状態として渡す。
+    /// </summary>
+    private bool _fullscreen;
 
     /// <summary>
     /// Handleを取得する。
@@ -55,6 +59,7 @@ public unsafe sealed class CoreBuilder : IDisposable {
         CoreException.ThrowIfFailed(NativeMethods.CoreBuilder_SetWindowSize(Handle, settings.WindowWidth, settings.WindowHeight));
         CoreWindowMode windowMode = settings.WindowMode.Equals("Fullscreen", StringComparison.OrdinalIgnoreCase) ? CoreWindowMode.CoreWindowMode_Fullscreen : CoreWindowMode.CoreWindowMode_Windowed;
         CoreException.ThrowIfFailed(NativeMethods.CoreBuilder_SetWindowMode(Handle, windowMode));
+        _fullscreen = windowMode == CoreWindowMode.CoreWindowMode_Fullscreen;
         CoreException.ThrowIfFailed(NativeMethods.CoreBuilder_SetVSync(Handle, settings.VSync ? 1 : 0));
         CoreException.ThrowIfFailed(NativeMethods.CoreBuilder_SetBackBufferCount(Handle, settings.BackBufferCount));
         CoreException.ThrowIfFailed(NativeMethods.CoreBuilder_SetShadowMapSize(Handle, settings.ShadowMapSize));
@@ -81,7 +86,7 @@ public unsafe sealed class CoreBuilder : IDisposable {
 
         void* coreHandle = null;
         CoreException.ThrowIfFailed(NativeMethods.CoreBuilder_Build(Handle, ExpectedCoreApiVersion, &coreHandle));
-        return new CoreRuntime(coreHandle);
+        return new CoreRuntime(coreHandle, _fullscreen);
 
     }
     /// <summary>

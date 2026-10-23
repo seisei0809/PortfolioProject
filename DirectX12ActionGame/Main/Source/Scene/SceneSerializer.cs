@@ -1,4 +1,5 @@
-﻿using System.Reflection;
+﻿using Seisei3DActionGame.Gameplay;
+using System.Reflection;
 using Seisei3DActionGame.Data;
 using Seisei3DActionGame.Rendering;
 
@@ -121,11 +122,7 @@ public static class SceneSerializer {
         Scene scene = new(name);
         Dictionary<string, GameObject> gameObjectsById = new(StringComparer.Ordinal);
         List<(GameObject GameObject, DataNode Json)> gameObjectEntries = new();
-        if (!root.TryGet("gameObjects", out DataNode gameObjects) || gameObjects.Kind != DataKind.Array) {
-
-            throw new InvalidDataException("Scene needs a gameObjects array.");
-
-        }
+        SettingsValidation.Require(root.TryGet("gameObjects", out DataNode gameObjects) && gameObjects.Kind == DataKind.Array, "scene.gameObjects", "array required");
 
         foreach (DataNode gameObjectJson in gameObjects.Items) {
 

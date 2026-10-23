@@ -66,7 +66,7 @@ internal sealed class SerializedComponentField {
     /// <summary>
     /// SerializedComponentFieldを初期化する。
     /// </summary>
-    /// <param name = "owner">Serialized Fieldを所有するComponent</param>
+    /// <param name = "component">Serialized Fieldを所有するComponent</param>
     /// <param name = "field">Reflectionで取得したSerialized Field情報</param>
     internal SerializedComponentField(Component component, FieldInfo field) {
 
@@ -87,6 +87,11 @@ public abstract class Component {
     /// </summary>
     [SerializeField]
     private bool enabled = true;
+
+    /// <summary>
+    /// 型ごとのSerialize対象FieldInfoを保持するキャッシュ。
+    /// </summary>
+    private static readonly Dictionary<Type, FieldInfo[]> s_serializedFieldCache = new();
 
     /// <summary>
     /// contextを保持する。
@@ -230,22 +235,46 @@ public abstract class Component {
     }
 
     /// <summary>
-    /// Serialized Fieldsを取得する。
+    /// Serialized Fieldsを取得する。Reflectionの結果は型ごとに一度だけ求める。
     /// </summary>
     /// <returns>取得したSerialized Fieldsを返す。</returns>
     internal IReadOnlyList<SerializedComponentField> GetSerializedFields() {
 
-        List<SerializedComponentField> fields = new();
-        Type? componentType = GetType();
+        FieldInfo[] fieldInfos = GetSerializedFieldInfos(GetType());
+        List<SerializedComponentField> fields = new(fieldInfos.Length);
+        foreach (FieldInfo field in fieldInfos) {
+
+            fields.Add(new SerializedComponentField(this, field));
+
+        }
+
+        return fields;
+
+    }
+    /// <summary>
+    /// 指定型から基底Componentまでの[SerializeField]付きFieldを、派生側から順に取得し型ごとにキャッシュする。
+    /// </summary>
+    /// <param name = "type">調べるComponent型</param>
+    /// <returns>Serialize対象のFieldInfo一覧を返す。</returns>
+    private static FieldInfo[] GetSerializedFieldInfos(Type type) {
+
+        if (s_serializedFieldCache.TryGetValue(type, out FieldInfo[]? cached)) {
+
+            return cached;
+
+        }
+
+        List<FieldInfo> fields = new();
+        Type? componentType = type;
         while (componentType is not null && typeof(Component).IsAssignableFrom(componentType)) {
 
             FieldInfo[] componentFields = componentType.GetFields(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly);
             for (int index = 0; index < componentFields.Length; ++index) {
 
                 FieldInfo field = componentFields[index];
-                if (field.GetCustomAttribute<SerializeFieldAttribute>()is not null) {
+                if (field.GetCustomAttribute<SerializeFieldAttribute>() is not null) {
 
-                    fields.Add(new SerializedComponentField(this, field));
+                    fields.Add(field);
 
                 }
 
@@ -255,13 +284,15 @@ public abstract class Component {
 
         }
 
-        return fields;
+        FieldInfo[] result = fields.ToArray();
+        s_serializedFieldCache[type] = result;
+        return result;
 
     }
     /// <summary>
-    /// 読み込み済みAssetPackをAssetStoreの現在Sourceとして接続する。
+    /// GameObjectへ所属させる。別GameObjectへの再所属は拒否する。
     /// </summary>
-    /// <param name = "gameObject">操作対象GameObject</param>
+    /// <param name = "gameObject">所属先GameObject</param>
     internal void Attach(GameObject gameObject) {
 
         ArgumentNullException.ThrowIfNull(gameObject);
@@ -275,9 +306,9 @@ public abstract class Component {
 
     }
     /// <summary>
-    /// AssetStoreから指定AssetPackの参照を外し、無効なGlobal参照を残さない。
+    /// 指定GameObjectからの所属を外す。
     /// </summary>
-    /// <param name = "gameObject">操作対象GameObject</param>
+    /// <param name = "gameObject">所属を外すGameObject</param>
     internal void Detach(GameObject gameObject) {
 
         if (!ReferenceEquals(_gameObject, gameObject)) {
@@ -358,14 +389,7 @@ public abstract class Component {
     /// <param name = "deltaSeconds">前Frameからの経過秒数</param>
     internal void UpdateComponent(GameContext context, float deltaSeconds) {
 
-        if (!Enabled) {
-
-            return;
-
-        }
-
-        EnsureStarted(context);
-        if (!_started || _gameObject is null || !Enabled) {
+        if (!TryPrepareForLifecycle(context)) {
 
             return;
 
@@ -380,14 +404,7 @@ public abstract class Component {
     /// <param name = "context">Core、Asset、UI等を共有するGameContext</param>
     internal void PrePhysicsUpdateComponent(GameContext context) {
 
-        if (!Enabled) {
-
-            return;
-
-        }
-
-        EnsureStarted(context);
-        if (!_started || _gameObject is null || !Enabled) {
+        if (!TryPrepareForLifecycle(context)) {
 
             return;
 
@@ -403,14 +420,7 @@ public abstract class Component {
     /// <param name = "deltaSeconds">前Frameからの経過秒数</param>
     internal void LateUpdateComponent(GameContext context, float deltaSeconds) {
 
-        if (!Enabled) {
-
-            return;
-
-        }
-
-        EnsureStarted(context);
-        if (!_started || _gameObject is null || !Enabled) {
+        if (!TryPrepareForLifecycle(context)) {
 
             return;
 
@@ -425,20 +435,30 @@ public abstract class Component {
     /// <param name = "context">Core、Asset、UI等を共有するGameContext</param>
     internal void RenderComponent(GameContext context) {
 
-        if (!Enabled) {
-
-            return;
-
-        }
-
-        EnsureStarted(context);
-        if (!_started || _gameObject is null || !Enabled) {
+        if (!TryPrepareForLifecycle(context)) {
 
             return;
 
         }
 
         Render();
+
+    }
+    /// <summary>
+    /// Enabledを確認し、未開始なら開始したうえで、フレーム処理を呼べる状態かを返す。
+    /// </summary>
+    /// <param name = "context">Core、Asset、UI等を共有するGameContext</param>
+    /// <returns>フレーム処理を呼べる場合はtrueを返す。</returns>
+    private bool TryPrepareForLifecycle(GameContext context) {
+
+        if (!Enabled) {
+
+            return false;
+
+        }
+
+        EnsureStarted(context);
+        return _started && _gameObject is not null && Enabled;
 
     }
     /// <summary>

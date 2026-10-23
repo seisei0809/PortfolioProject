@@ -27,11 +27,6 @@ internal sealed class PlayerElementController {
     private readonly PlayerStamina _stamina;
 
     /// <summary>
-    /// 変更された属性を購読する。
-    /// </summary>
-    internal event Action<ElementDefinition>? ElementChanged;
-
-    /// <summary>
     /// 現在の属性定義を取得する。
     /// </summary>
     internal ElementDefinition Current { get; private set; }
@@ -43,24 +38,6 @@ internal sealed class PlayerElementController {
     /// 現在の強Timelineを取得する。
     /// </summary>
     internal ActionTimeline[] Heavy => _heavy[Current.Id];
-
-    /// <summary>
-    /// 現在の属性を更新し、表示と最大スタミナを同期する。
-    /// </summary>
-    /// <param name = "id">登録対象を識別するID</param>
-    internal void Set(string id) {
-
-        Current = _definitions.Get(id);
-        foreach (FairyCompanion fairy in _fairies) {
-
-            fairy.SetEffect(Current.FairyEffect);
-
-        }
-
-        _stamina.SetMaximum(Current.Stamina);
-        ElementChanged?.Invoke(Current);
-
-    }
 
     /// <summary>
     /// 検証済みBuilderの値を、このPlayerElementControllerへ固定する。
@@ -84,6 +61,23 @@ internal sealed class PlayerElementController {
         }
 
         Set(profile.StartElement);
+
+    }
+
+    /// <summary>
+    /// 現在の属性を更新し、表示と最大スタミナを同期する。
+    /// </summary>
+    /// <param name = "id">登録対象を識別するID</param>
+    internal void Set(string id) {
+
+        Current = _definitions.Get(id);
+        foreach (FairyCompanion fairy in _fairies) {
+
+            fairy.SetEffect(Current.FairyEffect);
+
+        }
+
+        _stamina.SetMaximum(Current.Stamina);
 
     }
 
@@ -112,19 +106,19 @@ internal sealed class PlayerElementController {
         /// <summary>
         /// 検証済みAssetの設定を保持する。
         /// </summary>
-        internal PlayerProfile Profile => _profile!;
+        internal PlayerProfile Profile => BuilderValidation.Required(_profile, nameof(Profile));
         /// <summary>
         /// Profile参照を検証してTimelineを読み込む関数を保持する。
         /// </summary>
-        internal Func<string, ActionTimeline> Load => _load!;
+        internal Func<string, ActionTimeline> Load => BuilderValidation.Required(_load, nameof(Load));
         /// <summary>
         /// このPlayerを所有者とする妖精の一覧を保持する。
         /// </summary>
-        internal FairyCompanion[] Fairies => _fairies!;
+        internal FairyCompanion[] Fairies => BuilderValidation.Required(_fairies, nameof(Fairies));
         /// <summary>
         /// 属性別の最大値と回避消費を管理するスタミナを保持する。
         /// </summary>
-        internal PlayerStamina Stamina => _stamina!;
+        internal PlayerStamina Stamina => BuilderValidation.Required(_stamina, nameof(Stamina));
 
         /// <summary>
         /// 検証済みAssetの設定を指定する。

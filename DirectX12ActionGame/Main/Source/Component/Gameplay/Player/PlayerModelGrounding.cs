@@ -40,7 +40,6 @@ internal sealed class PlayerModelGrounding {
     /// ジャンプ中は足の位置を地面へ引き戻さず、離陸時の表示補正を保つかを取得または設定する。
     /// </summary>
     internal bool PreserveVerticalOffset { get; set; }
-
     /// <summary>
     /// PlayerModelGroundingを読み取り先と設定で初期化する。
     /// </summary>
@@ -77,13 +76,13 @@ internal sealed class PlayerModelGrounding {
             _rootBase ??= root;
             Vector3 drift = root - _rootBase.Value;
             Vector3 local = new(-drift.X * scale.X, 0.0f, -drift.Z * scale.Z);
-            horizontal = Vector3.Transform(local, Matrix4x4.CreateRotationY(displayYaw * MathF.PI / 180.0f));
+            horizontal = Vector3.Transform(local, Matrix4x4.CreateRotationY(GameMath.DegreesToRadians(displayYaw)));
 
         }
 
         // 乗る演出などの追加高さは滑らかに変える。水平方向は毎FrameのRoot移動をそのまま打ち消す。
         Vector3 target = new(horizontal.X, offsetY, horizontal.Z);
-        float blend = _hasOffset ? 1.0f - MathF.Exp(-_settings.OffsetSharpness * deltaSeconds) : 1.0f;
+        float blend = _hasOffset ? GameMath.ExpBlend(_settings.OffsetSharpness, deltaSeconds) : 1.0f;
         _offset = new Vector3(target.X, _offset.Y + (target.Y - _offset.Y) * blend, target.Z);
         _hasOffset = true;
         motor.VisualOffset = _offset;

@@ -13,25 +13,24 @@ internal sealed class CameraEventHandler : TimelineEventHandler<CameraTimelineEv
     /// <summary>
     /// 値を検証する。
     /// </summary>
-    /// <param name = "value">この項目に指定する値</param>
+    /// <param name = "value">検証・実行するTimelineイベント</param>
     /// <param name = "path">検証結果に添えるJSONの設定Path</param>
     protected override void ValidateData(CameraTimelineEvent value, string path) {
 
-        if (value.Duration <= 0.0f || value.Shake < 0.0f) {
+        RequireFinite(path, ("duration", value.Duration), ("distance", value.Distance), ("height", value.Height), ("side", value.Side), ("fov", value.Fov), ("shake", value.Shake));
 
-            throw new InvalidDataException($"Invalid camera event: {path}");
-
-        }
+        SettingsValidation.Number(value.Duration, $"{path}.duration", 0.0f, inclusiveMinimum: false);
+        SettingsValidation.Number(value.Shake, $"{path}.shake", 0.0f);
 
     }
     /// <summary>
     /// 登録されたサービスへ実行を委譲する。
     /// </summary>
-    /// <param name = "context">Core・Asset・Input・Sceneの共有サービス</param>
-    /// <param name = "value">この項目に指定する値</param>
+    /// <param name = "context">Timelineイベントの実行文脈（所有者・演出サービス・発火情報）</param>
+    /// <param name = "value">検証・実行するTimelineイベント</param>
     protected override void ExecuteData(TimelineEventContext context, CameraTimelineEvent value) {
 
-        context.Services.Get<PlayerCameraRig>()?.Play(value);
+        context.Services.Camera?.Play(value);
 
     }
 

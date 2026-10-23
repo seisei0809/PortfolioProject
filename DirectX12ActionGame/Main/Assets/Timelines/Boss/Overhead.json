@@ -1,0 +1,154 @@
+{
+  "name": "BossOverhead",
+  "animation": "OverheadSmash",
+  "duration": 2.9333,
+  "windows": [
+    {
+      "type": "faceTarget",
+      "start": 0,
+      "end": 0.3,
+      "turnSpeed": 300
+    },
+    {
+      "type": "telegraph",
+      "start": 0.1,
+      "end": 1.35
+    },
+    {
+      "type": "superArmor",
+      "start": 0.5,
+      "end": 1.6
+    },
+    {
+      "type": "opening",
+      "start": 1.3667,
+      "end": 2.5667
+    },
+    {
+      "type": "move",
+      "start": 0.9,
+      "end": 1.2,
+      "distance": 1.5,
+      "towardTarget": true,
+      "stopDistance": 3.2
+    }
+  ],
+  "events": [
+    {
+      "type": "effekseer",
+      "time": 0.2,
+      "effect": "Effekseer/Boss/boss_axe_glow.efkefc",
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "faceAttack": true,
+      "scale": 1,
+      "lifetime": 1.2,
+      "bone": "BossAxeHead"
+    },
+    {
+      "type": "effekseer",
+      "time": 0.9667,
+      "effect": "Effekseer/Boss/boss_overhead_slash.efkefc",
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "faceAttack": true,
+      "scale": 1,
+      "bone": "BossAxeHead",
+      "lifetime": 0.7
+    },
+    {
+      "type": "effekseer",
+      "time": 1.3667,
+      "effect": "Effekseer/Boss/boss_smash_impact.efkefc",
+      "offset": [
+        0,
+        0.05,
+        0
+      ],
+      "faceAttack": true,
+      "scale": 1,
+      "bone": "BossAxeHead",
+      "grounded": true
+    },
+    {
+      "type": "effekseer",
+      "time": 2.4667,
+      "effect": "Effekseer/Boss/boss_crack_line.efkefc",
+      "offset": [
+        0,
+        0.1,
+        1.5
+      ],
+      "faceAttack": true,
+      "scale": 1
+    },
+    {
+      "type": "camera",
+      "time": 1.3667,
+      "duration": 0.5,
+      "shake": 0.35,
+      "distance": -0.3
+    },
+    {
+      "type": "strike",
+      "time": 2.4667,
+      "shape": "line",
+      "offset": [
+        0,
+        0,
+        1.5
+      ],
+      "duration": 0.25,
+      "damageKey": "overhead",
+      "knockback": 4,
+      "hitStop": 0.1,
+      "maxHeight": 4.5,
+      "length": 14,
+      "width": 4,
+      "finalEvents": [
+        {
+          "type": "camera",
+          "time": 0,
+          "duration": 0.35,
+          "shake": 0.4
+        }
+      ],
+      "telegraphSeconds": 0.8,
+      "lockDirectionAt": 0.3,
+      "showAreaByDefault": true
+    },
+    {
+      "type": "strike",
+      "time": 1.3667,
+      "shape": "circle",
+      "offset": [
+        0,
+        0,
+        1.5
+      ],
+      "duration": 0.15,
+      "damageKey": "overhead",
+      "knockback": 4,
+      "hitStop": 0.1,
+      "maxHeight": 4.5,
+      "radius": 6.5,
+      "showAreaByDefault": true,
+      "finalEvents": [
+        {
+          "type": "camera",
+          "time": 0,
+          "duration": 0.35,
+          "shake": 0.4
+        }
+      ],
+      "telegraphSeconds": 1.2667,
+      "lockDirectionAt": 0.3
+    }
+  ]
+}

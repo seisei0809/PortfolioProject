@@ -78,7 +78,7 @@ internal sealed class PlayerInputBuilder {
 
         }
 
-        return new PlayerInputReader(_profile!, _input!, _mouse);
+        return new PlayerInputReader(BuilderValidation.Required(_profile, nameof(_profile)), BuilderValidation.Required(_input, nameof(_input)), _mouse);
 
     }
 

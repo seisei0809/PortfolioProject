@@ -20,7 +20,7 @@ public sealed class CharacterSettings : IValidatable {
     /// </summary>
     public float ModelForwardOffset { get; set; }
     /// <summary>
-    /// 水平移動を許すArena半径（m）を取得または設定する。0以下なら制限しない。
+    /// AIや配置計算用のArena半径（m）を取得または設定する。水平移動の座標制限には使わない。
     /// </summary>
     public float ArenaRadius { get; set; }
     /// <summary>
@@ -67,18 +67,35 @@ public sealed class CharacterSettings : IValidatable {
     /// 他のCharacterと重なった時に、1フレームで押し戻す重なりの割合（0〜1）を取得または設定する。相手も同じ処理をするため、0.5で合わせて重なり分だけ離れる。
     /// </summary>
     public float BodyPushRatio { get; set; } = 0.5f;
-
+    /// <summary>
+    /// trueなら他のキャラクターの体に押されない（PhysXのKinematicと同じ考え方）。重なった相手が全量を押し戻す。
+    /// </summary>
+    public bool Kinematic { get; set; }
+    /// <summary>
+    /// 攻撃用Triggerの事前確保設定を取得または設定する。
+    /// </summary>
+    public CombatColliderSettings CombatColliders { get; set; } = new();
     /// <summary>
     /// 数値の範囲を検証する。
     /// </summary>
     /// <param name = "logicalPath">エラー表示用のPack内Path</param>
     public void Validate(string logicalPath) {
 
-        if (!float.IsFinite(MaximumHealth) || MaximumHealth <= 0.0f || !float.IsFinite(ModelForwardOffset) || !float.IsFinite(ArenaRadius) || !float.IsFinite(Gravity) || Gravity < 0.0f || !float.IsFinite(FootOffset) || !float.IsFinite(AimHeight) || !float.IsFinite(BodyRadius) || BodyRadius < 0.0f || !float.IsFinite(HurtboxHeight) || !float.IsFinite(HitboxHeight) || !float.IsFinite(HitboxForward) || HitboxForward < 0.0f || !float.IsFinite(GroundSnapDistance) || GroundSnapDistance < 0.0f || !float.IsFinite(ProbeStartHeight) || ProbeStartHeight <= 0.0f || !float.IsFinite(BodyPushRatio) || BodyPushRatio < 0.0f || BodyPushRatio > 1.0f || string.IsNullOrWhiteSpace(TimeGroup)) {
-
-            throw new InvalidDataException($"Character settings are invalid: {logicalPath}");
-
-        }
+        CombatColliders.Validate(logicalPath);
+        SettingsValidation.Number(MaximumHealth, $"{logicalPath}.{nameof(MaximumHealth)}", 0.0f, float.PositiveInfinity, false);
+        SettingsValidation.Finite(ModelForwardOffset, $"{logicalPath}.{nameof(ModelForwardOffset)}");
+        SettingsValidation.Finite(ArenaRadius, $"{logicalPath}.{nameof(ArenaRadius)}");
+        SettingsValidation.Number(Gravity, $"{logicalPath}.{nameof(Gravity)}");
+        SettingsValidation.Finite(FootOffset, $"{logicalPath}.{nameof(FootOffset)}");
+        SettingsValidation.Finite(AimHeight, $"{logicalPath}.{nameof(AimHeight)}");
+        SettingsValidation.Number(BodyRadius, $"{logicalPath}.{nameof(BodyRadius)}");
+        SettingsValidation.Finite(HurtboxHeight, $"{logicalPath}.{nameof(HurtboxHeight)}");
+        SettingsValidation.Finite(HitboxHeight, $"{logicalPath}.{nameof(HitboxHeight)}");
+        SettingsValidation.Number(HitboxForward, $"{logicalPath}.{nameof(HitboxForward)}");
+        SettingsValidation.Number(GroundSnapDistance, $"{logicalPath}.{nameof(GroundSnapDistance)}");
+        SettingsValidation.Number(ProbeStartHeight, $"{logicalPath}.{nameof(ProbeStartHeight)}", 0.0f, float.PositiveInfinity, false);
+        SettingsValidation.Number(BodyPushRatio, $"{logicalPath}.{nameof(BodyPushRatio)}", 0.0f, 1.0f);
+        SettingsValidation.Text(TimeGroup, $"{logicalPath}.{nameof(TimeGroup)}");
 
     }
 

@@ -29,6 +29,25 @@ internal sealed class PlayerHeavyChargeVisuals {
     private readonly Action<string, Vector3> _spawn;
 
     /// <summary>
+    /// 検証済みBuilderの値を、このPlayerHeavyChargeVisualsへ固定する。
+    /// </summary>
+    /// <param name = "builder">必須項目を確認した構築設定</param>
+    private PlayerHeavyChargeVisuals(Builder builder) {
+
+        SkillVisual? visual = builder.Visual;
+        PlayerHeavyChargeSettings settings = builder.Settings;
+        Func<Vector3> position = builder.Position;
+        TimelineEventDispatcher dispatcher = builder.Dispatcher;
+        Action<string, Vector3> spawn = builder.Spawn;
+        _visual = visual;
+        _settings = settings;
+        _position = position;
+        _dispatcher = dispatcher;
+        _spawn = spawn;
+
+    }
+
+    /// <summary>
     /// 開始属性の渦を足元に出し、Playerへ追従させる。
     /// </summary>
     /// <param name="effect">攻撃開始時に固定した溜めEffect</param>
@@ -83,25 +102,6 @@ internal sealed class PlayerHeavyChargeVisuals {
     }
 
     /// <summary>
-    /// 検証済みBuilderの値を、このPlayerHeavyChargeVisualsへ固定する。
-    /// </summary>
-    /// <param name = "builder">必須項目を確認した構築設定</param>
-    private PlayerHeavyChargeVisuals(Builder builder) {
-
-        SkillVisual? visual = builder.Visual;
-        PlayerHeavyChargeSettings settings = builder.Settings;
-        Func<Vector3> position = builder.Position;
-        TimelineEventDispatcher dispatcher = builder.Dispatcher;
-        Action<string, Vector3> spawn = builder.Spawn;
-        _visual = visual;
-        _settings = settings;
-        _position = position;
-        _dispatcher = dispatcher;
-        _spawn = spawn;
-
-    }
-
-    /// <summary>
     /// PlayerHeavyChargeVisualsの依存と開始設定を名前付きで組み立てる。
     /// </summary>
     public sealed class Builder {
@@ -130,23 +130,23 @@ internal sealed class PlayerHeavyChargeVisuals {
         /// <summary>
         /// この行動が表示するScene Visualを保持する。
         /// </summary>
-        internal SkillVisual? Visual => _visual!;
+        internal SkillVisual? Visual => _visual;
         /// <summary>
         /// 検証済みAssetの設定を保持する。
         /// </summary>
-        internal PlayerHeavyChargeSettings Settings => _settings!;
+        internal PlayerHeavyChargeSettings Settings => BuilderValidation.Required(_settings, nameof(Settings));
         /// <summary>
         /// World空間の発生位置を保持する。
         /// </summary>
-        internal Func<Vector3> Position => _position!;
+        internal Func<Vector3> Position => BuilderValidation.Required(_position, nameof(Position));
         /// <summary>
         /// Timelineイベントを登録Handlerへ配信する実行口を保持する。
         /// </summary>
-        internal TimelineEventDispatcher Dispatcher => _dispatcher!;
+        internal TimelineEventDispatcher Dispatcher => BuilderValidation.Required(_dispatcher, nameof(Dispatcher));
         /// <summary>
         /// 指定PathのParticleを発生位置へ作る関数を保持する。
         /// </summary>
-        internal Action<string, Vector3> Spawn => _spawn!;
+        internal Action<string, Vector3> Spawn => BuilderValidation.Required(_spawn, nameof(Spawn));
 
         /// <summary>
         /// この行動が表示するScene Visualを指定する。

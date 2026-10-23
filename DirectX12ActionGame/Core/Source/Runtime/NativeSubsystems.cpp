@@ -592,6 +592,36 @@ Transform NativeSubsystems::GetPhysicsBodyTransform(std::uint64_t bodyId) const{
 }
 
 /// <summary>
+/// Actorを維持して形状の寸法を更新する。
+/// </summary>
+/// <param name="bodyId">更新するBody</param>
+/// <param name="size">正の有限な全寸法</param>
+void NativeSubsystems::ResizePhysicsBody(std::uint64_t bodyId, const DirectX::XMFLOAT3& size) {
+
+	RuntimePhysicsBody& body = FindPhysicsBody(bodyId);
+	m_physicsSystem.ResizeBody(body.physicsHandle, size);
+	body.settings.size = size;
+
+}
+
+/// <summary>
+/// 最新のPhysX形状を移動前から現在位置まで掃引する。
+/// </summary>
+/// <param name="triggerBodyId">移動するTrigger</param>
+/// <param name="otherBodyId">検査するBody</param>
+/// <param name="previousPosition">移動前の中心</param>
+/// <param name="fraction">最初の接触割合</param>
+/// <returns>接触した場合はtrue</returns>
+bool NativeSubsystems::SweepPhysicsBody(std::uint64_t triggerBodyId, std::uint64_t otherBodyId, const DirectX::XMFLOAT3& previousPosition, float& fraction) const {
+
+	const RuntimePhysicsBody& a = FindPhysicsBody(triggerBodyId);
+	const RuntimePhysicsBody& b = FindPhysicsBody(otherBodyId);
+	return m_physicsSystem.SweepTrigger(a.physicsHandle, b.physicsHandle, previousPosition, fraction);
+
+}
+
+
+/// <summary>
 /// Physics Body Trigger Overlappingかどうかを確認する。
 /// </summary>
 /// <param name="triggerBodyId">操作対象triggerBodyのRuntime ID</param>
@@ -920,6 +950,12 @@ PhysicsSettings NativeSubsystems::CreatePhysicsSettings(const CorePhysicsBodyDat
 	case CorePhysicsShapeType_Capsule:
 		settings.shapeType = PhysicsShapeType::Capsule;
 		break;
+	case CorePhysicsShapeType_Sphere:
+		settings.shapeType = PhysicsShapeType::Sphere;
+		break;
+	case CorePhysicsShapeType_Cylinder:
+		settings.shapeType = PhysicsShapeType::Cylinder;
+		break;
 	default:
 		throw std::invalid_argument("PhysicsBody shape type is invalid.");
 	}
@@ -959,6 +995,11 @@ PhysicsSettings NativeSubsystems::CreatePhysicsSettings(const CorePhysicsBodyDat
 
 	}
 
+	if (bodyData.size[0] <= 0.0f || bodyData.size[1] <= 0.0f || bodyData.size[2] <= 0.0f) {
+
+		throw std::invalid_argument("PhysicsBody size must be positive.");
+
+	}
 	settings.size = { bodyData.size[0], bodyData.size[1], bodyData.size[2] };
 	settings.density = bodyData.density;
 	settings.gravityScale = bodyData.gravityScale;

@@ -1,3 +1,5 @@
+#include "ShadowCascadeSelection.hlsli"
+
 struct GpuSceneLight{
 
     float4 positionRange;
@@ -28,6 +30,7 @@ cbuffer SceneConstantBuffer : register(b0){
 struct VSInput{
 
     float3 position : POSITION;
+    float2 texcoord : TEXCOORD;
     float4 instanceWorld0 : INSTANCEWORLD0;
     float4 instanceWorld1 : INSTANCEWORLD1;
     float4 instanceWorld2 : INSTANCEWORLD2;
@@ -35,7 +38,7 @@ struct VSInput{
 
 };
 
-float4 VSMain(VSInput input) : SV_POSITION{
+float4 CalculateShadowPosition(VSInput input){
 
     float4x4 instanceWorld = float4x4(
         input.instanceWorld0,
@@ -43,6 +46,23 @@ float4 VSMain(VSInput input) : SV_POSITION{
         input.instanceWorld2,
         input.instanceWorld3);
     float4 worldPosition = mul(float4(input.position, 1.0f), instanceWorld);
-    return mul(worldPosition, lightViewProjection);
+    return mul(worldPosition, cascadeProjections[shadowCascadeIndex]);
 
 }
+
+struct ShadowOutput {
+
+    float4 position : SV_POSITION;
+    float2 texcoord : TEXCOORD;
+
+};
+
+ShadowOutput VSMain(VSInput input) {
+
+    ShadowOutput output;
+    output.position = CalculateShadowPosition(input);
+    output.texcoord = input.texcoord;
+    return output;
+
+}
+

@@ -35,7 +35,7 @@ internal sealed class FunnelLauncher {
     /// <summary>
     /// 所有者・設定・解決済みの見た目へ接続する。
     /// </summary>
-    /// <param name = "owner">行動を所有するCharacterまたはStateのLifecycle</param>
+    /// <param name = "owner">スキルが使う実行文脈</param>
     /// <param name = "settings">読み込み時に検証した行動または描画の設定</param>
     /// <param name = "visuals">配置または解除するVisualの一覧</param>
     internal FunnelLauncher(PlayerSkillContext owner, RideSkillSettings settings, IReadOnlyList<SkillVisual> visuals) {
@@ -69,9 +69,8 @@ internal sealed class FunnelLauncher {
         float height = ride.FunnelStartHeight + ride.FunnelStartHeightRange * (0.5f + 0.5f * MathF.Sin(angle * ride.FunnelHeightWaveFrequency));
         Vector3 start = _owner.Position + around * ride.FunnelStartRadius + Vector3.UnitY * height;
         // 制御点は、相手へ向かう向きに垂直な横へ左右交互に大きく離し、上へも持ち上げる。画面の外まで膨らんでから戻って当たる。
-        Vector3 toEnd = (target?.AimPoint ?? fixedPoint) - start;
-        toEnd.Y = 0.0f;
-        Vector3 side = toEnd.LengthSquared() > 0.0001f ? Vector3.Normalize(new Vector3(toEnd.Z, 0.0f, -toEnd.X)) : new Vector3(_owner.Forward.Z, 0.0f, -_owner.Forward.X);
+        Vector3 toEnd = GameMath.Flat((target?.AimPoint ?? fixedPoint) - start);
+        Vector3 side = toEnd.LengthSquared() > PlayerThresholds.DegenerateDirectionSquared ? Vector3.Normalize(GameMath.RightOf(toEnd)) : GameMath.RightOf(_owner.Forward);
         float sign = _launchCount % 2 == 0 ? 1.0f : -1.0f;
         Vector3 control = start + side * (sign * ride.FunnelArcSide) + Vector3.UnitY * ride.FunnelArcUp;
         BeginShot(index, new FunnelShot {
@@ -101,10 +100,9 @@ internal sealed class FunnelLauncher {
         }
 
         // 回避のStateが旋回する前に通知されるため、攻撃者への方向をここで固定する。
-        Vector3 direction = attacker.Position - _owner.Position;
-        direction.Y = 0;
+        Vector3 direction = GameMath.Flat(attacker.Position - _owner.Position);
         Vector3 forward = direction.LengthSquared() > float.Epsilon ? Vector3.Normalize(direction) : _owner.Forward;
-        Vector3 side = new(forward.Z, 0, -forward.X);
+        Vector3 side = GameMath.RightOf(forward);
         Character? target = attacker.IsCombatActive && attacker.Team != _owner.Team && direction.LengthSquared() <= counter.Range * counter.Range ? attacker : null;
         Vector3 end = target?.AimPoint ?? _owner.AimPoint + forward * _settings.AimFallbackDistance;
         Vector3 gather = _owner.Position - forward * counter.BackDistance + Vector3.UnitY * counter.StartHeight;
@@ -129,7 +127,6 @@ internal sealed class FunnelLauncher {
         }
 
     }
-
     /// <summary>
     /// 経過時間を部品の状態へ反映する。
     /// </summary>
@@ -258,7 +255,6 @@ internal sealed class FunnelLauncher {
         }
 
     }
-
     /// <summary>
     /// 撃ち出した妖精1体の飛行状態。
     /// </summary>

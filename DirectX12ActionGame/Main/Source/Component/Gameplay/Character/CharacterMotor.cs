@@ -5,7 +5,7 @@ namespace Seisei3DActionGame.Gameplay;
 
 /// <summary>
 /// CharacterのTransformを、水平移動・旋回・重力落下・接地でまとめて動かす。
-/// PhysXのCharacter Controllerは使わず、足元へのRaycastで地面の高さだけを求めるKinematic移動として扱う。
+/// 足元の接地Queryと水平の地形Queryを組み合わせるKinematic移動として扱う。
 /// </summary>
 internal sealed class CharacterMotor {
 
@@ -22,7 +22,7 @@ internal sealed class CharacterMotor {
     /// </summary>
     private readonly float _modelForwardOffset;
     /// <summary>
-    /// 水平移動を許すArena半径を保持する。0以下なら制限しない。
+    /// AIや配置計算で参照するArena半径を保持する。移動座標の制限には使わない。
     /// </summary>
     private readonly float _arenaRadius;
     /// <summary>
@@ -37,6 +37,10 @@ internal sealed class CharacterMotor {
     /// 原点から下向きにRayを撃ち、当たった地面の高さを返す処理を保持する。nullなら重力を使わない。
     /// </summary>
     private readonly Func<Vector3, float, float?>? _groundProbe;
+    /// <summary>
+    /// 実際の地形Colliderを使って水平移動を解決する処理を保持する。
+    /// </summary>
+    private readonly Func<Vector3, Vector3, Vector3>? _horizontalResolver;
     /// <summary>
     /// 接地中に段差やわずかな下り坂へ吸着させる最大距離（m）を保持する。
     /// </summary>
@@ -63,7 +67,7 @@ internal sealed class CharacterMotor {
     private readonly List<PositionHold> _positionHolds = [];
 
     /// <summary>
-    /// 水平移動を許すArena半径を取得する。0以下なら制限しない。
+    /// AIや配置計算で参照するArena半径を取得する。
     /// </summary>
     public float ArenaRadius => _arenaRadius;
     /// <summary>
@@ -104,27 +108,55 @@ internal sealed class CharacterMotor {
     /// <summary>
     /// 論理ForwardのXZ方向を取得する。
     /// </summary>
-    internal Vector3 Forward => YawToDirection(_yaw);
+    internal Vector3 Forward => GameMath.DirectionFromYaw(_yaw);
     /// <summary>
     /// 縦移動に掛ける重力倍率を取得または設定する。
     /// </summary>
     internal float GravityScale { get; set; } = 1.0f;
     /// <summary>
-    /// 現在位置を固定し、この所有権だけを解除できるTokenを返す。
+    /// 位置固定の所有権が残っているかを取得する。時間付きの制限はCharacterのデバフで管理する。
     /// </summary>
-    /// <returns>位置拘束の所有権</returns>
-    internal PositionHold HoldPosition() {
+    internal bool IsMovementRestricted => _positionHolds.Count > 0;
 
-        PositionHold hold = new(this, Position);
-        _positionHolds.Add(hold);
-        VerticalVelocity = 0;
-        return hold;
+    /// <summary>
+    /// 検証済みBuilderの値を、このCharacterMotorへ固定する。
+    /// </summary>
+    /// <param name = "builder">必須項目を確認した構築設定</param>
+    private CharacterMotor(Builder builder) {
+
+        Transform transform = builder.Transform;
+        float modelForwardOffset = builder.ModelForwardOffset;
+        float arenaRadius = builder.ArenaRadius;
+        float gravity = builder.Gravity;
+        float footOffset = builder.FootOffset;
+        Func<Vector3, float, float?>? groundProbe = builder.GroundProbe;
+        float groundSnapDistance = builder.GroundSnapDistance;
+        float probeStartHeight = builder.ProbeStartHeight;
+        _transform = transform ?? throw new ArgumentNullException(nameof(transform));
+        RequireFinite(modelForwardOffset, nameof(modelForwardOffset));
+        RequireFinite(arenaRadius, nameof(arenaRadius));
+        RequireNotNegative(gravity, nameof(gravity));
+        RequireFinite(footOffset, nameof(footOffset));
+        RequireNotNegative(groundSnapDistance, nameof(groundSnapDistance));
+        if (!float.IsFinite(probeStartHeight) || probeStartHeight <= 0.0f) {
+
+            throw new ArgumentOutOfRangeException(nameof(probeStartHeight), "Probe start height must be finite and positive.");
+
+        }
+
+        _modelForwardOffset = modelForwardOffset;
+        _arenaRadius = arenaRadius;
+        _gravity = gravity;
+        _footOffset = footOffset;
+        _groundSnapDistance = groundSnapDistance;
+        _probeStartHeight = probeStartHeight;
+        _groundProbe = groundProbe;
+        _horizontalResolver = builder.HorizontalResolver;
+        _yaw = NormalizeAngle(_transform.Rotation[1] - modelForwardOffset);
+        _position = _transform.GetPosition();
+        IsGrounded = groundProbe is null;
 
     }
-    /// <summary>
-    /// 死亡・無効化・再戦で全拘束の所有権を失効させる。
-    /// </summary>
-    internal void ClearPositionHolds() => _positionHolds.Clear();
 
     /// <summary>
     /// 指定方向へ最短の角度差でYawを近づける。180度反転は負のYaw方向へ統一する。
@@ -139,7 +171,7 @@ internal sealed class CharacterMotor {
 
         }
 
-        float targetYaw = MathF.Atan2(direction.X, direction.Z) * 180.0f / MathF.PI;
+        float targetYaw = GameMath.YawDegreesOf(direction);
         float delta = NormalizeAngle(targetYaw - _yaw);
         // 真後ろでは左右が等距離なので、同じ向きの表現差や丸め誤差で回り方が変わらないようにする。
         if (MathF.Abs(delta) >= 180.0f - HalfTurnEpsilonDegrees) {
@@ -162,21 +194,23 @@ internal sealed class CharacterMotor {
 
     }
     /// <summary>
-    /// 水平方向へ移動する。Arena半径の外へは出さない。
+    /// 水平方向へ移動し、地形Colliderがある場合は接触面へ沿わせる。
     /// </summary>
     /// <param name = "displacement">World移動量。Y成分は無視する</param>
     public void MoveHorizontal(Vector3 displacement) {
 
-        Vector3 position = Position + new Vector3(displacement.X, 0.0f, displacement.Z);
-        Vector2 planar = new(position.X, position.Z);
-        if (_arenaRadius > 0.0f && planar.Length() > _arenaRadius) {
+        SetPosition(ResolveHorizontalPosition(Position, displacement));
 
-            planar = Vector2.Normalize(planar) * _arenaRadius;
-            position = new Vector3(planar.X, position.Y, planar.Y);
-
-        }
+    }
+    /// <summary>
+    /// 地形への水平Queryを通さず論理位置を直接設定する。空中の放物線や登場演出に使い、縦速度を0へ戻す。接地は次のStepVerticalで確かめる。
+    /// </summary>
+    /// <param name="position">設定する論理World位置</param>
+    public void Teleport(Vector3 position) {
 
         SetPosition(position);
+        VerticalVelocity = 0.0f;
+        IsGrounded = false;
 
     }
     /// <summary>
@@ -197,6 +231,38 @@ internal sealed class CharacterMotor {
     }
 
     /// <summary>
+    /// 現在位置を固定し、この所有権だけを解除できるTokenを返す。
+    /// </summary>
+    /// <returns>位置拘束の所有権</returns>
+    internal PositionHold HoldPosition() {
+
+        PositionHold hold = new(this, Position);
+        _positionHolds.Add(hold);
+        VerticalVelocity = 0;
+        return hold;
+
+    }
+    /// <summary>
+    /// 死亡・無効化・再戦で全拘束の所有権を失効させる。
+    /// </summary>
+    internal void ClearPositionHolds() {
+
+        _positionHolds.Clear();
+
+    }
+    /// <summary>
+    /// 実際には移動せず、指定位置から壁判定を通した水平移動先を求める。
+    /// </summary>
+    /// <param name="position">問い合わせる論理中心位置</param>
+    /// <param name="displacement">水平変位。Y成分は無視する</param>
+    /// <returns>地形との接触を解決した論理中心位置</returns>
+    internal Vector3 ResolveHorizontalPosition(Vector3 position, Vector3 displacement) {
+
+        Vector3 horizontal = new(displacement.X, 0, displacement.Z);
+        return _horizontalResolver?.Invoke(position, horizontal) ?? position + horizontal;
+
+    }
+    /// <summary>
     /// Camera基準のMove入力をWorldのXZ方向へ変換する。長さは入力の倒し量（0～1）を保つ。
     /// </summary>
     /// <param name = "input">Move入力。Xが右、Yが前</param>
@@ -214,23 +280,11 @@ internal sealed class CharacterMotor {
 
         // CameraのForwardをXZ平面へ倒し、右方向はY軸との外積から作る。
         forward = Vector3.Normalize(forward);
-        Vector3 right = new(forward.Z, 0.0f, -forward.X);
+        Vector3 right = GameMath.RightOf(forward);
         Vector3 direction = Vector3.Normalize(right * input.X + forward * input.Y);
         return direction * magnitude;
 
     }
-    /// <summary>
-    /// YawをXZ方向ベクトルへ変換する。
-    /// </summary>
-    /// <param name = "yawDegrees">Yaw（degree）</param>
-    /// <returns>XZ方向の単位ベクトル</returns>
-    internal static Vector3 YawToDirection(float yawDegrees) {
-
-        float radians = yawDegrees * MathF.PI / 180.0f;
-        return new Vector3(MathF.Sin(radians), 0.0f, MathF.Cos(radians));
-
-    }
-    /// <summary>
     /// 重力で落下させ、足元のRaycastで見つけた地面へ着地させる。
     /// </summary>
     /// <param name = "deltaSeconds">経過秒数</param>
@@ -257,7 +311,7 @@ internal sealed class CharacterMotor {
         float fall = Math.Max(0.0f, -verticalStep);
         float feet = position.Y - _footOffset;
         float probeLength = _probeStartHeight + fall + (IsGrounded ? _groundSnapDistance : 0.0f);
-        float? groundHeight = _groundProbe(new Vector3(position.X, feet + _probeStartHeight, position.Z), probeLength);
+        float? groundHeight = ProbeGroundAt(position.X, feet, position.Z, probeLength);
         float nextFeet = feet + verticalStep;
         if (groundHeight is float ground && VerticalVelocity <= 0.0f && nextFeet <= ground + (IsGrounded ? _groundSnapDistance : 0.0f)) {
 
@@ -277,6 +331,30 @@ internal sealed class CharacterMotor {
 
     }
     /// <summary>
+    /// 現在位置の真下にある地面の高さを調べる。地面を探す部品が無い、または見つからない場合はnullを返す。
+    /// </summary>
+    /// <param name = "searchDistance">足元から下へ探す最大距離</param>
+    /// <returns>地面のWorld高さ</returns>
+    internal float? ProbeGroundHeight(float searchDistance) {
+
+        if (_groundProbe is null) {
+
+            return null;
+
+        }
+
+        Vector3 position = Position;
+        return ProbeGroundAt(position.X, position.Y - _footOffset, position.Z, _probeStartHeight + searchDistance);
+
+    }
+    /// <summary>
+    /// 指定した足元の真下にある地面の高さを調べる。地面を探す部品が無い、または見つからない場合はnullを返す。
+    /// </summary>
+    /// <param name = "feet">調べる足元のWorld位置</param>
+    /// <param name = "searchDistance">足元から下へ探す最大距離</param>
+    /// <returns>地面のWorld高さ</returns>
+    internal float? ProbeGroundHeightAt(Vector3 feet, float searchDistance) => ProbeGroundAt(feet.X, feet.Y, feet.Z, _probeStartHeight + searchDistance);
+    /// <summary>
     /// 位置とYawを指定値へ戻し、落下速度を消す。
     /// </summary>
     /// <param name = "position">World位置</param>
@@ -295,38 +373,14 @@ internal sealed class CharacterMotor {
     }
 
     /// <summary>
-    /// 検証済みBuilderの値を、このCharacterMotorへ固定する。
+    /// 足元の高さを基準に、接地Rayを始める高さから真下へ地面を探す。地面を探す部品が無ければnullを返す。
     /// </summary>
-    /// <param name = "builder">必須項目を確認した構築設定</param>
-    private CharacterMotor(Builder builder) {
-
-        Transform transform = builder.Transform;
-        float modelForwardOffset = builder.ModelForwardOffset;
-        float arenaRadius = builder.ArenaRadius;
-        float gravity = builder.Gravity;
-        float footOffset = builder.FootOffset;
-        Func<Vector3, float, float?>? groundProbe = builder.GroundProbe;
-        float groundSnapDistance = builder.GroundSnapDistance;
-        float probeStartHeight = builder.ProbeStartHeight;
-        _transform = transform ?? throw new ArgumentNullException(nameof(transform));
-        if (!float.IsFinite(modelForwardOffset) || !float.IsFinite(arenaRadius) || !float.IsFinite(gravity) || gravity < 0.0f || !float.IsFinite(footOffset) || !float.IsFinite(groundSnapDistance) || groundSnapDistance < 0.0f || !float.IsFinite(probeStartHeight) || probeStartHeight <= 0.0f) {
-
-            throw new ArgumentOutOfRangeException(nameof(gravity), "Motor settings must be finite and gravity must not be negative.");
-
-        }
-
-        _modelForwardOffset = modelForwardOffset;
-        _arenaRadius = arenaRadius;
-        _gravity = gravity;
-        _footOffset = footOffset;
-        _groundSnapDistance = groundSnapDistance;
-        _probeStartHeight = probeStartHeight;
-        _groundProbe = groundProbe;
-        _yaw = NormalizeAngle(_transform.Rotation[1] - modelForwardOffset);
-        _position = new Vector3(_transform.Position[0], _transform.Position[1], _transform.Position[2]);
-        IsGrounded = groundProbe is null;
-
-    }
+    /// <param name = "x">Rayを撃つ位置のX座標</param>
+    /// <param name = "feetY">足元のY座標</param>
+    /// <param name = "z">Rayを撃つ位置のZ座標</param>
+    /// <param name = "searchLength">Rayを伸ばす長さ</param>
+    /// <returns>見つかった地面のWorld高さ。見つからなければnull</returns>
+    private float? ProbeGroundAt(float x, float feetY, float z, float searchLength) => _groundProbe?.Invoke(new Vector3(x, feetY + _probeStartHeight, z), searchLength);
     /// <summary>
     /// 角度を-180度以上180度未満へ正規化し、180度と-180度を同じ表現にそろえる。
     /// </summary>
@@ -348,6 +402,34 @@ internal sealed class CharacterMotor {
         }
 
         return wrapped;
+
+    }
+    /// <summary>
+    /// 数値が有限であることを検証する。
+    /// </summary>
+    /// <param name = "value">検証する数値</param>
+    /// <param name = "name">例外に載せる引数名</param>
+    private static void RequireFinite(float value, string name) {
+
+        if (!float.IsFinite(value)) {
+
+            throw new ArgumentOutOfRangeException(name, $"{name} must be finite.");
+
+        }
+
+    }
+    /// <summary>
+    /// 数値が有限で、0以上であることを検証する。
+    /// </summary>
+    /// <param name = "value">検証する数値</param>
+    /// <param name = "name">例外に載せる引数名</param>
+    private static void RequireNotNegative(float value, string name) {
+
+        if (!float.IsFinite(value) || value < 0.0f) {
+
+            throw new ArgumentOutOfRangeException(name, $"{name} must be finite and not negative.");
+
+        }
 
     }
     /// <summary>
@@ -380,44 +462,6 @@ internal sealed class CharacterMotor {
     }
 
     /// <summary>
-    /// 位置拘束の寿命を持ち、別の拘束を解除せずに自身だけを終了する。
-    /// </summary>
-    internal sealed class PositionHold : IDisposable {
-
-        /// <summary>
-        /// 拘束を管理するMotorを保持する。
-        /// </summary>
-        private readonly CharacterMotor _motor;
-
-        /// <summary>
-        /// 捕らえた時点の論理位置を取得する。
-        /// </summary>
-        internal Vector3 Anchor { get; }
-        /// <summary>
-        /// 再戦や死亡で失効していないかを取得する。
-        /// </summary>
-        internal bool IsActive => _motor._positionHolds.Contains(this);
-
-        /// <summary>
-        /// 所有元と固定位置を保持する。
-        /// </summary>
-        /// <param name="motor">所有元</param>
-        /// <param name="anchor">固定する位置</param>
-        internal PositionHold(CharacterMotor motor, Vector3 anchor) {
-
-            _motor = motor;
-            Anchor = anchor;
-
-        }
-
-        /// <summary>
-        /// 自身の拘束だけを解除する。繰り返しても安全に終了する。
-        /// </summary>
-        public void Dispose() => _motor._positionHolds.Remove(this);
-
-    }
-
-    /// <summary>
     /// CharacterMotorの依存と開始設定を名前付きで組み立てる。
     /// </summary>
     public sealed class Builder {
@@ -427,66 +471,70 @@ internal sealed class CharacterMotor {
         /// </summary>
         private Transform? _transform;
         /// <summary>
-        /// ModelForwardOffsetを明示的に指定したかを保持する。
+        /// ModelForwardOffsetを保持する。未指定ならnull。
         /// </summary>
-        private bool _hasModelForwardOffset;
+        private float? _modelForwardOffset;
         /// <summary>
-        /// ArenaRadiusを明示的に指定したかを保持する。
+        /// ArenaRadiusを保持する。未指定ならnull。
         /// </summary>
-        private bool _hasArenaRadius;
+        private float? _arenaRadius;
         /// <summary>
-        /// Gravityを明示的に指定したかを保持する。
+        /// Gravityを保持する。未指定ならnull。
         /// </summary>
-        private bool _hasGravity;
+        private float? _gravity;
         /// <summary>
-        /// FootOffsetを明示的に指定したかを保持する。
+        /// FootOffsetを保持する。未指定ならnull。
         /// </summary>
-        private bool _hasFootOffset;
+        private float? _footOffset;
         /// <summary>
         /// 地面の高さを問い合わせる関数を保持する。
         /// </summary>
         private Func<Vector3, float, float?>? _groundProbe;
         /// <summary>
-        /// GroundSnapDistanceを明示的に指定したかを保持する。
+        /// GroundSnapDistanceを保持する。未指定ならnull。
         /// </summary>
-        private bool _hasGroundSnapDistance;
+        private float? _groundSnapDistance;
         /// <summary>
-        /// ProbeStartHeightを明示的に指定したかを保持する。
+        /// ProbeStartHeightを保持する。未指定ならnull。
         /// </summary>
-        private bool _hasProbeStartHeight;
+        private float? _probeStartHeight;
 
         /// <summary>
         /// 位置・回転・Scaleを持つScene Transformを保持する。
         /// </summary>
-        internal Transform Transform => _transform!;
+        internal Transform Transform => BuilderValidation.Required(_transform, nameof(Transform));
         /// <summary>
         /// Model正面とGameplay正面のYaw差を保持する。
         /// </summary>
-        internal float ModelForwardOffset { get; private set; }
+        internal float ModelForwardOffset => _modelForwardOffset.GetValueOrDefault();
         /// <summary>
-        /// Arenaから出ないための水平距離上限を保持する。
+        /// AIや配置計算で参照するArena半径を保持する。
         /// </summary>
-        internal float ArenaRadius { get; private set; }
+        internal float ArenaRadius => _arenaRadius.GetValueOrDefault();
         /// <summary>
         /// World空間の重力加速度を保持する。
         /// </summary>
-        internal float Gravity { get; private set; }
+        internal float Gravity => _gravity.GetValueOrDefault();
         /// <summary>
         /// Model原点から足元までの高さを保持する。
         /// </summary>
-        internal float FootOffset { get; private set; }
+        internal float FootOffset => _footOffset.GetValueOrDefault();
         /// <summary>
         /// 地面の高さを問い合わせる関数を保持する。
         /// </summary>
-        internal Func<Vector3, float, float?>? GroundProbe => _groundProbe!;
+        internal Func<Vector3, float, float?>? GroundProbe => BuilderValidation.Required(_groundProbe, nameof(GroundProbe));
+        /// <summary>
+        /// 地形に対する水平移動の解決先を保持する。
+        /// </summary>
+        internal Func<Vector3, Vector3, Vector3>? HorizontalResolver { get; private set; }
         /// <summary>
         /// 着地時に地面へ吸着する距離上限を保持する。
         /// </summary>
-        internal float GroundSnapDistance { get; private set; }
+        internal float GroundSnapDistance => _groundSnapDistance.GetValueOrDefault();
         /// <summary>
         /// 接地Rayを始める足元からの高さを保持する。
         /// </summary>
-        internal float ProbeStartHeight { get; private set; }
+        internal float ProbeStartHeight => _probeStartHeight.GetValueOrDefault();
 
         /// <summary>
         /// 位置・回転・Scaleを持つScene Transformを指定する。
@@ -506,20 +554,18 @@ internal sealed class CharacterMotor {
         /// <returns>このBuilder</returns>
         public Builder WithModelForwardOffset(float value) {
 
-            ModelForwardOffset = value;
-            _hasModelForwardOffset = true;
+            _modelForwardOffset = value;
             return this;
 
         }
         /// <summary>
-        /// Arenaから出ないための水平距離上限を指定する。
+        /// AIや配置計算で参照するArena半径を指定する。
         /// </summary>
-        /// <param name = "value">Arenaから出ないための水平距離上限</param>
+        /// <param name = "value">行動計画用のArena半径</param>
         /// <returns>このBuilder</returns>
         public Builder WithArenaRadius(float value) {
 
-            ArenaRadius = value;
-            _hasArenaRadius = true;
+            _arenaRadius = value;
             return this;
 
         }
@@ -530,8 +576,7 @@ internal sealed class CharacterMotor {
         /// <returns>このBuilder</returns>
         public Builder WithGravity(float value) {
 
-            Gravity = value;
-            _hasGravity = true;
+            _gravity = value;
             return this;
 
         }
@@ -542,8 +587,7 @@ internal sealed class CharacterMotor {
         /// <returns>このBuilder</returns>
         public Builder WithFootOffset(float value) {
 
-            FootOffset = value;
-            _hasFootOffset = true;
+            _footOffset = value;
             return this;
 
         }
@@ -559,14 +603,24 @@ internal sealed class CharacterMotor {
 
         }
         /// <summary>
+        /// 水平移動を地形との接触で解決する処理を指定する。
+        /// </summary>
+        /// <param name="value">開始位置と変位から移動先を返す処理</param>
+        /// <returns>このBuilder</returns>
+        public Builder WithHorizontalResolver(Func<Vector3, Vector3, Vector3>? value) {
+
+            HorizontalResolver = value;
+            return this;
+
+        }
+        /// <summary>
         /// 着地時に地面へ吸着する距離上限を指定する。
         /// </summary>
         /// <param name = "value">着地時に地面へ吸着する距離上限</param>
         /// <returns>このBuilder</returns>
         public Builder WithGroundSnapDistance(float value) {
 
-            GroundSnapDistance = value;
-            _hasGroundSnapDistance = true;
+            _groundSnapDistance = value;
             return this;
 
         }
@@ -577,8 +631,7 @@ internal sealed class CharacterMotor {
         /// <returns>このBuilder</returns>
         public Builder WithProbeStartHeight(float value) {
 
-            ProbeStartHeight = value;
-            _hasProbeStartHeight = true;
+            _probeStartHeight = value;
             return this;
 
         }
@@ -595,37 +648,37 @@ internal sealed class CharacterMotor {
 
             }
 
-            if (!_hasModelForwardOffset) {
+            if (_modelForwardOffset is null) {
 
                 missing.Add(nameof(ModelForwardOffset));
 
             }
 
-            if (!_hasArenaRadius) {
+            if (_arenaRadius is null) {
 
                 missing.Add(nameof(ArenaRadius));
 
             }
 
-            if (!_hasGravity) {
+            if (_gravity is null) {
 
                 missing.Add(nameof(Gravity));
 
             }
 
-            if (!_hasFootOffset) {
+            if (_footOffset is null) {
 
                 missing.Add(nameof(FootOffset));
 
             }
 
-            if (!_hasGroundSnapDistance) {
+            if (_groundSnapDistance is null) {
 
                 missing.Add(nameof(GroundSnapDistance));
 
             }
 
-            if (!_hasProbeStartHeight) {
+            if (_probeStartHeight is null) {
 
                 missing.Add(nameof(ProbeStartHeight));
 
@@ -640,6 +693,103 @@ internal sealed class CharacterMotor {
             return new CharacterMotor(this);
 
         }
+
+    }
+
+    /// <summary>
+    /// 位置拘束の寿命を持ち、別の拘束を解除せずに自身だけを終了する。
+    /// </summary>
+    internal sealed class PositionHold : IDisposable {
+
+        /// <summary>
+        /// 拘束を管理するMotorを保持する。
+        /// </summary>
+        private readonly CharacterMotor _motor;
+
+        /// <summary>
+        /// 拘束中の論理位置を取得する。固定では捕らえた位置、吸引では連続更新した位置を使う。
+        /// </summary>
+        internal Vector3 Anchor { get; private set; }
+        /// <summary>
+        /// 再戦や死亡で失効していないかを取得する。
+        /// </summary>
+        internal bool IsActive => _motor._positionHolds.Contains(this);
+
+        /// <summary>
+        /// 所有元と固定位置を保持する。
+        /// </summary>
+        /// <param name="motor">所有元</param>
+        /// <param name="anchor">固定する位置</param>
+        internal PositionHold(CharacterMotor motor, Vector3 anchor) {
+
+            _motor = motor;
+            Anchor = anchor;
+
+        }
+        /// <summary>
+        /// 拘束の位置を指定点へ近づける。他の先行する拘束を動かさず、床を突き抜けない。
+        /// </summary>
+        /// <param name="target">Motorの論理中心で表す引き寄せ先</param>
+        /// <param name="maximumDistance">このFrameで移動できる最大距離</param>
+        /// <param name="stoppingDistance">引き寄せ先の手前で止める距離</param>
+        internal void MoveTowards(Vector3 target, float maximumDistance, float stoppingDistance) {
+
+            if (!float.IsFinite(target.X) || !float.IsFinite(target.Y) || !float.IsFinite(target.Z)) {
+
+                throw new ArgumentOutOfRangeException(nameof(target), "Target must be finite.");
+
+            }
+
+            if (!float.IsFinite(maximumDistance) || maximumDistance < 0) {
+
+                throw new ArgumentOutOfRangeException(nameof(maximumDistance), "Maximum distance must be finite and not negative.");
+
+            }
+
+            if (!float.IsFinite(stoppingDistance) || stoppingDistance < 0) {
+
+                throw new ArgumentOutOfRangeException(nameof(stoppingDistance), "Stopping distance must be finite and not negative.");
+
+            }
+            if (!IsActive || !ReferenceEquals(_motor._positionHolds[0], this)) {
+
+                return;
+
+            }
+
+            // 他の拘束を解除した直後も、古い位置ではなく現在地から距離を制限して動かす。
+            Vector3 from = _motor.Position;
+            Vector3 offset = target - from;
+            float distance = offset.Length();
+            if (distance <= stoppingDistance || distance <= float.Epsilon) {
+
+                return;
+
+            }
+            Vector3 step = offset / distance * MathF.Min(maximumDistance, distance - stoppingDistance);
+            Vector3 horizontal = new(step.X, 0, step.Z);
+            Vector3 next = _motor._horizontalResolver?.Invoke(from, horizontal) ?? from + horizontal;
+            next.Y = from.Y + step.Y;
+
+            // 水平の接触解決は共通の地形Query、下降先の床は足元Rayで確かめる。
+            float probeLength = MathF.Abs(step.Y) + _motor._probeStartHeight + _motor._groundSnapDistance;
+            float? ground = _motor.ProbeGroundAt(next.X, MathF.Max(from.Y, next.Y) - _motor._footOffset, next.Z, probeLength);
+            if (ground is float floor) {
+
+                next.Y = MathF.Max(next.Y, floor + _motor._footOffset);
+
+            }
+            Anchor = next;
+            _motor.SetPosition(next);
+            _motor.VerticalVelocity = 0;
+            _motor.IsGrounded = ground is float height && next.Y <= height + _motor._footOffset;
+
+        }
+
+        /// <summary>
+        /// 自身の拘束だけを解除する。繰り返しても安全に終了する。
+        /// </summary>
+        public void Dispose() => _motor._positionHolds.Remove(this);
 
     }
 

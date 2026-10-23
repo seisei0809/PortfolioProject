@@ -1,7 +1,9 @@
-﻿namespace Seisei3DActionGame.Gameplay;
+﻿using System.Numerics;
+
+namespace Seisei3DActionGame.Gameplay;
 
 /// <summary>
-/// StateとSkillの公開情報からHUD用の表示モデルを作る。
+/// 現在属性とスキルの公開情報からHUD用の表示モデルを作る。
 /// </summary>
 public sealed class PlayerStatusPresenter {
 
@@ -22,21 +24,9 @@ public sealed class PlayerStatusPresenter {
     /// </summary>
     private readonly PlayerElementController _elements;
     /// <summary>
-    /// justDodgeの表示元を保持する。
-    /// </summary>
-    private readonly PlayerJustDodgeHandler _justDodge;
-    /// <summary>
-    /// comboの表示元を保持する。
-    /// </summary>
-    private readonly PlayerComboTracker _combo;
-    /// <summary>
     /// skillsの表示元を保持する。
     /// </summary>
     private readonly PlayerSkills _skills;
-    /// <summary>
-    /// 現在のStateを取得する機能を保持する。
-    /// </summary>
-    private readonly Func<IState<PlayerStateLifetime>?> _state;
     /// <summary>
     /// 現在のスキルを取得する機能を保持する。
     /// </summary>
@@ -63,13 +53,32 @@ public sealed class PlayerStatusPresenter {
         HealthMaximum = _owner.HealthMaximum,
         StaminaCurrent = _stamina.Current,
         StaminaMaximum = _stamina.Maximum,
-        ElementName = _elements.Current.DisplayName,
-        SkillStatus = _state()?.StatusText ?? _skill()?.StatusText ?? string.Empty,
-        StateName = _state()?.DisplayName ?? string.Empty,
-        JustDodgeRemaining = _justDodge.DisplayRemaining,
-        HeavyCooldownRemaining = _combo.HeavyCooldownRemaining
+        DodgeStaminaCost = _stamina.DodgeCost,
+        SkillGauge = _skill()?.GaugeRatio ?? 0.0f,
+        ElementColor = CurrentElementColor()
 
     };
+
+    /// <summary>
+    /// 検証済みBuilderの値を、このPlayerStatusPresenterへ固定する。
+    /// </summary>
+    /// <param name = "builder">必須項目を確認した構築設定</param>
+    private PlayerStatusPresenter(Builder builder) {
+
+        Character owner = builder.Owner;
+        Func<PlayerSkill?> skill = builder.Skill;
+        PlayerTargeting targeting = builder.Targeting;
+        PlayerStamina stamina = builder.Stamina;
+        PlayerElementController elements = builder.Elements;
+        PlayerSkills skills = builder.Skills;
+        _owner = owner;
+        _targeting = targeting;
+        _stamina = stamina;
+        _elements = elements;
+        _skills = skills;
+        _skill = skill;
+
+    }
 
     /// <summary>
     /// 対象の炎の数を取得する。
@@ -79,29 +88,13 @@ public sealed class PlayerStatusPresenter {
     public int CountMarks(Character target) => _skills.CountStacks(target);
 
     /// <summary>
-    /// 検証済みBuilderの値を、このPlayerStatusPresenterへ固定する。
+    /// 現在属性の光の色を、Profileの値からアルファ1のRGBAとして返す。
     /// </summary>
-    /// <param name = "builder">必須項目を確認した構築設定</param>
-    private PlayerStatusPresenter(Builder builder) {
+    /// <returns>現在属性の表示色</returns>
+    private Vector4 CurrentElementColor() {
 
-        Character owner = builder.Owner;
-        Func<IState<PlayerStateLifetime>?> state = builder.State;
-        Func<PlayerSkill?> skill = builder.Skill;
-        PlayerTargeting targeting = builder.Targeting;
-        PlayerStamina stamina = builder.Stamina;
-        PlayerElementController elements = builder.Elements;
-        PlayerJustDodgeHandler justDodge = builder.JustDodge;
-        PlayerComboTracker combo = builder.Combo;
-        PlayerSkills skills = builder.Skills;
-        _owner = owner;
-        _targeting = targeting;
-        _stamina = stamina;
-        _elements = elements;
-        _justDodge = justDodge;
-        _combo = combo;
-        _skills = skills;
-        _state = state;
-        _skill = skill;
+        float[] color = _elements.Current.LightColor;
+        return new Vector4(color[0], color[1], color[2], 1.0f);
 
     }
 
@@ -111,13 +104,9 @@ public sealed class PlayerStatusPresenter {
     internal sealed class Builder {
 
         /// <summary>
-        /// 行動を所有するCharacterまたはStateのLifecycleを保持する。
+        /// 所有するCharacterを保持する。
         /// </summary>
         private Character? _owner;
-        /// <summary>
-        /// 現在の行動Stateを取得する関数を保持する。
-        /// </summary>
-        private Func<IState<PlayerStateLifetime>?>? _state;
         /// <summary>
         /// 属性に対応するスキル実行部品を保持する。
         /// </summary>
@@ -135,14 +124,6 @@ public sealed class PlayerStatusPresenter {
         /// </summary>
         private PlayerElementController? _elements;
         /// <summary>
-        /// 成立通知と世界・画面の解除を管理する部品を保持する。
-        /// </summary>
-        private PlayerJustDodgeHandler? _justDodge;
-        /// <summary>
-        /// 通常段・強段と再開待ちを保持するコンボ履歴を保持する。
-        /// </summary>
-        private PlayerComboTracker? _combo;
-        /// <summary>
         /// 構築に必要なSkillsを保持する。
         /// </summary>
         private PlayerSkills? _skills;
@@ -150,39 +131,27 @@ public sealed class PlayerStatusPresenter {
         /// <summary>
         /// 行動と描画の基準となる所有者を保持する。
         /// </summary>
-        internal Character Owner => _owner!;
-        /// <summary>
-        /// 現在の行動Stateを取得する関数を保持する。
-        /// </summary>
-        internal Func<IState<PlayerStateLifetime>?> State => _state!;
+        internal Character Owner => BuilderValidation.Required(_owner, nameof(Owner));
         /// <summary>
         /// 属性に対応するスキル実行部品を保持する。
         /// </summary>
-        internal Func<PlayerSkill?> Skill => _skill!;
+        internal Func<PlayerSkill?> Skill => BuilderValidation.Required(_skill, nameof(Skill));
         /// <summary>
         /// 射程内の相手とLock-onを解決する照準契約を保持する。
         /// </summary>
-        internal PlayerTargeting Targeting => _targeting!;
+        internal PlayerTargeting Targeting => BuilderValidation.Required(_targeting, nameof(Targeting));
         /// <summary>
         /// 属性別の最大値と回避消費を管理するスタミナを保持する。
         /// </summary>
-        internal PlayerStamina Stamina => _stamina!;
+        internal PlayerStamina Stamina => BuilderValidation.Required(_stamina, nameof(Stamina));
         /// <summary>
         /// 現在属性と攻撃Timelineを管理する部品を保持する。
         /// </summary>
-        internal PlayerElementController Elements => _elements!;
-        /// <summary>
-        /// 成立通知と世界・画面の解除を管理する部品を保持する。
-        /// </summary>
-        internal PlayerJustDodgeHandler JustDodge => _justDodge!;
-        /// <summary>
-        /// 通常段・強段と再開待ちを保持するコンボ履歴を保持する。
-        /// </summary>
-        internal PlayerComboTracker Combo => _combo!;
+        internal PlayerElementController Elements => BuilderValidation.Required(_elements, nameof(Elements));
         /// <summary>
         /// 属性に対応するスキル実行部品を保持する。
         /// </summary>
-        internal PlayerSkills Skills => _skills!;
+        internal PlayerSkills Skills => BuilderValidation.Required(_skills, nameof(Skills));
 
         /// <summary>
         /// 行動と描画の基準となる所有者を指定する。
@@ -192,17 +161,6 @@ public sealed class PlayerStatusPresenter {
         public Builder WithOwner(Character value) {
 
             _owner = value;
-            return this;
-
-        }
-        /// <summary>
-        /// 現在の行動Stateを取得する関数を指定する。
-        /// </summary>
-        /// <param name = "value">現在の行動Stateを取得する関数</param>
-        /// <returns>このBuilder</returns>
-        public Builder WithState(Func<IState<PlayerStateLifetime>?> value) {
-
-            _state = value;
             return this;
 
         }
@@ -251,28 +209,6 @@ public sealed class PlayerStatusPresenter {
 
         }
         /// <summary>
-        /// 成立通知と世界・画面の解除を管理する部品を指定する。
-        /// </summary>
-        /// <param name = "value">成立通知と世界・画面の解除を管理する部品</param>
-        /// <returns>このBuilder</returns>
-        public Builder WithJustDodge(PlayerJustDodgeHandler value) {
-
-            _justDodge = value;
-            return this;
-
-        }
-        /// <summary>
-        /// 通常段・強段と再開待ちを保持するコンボ履歴を指定する。
-        /// </summary>
-        /// <param name = "value">通常段・強段と再開待ちを保持するコンボ履歴</param>
-        /// <returns>このBuilder</returns>
-        public Builder WithCombo(PlayerComboTracker value) {
-
-            _combo = value;
-            return this;
-
-        }
-        /// <summary>
         /// 属性に対応するスキル実行部品を指定する。
         /// </summary>
         /// <param name = "value">属性に対応するスキル実行部品</param>
@@ -293,12 +229,6 @@ public sealed class PlayerStatusPresenter {
             if (_owner is null) {
 
                 missing.Add(nameof(Owner));
-
-            }
-
-            if (_state is null) {
-
-                missing.Add(nameof(State));
 
             }
 
@@ -323,18 +253,6 @@ public sealed class PlayerStatusPresenter {
             if (_elements is null) {
 
                 missing.Add(nameof(Elements));
-
-            }
-
-            if (_justDodge is null) {
-
-                missing.Add(nameof(JustDodge));
-
-            }
-
-            if (_combo is null) {
-
-                missing.Add(nameof(Combo));
 
             }
 

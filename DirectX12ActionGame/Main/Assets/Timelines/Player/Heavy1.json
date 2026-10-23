@@ -59,7 +59,7 @@
       "action": "sweep",
       "sweep": {
         "radius": 3,
-        "hitRadius": 0.1,
+        "hitboxSize": [6, 1.2, 1.2],
         "degrees": 160,
         "entrySeconds": 0.04,
         "seconds": 0.3,

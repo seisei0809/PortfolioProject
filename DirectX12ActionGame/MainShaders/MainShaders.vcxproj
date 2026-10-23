@@ -69,6 +69,7 @@
       <ObjectFileOutput>$(OutDir)Shaders\%(Filename).cso</ObjectFileOutput>
     </FxCompile>
     <ClInclude Include="..\Main\Assets\Shaders\TimeStopActorCommon.hlsli" />
+    <ClInclude Include="..\Core\Shaders\DecalProjection.hlsli" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets" />

@@ -14,7 +14,15 @@ public unsafe sealed class CoreRuntime : IDisposable {
     /// handleを保持する。
     /// </summary>
     private void* _handle;
+    /// <summary>
+    /// 表示順を保った投影表示の所有者を保持する。
+    /// </summary>
+    private readonly List<Decal> _decals = [];
 
+    /// <summary>
+    /// 現在Fullscreenかを取得する。起動時の設定とSetFullscreenの呼出しから保持する。
+    /// </summary>
+    public bool IsFullscreen { get; private set; }
     /// <summary>
     /// Coreが直近の計測区間で保持しているFrames Per Secondを取得する。
     /// </summary>
@@ -93,7 +101,12 @@ public unsafe sealed class CoreRuntime : IDisposable {
     /// <summary>
     /// Frameを開始するための状態を準備する。
     /// </summary>
-    public void BeginFrame() => CoreException.ThrowIfFailed(NativeMethods.Core_BeginFrame(Handle));
+    public void BeginFrame() {
+
+        SynchronizeDecals();
+        CoreException.ThrowIfFailed(NativeMethods.Core_BeginFrame(Handle));
+
+    }
     /// <summary>
     /// Frameを完了し、結果を確定する。
     /// </summary>
@@ -102,7 +115,13 @@ public unsafe sealed class CoreRuntime : IDisposable {
     /// Fullscreenを設定する。
     /// </summary>
     /// <param name = "enabled">有効にする場合はtrue</param>
-    public void SetFullscreen(bool enabled) => CoreException.ThrowIfFailed(NativeMethods.Core_SetWindowMode(Handle, enabled ? CoreWindowMode.CoreWindowMode_Fullscreen : CoreWindowMode.CoreWindowMode_Windowed));
+    public void SetFullscreen(bool enabled) {
+
+        // Coreが切替とSwapChainのSize合わせに成功した時だけ、保持する状態を更新する。
+        CoreException.ThrowIfFailed(NativeMethods.Core_SetWindowMode(Handle, enabled ? CoreWindowMode.CoreWindowMode_Fullscreen : CoreWindowMode.CoreWindowMode_Windowed));
+        IsFullscreen = enabled;
+
+    }
     /// <summary>
     /// Client Sizeを取得する。
     /// </summary>
@@ -151,6 +170,36 @@ public unsafe sealed class CoreRuntime : IDisposable {
         ArgumentNullException.ThrowIfNull(settings);
         CoreRenderSettingsData nativeSettings = ToNativeRenderSettings(settings);
         CoreException.ThrowIfFailed(NativeMethods.Core_SetRenderSettings(Handle, &nativeSettings));
+
+    }
+    /// <summary>
+    /// Skyboxと距離FogをCoreへ設定する。
+    /// </summary>
+    /// <param name="settings">ゲーム側で検証する環境設定</param>
+    public void SetEnvironment(EnvironmentSettings settings) {
+
+        ArgumentNullException.ThrowIfNull(settings);
+        settings.Validate();
+        byte[] path = Encoding.UTF8.GetBytes(settings.SkyboxTexture + "\0");
+        fixed (byte* pathPointer = path) {
+
+            CoreEnvironmentData data = default;
+            data.skyboxTexturePathUtf8 = (sbyte*)pathPointer;
+            data.skyboxYawDegrees = settings.SkyboxYawDegrees;
+            data.skyboxExposure = settings.SkyboxExposure;
+            data.fogEnabled = settings.FogEnabled ? 1 : 0;
+            data.fogStart = settings.FogStart;
+            data.fogEnd = settings.FogEnd;
+            data.fogMaximumOpacity = settings.FogMaximumOpacity;
+            data.directionalShadowStrength = settings.DirectionalShadowStrength;
+            for (int index = 0; index < 3; ++index) {
+
+                data.fogColor[index] = settings.FogColor[index];
+
+            }
+            CoreException.ThrowIfFailed(NativeMethods.Core_SetEnvironment(Handle, &data));
+
+        }
 
     }
     /// <summary>
@@ -210,6 +259,11 @@ public unsafe sealed class CoreRuntime : IDisposable {
         // 二重解放を避けながら、所有しているResourceを安全に破棄する。
         if (_handle != null) {
 
+            foreach (Decal decal in _decals.ToArray()) {
+
+                decal.Dispose();
+
+            }
             NativeMethods.Core_Destroy(_handle);
             _handle = null;
 
@@ -223,11 +277,33 @@ public unsafe sealed class CoreRuntime : IDisposable {
     /// CoreRuntimeを初期化する。
     /// </summary>
     /// <param name = "handle">対象Native ResourceのHandle</param>
-    internal CoreRuntime(void* handle) {
+    /// <param name = "fullscreen">起動時のWindow ModeがFullscreenか</param>
+    internal CoreRuntime(void* handle, bool fullscreen) {
 
         _handle = handle != null ? handle : throw new ArgumentException("Core handle must not be null.", nameof(handle));
+        IsFullscreen = fullscreen;
 
     }
+    /// <summary>
+    /// 最大数を確認して表示順の末尾へ登録する。
+    /// </summary>
+    /// <param name="decal">Coreが描画状態を読む表示</param>
+    internal void RegisterDecal(Decal decal) {
+
+        ObjectDisposedException.ThrowIf(_handle == null, this);
+        if (_decals.Count >= 128) {
+
+            throw new InvalidOperationException("At most 128 decals can be registered.");
+
+        }
+        _decals.Add(decal);
+
+    }
+    /// <summary>
+    /// 所有者が解除した表示を次Frameの一覧から外す。
+    /// </summary>
+    /// <param name="decal">解除対象</param>
+    internal void UnregisterDecal(Decal decal) => _decals.Remove(decal);
     // Worker ThreadではCPU側の解析/Decodeだけを行う。
     // Model/Sprite/AudioSourceのNative Resource生成はComponentがMain Threadで行う。
     /// <summary>
@@ -363,6 +439,13 @@ public unsafe sealed class CoreRuntime : IDisposable {
 
     }
     /// <summary>
+    /// 接続中の全GamepadへRumbleを送る。
+    /// </summary>
+    /// <param name = "lowFrequency">低周波モーターの強さ（0から1）</param>
+    /// <param name = "highFrequency">高周波モーターの強さ（0から1）</param>
+    /// <param name = "durationMilliseconds">Rumbleの持続時間（ミリ秒）</param>
+    internal void SetGamepadRumble(float lowFrequency, float highFrequency, uint durationMilliseconds) => CoreException.ThrowIfFailed(NativeMethods.Core_InputSetGamepadRumble(Handle, lowFrequency, highFrequency, durationMilliseconds));
+    /// <summary>
     /// 読み込み済みMeshから描画用Modelを生成する。
     /// </summary>
     /// <param name = "request">呼び出し時に固定した実行情報</param>
@@ -390,7 +473,8 @@ public unsafe sealed class CoreRuntime : IDisposable {
             useInstancing = useInstancing ? 1 : 0,
             useSkinning = useSkinning ? 1 : 0,
             useMorphTargets = useMorphTargets ? 1 : 0,
-            useSway = useSway ? 1 : 0
+            useSway = useSway ? 1 : 0,
+            sourceUnitScale = request.SourceUnitScale
 
         };
         void* modelHandle = null;
@@ -581,6 +665,29 @@ public unsafe sealed class CoreRuntime : IDisposable {
 
     }
     /// <summary>
+    /// Effekseer Effect Assetを読み込む。Pack内のFileだけを読み、Main Threadで呼ぶ。
+    /// </summary>
+    /// <param name = "effectAssetPath">Effect FileのLogical Asset Path（.efkefcまたは.efk）</param>
+    /// <param name = "magnification">読込時にEffect全体へ掛ける拡大率</param>
+    /// <returns>読み込んだEffect Assetを所有する部品</returns>
+    internal NativeEffekseerEffect LoadEffekseerEffect(string effectAssetPath, float magnification) {
+
+        using NativeUtf8String nativeEffectPath = new(effectAssetPath);
+        void* effectHandle = null;
+        CoreException.ThrowIfFailed(NativeMethods.EffekseerEffect_Load(Handle, nativeEffectPath.Pointer, magnification, &effectHandle));
+        return new NativeEffekseerEffect(effectHandle);
+
+    }
+    /// <summary>
+    /// Effekseerで再生中のInstanceをすべて停止する。
+    /// </summary>
+    internal void StopAllEffekseer() => CoreException.ThrowIfFailed(NativeMethods.Effekseer_StopAll(Handle));
+    /// <summary>
+    /// Effekseerで再生中のすべてのInstanceを一時停止または再開する（ヒットストップ用）。
+    /// </summary>
+    /// <param name = "paused">一時停止する場合はtrue</param>
+    internal void SetEffekseerPaused(bool paused) => CoreException.ThrowIfFailed(NativeMethods.Effekseer_SetAllPaused(Handle, paused ? 1 : 0));
+    /// <summary>
     /// Native Render Settings形式へ値を変換する。
     /// </summary>
     /// <param name = "settings">適用する設定Data</param>
@@ -609,8 +716,44 @@ public unsafe sealed class CoreRuntime : IDisposable {
         native.directionalShadowSize = settings.DirectionalShadowSize;
         native.directionalShadowNearZ = settings.DirectionalShadowNearZ;
         native.directionalShadowFarZ = settings.DirectionalShadowFarZ;
-        native.directionalShadowStrength = settings.DirectionalShadowStrength;
+        native.directionalShadowViewDistance = settings.DirectionalShadowViewDistance;
+        native.directionalShadowNearSplit = settings.DirectionalShadowNearSplit;
+        native.directionalShadowMiddleSplit = settings.DirectionalShadowMiddleSplit;
+        native.directionalShadowBlendFraction = settings.DirectionalShadowBlendFraction;
         return native;
+
+    }
+
+    /// <summary>
+    /// 全表示を1回のC ABI呼出しで複写し、前Frameの残りも確実に消す。
+    /// </summary>
+    private void SynchronizeDecals() {
+
+        CoreDecalData* entries = stackalloc CoreDecalData[128];
+        uint count = 0;
+        foreach (Decal decal in _decals) {
+
+            if (!decal.Visible) {
+
+                continue;
+
+            }
+            decal.Validate();
+            entries[count++] = new CoreDecalData {
+
+                material = decal.Material.Bind(this).DangerousHandle,
+                transform = NativeModel.ToCoreTransformData(decal.Transform),
+                opacity = decal.Opacity,
+                normalThreshold = decal.NormalThreshold,
+                shape = (CoreDecalShape)decal.Shape,
+                sectorAngleDegrees = decal.SectorAngleDegrees,
+                sectorDirectionDegrees = decal.SectorDirectionDegrees,
+                renderLayer = (CoreRenderLayer)decal.RenderLayer
+
+            };
+
+        }
+        CoreException.ThrowIfFailed(NativeMethods.Core_SetDecals(Handle, count == 0 ? null : entries, count));
 
     }
 

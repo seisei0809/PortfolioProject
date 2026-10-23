@@ -38,8 +38,7 @@ public sealed class SkillVisual : Component, IAssetPreparation {
     /// <summary>
     /// 現在の表示位置を取得する。
     /// </summary>
-    public Vector3 Position => new(GameObject.Transform.Position[0], GameObject.Transform.Position[1], GameObject.Transform.Position[2]);
-
+    public Vector3 Position => GameObject.Transform.GetPosition();
     /// <summary>
     /// 参照を解決する。
     /// </summary>
@@ -51,7 +50,7 @@ public sealed class SkillVisual : Component, IAssetPreparation {
 
         }
 
-        _emitter = GameObject.GetComponent<ParticleEmitter>() ?? throw new InvalidDataException("SkillVisual requires a ParticleEmitter on the same GameObject.");
+        _emitter = GameObject.RequireComponent<ParticleEmitter>("SkillVisual requires a ParticleEmitter on the same GameObject.");
         Scene.GetComponents<AssetPreloader>().FirstOrDefault()?.RegisterPreparation(this);
 
     }

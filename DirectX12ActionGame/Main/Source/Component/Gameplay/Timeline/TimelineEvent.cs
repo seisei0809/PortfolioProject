@@ -14,7 +14,7 @@ public abstract class TimelineEvent {
     /// </summary>
     public string Type { get; set; } = string.Empty;
     /// <summary>
-    /// Fairy：最後の妖精が相手へ届いた瞬間に実行するイベントの一覧を取得または設定する。種類はHitEventsと同じ。
+    /// 命中の完了時に実行するイベントの一覧を取得または設定する。Fairyでは最後の妖精が相手へ届いた時、Strikeでは命中した相手に対して実行する。
     /// </summary>
     public List<TimelineEvent> FinalEvents { get; set; } = [];
 

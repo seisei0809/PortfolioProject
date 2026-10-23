@@ -1,7 +1,7 @@
 ﻿using Seisei3DActionGame.Assets;
 using Seisei3DActionGame.Data;
 using Seisei3DActionGame.Rendering;
-using static Seisei3DActionGame.Gameplay.SettingsValidation;
+using static Seisei3DActionGame.SettingsValidation;
 
 namespace Seisei3DActionGame.Gameplay;
 
@@ -30,7 +30,6 @@ public sealed class PlayerWitchTimeSettings : IValidatable {
     /// 遅くしない時間Group名の一覧を取得または設定する。Player自身のGroupを入れる。
     /// </summary>
     public List<string> ExemptGroups { get; set; } = ["player"];
-
     /// <summary>
     /// この設定の必須値と範囲を検証する。
     /// </summary>

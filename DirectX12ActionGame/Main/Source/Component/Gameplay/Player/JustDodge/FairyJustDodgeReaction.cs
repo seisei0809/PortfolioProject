@@ -18,6 +18,18 @@ internal sealed class FairyJustDodgeReaction : IJustDodgeReaction {
     private readonly TimelineEventDispatcher _dispatcher;
 
     /// <summary>
+    /// この反応の依存を受け取る。
+    /// </summary>
+    /// <param name = "events">eventsの依存</param>
+    /// <param name = "dispatcher">dispatcherの依存</param>
+    internal FairyJustDodgeReaction(IReadOnlyList<TimelineEvent> events, TimelineEventDispatcher dispatcher) {
+
+        _events = events;
+        _dispatcher = dispatcher;
+
+    }
+
+    /// <summary>
     /// 成立通知へ反応する。
     /// </summary>
     /// <param name = "attacker">回避した相手</param>
@@ -28,18 +40,6 @@ internal sealed class FairyJustDodgeReaction : IJustDodgeReaction {
             _dispatcher.Dispatch(new TimelineDispatch() { TimelineEvent = value, Target = attacker });
 
         }
-
-    }
-
-    /// <summary>
-    /// この反応の依存を受け取る。
-    /// </summary>
-    /// <param name = "events">eventsの依存</param>
-    /// <param name = "dispatcher">dispatcherの依存</param>
-    internal FairyJustDodgeReaction(IReadOnlyList<TimelineEvent> events, TimelineEventDispatcher dispatcher) {
-
-        _events = events;
-        _dispatcher = dispatcher;
 
     }
 

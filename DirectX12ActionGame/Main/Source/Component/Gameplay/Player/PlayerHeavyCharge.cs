@@ -18,7 +18,6 @@ internal sealed class PlayerHeavyCharge {
     /// 押し始めからの経過秒数を取得する。
     /// </summary>
     internal float Elapsed { get; private set; }
-
     /// <summary>
     /// 溜めを始める。ボタンを押していなければ溜めずに通常の強攻撃にする。
     /// </summary>

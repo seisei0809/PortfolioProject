@@ -39,11 +39,12 @@ public sealed class PlayerStatePresentation {
         SettingsValidation.Text(Expression, path + ".expression");
         SettingsValidation.Require(Priority >= 0, path + ".priority", "non-negative priority required");
         SettingsValidation.Require(face.States.ContainsKey(Expression), path + ".expression", "registered face.states key required");
-        SettingsValidation.Require(Variants is not null, path + ".variants", "variant table required");
-        foreach ((string key, PlayerStatePresentation variant)in Variants!) {
+        SettingsValidation.NotNull(Variants, path + ".variants", "variant table required");
+        foreach ((string key, PlayerStatePresentation variant) in Variants) {
 
-            SettingsValidation.Require(variant is not null && !string.IsNullOrWhiteSpace(key), path + ".variants", "named presentation required");
-            variant!.Validate(face, path + ".variants." + key);
+            SettingsValidation.NotNull(variant, path + ".variants", "named presentation required");
+            SettingsValidation.Require(!string.IsNullOrWhiteSpace(key), path + ".variants", "named presentation required");
+            variant.Validate(face, path + ".variants." + key);
 
         }
 

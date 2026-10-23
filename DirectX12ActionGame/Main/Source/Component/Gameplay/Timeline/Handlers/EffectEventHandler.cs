@@ -13,25 +13,23 @@ internal sealed class EffectEventHandler : TimelineEventHandler<EffectTimelineEv
     /// <summary>
     /// 値を検証する。
     /// </summary>
-    /// <param name = "value">この項目に指定する値</param>
+    /// <param name = "value">検証・実行するTimelineイベント</param>
     /// <param name = "path">検証結果に添えるJSONの設定Path</param>
     protected override void ValidateData(EffectTimelineEvent value, string path) {
 
-        if (value.Offset is not { Length: 3 } || value.Offset.Any(v => !float.IsFinite(v)) || value.Rotation is not { Length: 3 } || value.Rotation.Any(v => !float.IsFinite(v)) || string.IsNullOrWhiteSpace(value.Effect)) {
-
-            throw new InvalidDataException($"Invalid effect event: {path}");
-
-        }
+        SettingsValidation.Require(value.Offset is { Length: 3 } && value.Offset.All(v => float.IsFinite(v)), $"{path}.offset", "three finite values required");
+        SettingsValidation.Require(value.Rotation is { Length: 3 } && value.Rotation.All(v => float.IsFinite(v)), $"{path}.rotation", "three finite values required");
+        SettingsValidation.Text(value.Effect, $"{path}.effect");
 
     }
     /// <summary>
     /// 登録されたサービスへ実行を委譲する。
     /// </summary>
-    /// <param name = "context">Core・Asset・Input・Sceneの共有サービス</param>
-    /// <param name = "value">この項目に指定する値</param>
+    /// <param name = "context">Timelineイベントの実行文脈（所有者・演出サービス・発火情報）</param>
+    /// <param name = "value">検証・実行するTimelineイベント</param>
     protected override void ExecuteData(TimelineEventContext context, EffectTimelineEvent value) {
 
-        context.Services.Get<EffectSpawner>()?.Spawn(effect: value.Effect, position: TimelineEffectPlacement.Position(context.Owner, value, context.Target), scale: context.EffectScale, timeScale: 1.0f, owner: context.Owner, rotation: TimelineEffectPlacement.Rotation(value, context.AttackDirection ?? context.Owner.Forward));
+        context.Services.Effects?.Spawn(effect: value.Effect, position: TimelineEffectPlacement.Position(context.Owner, value, context.Target), scale: context.EffectScale, timeScale: 1.0f, owner: context.Owner, rotation: TimelineEffectPlacement.Rotation(value, context.AttackDirection ?? context.Owner.Forward));
 
     }
 

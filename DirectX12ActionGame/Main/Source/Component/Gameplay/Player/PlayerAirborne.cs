@@ -6,9 +6,22 @@
 internal sealed class PlayerAirborne {
 
     /// <summary>
+    /// 地上からのジャンプで使う回数を表す。
+    /// </summary>
+    internal const int FirstJumpCount = 1;
+    /// <summary>
+    /// ジャンプとジャンプの間で使える最大回数（二段ジャンプまで）を表す。
+    /// </summary>
+    internal const int MaximumJumpCount = 2;
+
+    /// <summary>
     /// 今回の滞空を始めたかを取得する。
     /// </summary>
     public bool Active { get; private set; }
+    /// <summary>
+    /// 空中攻撃または空中回避の足場が有効かを取得する。
+    /// </summary>
+    public bool PlatformActive { get; private set; }
 
     /// <summary>
     /// 今回の滞空で使用したジャンプの段数を取得する。
@@ -22,12 +35,6 @@ internal sealed class PlayerAirborne {
     /// このジャンプで開始した空中コンボを継続中かを取得する。回避の足場とは別に判定する。
     /// </summary>
     internal bool ComboActive { get; private set; }
-
-    /// <summary>
-    /// 空中攻撃または空中回避の足場が有効かを取得する。
-    /// </summary>
-    public bool PlatformActive { get; private set; }
-
     /// <summary>
     /// 現在のジャンプで使った空中回避の回数を取得する。ジャンプ（二段目を含む）ごとに0へ戻る。
     /// </summary>
@@ -36,7 +43,6 @@ internal sealed class PlayerAirborne {
     /// 最後の接地から経過した秒数を取得する。未接地では無限大。
     /// </summary>
     internal float SinceGrounded { get; private set; } = float.PositiveInfinity;
-
     /// <summary>
     /// 接地の猶予時間を更新する。
     /// </summary>
@@ -54,7 +60,7 @@ internal sealed class PlayerAirborne {
     internal void BeginJump(bool first) {
 
         Active = true;
-        JumpCount = first ? 1 : 2;
+        JumpCount = first ? FirstJumpCount : MaximumJumpCount;
         // ジャンプごとに空中コンボ権を1つ与える。二段目は一段目で使い切っていても戻る。
         ComboUsed = false;
         ComboActive = false;

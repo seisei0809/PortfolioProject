@@ -30,6 +30,11 @@ public sealed class MouseController : Component {
     private InputAction? _captureAction;
 
     /// <summary>
+    /// 解決済みのCapture Actionを取得する。Start前に呼ばれたら例外にする。
+    /// </summary>
+    private InputAction CaptureAction => _captureAction ?? throw new InvalidOperationException("MouseController has not started.");
+
+    /// <summary>
     /// このFrameのMouse入力を戦闘へ渡せるかを取得する。再CaptureするFrameもfalseを保つ。
     /// </summary>
     internal bool AllowsGameplayMouse { get; private set; }
@@ -39,11 +44,8 @@ public sealed class MouseController : Component {
     /// </summary>
     public override void Start() {
 
-        if (string.IsNullOrWhiteSpace(actionMap) || string.IsNullOrWhiteSpace(captureAction)) {
-
-            throw new InvalidDataException("MouseController settings are invalid.");
-
-        }
+        SettingsValidation.Text(actionMap, "mouseController.actionMap");
+        SettingsValidation.Text(captureAction, "mouseController.captureAction");
 
         _captureAction = Input.GetActionMap(actionMap).GetAction(captureAction);
         if (lockOnStart) {
@@ -67,7 +69,7 @@ public sealed class MouseController : Component {
 
         }
 
-        InputAction capture = _captureAction ?? throw new InvalidOperationException("MouseController has not started.");
+        InputAction capture = CaptureAction;
         if (capture.WasPressedThisFrame()) {
 
             Core.CursorLocked = true;

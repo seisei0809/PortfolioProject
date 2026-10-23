@@ -13,18 +13,26 @@ internal sealed class PlayerSkills {
     /// 属性からスキルを引く対応を保持する。
     /// </summary>
     private readonly ElementRegistry _elements;
+    /// <summary>
+    /// スキルと移動で共有する速度補正を保持する。
+    /// </summary>
+    private readonly PlayerSpeedModifiers _speeds;
 
+    /// <summary>
+    /// 有効な速度上昇が攻撃へ与える倍率を取得する。
+    /// </summary>
+    internal float AttackSpeedMultiplier => _speeds.Attack;
     /// <summary>
     /// 所有者と解決済みサービスへスキルを接続する。
     /// </summary>
-    /// <param name = "context">Core・Asset・Input・Sceneの共有サービス</param>
+    /// <param name = "context">スキルが使う実行文脈</param>
     /// <param name = "settings">読み込み時に検証した行動または描画の設定</param>
     /// <param name = "elements">属性の選択と通常・強Timelineを同期する管理</param>
     internal PlayerSkills(PlayerSkillContext context, IReadOnlyList<SkillSettings> settings, ElementRegistry elements) {
 
         _skills = settings.Select(s => SkillFactory.Create(context, s)).ToList();
         _elements = elements;
-
+        _speeds = context.SpeedModifiers;
     }
     /// <summary>
     /// 属性のスキルを取得する。
@@ -94,6 +102,18 @@ internal sealed class PlayerSkills {
         foreach (PlayerSkill skill in _skills) {
 
             skill.CancelJustDodgeBonus();
+
+        }
+
+    }
+    /// <summary>
+    /// 各スキルへ戦闘区間の終了を配る。種類別の後始末はスキル自身へ任せる。
+    /// </summary>
+    internal void EndEncounter() {
+
+        foreach (PlayerSkill skill in _skills) {
+
+            skill.EndEncounter();
 
         }
 

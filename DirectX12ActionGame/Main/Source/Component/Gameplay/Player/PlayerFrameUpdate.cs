@@ -14,7 +14,23 @@ internal sealed class PlayerFrameUpdate {
     /// 更新順を接続する完成済み部品を保持する。
     /// </summary>
     private readonly PlayerRuntimeParts _parts;
+    /// <summary>
+    /// Sceneの読み込み完了を待つAssetPreloaderを保持する。Sceneにない場合はnull。
+    /// </summary>
+    private readonly AssetPreloader? _loader;
+    /// <summary>
+    /// Sceneの戦闘対象一覧を保持する。
+    /// </summary>
+    private readonly CombatRegistry _registry;
 
+    /// <summary>
+    /// 演出中などで入力を受け付けないかを取得または設定する。trueの間は移動・攻撃などの意図を毎Frame捨てる。
+    /// </summary>
+    internal bool InputLocked { get; set; }
+    /// <summary>
+    /// 演出の所有者がPoseと位置を更新する間、通常の行動と接地補正を休止するかを取得または設定する。
+    /// </summary>
+    internal bool CinematicPose { get; set; }
     /// <summary>
     /// Composition Rootで完成した部品を受け取る。
     /// </summary>
@@ -22,6 +38,9 @@ internal sealed class PlayerFrameUpdate {
     internal PlayerFrameUpdate(PlayerRuntimeParts parts) {
 
         _parts = parts;
+        var scene = parts.Actor.Scene;
+        _loader = scene.GetComponents<AssetPreloader>().FirstOrDefault();
+        _registry = CombatRegistry.For(scene);
 
     }
     /// <summary>
@@ -37,8 +56,7 @@ internal sealed class PlayerFrameUpdate {
 
         }
 
-        AssetPreloader? loader = _parts.Actor.Scene.GetComponents<AssetPreloader>().FirstOrDefault();
-        if (loader is not null ? !loader.IsLoaded : !_parts.Presentation.TryPrepare()) {
+        if (_loader is not null ? !_loader.IsLoaded : !_parts.Presentation.TryPrepare()) {
 
             return;
 
@@ -51,10 +69,24 @@ internal sealed class PlayerFrameUpdate {
         }
 
         Vector3 forward = _parts.Camera?.Forward ?? Camera.CalculateForward(_parts.MovementReference.Transform.Rotation);
-        PlayerInputSnapshot intent = _parts.Input.Read(profile: _parts.Profile, airborne: _parts.Airborne, skillAllowedInAir: _parts.Skills.Current(_parts.Elements.Current.Id).AllowInAir, viewForward: forward, includeGameplayMouse: _parts.Context.Core.CursorLocked && !_parts.Context.Core.DebugUiVisible, deltaSeconds: deltaSeconds);
+        PlayerInputSnapshot intent;
+        if (InputLocked) {
+
+            // 演出中は入力を読まず、先行入力と移動の意図を空にして待機させる。
+            _parts.Input.Clear();
+            _parts.Input.MoveInput = Vector3.Zero;
+            intent = new PlayerInputSnapshot(Vector3.Zero, false, null);
+
+        }
+        else {
+
+            intent = _parts.Input.Read(profile: _parts.Profile, airborne: _parts.Airborne, skillAllowedInAir: _parts.Skills.Current(_parts.Elements.Current.Id).AllowInAir, viewForward: forward, includeGameplayMouse: _parts.Context.Core.CursorLocked && !_parts.Context.Core.DebugUiVisible, deltaSeconds: deltaSeconds);
+
+        }
+
         if (intent.ToggleLockOn && _parts.Actor.IsAlive) {
 
-            _parts.LockOn.Toggle(CombatRegistry.For(_parts.Actor.Scene).Targets, _parts.Actor.Position, forward);
+            _parts.LockOn.Toggle(_registry.Targets, _parts.Actor.Position, forward);
 
         }
 
@@ -65,33 +97,29 @@ internal sealed class PlayerFrameUpdate {
 
         }
 
-        _parts.Animator.TimeScale = _parts.Actor.TimeScale;
+        _parts.Animator.TimeScale = CinematicPose ? 1.0f : _parts.Actor.TimeScale;
         float actionDelta = consumeHitStop(deltaSeconds * _parts.Actor.TimeScale);
         _parts.Combo.Update(actionDelta);
         _parts.Airborne.ObserveGround(_parts.Actor.Motor.IsGrounded && !_parts.Airborne.Active, actionDelta);
-        _parts.Machine.Tick(actionDelta);
-        _parts.Actor.Motor.GravityScale = _parts.Airborne.Active && _parts.Actor.Motor.VerticalVelocity < 0 ? _parts.Profile.Jump.FallGravityScale : 1;
-        _parts.Actor.Motor.StepVertical(actionDelta);
-        PlayerAirState airState = _parts.ActionContext.AirState;
-        if (_parts.Actor.Motor.IsGrounded && _parts.Airborne.Active && !_parts.Airborne.PlatformActive && !(_parts.Machine.Current == airState && airState.TakeoffPending)) {
+        if (!CinematicPose) {
 
-            _parts.Airborne.Reset();
-            if (_parts.Machine.Current == airState) {
-
-                airState.PrepareLanding();
-                _parts.Actions.ChangeState(airState);
-
-            }
+            _parts.Machine.Tick(actionDelta);
 
         }
+        _parts.Actor.Motor.GravityScale = _parts.Airborne.Active && _parts.Actor.Motor.VerticalVelocity < 0 ? _parts.Profile.Jump.FallGravityScale : 1;
+        _parts.Actor.Motor.StepVertical(actionDelta);
+        PlayerAirState.ResolveLanding(_parts.ActionContext);
 
         _parts.Platform?.MoveTo(_parts.Actor.Position - Vector3.UnitY * _parts.Profile.Jump.PlatformDepth);
-        _parts.JustDodge.Update(deltaSeconds);
         _parts.Stamina.Update(deltaSeconds);
         _parts.Skills.Update(deltaSeconds);
         float[] scale = _parts.Actor.GameObject.Transform.Scale;
         _parts.Grounding.PreserveVerticalOffset = _parts.Airborne.Active;
-        _parts.Grounding.Apply(motor: _parts.Actor.Motor, footOffset: _parts.Actor.FootOffset, scale: new Vector3(scale[0], scale[1], scale[2]), displayYaw: _parts.Actor.GameObject.Transform.Rotation[1], deltaSeconds: deltaSeconds);
+        if (!CinematicPose) {
+
+            _parts.Grounding.Apply(motor: _parts.Actor.Motor, footOffset: _parts.Actor.FootOffset, scale: new Vector3(scale[0], scale[1], scale[2]), displayYaw: _parts.Actor.GameObject.Transform.Rotation[1], deltaSeconds: deltaSeconds);
+
+        }
         _parts.Presentation.Update(deltaSeconds);
 
     }

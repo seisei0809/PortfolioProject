@@ -219,6 +219,21 @@ public:
 	/// <returns>取得したPhysics Body Transformを返す。</returns>
 	Transform GetPhysicsBodyTransform(std::uint64_t bodyId) const;
 	/// <summary>
+	/// Actorを維持して形状の寸法を更新する。
+	/// </summary>
+	/// <param name="bodyId">更新するBody</param>
+	/// <param name="size">正の有限な全寸法</param>
+	void ResizePhysicsBody(std::uint64_t bodyId, const DirectX::XMFLOAT3& size);
+	/// <summary>
+	/// 最新のPhysX形状を移動前から現在位置まで掃引する。
+	/// </summary>
+	/// <param name="triggerBodyId">移動するTrigger</param>
+	/// <param name="otherBodyId">検査するBody</param>
+	/// <param name="previousPosition">移動前の中心</param>
+	/// <param name="fraction">最初の接触割合</param>
+	/// <returns>接触した場合はtrue</returns>
+	bool SweepPhysicsBody(std::uint64_t triggerBodyId, std::uint64_t otherBodyId, const DirectX::XMFLOAT3& previousPosition, float& fraction) const;
+	/// <summary>
 	/// Physics Body Trigger Overlappingかどうかを確認する。
 	/// </summary>
 	/// <param name="triggerBodyId">操作対象triggerBodyのRuntime ID</param>

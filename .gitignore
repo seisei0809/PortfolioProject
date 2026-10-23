@@ -92,6 +92,7 @@ project.lock.json
 project.fragment.lock.json
 artifacts/
 .artifacts/
+/Temp/
 
 # ASP.NET Scaffolding
 ScaffoldingReadMe.txt
@@ -501,6 +502,8 @@ DirectX12ActionGame/DirectX12ActionGame/asset/Audio/BGM/譏ｼ荳九′繧頑ｰ
 *.dae
 
 # Binary runtime resources stay local. Keep JSON, HLSL and maintained tools tracked.
+/base-asset/
+/Blender/*
 /DirectX12ActionGame/Main/Assets/**/*.[Pp][Nn][Gg]
 /DirectX12ActionGame/Main/Assets/**/*.[Jj][Pp][Gg]
 /DirectX12ActionGame/Main/Assets/**/*.[Jj][Pp][Ee][Gg]

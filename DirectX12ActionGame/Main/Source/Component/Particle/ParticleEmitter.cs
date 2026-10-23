@@ -76,6 +76,16 @@ public sealed class ParticleEmitter : Component {
     public bool IsPlaying => _nativeEffect?.IsPlaying == true;
 
     /// <summary>
+    /// 再生中のNative Particleを取得する。未再生なら例外にする。
+    /// </summary>
+    /// <returns>Native Particle</returns>
+    private NativeParticleEffect RequireNativeEffect() => _nativeEffect ?? throw new InvalidOperationException("ParticleEmitter is not playing.");
+    /// <summary>
+    /// 現在のEffect Asset Pathを取得する。
+    /// </summary>
+    public string EffectPath => effect;
+
+    /// <summary>
     /// Readyかどうかを取得する。
     /// </summary>
     internal bool IsReady => _texture is null || Assets.IsTextureLoaded(_texture);
@@ -152,6 +162,19 @@ public sealed class ParticleEmitter : Component {
 
     }
     /// <summary>
+    /// 描画同期後に動いたTransformを同じFrameのEmitterへ反映する。
+    /// </summary>
+    public void SynchronizePosition() {
+
+        if (followTransform && _nativeEffect?.IsPlaying == true) {
+
+            float[] position = GameObject.Transform.Position;
+            _nativeEffect.SetPosition(position[0], position[1], position[2]);
+
+        }
+
+    }
+    /// <summary>
     /// 対象を停止する。
     /// </summary>
     public void Stop() {
@@ -196,7 +219,7 @@ public sealed class ParticleEmitter : Component {
     /// <param name = "value">Particle Flagへ設定するbool値</param>
     public void SetFlag(string name, bool value) {
 
-        NativeParticleEffect effect = _nativeEffect ?? throw new InvalidOperationException("ParticleEmitter is not playing.");
+        NativeParticleEffect effect = RequireNativeEffect();
         effect.SetFlag(name, value);
 
     }

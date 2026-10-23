@@ -1,0 +1,15 @@
+{
+  "name": "BossClashLose",
+  "animation": "ClashLose",
+  "duration": 1.7333,
+  "windows": [],
+  "events": [
+    {
+      "type": "camera",
+      "time": 0.1667,
+      "duration": 0.7,
+      "shake": 0.35,
+      "fov": 6.0
+    }
+  ]
+}

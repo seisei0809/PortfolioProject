@@ -29,14 +29,13 @@ public sealed class Camera : Component {
     /// Vertical FOVをdegree単位で取得または設定する。Camera演出で一時的に画角を変える時に使う。
     /// </summary>
     public float FieldOfView { get => fovY; set => fovY = float.IsFinite(value) && value > 1.0f && value < 170.0f ? value : throw new ArgumentOutOfRangeException(nameof(value), "Field of view must be between 1 and 170 degrees."); }
-
     /// <summary>
     /// 描画に必要な最新状態をNative側へ同期する。
     /// </summary>
     public override void Render() {
 
         Vector3 forward = CalculateForward(GameObject.Transform.Rotation);
-        Vector3 position = new(GameObject.Transform.Position[0], GameObject.Transform.Position[1], GameObject.Transform.Position[2]);
+        Vector3 position = GameObject.Transform.GetPosition();
         Core.SetCamera(position: position, forward: forward, up: Vector3.UnitY, fovYDegrees: fovY, nearZ: near, farZ: far);
 
     }
@@ -58,10 +57,9 @@ public sealed class Camera : Component {
         }
 
         // View空間の右・上・前の軸を、LookAtLHと同じく前方向と上方向の外積で作る。
-        Vector3 eye = new(GameObject.Transform.Position[0], GameObject.Transform.Position[1], GameObject.Transform.Position[2]);
+        Vector3 eye = GameObject.Transform.GetPosition();
         Vector3 forward = CalculateForward(GameObject.Transform.Rotation);
-        Vector3 right = Vector3.Normalize(Vector3.Cross(Vector3.UnitY, forward));
-        Vector3 up = Vector3.Cross(forward, right);
+        GameMath.BasisFromForward(forward, out Vector3 right, out Vector3 up);
         Vector3 relative = world - eye;
         float depth = Vector3.Dot(relative, forward);
         if (depth <= near) {
@@ -94,7 +92,7 @@ public sealed class Camera : Component {
         }
 
         (_, uint height) = Core.GetClientSize();
-        Vector3 eye = new(GameObject.Transform.Position[0], GameObject.Transform.Position[1], GameObject.Transform.Position[2]);
+        Vector3 eye = GameObject.Transform.GetPosition();
         Vector3 forward = CalculateForward(GameObject.Transform.Rotation);
         float depth = Vector3.Dot(position - eye, forward);
         if (height == 0 || depth <= near) {
@@ -115,8 +113,8 @@ public sealed class Camera : Component {
     /// <returns>入力値から計算した結果を返す。</returns>
     internal static Vector3 CalculateForward(float[] rotationDegrees) {
 
-        float pitch = rotationDegrees[0] * MathF.PI / 180.0f;
-        float yaw = rotationDegrees[1] * MathF.PI / 180.0f;
+        float pitch = GameMath.DegreesToRadians(rotationDegrees[0]);
+        float yaw = GameMath.DegreesToRadians(rotationDegrees[1]);
         return Vector3.Normalize(new Vector3(MathF.Sin(yaw) * MathF.Cos(pitch), -MathF.Sin(pitch), MathF.Cos(yaw) * MathF.Cos(pitch)));
 
     }

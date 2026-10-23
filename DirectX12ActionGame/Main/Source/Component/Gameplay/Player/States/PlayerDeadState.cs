@@ -5,7 +5,7 @@ namespace Seisei3DActionGame.Gameplay;
 /// <summary>
 /// HPが尽きた状態。操作を受け付けず、再戦でResetされるまで留まる。
 /// </summary>
-internal sealed class PlayerDeadState : IState<PlayerStateLifetime> {
+internal sealed class PlayerDeadState : PlayerState {
 
     /// <summary>
     /// PlayerAnimationSettingsの依存を保持する。
@@ -20,73 +20,55 @@ internal sealed class PlayerDeadState : IState<PlayerStateLifetime> {
     /// </summary>
     private readonly PlayerAnimator _animation;
     /// <summary>
-    /// PlayerStatePresentationの依存を保持する。
-    /// </summary>
-    private readonly PlayerStatePresentation Presentation;
-    /// <summary>
     /// 死亡Clipが終了したかを保持する。
     /// </summary>
     private bool _finished;
 
     /// <summary>
-    /// 死亡状態の表示名を取得する。
+    /// 死亡Clipが終わった後だけProfileの終了後の表情を使い、それ以外は既定の表情を使う。
     /// </summary>
-    public string DisplayName => Presentation.DisplayName;
+    public override string ExpressionKey => Presentation.For(_finished ? PlayerKeys.Variant.Finished : string.Empty).Expression;
+
     /// <summary>
-    /// 表情の参照キーを取得する。
+    /// 検証済みの依存を、このPlayerDeadStateへ固定する。
     /// </summary>
-    public string ExpressionKey => Presentation.For(_finished ? "Finished" : string.Empty).Expression;
-    /// <summary>
-    /// 表情の優先度を取得する。
-    /// </summary>
-    public int ExpressionPriority => Presentation.Priority;
+    /// <param name = "builder">必須項目を確認した構築設定</param>
+    private PlayerDeadState(Builder builder) : base(builder.Presentation) {
+
+        _animationSettings = builder.AnimationSettings;
+        _targeting = builder.Targeting;
+        _animation = builder.Animation;
+
+    }
 
     /// <summary>
     /// 死亡Animationを再生し、Lock-onを解除する。
     /// </summary>
-    /// <param name = "owner">行動を所有するCharacterまたはStateのLifecycle</param>
-    public void Enter(PlayerStateLifetime owner) {
+    /// <param name = "owner">状態が行動を実行するPlayerの共通Lifetime</param>
+    public override void Enter(PlayerStateLifetime owner) {
 
         _finished = false;
-        _targeting?.Clear();
-        _animation!.Play(new AnimationPlayback() { Clip = _animationSettings.Death, Loop = false, Restart = true });
+        _targeting.Clear();
+        _animation.Play(new AnimationPlayback() { Clip = _animationSettings.Death, Loop = false, Restart = true });
 
     }
     /// <summary>
-    /// 何もしない。
+    /// 死亡Clipの再生が終わったかを確認し、表情の切り替えに使う。
     /// </summary>
-    /// <param name = "owner">行動を所有するCharacterまたはStateのLifecycle</param>
+    /// <param name = "owner">状態が行動を実行するPlayerの共通Lifetime</param>
     /// <param name = "deltaSeconds">このFrameで進める実時間の秒数</param>
-    public void Tick(PlayerStateLifetime owner, float deltaSeconds) {
+    public override void Tick(PlayerStateLifetime owner, float deltaSeconds) {
 
-        _finished = _animation?.IsFinished == true;
+        _finished = _animation.IsFinished;
 
     }
     /// <summary>
     /// 後始末はない。
     /// </summary>
-    /// <param name = "owner">行動を所有するCharacterまたはStateのLifecycle</param>
-    public void Exit(PlayerStateLifetime owner) {
+    /// <param name = "owner">状態が行動を実行するPlayerの共通Lifetime</param>
+    public override void Exit(PlayerStateLifetime owner) {
 
     }
-
-    /// <summary>
-    /// 検証済みBuilderの値を、このPlayerDeadStateへ固定する。
-    /// </summary>
-    /// <param name = "builder">必須項目を確認した構築設定</param>
-    private PlayerDeadState(Builder builder) {
-
-        PlayerAnimationSettings animationSettings = builder.AnimationSettings;
-        PlayerTargeting targeting = builder.Targeting;
-        PlayerAnimator animation = builder.Animation;
-        PlayerStatePresentation presentation = builder.Presentation;
-        _animationSettings = animationSettings;
-        _targeting = targeting;
-        _animation = animation;
-        Presentation = presentation;
-
-    }
-
     /// <summary>
     /// PlayerDeadStateの依存と開始設定を名前付きで組み立てる。
     /// </summary>
@@ -110,21 +92,21 @@ internal sealed class PlayerDeadState : IState<PlayerStateLifetime> {
         private PlayerStatePresentation? _presentation;
 
         /// <summary>
-        /// Idle・Walk・Sprint・死亡Clipの設定を保持する。
+        /// Idle・Walk・Sprint・死亡Clipの設定を取得する。
         /// </summary>
-        internal PlayerAnimationSettings AnimationSettings => _animationSettings!;
+        internal PlayerAnimationSettings AnimationSettings => BuilderValidation.Required(_animationSettings, nameof(AnimationSettings));
         /// <summary>
-        /// 射程内の相手とLock-onを解決する照準契約を保持する。
+        /// 射程内の相手とLock-onを解決する照準契約を取得する。
         /// </summary>
-        internal PlayerTargeting Targeting => _targeting!;
+        internal PlayerTargeting Targeting => BuilderValidation.Required(_targeting, nameof(Targeting));
         /// <summary>
-        /// Clipを再生するAnimation契約を保持する。
+        /// Clipを再生するAnimation契約を取得する。
         /// </summary>
-        internal PlayerAnimator Animation => _animation!;
+        internal PlayerAnimator Animation => BuilderValidation.Required(_animation, nameof(Animation));
         /// <summary>
-        /// 表示名・表情または描画部品の所有者を保持する。
+        /// 表示名・表情または描画部品の所有者を取得する。
         /// </summary>
-        internal PlayerStatePresentation Presentation => _presentation!;
+        internal PlayerStatePresentation Presentation => BuilderValidation.Required(_presentation, nameof(Presentation));
 
         /// <summary>
         /// Idle・Walk・Sprint・死亡Clipの設定を指定する。
@@ -177,36 +159,11 @@ internal sealed class PlayerDeadState : IState<PlayerStateLifetime> {
         public PlayerDeadState Build() {
 
             List<string> missing = [];
-            if (_animationSettings is null) {
-
-                missing.Add(nameof(AnimationSettings));
-
-            }
-
-            if (_targeting is null) {
-
-                missing.Add(nameof(Targeting));
-
-            }
-
-            if (_animation is null) {
-
-                missing.Add(nameof(Animation));
-
-            }
-
-            if (_presentation is null) {
-
-                missing.Add(nameof(Presentation));
-
-            }
-
-            if (missing.Count > 0) {
-
-                throw new InvalidOperationException("PlayerDeadState.Builder missing: " + string.Join(", ", missing));
-
-            }
-
+            BuilderValidation.RequireValue(missing, nameof(AnimationSettings), _animationSettings);
+            BuilderValidation.RequireValue(missing, nameof(Targeting), _targeting);
+            BuilderValidation.RequireValue(missing, nameof(Animation), _animation);
+            BuilderValidation.RequireValue(missing, nameof(Presentation), _presentation);
+            BuilderValidation.ThrowIfMissing("PlayerDeadState.Builder", missing);
             return new PlayerDeadState(this);
 
         }

@@ -1,7 +1,7 @@
 ﻿namespace Seisei3DActionGame.Gameplay;
 
 /// <summary>
-/// 属性スキルの独立したStrategy。
+/// 紫影属性のブラックホールを置くスキル。置く地点の目印とブラックホールの生成を管理する。
 /// </summary>
 internal sealed class BlackHoleSkill : PlayerSkill {
 
@@ -9,6 +9,11 @@ internal sealed class BlackHoleSkill : PlayerSkill {
     /// 通常スキルから独立した回避特典の重力領域を保持する。
     /// </summary>
     private readonly GravityBindingField _gravity;
+
+    /// <summary>
+    /// 再使用待ちが明けるまでの進み具合を取得する。
+    /// </summary>
+    protected override float ChargeRatio => Settings.Cooldown > 0.0f ? 1.0f - Field.BlackHoleCooldownRemaining / Settings.Cooldown : 1.0f;
 
     /// <summary>
     /// 型付き設定を取得する。
@@ -27,19 +32,14 @@ internal sealed class BlackHoleSkill : PlayerSkill {
     /// </summary>
     internal override bool CanUse => Field.BlackHoleReady;
     /// <summary>
-    /// HUD用の状態を取得する。
-    /// </summary>
-    internal override string StatusText => Field.BlackHoleActive ? $"展開中 {Field.BlackHoleRemaining:0.0}秒" : CanUse ? "準備OK" : $"{Field.BlackHoleCooldownRemaining:0.0}秒";
-
-    /// <summary>
     /// 設定と独立部品を作る。
     /// </summary>
-    /// <param name = "context">Core・Asset・Input・Sceneの共有サービス</param>
+    /// <param name = "context">スキルが使う実行文脈</param>
     /// <param name = "settings">読み込み時に検証した行動または描画の設定</param>
     internal BlackHoleSkill(PlayerSkillContext context, BlackHoleSkillSettings settings) : base(settings.Id, context) {
 
         Settings = settings;
-        Field = new BlackHoleField(context, settings, context.Visuals.Get(settings.VisualGroups["main"]));
+        Field = new BlackHoleField(context, settings, context.Visuals.Get(settings.VisualGroups[PlayerKeys.VisualGroup.Main]));
         _gravity = new GravityBindingField(context, settings);
 
     }
@@ -71,6 +71,15 @@ internal sealed class BlackHoleSkill : PlayerSkill {
     /// 行動の所有者が終了した時に回避特典だけを解除する。
     /// </summary>
     internal override void CancelJustDodgeBonus() => _gravity.Reset();
+    /// <summary>
+    /// 戦闘区間の終了で継続攻撃と拘束を消し、再使用待ちは維持する。
+    /// </summary>
+    internal override void EndEncounter() {
+
+        Field.Cancel();
+        _gravity.Reset();
+
+    }
     /// <summary>
     /// Field内の射撃倍率を取得する。
     /// </summary>

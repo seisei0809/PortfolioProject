@@ -7,7 +7,8 @@ public enum BuiltinShader {
 
     Phong,
     Sprite,
-    Fullscreen
+    Fullscreen,
+    Decal
 
 }
 
@@ -24,7 +25,6 @@ public sealed class ShaderReference {
     /// Pack内のCustom Shader Pathを取得または設定する。
     /// </summary>
     public string? Custom { get; set; }
-
     /// <summary>
     /// 対象の設定値を検証する。
     /// </summary>

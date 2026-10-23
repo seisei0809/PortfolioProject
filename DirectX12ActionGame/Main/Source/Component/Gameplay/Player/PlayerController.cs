@@ -35,25 +35,9 @@ public sealed class PlayerController : Character {
     /// </summary>
     public LockOnTarget? LockOnTarget => _runtime?.Status.LockOnTarget;
     /// <summary>
-    /// ジャスト回避の成立表示の残り時間を取得する。
-    /// </summary>
-    public float JustDodgeDisplayRemaining => _runtime?.JustDodgeDisplayRemaining ?? 0;
-    /// <summary>
     /// 現在の属性IDを取得する。
     /// </summary>
     public string Element => _runtime?.Element ?? _profile.StartElement;
-    /// <summary>
-    /// スタミナを取得する。
-    /// </summary>
-    public float StaminaCurrent => _runtime?.Status.Snapshot.StaminaCurrent ?? 0;
-    /// <summary>
-    /// スタミナの最大値を取得する。
-    /// </summary>
-    public float StaminaMaximum => _runtime?.Status.Snapshot.StaminaMaximum ?? 1;
-    /// <summary>
-    /// スキル表示を取得する。
-    /// </summary>
-    public string SkillStatus => _runtime?.Status.Snapshot.SkillStatus ?? string.Empty;
     /// <summary>
     /// 現在の行動表示を取得する。
     /// </summary>
@@ -62,11 +46,36 @@ public sealed class PlayerController : Character {
     /// HUDの読み取り専用窓口を取得する。
     /// </summary>
     public PlayerStatusPresenter Status => _runtime?.Status ?? throw new InvalidOperationException("Player is not started.");
+    /// <summary>
+    /// 演出などで操作を受け付けない状態かを取得する。
+    /// </summary>
+    public bool ControlLocked { get; private set; }
+    /// <summary>
+    /// 演出中に被弾・回避判定を止めるかを取得または設定する。trueの間はDamageを受けず、回避の成立も起きない。
+    /// </summary>
+    public bool ExternallyInvulnerable { get; set; }
 
     /// <summary>
     /// 死亡とTimeline無敵時間を判定する。
     /// </summary>
-    protected override bool IsInvulnerable => !IsAlive || _runtime?.Invulnerable == true;
+    protected override bool IsInvulnerable => !IsAlive || ExternallyInvulnerable || _runtime?.Invulnerable == true;
+
+    /// <summary>
+    /// 現在の属性が持つ照明色を取得する。
+    /// </summary>
+    internal float[] ElementLightColor => _profile.Elements.Get(Element).LightColor;
+    /// <summary>
+    /// 通常と演出で共有する後方ジャスト回避のTimeline Pathを取得する。
+    /// </summary>
+    internal string JustDodgeTimelinePath => _profile.JustDodge.Timeline;
+    /// <summary>
+    /// 各スキルが付与するデバフの共通定義をHUDの事前準備へ渡す。
+    /// </summary>
+    internal IEnumerable<DebuffDefinition> DebuffDefinitions => _profile.Skills.SelectMany(s => s.DebuffDefinitions());
+    /// <summary>
+    /// 演出用の非LoopClipが最後まで再生されたかを取得する。
+    /// </summary>
+    internal bool IsPoseFinished => _runtime?.IsPoseFinished ?? false;
 
     /// <summary>
     /// 共通Characterを開始し、組立専用クラスからRuntimeを受け取る。
@@ -75,6 +84,16 @@ public sealed class PlayerController : Character {
 
         base.Start();
         _runtime = new PlayerRuntimeBuilder().WithActor(this).WithProfile(_profile).WithContext(Context).WithMovementReference(movementReference).WithEffects(effects?.GetComponent<EffectSpawner>()).WithIsActive(() => IsEffectivelyActive).Build();
+
+    }
+    /// <summary>
+    /// 操作の受け付けを切り替える。ロックすると進行中の行動を止めて待機へ戻し、解除すると通常の入力へ戻る。
+    /// </summary>
+    /// <param name="locked">操作を受け付けないか</param>
+    public void SetControlLocked(bool locked) {
+
+        ControlLocked = locked;
+        _runtime?.SetInputLocked(locked);
 
     }
     /// <summary>
@@ -106,6 +125,7 @@ public sealed class PlayerController : Character {
         base.OnActiveStateChanged(active);
         if (!active) {
 
+            _runtime?.ClearEncounterEffects();
             _runtime?.ClearPresentation();
 
         }
@@ -140,6 +160,50 @@ public sealed class PlayerController : Character {
     /// <summary>
     /// 再戦の履歴解除を委譲する。
     /// </summary>
-    protected override void OnReset() => _runtime?.Reset();
+    protected override void OnReset() {
+
+        ControlLocked = false;
+        ExternallyInvulnerable = false;
+        _runtime?.Reset();
+
+    }
+
+    /// <summary>
+    /// 戦闘区間の終了をスキルへ通知し、敵へ残した蓄積と領域を解除する。
+    /// </summary>
+    internal void ClearEncounterEffects() => _runtime?.ClearEncounterEffects();
+    /// <summary>
+    /// 演出のために、行動の表情より優先する表情を指定または解除する。
+    /// </summary>
+    /// <param name = "expression">face.expressionsに登録された表情id。解除する時はnull</param>
+    internal void SetExpressionOverride(string? expression) => _runtime?.SetExpressionOverride(expression);
+    /// <summary>
+    /// 演出用のClipを一度再生し、次の行動まで終了した姿勢を保持する。
+    /// </summary>
+    /// <param name = "clip">再生するClip名</param>
+    /// <param name = "loop">終了後も繰り返すか</param>
+    /// <param name = "speed">再生速度の倍率（1で通常速度）</param>
+    internal void PlayPose(string clip, bool loop = false, float speed = 1.0f) => _runtime?.PlayPose(clip, loop, speed);
+    /// <summary>
+    /// 既存Clipの指定時刻の構えを演出用に保持する。
+    /// </summary>
+    /// <param name="clip">使用する既存Clip</param>
+    /// <param name="seconds">Clip内の実秒数</param>
+    internal void HoldPose(string clip, float seconds) => _runtime?.HoldPose(clip, seconds);
+    /// <summary>
+    /// カットシーンにPoseの制御を渡す、または通常Stateへ返す。
+    /// </summary>
+    /// <param name="active">演出の制御中か</param>
+    internal void SetCinematicPose(bool active) => _runtime?.SetCinematicPose(active);
+    /// <summary>
+    /// 既存のジャスト回避の表示反応だけを再利用する。
+    /// </summary>
+    /// <param name="attacker">開始時の相手。nullで解除</param>
+    internal void ShowCinematicDodge(Character? attacker) => _runtime?.ShowCinematicDodge(attacker);
+    /// <summary>
+    /// 演出が所有する短い停止を同じAnimatorへ適用する。
+    /// </summary>
+    /// <param name="paused">停止中か</param>
+    internal void SetCinematicPaused(bool paused) => _runtime?.SetPaused(paused);
 
 }

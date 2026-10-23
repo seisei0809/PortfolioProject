@@ -4,6 +4,7 @@
 
 #include "CoreBuildSettings.h"
 #include "CoreUtilities.h"
+#include "EffekseerSystem.h"
 #include "FpsCounter.h"
 #include "InputManager.h"
 #include "NativeSubsystems.h"
@@ -228,6 +229,7 @@ void NativeRuntimeBackend::Update(float deltaSeconds) {
 		TimeManager::FixedDeltaTime());
 	m_implementation->rendering.ApplyPhysicsFrame();
 	m_implementation->nativeSubsystems.UpdateParticles(static_cast<float>(frameDeltaSeconds));
+	m_implementation->rendering.Effekseer().Update(static_cast<float>(frameDeltaSeconds));
 	m_implementation->nativeSubsystems.UpdateAudio(static_cast<float>(frameDeltaSeconds));
 
 	const NativeAudioDebugState nativeAudioState =
@@ -421,6 +423,26 @@ void NativeRuntimeBackend::SetCamera(const CoreCameraData& camera) {
 }
 
 /// <summary>
+/// Skyboxと距離Fogを描画担当へ配送する。
+/// </summary>
+/// <param name="environment">描画する環境設定</param>
+void NativeRuntimeBackend::SetEnvironment(const CoreEnvironmentData& environment) {
+
+	m_implementation->rendering.SetEnvironment(environment);
+
+}
+
+/// <summary>
+/// デカール一覧を描画担当へ配送する。
+/// </summary>
+/// <param name="decals">投影箱の一覧</param>
+void NativeRuntimeBackend::SetDecals(const std::vector<DecalDrawData>& decals) {
+
+	m_implementation->rendering.SetDecals(decals);
+
+}
+
+/// <summary>
 /// Render Settingsを設定する。
 /// </summary>
 /// <param name="renderSettings">描画へ反映する設定Data</param>
@@ -561,6 +583,18 @@ CoreGamepadState NativeRuntimeBackend::GetGamepadState(int gamepadIndex) const{
 }
 
 /// <summary>
+/// 接続中の全GamepadへRumbleを送る。
+/// </summary>
+/// <param name="lowFrequency">低周波モーターの強さ（0から1）</param>
+/// <param name="highFrequency">高周波モーターの強さ（0から1）</param>
+/// <param name="durationMilliseconds">Rumbleの持続時間（ミリ秒）</param>
+void NativeRuntimeBackend::SetGamepadRumble(float lowFrequency, float highFrequency, std::uint32_t durationMilliseconds) {
+
+	InputManager::SetGamepadRumble(lowFrequency, highFrequency, durationMilliseconds);
+
+}
+
+/// <summary>
 /// Modelを生成する。
 /// </summary>
 /// <param name="createData">createへ適用するData</param>
@@ -667,6 +701,17 @@ void NativeRuntimeBackend::SetModelAnimationPlayback(
 }
 
 /// <summary>
+/// 現在Clipの指定秒へ移り、切替中の補間と揺れ物を再同期する。
+/// </summary>
+/// <param name="modelId">対象ModelのRuntime ID</param>
+/// <param name="seconds">0以上の有限秒。準備済みClipの終端を超える値は終端へ収める</param>
+void NativeRuntimeBackend::SetModelAnimationTime(std::uint64_t modelId, float seconds) {
+
+	m_implementation->rendering.SetModelAnimationTime(modelId, seconds);
+
+}
+
+/// <summary>
 /// Model Animation Finishedかどうかを確認する。
 /// </summary>
 /// <param name="modelId">対象ModelのRuntime ID</param>
@@ -761,6 +806,17 @@ void NativeRuntimeBackend::SetModelTintOverride(std::uint64_t modelId, const Dir
 void NativeRuntimeBackend::SetModelRenderLayer(std::uint64_t modelId, CoreRenderLayer renderLayer) {
 
 	m_implementation->rendering.SetModelRenderLayer(modelId, renderLayer);
+
+}
+
+/// <summary>
+/// 対象Modelのデカール受信を描画担当へ渡す。
+/// </summary>
+/// <param name="modelId">対象Model ID</param>
+/// <param name="receivesDecals">投影を受けるか</param>
+void NativeRuntimeBackend::SetModelReceivesDecals(std::uint64_t modelId, bool receivesDecals) {
+
+	m_implementation->rendering.SetModelReceivesDecals(modelId, receivesDecals);
 
 }
 
@@ -964,10 +1020,10 @@ void NativeRuntimeBackend::SetMaterialSurfaceInheritance(std::uint64_t materialI
 /// </summary>
 /// <param name="materialId">対象MaterialのRuntime ID</param>
 /// <param name="useSkinning">SkinningのModel描画</param>
-/// <param name="fullscreen">画面全体の描画</param>
-void NativeRuntimeBackend::PrepareMaterial(std::uint64_t materialId, bool useSkinning, bool fullscreen) {
+/// <param name="usage">Model・Fullscreen・Decalの準備用途</param>
+void NativeRuntimeBackend::PrepareMaterial(std::uint64_t materialId, bool useSkinning, CoreMaterialUsage usage) {
 
-	m_implementation->rendering.PrepareMaterial(materialId, useSkinning, fullscreen);
+	m_implementation->rendering.PrepareMaterial(materialId, useSkinning, usage);
 
 }
 
@@ -1350,6 +1406,32 @@ Transform NativeRuntimeBackend::GetPhysicsBodyTransform(std::uint64_t bodyId) co
 }
 
 /// <summary>
+/// Actorを維持して形状の寸法を更新する。
+/// </summary>
+/// <param name="bodyId">更新するBody</param>
+/// <param name="size">正の有限な全寸法</param>
+void NativeRuntimeBackend::ResizePhysicsBody(std::uint64_t bodyId, const DirectX::XMFLOAT3& size) {
+
+	m_implementation->nativeSubsystems.ResizePhysicsBody(bodyId, size);
+
+}
+
+/// <summary>
+/// 最新のPhysX形状を移動前から現在位置まで掃引する。
+/// </summary>
+/// <param name="triggerBodyId">移動するTrigger</param>
+/// <param name="otherBodyId">検査するBody</param>
+/// <param name="previousPosition">移動前の中心</param>
+/// <param name="fraction">最初の接触割合</param>
+/// <returns>接触した場合はtrue</returns>
+bool NativeRuntimeBackend::SweepPhysicsBody(std::uint64_t triggerBodyId, std::uint64_t otherBodyId, const DirectX::XMFLOAT3& previousPosition, float& fraction) const {
+
+	return m_implementation->nativeSubsystems.SweepPhysicsBody(triggerBodyId, otherBodyId, previousPosition, fraction);
+
+}
+
+
+/// <summary>
 /// Physics Body Trigger Overlappingかどうかを確認する。
 /// </summary>
 /// <param name="triggerBodyId">操作対象triggerBodyのRuntime ID</param>
@@ -1482,6 +1564,16 @@ bool NativeRuntimeBackend::IsParticleEffectPlaying(int effectHandle) const{
 void NativeRuntimeBackend::StopParticleEffect(int effectHandle) {
 
 	m_implementation->nativeSubsystems.StopParticleEffect(effectHandle);
+
+}
+
+/// <summary>
+/// Effekseer Systemを参照する。所有権はRenderingSystemに残る。
+/// </summary>
+/// <returns>Effekseer Systemへの参照</returns>
+EffekseerSystem& NativeRuntimeBackend::Effekseer() {
+
+	return m_implementation->rendering.Effekseer();
 
 }
 

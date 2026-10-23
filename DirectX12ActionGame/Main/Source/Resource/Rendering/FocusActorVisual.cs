@@ -25,54 +25,6 @@ internal sealed class FocusActorVisual : IDisposable {
     private readonly Camera? _camera;
 
     /// <summary>
-    /// 所有するすべてのコピーを解放する。
-    /// </summary>
-    public void Dispose() {
-
-        foreach (ModelPoseSnapshot overlay in _overlays) {
-
-            overlay.Dispose();
-
-        }
-
-        _overlays.Clear();
-        _body?.Dispose();
-
-    }
-
-    /// <summary>
-    /// 本体のPoseと各演出の画面上の横ずれを同期する。
-    /// </summary>
-    /// <param name = "source">取得元</param>
-    internal void CaptureFrom(ModelRenderer source) {
-
-        _body?.CaptureFrom(source);
-        Vector3 position = new(source.GameObject.Transform.Position[0], source.GameObject.Transform.Position[1], source.GameObject.Transform.Position[2]);
-        Vector3 worldPerPixel = _camera?.ScreenHorizontalOffset(position, 1.0f) ?? Vector3.Zero;
-        for (int index = 0; index < _overlays.Count; ++index) {
-
-            Vector3 offset = worldPerPixel * _offsets[index];
-            _overlays[index].CaptureFrom(source, offset);
-
-        }
-
-    }
-    /// <summary>
-    /// Resourceを維持したまま本体と演出を同時に切り替える。
-    /// </summary>
-    /// <param name = "enabled">表示状態</param>
-    internal void SetEnabled(bool enabled) {
-
-        _body?.SetEnabled(enabled);
-        foreach (ModelPoseSnapshot overlay in _overlays) {
-
-            overlay.SetEnabled(enabled);
-
-        }
-
-    }
-
-    /// <summary>
     /// 検証済みBuilderの値を、このFocusActorVisualへ固定する。
     /// </summary>
     /// <param name = "builder">必須項目を確認した構築設定</param>
@@ -118,6 +70,54 @@ internal sealed class FocusActorVisual : IDisposable {
     }
 
     /// <summary>
+    /// 所有するすべてのコピーを解放する。
+    /// </summary>
+    public void Dispose() {
+
+        foreach (ModelPoseSnapshot overlay in _overlays) {
+
+            overlay.Dispose();
+
+        }
+
+        _overlays.Clear();
+        _body?.Dispose();
+
+    }
+
+    /// <summary>
+    /// 本体のPoseと各演出の画面上の横ずれを同期する。
+    /// </summary>
+    /// <param name = "source">取得元</param>
+    internal void CaptureFrom(ModelRenderer source) {
+
+        _body?.CaptureFrom(source);
+        Vector3 position = source.GameObject.Transform.GetPosition();
+        Vector3 worldPerPixel = _camera?.ScreenHorizontalOffset(position, 1.0f) ?? Vector3.Zero;
+        for (int index = 0; index < _overlays.Count; ++index) {
+
+            Vector3 offset = worldPerPixel * _offsets[index];
+            _overlays[index].CaptureFrom(source, offset);
+
+        }
+
+    }
+    /// <summary>
+    /// Resourceを維持したまま本体と演出を同時に切り替える。
+    /// </summary>
+    /// <param name = "enabled">表示状態</param>
+    internal void SetEnabled(bool enabled) {
+
+        _body?.SetEnabled(enabled);
+        foreach (ModelPoseSnapshot overlay in _overlays) {
+
+            overlay.SetEnabled(enabled);
+
+        }
+
+    }
+
+    /// <summary>
     /// FocusActorVisualの依存と開始設定を名前付きで組み立てる。
     /// </summary>
     public sealed class Builder {
@@ -150,7 +150,7 @@ internal sealed class FocusActorVisual : IDisposable {
         /// <summary>
         /// 行動と描画の基準となる所有者を保持する。
         /// </summary>
-        internal ModelRenderer Source => _source!;
+        internal ModelRenderer Source => BuilderValidation.Required(_source, nameof(Source));
         /// <summary>
         /// 元の面も描画コピーとして復元するかを保持する。
         /// </summary>
@@ -158,19 +158,19 @@ internal sealed class FocusActorVisual : IDisposable {
         /// <summary>
         /// 元ModelでScene描画を残すMaterial Slot名を保持する。
         /// </summary>
-        internal IReadOnlyList<string> RetainedSlots => _retainedSlots!;
+        internal IReadOnlyList<string> RetainedSlots => BuilderValidation.Required(_retainedSlots, nameof(RetainedSlots));
         /// <summary>
         /// 画面上でコピーを横へずらすPixel距離を保持する。
         /// </summary>
-        internal float[] Offsets => _offsets!;
+        internal float[] Offsets => BuilderValidation.Required(_offsets, nameof(Offsets));
         /// <summary>
         /// 描画コピーを合成するRender Layerを保持する。
         /// </summary>
-        internal ModelRenderLayer OverlayLayer => _overlayLayer!.Value;
+        internal ModelRenderLayer OverlayLayer => _overlayLayer ?? throw new InvalidOperationException("初期化前の表示層へアクセスした。");
         /// <summary>
         /// 描画コピーへ適用する共有Materialを保持する。
         /// </summary>
-        internal Material Material => _material!;
+        internal Material Material => BuilderValidation.Required(_material, nameof(Material));
 
         /// <summary>
         /// 行動と描画の基準となる所有者を指定する。

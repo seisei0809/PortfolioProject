@@ -22,7 +22,15 @@ internal sealed class PlayerAttackFeedback {
     /// 1段につき各相手への演出を1回にまとめるかを取得する。
     /// </summary>
     internal bool OncePerTarget { get; }
+    /// <summary>
+    /// 強攻撃なら同じ相手への妖精の命中演出をまとめる。
+    /// </summary>
+    /// <param name = "heavy">強攻撃の段ならtrue</param>
+    internal PlayerAttackFeedback(bool heavy) {
 
+        OncePerTarget = heavy;
+
+    }
     /// <summary>
     /// この段の最初の成功命中だけに、スキルの加点を許可する。
     /// </summary>
@@ -37,15 +45,6 @@ internal sealed class PlayerAttackFeedback {
 
         _counted = true;
         return true;
-
-    }
-    /// <summary>
-    /// 強攻撃なら同じ相手への妖精の命中演出をまとめる。
-    /// </summary>
-    /// <param name = "heavy">強攻撃の段ならtrue</param>
-    internal PlayerAttackFeedback(bool heavy) {
-
-        OncePerTarget = heavy;
 
     }
     /// <summary>

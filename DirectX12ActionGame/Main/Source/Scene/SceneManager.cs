@@ -10,10 +10,30 @@ namespace Seisei3DActionGame.Framework;
 public sealed class SceneManager : IDisposable {
 
     /// <summary>
+    /// scenesを保持する。
+    /// </summary>
+    private readonly List<Scene> _scenes = [];
+    /// <summary>
+    /// 初期化済みのContextとRegistryを保持する。
+    /// </summary>
+    private SceneManagerBound? _bound;
+    /// <summary>
+    /// 初期化済みのContextとRegistryを取得する。未初期化なら例外にする。
+    /// </summary>
+    private SceneManagerBound Bound => _bound ?? throw new InvalidOperationException("SceneManagerが初期化されていない。");
+    /// <summary>
+    /// 初期化済みのContextとRegistryの組。
+    /// </summary>
+    private sealed record SceneManagerBound(GameContext Context, ComponentRegistry Registry);
+    /// <summary>
+    /// applied Post Process Signatureを保持する。
+    /// </summary>
+    private string? _appliedPostProcessSignature;
+
+    /// <summary>
     /// Scenesを取得する。
     /// </summary>
     public IReadOnlyList<Scene> Scenes => _scenes;
-
     /// <summary>
     /// 読み込み済みSceneから名前が一致するSceneを検索する。
     /// </summary>
@@ -54,8 +74,9 @@ public sealed class SceneManager : IDisposable {
     /// <param name = "registry">Scene JSONのComponent型を解決するComponentRegistry</param>
     public void Initialize(GameContext context, Scene scene, ComponentRegistry registry) {
 
-        _context = context ?? throw new ArgumentNullException(nameof(context));
-        _registry = registry ?? throw new ArgumentNullException(nameof(registry));
+        ArgumentNullException.ThrowIfNull(context);
+        ArgumentNullException.ThrowIfNull(registry);
+        _bound = new SceneManagerBound(context, registry);
         Load(scene);
 
     }
@@ -94,7 +115,8 @@ public sealed class SceneManager : IDisposable {
     public void Switch(string sceneAssetPath) {
 
         EnsureInitialized();
-        Scene scene = _context!.Assets.LoadScene(sceneAssetPath, _registry);
+        SceneManagerBound bound = Bound;
+        Scene scene = bound.Context.Assets.LoadScene(sceneAssetPath, bound.Registry);
         Switch(scene);
 
     }
@@ -117,7 +139,7 @@ public sealed class SceneManager : IDisposable {
         _appliedPostProcessSignature = null;
         try {
 
-            scene.Start(_context!);
+            scene.Start(Bound.Context);
             return scene;
 
         }
@@ -149,7 +171,8 @@ public sealed class SceneManager : IDisposable {
     public Scene Load(string sceneAssetPath) {
 
         EnsureInitialized();
-        Scene scene = _context!.Assets.LoadScene(sceneAssetPath, _registry);
+        SceneManagerBound bound = Bound;
+        Scene scene = bound.Context.Assets.LoadScene(sceneAssetPath, bound.Registry);
         return Load(scene);
 
     }
@@ -311,11 +334,11 @@ public sealed class SceneManager : IDisposable {
 
         }
 
-        if (_context is not null) {
+        if (_bound is not null) {
 
             try {
 
-                _context.Core.ClearPostProcess();
+                _bound.Context.Core.ClearPostProcess();
 
             }
             catch (Exception exception) {
@@ -326,8 +349,7 @@ public sealed class SceneManager : IDisposable {
 
         }
 
-        _context = null;
-        _registry = null;
+        _bound = null;
         _appliedPostProcessSignature = null;
         GC.SuppressFinalize(this);
         if (firstError is not null) {
@@ -337,23 +359,6 @@ public sealed class SceneManager : IDisposable {
         }
 
     }
-
-    /// <summary>
-    /// scenesを保持する。
-    /// </summary>
-    private readonly List<Scene> _scenes = [];
-    /// <summary>
-    /// contextを保持する。
-    /// </summary>
-    private GameContext? _context;
-    /// <summary>
-    /// registryを保持する。
-    /// </summary>
-    private ComponentRegistry? _registry;
-    /// <summary>
-    /// applied Post Process Signatureを保持する。
-    /// </summary>
-    private string? _appliedPostProcessSignature;
 
     /// <summary>
     /// Post Process If Neededを適用する。
@@ -367,7 +372,7 @@ public sealed class SceneManager : IDisposable {
 
         }
 
-        _context!.Core.ClearPostProcess();
+        Bound.Context.Core.ClearPostProcess();
         for (int sceneIndex = 0; sceneIndex < _scenes.Count; ++sceneIndex) {
 
             Scene scene = _scenes[sceneIndex];
@@ -380,8 +385,9 @@ public sealed class SceneManager : IDisposable {
 
                 }
 
-                Material material = _context.Assets.LoadMaterial(effect.Material);
-                _context.Core.AddPostProcess(material.Bind(_context.Core));
+                Material material = Bound.Context.Assets.LoadMaterial(effect.Material);
+                GameContext context = Bound.Context;
+                context.Core.AddPostProcess(material.Bind(context.Core));
 
             }
 
@@ -395,7 +401,7 @@ public sealed class SceneManager : IDisposable {
     /// </summary>
     private void EnsureInitialized() {
 
-        if (_context is null) {
+        if (_bound is null) {
 
             throw new InvalidOperationException("SceneManager is not initialized.");
 

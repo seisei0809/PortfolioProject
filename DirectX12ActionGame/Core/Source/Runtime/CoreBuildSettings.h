@@ -45,7 +45,10 @@ struct CoreBuildSettings {
 		9.0f,
 		0.1f,
 		20.0f,
-		0.9f
+		30.0f,
+		8.0f,
+		20.0f,
+		0.1f
 	};
 
 };

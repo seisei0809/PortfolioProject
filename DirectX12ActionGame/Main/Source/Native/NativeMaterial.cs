@@ -142,6 +142,10 @@ internal unsafe sealed class NativeMaterial : IDisposable {
     /// </summary>
     /// <param name = "useSkinning">Skinningを使用するか</param>
     /// <param name = "fullscreen">画面全体を描くか</param>
-    internal void Prepare(bool useSkinning, bool fullscreen) => CoreException.ThrowIfFailed(NativeMethods.Material_Prepare(Handle, useSkinning ? 1 : 0, fullscreen ? 1 : 0));
+    internal void Prepare(bool useSkinning, bool fullscreen) => CoreException.ThrowIfFailed(NativeMethods.Material_Prepare(Handle, useSkinning ? 1 : 0, fullscreen ? CoreMaterialUsage.CoreMaterialUsage_Fullscreen : CoreMaterialUsage.CoreMaterialUsage_Model));
+    /// <summary>
+    /// 画像またはCustom PixelShaderの投影用PSOを準備する。
+    /// </summary>
+    internal void PrepareDecal() => CoreException.ThrowIfFailed(NativeMethods.Material_Prepare(Handle, 0, CoreMaterialUsage.CoreMaterialUsage_Decal));
 
 }

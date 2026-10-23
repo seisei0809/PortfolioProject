@@ -26,6 +26,10 @@ public sealed class ActionTimeline {
     /// </summary>
     public float AnimationSpeed { get; set; } = 1.0f;
     /// <summary>
+    /// Animationを繰り返し再生するかを取得または設定する。1周が短いClipを行動の長さだけ繰り返す時に使う。
+    /// </summary>
+    public bool AnimationLoop { get; set; }
+    /// <summary>
     /// 行動全体の秒数を取得または設定する。
     /// </summary>
     public float Duration { get; set; }
@@ -41,7 +45,6 @@ public sealed class ActionTimeline {
     /// 攻撃が命中した瞬間に発火するイベントの一覧を取得または設定する。
     /// </summary>
     public List<TimelineEvent> HitEvents { get; set; } = [];
-
     /// <summary>
     /// Pack内PathのTimelineを読み込み、検証してCacheする。
     /// </summary>
@@ -72,7 +75,7 @@ public sealed class ActionTimeline {
     /// <summary>
     /// 指定種類の時間窓のうち、指定秒を含む最初のものを取得する。
     /// </summary>
-    /// <param name = "type">登録表で選択する実装の識別子</param>
+    /// <param name = "type">検索するTimelineウィンドウの種類</param>
     /// <param name = "time">イベントが発生するTimeline上の秒数</param>
     /// <returns>見つかった時間窓。なければnull</returns>
     public TimelineWindow? FindActive(TimelineWindowType type, float time) {
@@ -142,19 +145,31 @@ public sealed class ActionTimeline {
     private void Validate(string logicalPath) {
 
         // JSONの書き間違いは実行中の不自然な挙動として現れて気付きにくいため、読み込み時に止める。
-        if (Animation is null || !float.IsFinite(Duration) || Duration <= 0.0f || !float.IsFinite(AnimationSpeed) || AnimationSpeed < 0.0f || Windows is null || Events is null || HitEvents is null) {
-
-            throw new InvalidDataException($"Timeline duration, animation speed, or lists are invalid: {logicalPath}");
-
-        }
+        SettingsValidation.NotNull(Animation, $"{logicalPath}.{nameof(Animation)}", "animation required");
+        SettingsValidation.Number(Duration, $"{logicalPath}.{nameof(Duration)}", 0.0f, float.PositiveInfinity, false);
+        SettingsValidation.Number(AnimationSpeed, $"{logicalPath}.{nameof(AnimationSpeed)}");
+        SettingsValidation.NotNull(Windows, $"{logicalPath}.{nameof(Windows)}", "windows required");
+        SettingsValidation.NotNull(Events, $"{logicalPath}.{nameof(Events)}", "events required");
+        SettingsValidation.NotNull(HitEvents, $"{logicalPath}.{nameof(HitEvents)}", "hit events required");
 
         foreach (TimelineWindow window in Windows) {
 
-            if (window is null || !float.IsFinite(window.Start) || !float.IsFinite(window.End) || window.Start < 0.0f || window.Start >= window.End || window.End > Duration + 0.001f || !float.IsFinite(window.Damage) || window.Damage < 0.0f || window.DamageKey is null || (window.DamageKey.Length > 0 && (string.IsNullOrWhiteSpace(window.DamageKey) || window.Damage != 0.0f || window.Type != TimelineWindowType.Hit)) || !float.IsFinite(window.Stagger) || window.Stagger < 0.0f || !float.IsFinite(window.Knockback) || !float.IsFinite(window.HitStop) || window.HitStop < 0.0f || !float.IsFinite(window.Distance) || !float.IsFinite(window.StopDistance) || window.StopDistance < 0.0f || !float.IsFinite(window.TurnSpeed) || window.TurnSpeed <= 0.0f || window.Into is null) {
-
-                throw new InvalidDataException($"Timeline window values are invalid: {logicalPath}");
-
-            }
+            string windowPath = $"{logicalPath}.{nameof(Windows)}";
+            SettingsValidation.NotNull(window, windowPath, "window required");
+            SettingsValidation.Number(window.Start, $"{windowPath}.{nameof(window.Start)}");
+            SettingsValidation.Finite(window.End, $"{windowPath}.{nameof(window.End)}");
+            SettingsValidation.Require(window.Start < window.End, $"{windowPath}.{nameof(window.End)}", "must be greater than start");
+            SettingsValidation.Require(window.End <= Duration + 0.001f, $"{windowPath}.{nameof(window.End)}", "must not exceed duration");
+            SettingsValidation.Number(window.Damage, $"{windowPath}.{nameof(window.Damage)}");
+            SettingsValidation.NotNull(window.DamageKey, $"{windowPath}.{nameof(window.DamageKey)}", "damage key required");
+            SettingsValidation.Require(!(window.DamageKey.Length > 0 && (string.IsNullOrWhiteSpace(window.DamageKey) || window.Damage != 0.0f || window.Type != TimelineWindowType.Hit)), $"{windowPath}.{nameof(window.DamageKey)}", "a damage key needs a hit window with no direct damage");
+            SettingsValidation.Number(window.Stagger, $"{windowPath}.{nameof(window.Stagger)}");
+            SettingsValidation.Finite(window.Knockback, $"{windowPath}.{nameof(window.Knockback)}");
+            SettingsValidation.Number(window.HitStop, $"{windowPath}.{nameof(window.HitStop)}");
+            SettingsValidation.Finite(window.Distance, $"{windowPath}.{nameof(window.Distance)}");
+            SettingsValidation.Number(window.StopDistance, $"{windowPath}.{nameof(window.StopDistance)}");
+            SettingsValidation.Number(window.TurnSpeed, $"{windowPath}.{nameof(window.TurnSpeed)}", 0.0f, float.PositiveInfinity, false);
+            SettingsValidation.NotNull(window.Into, $"{windowPath}.{nameof(window.Into)}", "into list required");
 
             if (window.Type == TimelineWindowType.Cancel && window.Into.Count == 0) {
 

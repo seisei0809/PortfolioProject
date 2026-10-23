@@ -1,0 +1,19 @@
+{
+  "shader": {
+    "builtin": "Decal"
+  },
+  "textures": {
+    "base": "Textures/Decals/line_outline.png"
+  },
+  "parameters": {
+    "DiffuseColor": [
+      1,
+      0,
+      0,
+      0.9
+    ]
+  },
+  "renderSettings": {
+    "blendMode": "Transparent"
+  }
+}

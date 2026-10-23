@@ -1,9 +1,16 @@
 ﻿#include "pch.h"
 
 #include "DebugUi.h"
+#include "DecalRenderer.h"
+#include "DirectionalShadowProjection.h"
+#include "CascadedShadowMap.h"
+#include "EnvironmentRenderer.h"
+#include "MaterialConstantArena.h"
+#include "EffekseerSystem.h"
 #include "FileLoader.h"
 #include "GameTypes.h"
 #include "ImageLoader.h"
+#include "InstanceVisibility.h"
 #include "ModelLoader.h"
 #include "ParticleEffectSystem.h"
 #include "PhysicsSystem.h"
@@ -30,6 +37,12 @@ constexpr UINT MaximumSpriteCount = 4096;
 constexpr size_t ModelTextureDecodeBatchSize = 2;
 // Morph Target Srv Indexを保持する。
 constexpr UINT MorphTargetSrvIndex = MaxTextureCount - 8;
+// Scene DepthをFogから参照する予約Slotを保持する。
+constexpr UINT SceneDepthSrvIndex = MaxTextureCount - 9;
+// HDR Fog出力の予約SRV Slotを保持する。
+constexpr UINT FogColorSrvIndex = MaxTextureCount - 10;
+// 後描画の投影で受信面だけを識別する保存深度のSRV Slotを保持する。
+constexpr UINT DecalReceiverDepthSrvIndex = MaxTextureCount - 11;
 // Post Process First Srv Indexを保持する。
 constexpr UINT PostProcessFirstSrvIndex = MaxTextureCount - 7;
 // Post Process Second Srv Indexを保持する。
@@ -56,18 +69,15 @@ constexpr UINT BloomVerticalBlurRtvIndex = MaximumFrameBufferCount + 3;
 constexpr UINT PostProcessFirstRtvIndex = MaximumFrameBufferCount + 4;
 // Post Process Second Rtv Indexを保持する。
 constexpr UINT PostProcessSecondRtvIndex = MaximumFrameBufferCount + 5;
+// HDR Fog出力のRTV Slotを保持する。
+constexpr UINT FogColorRtvIndex = MaximumFrameBufferCount + 6;
 // Color Buffer Formatを保持する。
 constexpr DXGI_FORMAT ColorBufferFormat = DXGI_FORMAT_R8G8B8A8_UNORM;
 // Scene Color Formatを保持する。
 constexpr DXGI_FORMAT SceneColorFormat = DXGI_FORMAT_R16G16B16A16_FLOAT;
 // Depth Buffer Formatを保持する。
 constexpr DXGI_FORMAT DepthBufferFormat = DXGI_FORMAT_D32_FLOAT;
-// Shadow Map Resource Formatを保持する。
-constexpr DXGI_FORMAT ShadowMapResourceFormat = DXGI_FORMAT_R32_TYPELESS;
-// Shadow Map Depth Formatを保持する。
-constexpr DXGI_FORMAT ShadowMapDepthFormat = DXGI_FORMAT_D32_FLOAT;
-// Shadow Map Srv Formatを保持する。
-constexpr DXGI_FORMAT ShadowMapSrvFormat = DXGI_FORMAT_R32_FLOAT;
+
 // Particle Trail Base Alphaを保持する。
 constexpr float ParticleTrailBaseAlpha = 0.08f;
 // Particle Trail Fade Alpha Scaleを保持する。
@@ -178,6 +188,12 @@ struct PreparedTextureUpload {
 /// </summary>
 struct InstancedModelGroup {
 
+	// 投影の前後どちらで不透明面を描くかを保持する。
+	bool receivesDecals = true;
+	// GPU固定Bufferと同じ姿勢の境界と各Passの可視範囲を保持する。
+	InstanceVisibility visibility;
+	// Import後のMesh全体の境界を保持する。
+	VisibilityBounds localBounds;
 	// model Keyを保持する。
 	std::string modelKey;
 	// sub Mesh Startを保持する。
@@ -256,6 +272,8 @@ struct InstancedModelGroup {
 /// </summary>
 struct LoadedModelInfo {
 
+	// Import後の頂点と同じ座標の境界を保持する。
+	VisibilityBounds localBounds;
 	// sub Mesh Startを保持する。
 	UINT subMeshStart = 0;
 	// sub Mesh Countを保持する。
@@ -1295,20 +1313,22 @@ public:
 			CreateCommandQueue();
 			CreateSwapChain(hwnd);
 			CreateRenderTargetViews();
+			CreateTextureDescriptorHeap();
 			CreateDepthBuffer();
 			CreateCommandObjects();
 			CreateFence();
-			CreateTextureDescriptorHeap();
 
 		});
 
 		measureInitializationStep("Render resources", [this]() {
 
 			CreateSceneColorTexture();
+			CreateFogColorTexture();
 			CreateBloomTextures();
 			CreatePostProcessTextures();
 			CreateShadowMap();
 			CreateMeshPipeline();
+			m_materialConstants.Initialize(m_device.Get(), MaximumFrameBufferCount);
 			CreatePostProcessPipelines();
 
 		});
@@ -1343,6 +1363,13 @@ public:
 			CreateInstanceBuffers();
 			CreateConstantBuffer();
 			CreateParticleBuffers();
+			// EffekseerはHDR Scene ColorとScene Depthへ描くため、同じ形式でPipelineを作る。
+			m_effekseer.Initialize(
+				m_device.Get(),
+				m_commandQueue.Get(),
+				m_frameBufferCount,
+				SceneColorFormat,
+				DepthBufferFormat);
 			m_spriteRenderer.Initialize(
 				m_device.Get(),
 				ColorBufferFormat,
@@ -1529,6 +1556,7 @@ public:
 
 		}
 
+		m_materialConstants.BeginFrame(m_frameIndex);
 		DrawShadowMapPass();
 		DrawSceneColorPass();
 		if (m_bloomEnabled) {
@@ -1634,7 +1662,7 @@ public:
 		/// <param name="settings">SetRenderSettingsへ適用する設定Data</param>
 		void SetRenderSettings(const CoreRenderSettingsData& settings) {
 
-		const std::array<float, 13> finiteValues = {
+		const std::array<float, 16> finiteValues = {
 			settings.clearColor[0],
 			settings.clearColor[1],
 			settings.clearColor[2],
@@ -1647,7 +1675,10 @@ public:
 			settings.directionalShadowSize,
 			settings.directionalShadowNearZ,
 			settings.directionalShadowFarZ,
-			settings.directionalShadowStrength
+			settings.directionalShadowViewDistance,
+			settings.directionalShadowNearSplit,
+			settings.directionalShadowMiddleSplit,
+			settings.directionalShadowBlendFraction
 		};
 		if (std::any_of(finiteValues.begin(), finiteValues.end(), [](float value) {
 
@@ -1659,15 +1690,19 @@ public:
 			settings.bloomStrength < 0.0f ||
 			settings.bloomBlurScale <= 0.0f ||
 			settings.directionalShadowDistance <= 0.0f ||
+			settings.directionalShadowViewDistance <= 0.0f ||
 			settings.directionalShadowSize <= 0.0f ||
 			settings.directionalShadowNearZ <= 0.0f ||
 			settings.directionalShadowFarZ <= settings.directionalShadowNearZ ||
-			settings.directionalShadowStrength < 0.0f ||
-			settings.directionalShadowStrength > 1.0f) {
+			settings.directionalShadowNearSplit <= 0 ||
+			settings.directionalShadowMiddleSplit <= settings.directionalShadowNearSplit ||
+			settings.directionalShadowMiddleSplit >= settings.directionalShadowViewDistance ||
+			settings.directionalShadowBlendFraction < 0 || settings.directionalShadowBlendFraction > 0.5f) {
 
 			throw std::invalid_argument("Render settings are invalid.");
 
 		}
+
 
 		m_clearColor = {
 			settings.clearColor[0],
@@ -1690,9 +1725,70 @@ public:
 		m_shadowCameraSize = settings.directionalShadowSize;
 		m_shadowCameraNearZ = settings.directionalShadowNearZ;
 		m_shadowCameraFarZ = settings.directionalShadowFarZ;
-			m_directionalShadowStrength = settings.directionalShadowStrength;
+		m_shadowViewDistance = settings.directionalShadowViewDistance;
+		m_shadowNearSplit = settings.directionalShadowNearSplit;
+		m_shadowMiddleSplit = settings.directionalShadowMiddleSplit;
+		m_shadowBlendFraction = settings.directionalShadowBlendFraction;
 
 		}
+
+	/// <summary>
+	/// 環境ShaderとSkybox Textureを準備し設定を適用する。
+	/// </summary>
+	/// <param name="environment">SkyboxとFogの設定</param>
+	void SetEnvironment(const CoreEnvironmentData& environment) {
+
+		EnvironmentRenderer::Validate(environment);
+		const std::string path = environment.skyboxTexturePathUtf8 != nullptr ? environment.skyboxTexturePathUtf8 : "";
+		const UINT index = path.empty() ? InvalidTextureIndex : CreateTextureFromFile(CoreUtilities::PathFromUtf8(path));
+		if (index != InvalidTextureIndex) {
+
+			const auto description = m_textures[index].resource->GetDesc();
+			if (description.Width % 4 != 0 || description.Height % 3 != 0 || description.Width / 4 != description.Height / 3) {
+
+				throw std::invalid_argument("Skybox requires a 4x3 cross cubemap with square faces.");
+
+			}
+
+		}
+		m_environment.Configure(environment, m_pipelineStateManager);
+		m_directionalShadowStrength = environment.directionalShadowStrength;
+		m_skyboxTextureIndex = index;
+		m_skyboxTextureCacheKey = path.empty() ? std::wstring{} : NormalizeTextureCacheKey(CoreUtilities::PathFromUtf8(path));
+
+	}
+
+	/// <summary>
+	/// Materialと全投影箱の検証が成功した場合だけ一覧を更新する。
+	/// </summary>
+	/// <param name="decals">新しいデカールの一覧</param>
+	void SetDecals(const std::vector<DecalDrawData>& decals) {
+
+		if (!decals.empty()) {
+
+			m_decals.Prepare(m_pipelineStateManager);
+
+		}
+		for (const auto& decal : decals) {
+
+			const auto& resource = FindRuntimeMaterial(decal.materialId);
+			if (!resource.customShader && resource.builtinShader != "Decal") {
+
+				throw std::invalid_argument("Projected decals require Decal or a custom decal PixelShader.");
+
+			}
+			m_decals.Pipeline(resource.material.blendMode);
+			if (resource.customShader) {
+
+				ResolveFullscreenPipelineState(resource, true, decal.renderLayer == CoreRenderLayer_Scene);
+
+			}
+
+		}
+		m_decals.Set(decals);
+
+	}
+
 
 		/// <summary>
 		/// Modelを生成する。
@@ -1714,6 +1810,16 @@ public:
 			settings.name = requestedName + "#" + std::to_string(modelId);
 			settings.transform = transform;
 			settings.useInstancing = createData.useInstancing != 0;
+			if (!std::isfinite(createData.sourceUnitScale) || createData.sourceUnitScale < 0) {
+
+				throw std::invalid_argument("Model sourceUnitScale must be finite and non-negative.");
+
+			}
+			if (createData.sourceUnitScale > 0) {
+
+				settings.sourceUnitScale = createData.sourceUnitScale;
+
+			}
 			ModelLoader::ApplyRuntimeImportOptions(
 				settings,
 				createData.useSkinning != 0,
@@ -2082,6 +2188,51 @@ public:
 					"Model instance was not found for runtime ID: " + std::to_string(modelId));
 
 			}
+
+		}
+
+		/// <summary>
+		/// 現在Clipの指定秒へ移り、切替中の補間と揺れ物を再同期する。
+		/// </summary>
+		/// <param name="modelId">対象ModelのRuntime ID</param>
+		/// <param name="seconds">0以上の有限秒。準備済みClipの終端を超える値は終端へ収める</param>
+		void SetModelAnimationTime(std::uint64_t modelId, float seconds) {
+
+			if (!std::isfinite(seconds) || seconds < 0.0f) {
+
+				throw std::invalid_argument("Animation time must be finite and non-negative.");
+
+			}
+			RuntimeModelDefinition& definition = FindRuntimeModelDefinition(modelId);
+			if (definition.settings.useInstancing) {
+
+				throw std::invalid_argument("Runtime animation control requires a non-instanced model.");
+
+			}
+			for (ModelInstance& model : m_modelInstances) {
+
+				if (model.runtimeId != modelId) {
+
+					continue;
+
+				}
+				if (model.animationPlayback.activeClipIndex >= model.animationClips.size()) {
+
+					throw std::invalid_argument("Animation time requires an active animation clip.");
+
+				}
+				const AnimationClip& clip = model.animationClips[model.animationPlayback.activeClipIndex];
+				const double duration = clip.ticksPerSecond > 0.0 ? std::max(0.0, clip.durationTicks / clip.ticksPerSecond) : 0.0;
+				// 古いPoseを混ぜず指定時刻を評価し、次の通常のClip切替用の設定は残す。
+				model.animationPlayback.timeSeconds = std::clamp(static_cast<double>(seconds), 0.0, duration);
+				model.animationPlayback.blendDuration = 0.0f;
+				model.animationPlayback.blendElapsed = 0.0f;
+				model.swayPoseResetPending = !model.swayChains.empty() || !model.swayColliders.empty();
+				definition.animationPlayback = model.animationPlayback;
+				return;
+
+			}
+			throw std::runtime_error("Animation time requires a prepared model instance.");
 
 		}
 
@@ -2496,6 +2647,7 @@ public:
 
 		}
 		m_runtimeMaterials.erase(iterator);
+		m_decals.RemoveMaterial(materialId);
 		if (modelReferenceRemoved) {
 
 			m_modelResourcesDirty = true;
@@ -2519,14 +2671,14 @@ public:
 		}
 		const std::string normalizedShaderName =
 			CoreUtilities::ToLowerAscii(std::string(shaderName));
-		if (normalizedShaderName != "phong" && normalizedShaderName != "fullscreen") {
+		if (normalizedShaderName != "phong" && normalizedShaderName != "fullscreen" && normalizedShaderName != "decal") {
 
 			throw std::invalid_argument(
-				"Builtin Material Shader must be Phong or Fullscreen. Sprite uses the Sprite API directly.");
+				"Builtin Material Shader must be Phong, Fullscreen or Decal. Sprite uses the Sprite API directly.");
 
 		}
 		RuntimeMaterialResource& material = FindRuntimeMaterial(materialId);
-		material.builtinShader = normalizedShaderName == "phong" ? "Phong" : "Fullscreen";
+		material.builtinShader = normalizedShaderName == "phong" ? "Phong" : normalizedShaderName == "decal" ? "Decal" : "Fullscreen";
 		material.customShader = false;
 		material.customShaderPath.clear();
 		material.material.customShaderPath.clear();
@@ -2603,6 +2755,16 @@ public:
 			else if (name == "normalstrength") {
 
 				resource.material.constants.normalStrength = value;
+
+			}
+			else if (name == "alphacutoff") {
+
+				if (value < 0 || value > 1) {
+
+					throw std::invalid_argument("AlphaCutoff must be in [0,1].");
+
+				}
+				resource.material.constants.alphaCutoff = value;
 
 			}
 				else if (name == "strength") {
@@ -2808,11 +2970,30 @@ public:
 	/// </summary>
 	/// <param name="materialId">対象MaterialのID</param>
 	/// <param name="useSkinning">Skinningを使用するか</param>
-	/// <param name="fullscreen">画面全体を描くか</param>
-	void PrepareMaterial(std::uint64_t materialId, bool useSkinning, bool fullscreen) {
+	/// <param name="usage">Model・Fullscreen・Decalの準備用途</param>
+	void PrepareMaterial(std::uint64_t materialId, bool useSkinning, CoreMaterialUsage usage) {
 
 		const RuntimeMaterialResource& resource = FindRuntimeMaterial(materialId);
-		if (fullscreen) {
+		if (usage == CoreMaterialUsage_Decal) {
+
+			if (!resource.customShader && resource.builtinShader != "Decal") {
+
+				throw std::invalid_argument("Decal preparation requires Decal or a custom decal PixelShader.");
+
+			}
+			m_decals.Prepare(m_pipelineStateManager);
+			m_decals.Pipeline(resource.material.blendMode);
+			if (resource.customShader) {
+
+				// 共有Materialは両層で使えるため、両出力形式をロード中に準備する。
+				ResolveFullscreenPipelineState(resource, true, true);
+				ResolveFullscreenPipelineState(resource, true, false);
+
+			}
+			return;
+
+		}
+		if (usage == CoreMaterialUsage_Fullscreen) {
 
 			ResolveFullscreenPipelineState(resource);
 
@@ -3153,13 +3334,15 @@ public:
 
 		}
 		m_depthBuffer.Reset();
+		m_decalReceiverDepth.Reset();
 		m_sceneColorTexture.Reset();
+		m_fogColorTexture.Reset();
 		m_bloomExtractTexture.Reset();
 		m_bloomHorizontalBlurTexture.Reset();
 		m_bloomVerticalBlurTexture.Reset();
 		m_postProcessFirstTexture.Reset();
 		m_postProcessSecondTexture.Reset();
-		m_shadowMap.Reset();
+		m_cascadedShadowMap = {};
 		m_rtvHeap.Reset();
 		m_dsvHeap.Reset();
 
@@ -3187,6 +3370,7 @@ public:
 		CreateRenderTargetViews();
 		CreateDepthBuffer();
 		CreateSceneColorTexture();
+		CreateFogColorTexture();
 		CreateBloomTextures();
 		CreatePostProcessTextures();
 		CreateShadowMap();
@@ -3308,23 +3492,13 @@ public:
 	/// <summary>
 	/// Shadow Map Passを描画する。
 	/// </summary>
-void DrawShadowMapPass() {
+	void DrawShadowMapPass() {
 
-		TransitionResource(
-			m_shadowMap.Get(),
-			D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE,
-			D3D12_RESOURCE_STATE_DEPTH_WRITE);
+		m_materialConstants.BindData(m_commandList.Get(), &m_shadowFrame.constants, sizeof(m_shadowFrame.constants), 12);
+		m_cascadedShadowMap.Begin(m_commandList.Get());
+		for (m_shadowCascadeIndex = 0; m_shadowCascadeIndex < DirectionalShadowCascadeCount; ++m_shadowCascadeIndex) {
 
-		m_commandList->RSSetViewports(1, &m_shadowViewport);
-		m_commandList->RSSetScissorRects(1, &m_shadowScissorRect);
-		m_commandList->OMSetRenderTargets(0, nullptr, FALSE, &m_shadowDsvHandle);
-		m_commandList->ClearDepthStencilView(
-			m_shadowDsvHandle,
-			D3D12_CLEAR_FLAG_DEPTH,
-			1.0f,
-			0,
-			0,
-			nullptr);
+			m_cascadedShadowMap.Select(m_commandList.Get(), m_shadowCascadeIndex);
 			for (const ModelSubMeshDrawItem& drawItem : m_shadowModelDrawItems) {
 
 				const ModelInstance& model = m_modelInstances[drawItem.modelIndex];
@@ -3333,39 +3507,38 @@ void DrawShadowMapPass() {
 					continue;
 
 				}
-			ID3D12PipelineState* pipelineState = model.useSkinning
-				? m_pipelineStateManager.GetSkinnedShadowPipelineState()
-				: m_pipelineStateManager.GetShadowPipelineState();
-			m_commandList->SetPipelineState(pipelineState);
-			m_commandList->SetGraphicsRootConstantBufferView(
-				0,
-				model.constantBuffers[m_frameIndex]->GetGPUVirtualAddress());
-			if (model.useSkinning) {
-
+				ID3D12PipelineState* pipelineState = model.useSkinning
+					? m_pipelineStateManager.GetSkinnedShadowPipelineState()
+					: m_pipelineStateManager.GetShadowPipelineState();
+				m_commandList->SetPipelineState(pipelineState);
 				m_commandList->SetGraphicsRootConstantBufferView(
-					8,
-					model.skinningConstantBuffers[m_frameIndex]->GetGPUVirtualAddress());
+					0,
+					model.constantBuffers[m_frameIndex]->GetGPUVirtualAddress());
+				if (model.useSkinning) {
+
+					m_commandList->SetGraphicsRootConstantBufferView(
+						8,
+						model.skinningConstantBuffers[m_frameIndex]->GetGPUVirtualAddress());
+
+				}
+				const SubMesh& subMesh = m_subMeshes[drawItem.subMeshIndex];
+				if (model.useSkinning) {
+
+					SetMorphTargetConstants(
+						subMesh,
+						model.morphTargetNames,
+						model.morphPlayback);
+
+				}
+				BindShadowMaterial(ResolveMaterial(model, subMesh), model.useSkinning, false);
+				m_commandList->DrawIndexedInstanced(subMesh.indexCount, 1, subMesh.startIndex, 0, 0);
 
 			}
-			const SubMesh& subMesh = m_subMeshes[drawItem.subMeshIndex];
-			if (model.useSkinning) {
 
-				SetMorphTargetConstants(
-					subMesh,
-					model.morphTargetNames,
-					model.morphPlayback);
-
-			}
-			m_commandList->DrawIndexedInstanced(subMesh.indexCount, 1, subMesh.startIndex, 0, 0);
+			DrawInstancedShadowPass();
 
 		}
-
-		DrawInstancedShadowPass();
-
-		TransitionResource(
-			m_shadowMap.Get(),
-			D3D12_RESOURCE_STATE_DEPTH_WRITE,
-			D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
+		m_cascadedShadowMap.End(m_commandList.Get());
 
 	}
 
@@ -3400,13 +3573,32 @@ void DrawShadowMapPass() {
 
 		m_commandList->RSSetViewports(1, &m_viewport);
 		m_commandList->RSSetScissorRects(1, &m_scissorRect);
+		if (m_skyboxTextureIndex != InvalidTextureIndex) {
+
+			m_commandList->OMSetRenderTargets(1, &m_sceneColorRtvHandle, FALSE, nullptr);
+			m_commandList->SetPipelineState(m_environment.SkyPipeline());
+			auto texture = m_srvHeap->GetGPUDescriptorHandleForHeapStart();
+			texture.ptr += static_cast<UINT64>(m_skyboxTextureIndex) * m_srvDescriptorSize;
+			m_commandList->SetGraphicsRootDescriptorTable(1, texture);
+			const auto constants = m_environment.SkyConstants(m_camera, static_cast<float>(m_clientWidth) / m_clientHeight);
+			m_materialConstants.Bind(m_commandList.Get(), constants);
+			DrawFullscreenQuad();
+			m_commandList->OMSetRenderTargets(1, &m_sceneColorRtvHandle, FALSE, &dsvHandle);
+
+		}
 		m_commandList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
 		m_commandList->IASetVertexBuffers(0, 1, &m_vertexBufferView);
 		m_commandList->IASetIndexBuffer(&m_indexBufferView);
 
-		DrawModelPass(BlendMode::Opaque);
+		// 受信面へ投影した後に対象外の不透明面を描き、奥行きを保ったまま投影を隠す。
+		DrawModelPass(BlendMode::Opaque, true);
+		CaptureDecalReceiverDepth();
+		DrawDecalPass(CoreRenderLayer_Scene, m_sceneColorRtvHandle);
+		DrawModelPass(BlendMode::Opaque, false);
+		DrawFogPass();
 		DrawModelPass(BlendMode::Transparent);
 		DrawParticlePass();
+		DrawEffekseerPass();
 
 		TransitionResource(
 			m_sceneColorTexture.Get(),
@@ -3416,9 +3608,125 @@ void DrawShadowMapPass() {
 	}
 
 	/// <summary>
+	/// 不透明面だけへ背景の深度で霧を重ね、透過演出の描画先を戻す。
+	/// </summary>
+	void DrawFogPass() {
+
+		if (m_environment.FogEnabled()) {
+
+			// 手前の透過演出を背景の深度で減衰させないよう、不透明描画の直後に合成する。
+			TransitionResource(m_sceneColorTexture.Get(), D3D12_RESOURCE_STATE_RENDER_TARGET, D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
+			m_commandList->OMSetRenderTargets(0, nullptr, FALSE, nullptr);
+			TransitionResource(m_depthBuffer.Get(), D3D12_RESOURCE_STATE_DEPTH_WRITE, D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
+			const auto constants = m_environment.FogConstants(m_camera, static_cast<float>(m_clientWidth) / m_clientHeight);
+			DrawPostEffectPass(m_fogColorTexture.Get(), m_fogColorRtvHandle,
+				m_environment.FogPipeline(), m_sceneColorSrvGpuHandle, m_sceneDepthSrvGpuHandle, constants);
+			TransitionResource(m_depthBuffer.Get(), D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE, D3D12_RESOURCE_STATE_DEPTH_WRITE);
+			std::swap(m_sceneColorTexture, m_fogColorTexture);
+			std::swap(m_sceneColorRtvHandle, m_fogColorRtvHandle);
+			std::swap(m_sceneColorSrvGpuHandle, m_fogColorSrvGpuHandle);
+			// HDR出力を透過物の描画先にし、元の深度で遮蔽できる状態へ戻す。
+			TransitionResource(m_sceneColorTexture.Get(), D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE, D3D12_RESOURCE_STATE_RENDER_TARGET);
+			const auto depth = m_dsvHeap->GetCPUDescriptorHandleForHeapStart();
+			m_commandList->OMSetRenderTargets(1, &m_sceneColorRtvHandle, FALSE, &depth);
+			SetCommonGraphicsState();
+
+		}
+	}
+
+	/// <summary>
+	/// 後描画の投影があるFrameだけ、受信する不透明面の深度を保存する。
+	/// </summary>
+	void CaptureDecalReceiverDepth() {
+
+		const bool needed = std::any_of(m_decals.Items().begin(), m_decals.Items().end(), [](const DecalDrawData& decal) {
+
+			return decal.renderLayer == CoreRenderLayer_AfterPostProcess && decal.opacity > 0;
+
+		});
+		if (!needed) {
+
+			return;
+
+		}
+		m_commandList->OMSetRenderTargets(0, nullptr, FALSE, nullptr);
+		TransitionResource(m_depthBuffer.Get(), D3D12_RESOURCE_STATE_DEPTH_WRITE, D3D12_RESOURCE_STATE_COPY_SOURCE);
+		TransitionResource(m_decalReceiverDepth.Get(), D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE, D3D12_RESOURCE_STATE_COPY_DEST);
+		m_commandList->CopyResource(m_decalReceiverDepth.Get(), m_depthBuffer.Get());
+		TransitionResource(m_decalReceiverDepth.Get(), D3D12_RESOURCE_STATE_COPY_DEST, D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
+		TransitionResource(m_depthBuffer.Get(), D3D12_RESOURCE_STATE_COPY_SOURCE, D3D12_RESOURCE_STATE_DEPTH_WRITE);
+		const auto depth = m_dsvHeap->GetCPUDescriptorHandleForHeapStart();
+		m_commandList->OMSetRenderTargets(1, &m_sceneColorRtvHandle, FALSE, &depth);
+
+	}
+	/// <summary>
+	/// 指定層の投影を、共通の深度復元とMaterialのPSOで合成する。
+	/// </summary>
+	/// <param name="layer">Sceneまたは画面効果後</param>
+	/// <param name="target">合成先のRTV</param>
+	void DrawDecalPass(CoreRenderLayer layer, D3D12_CPU_DESCRIPTOR_HANDLE target) {
+
+		const bool needed = std::any_of(m_decals.Items().begin(), m_decals.Items().end(), [layer](const DecalDrawData& decal) {
+
+			return decal.renderLayer == layer && decal.opacity > 0;
+
+		});
+		if (!needed) {
+
+			return;
+
+		}
+		m_commandList->OMSetRenderTargets(1, &target, FALSE, nullptr);
+		TransitionResource(m_depthBuffer.Get(), D3D12_RESOURCE_STATE_DEPTH_WRITE, D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
+		m_commandList->SetGraphicsRootDescriptorTable(2, m_sceneDepthSrvGpuHandle);
+		m_commandList->SetGraphicsRootDescriptorTable(3, m_decalReceiverDepthSrvGpuHandle);
+		const auto viewProjection = CreateViewMatrix() * CreateProjectionMatrix();
+		for (const auto& decal : m_decals.Items()) {
+
+			const auto& resource = FindRuntimeMaterial(decal.materialId);
+			const auto& material = resource.material;
+			if (!material.visible || decal.opacity == 0 || decal.renderLayer != layer) {
+
+				continue;
+
+			}
+			const auto scissor = m_decals.Scissor(decal, viewProjection, m_viewport);
+			if (scissor.left >= scissor.right || scissor.top >= scissor.bottom) {
+
+				continue;
+
+			}
+			m_commandList->RSSetScissorRects(1, &scissor);
+			const bool hdrTarget = layer == CoreRenderLayer_Scene;
+			m_commandList->SetPipelineState(resource.customShader ? ResolveFullscreenPipelineState(resource, true, hdrTarget).Get() : m_decals.Pipeline(material.blendMode, hdrTarget));
+			auto texture = m_srvHeap->GetGPUDescriptorHandleForHeapStart();
+			texture.ptr += static_cast<UINT64>(material.baseTextureIndex == InvalidTextureIndex ? 0 : material.baseTextureIndex) * m_srvDescriptorSize;
+			m_commandList->SetGraphicsRootDescriptorTable(1, texture);
+			const auto constants = m_decals.Constants(decal, viewProjection, material);
+			m_materialConstants.BindData(m_commandList.Get(), &constants, sizeof(constants), 11);
+			if (resource.customShader) {
+
+				m_materialConstants.Bind(m_commandList.Get(), material.constants);
+
+			}
+			DrawFullscreenQuad(&scissor);
+
+		}
+		m_commandList->RSSetScissorRects(1, &m_scissorRect);
+		m_commandList->OMSetRenderTargets(0, nullptr, FALSE, nullptr);
+		TransitionResource(m_depthBuffer.Get(), D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE, D3D12_RESOURCE_STATE_DEPTH_WRITE);
+		const auto depth = m_dsvHeap->GetCPUDescriptorHandleForHeapStart();
+		m_commandList->OMSetRenderTargets(1, &target, FALSE, &depth);
+		m_commandList->IASetVertexBuffers(0, 1, &m_vertexBufferView);
+		m_commandList->IASetIndexBuffer(&m_indexBufferView);
+
+	}
+
+	/// <summary>
 	/// Back Buffer Passを描画する。
 	/// </summary>
 	void DrawBackBufferPass() {
+
 
 		TransitionResource(
 			m_renderTargets[m_frameIndex].Get(),
@@ -3438,6 +3746,7 @@ void DrawShadowMapPass() {
 			DrawPostProcessStack();
 
 		}
+		DrawDecalPass(CoreRenderLayer_AfterPostProcess, rtvHandle);
 		// Scene Depthを保持したまま画面効果後のModelを重ね、UIはその後に描く。
 		D3D12_CPU_DESCRIPTOR_HANDLE dsvHandle = m_dsvHeap->GetCPUDescriptorHandleForHeapStart();
 		m_commandList->OMSetRenderTargets(1, &rtvHandle, FALSE, &dsvHandle);
@@ -3507,6 +3816,38 @@ void DrawShadowMapPass() {
 			m_bloomHorizontalBlurSrvGpuHandle,
 			{},
 			fullscreenConstants);
+
+	}
+
+	/// <summary>
+	/// Effekseer EffectをScene Color・Scene Depthへ描画する。Bloomの前なので発光はBloomに乗る。
+	/// </summary>
+	void DrawEffekseerPass() {
+
+		const DirectX::XMFLOAT3 forward = {
+			m_camera.target.x - m_camera.eye.x,
+			m_camera.target.y - m_camera.eye.y,
+			m_camera.target.z - m_camera.eye.z
+		};
+		CoreCameraData camera{};
+		camera.position[0] = m_camera.eye.x;
+		camera.position[1] = m_camera.eye.y;
+		camera.position[2] = m_camera.eye.z;
+		camera.forward[0] = forward.x;
+		camera.forward[1] = forward.y;
+		camera.forward[2] = forward.z;
+		camera.up[0] = m_camera.up.x;
+		camera.up[1] = m_camera.up.y;
+		camera.up[2] = m_camera.up.z;
+		camera.fovYDegrees = m_camera.fovY;
+		camera.nearZ = m_camera.nearZ;
+		camera.farZ = m_camera.farZ;
+		if (m_effekseer.Draw(m_commandList.Get(), camera, m_clientWidth, m_clientHeight, m_frameIndex)) {
+
+			// EffekseerはDescriptor Heap・Root Signature・Vertex Bufferを差し替えるため、Engineの共通状態へ戻す。
+			SetCommonGraphicsState();
+
+		}
 
 	}
 
@@ -3624,11 +3965,7 @@ void DrawShadowMapPass() {
 			m_commandList->SetGraphicsRootDescriptorTable(2, secondSourceSrvHandle);
 
 		}
-		m_commandList->SetGraphicsRoot32BitConstants(
-			7,
-			static_cast<UINT>(sizeof(MaterialConstants) / sizeof(float)),
-			&fullscreenConstants,
-			0);
+		m_materialConstants.Bind(m_commandList.Get(), fullscreenConstants);
 		DrawFullscreenQuad();
 
 		TransitionResource(
@@ -3642,7 +3979,8 @@ void DrawShadowMapPass() {
 	/// Model Passを描画する。
 	/// </summary>
 	/// <param name="blendMode">適用するOpaque / Transparent / Additive Blend Mode</param>
-void DrawModelPass(BlendMode blendMode) {
+	/// <param name="receivesDecals">不透明Passで受信面と対象外を分ける</param>
+void DrawModelPass(BlendMode blendMode, bool receivesDecals = true) {
 
 		if (blendMode == BlendMode::Transparent) {
 
@@ -3655,7 +3993,7 @@ void DrawModelPass(BlendMode blendMode) {
 
 				// 頂点シェーダーで使う行列用ConstantBufferをモデルごとに切り替える。
 				const ModelInstance& model = m_modelInstances[drawItem.modelIndex];
-				if (!model.enabled || model.visual.renderLayer != CoreRenderLayer_Scene) {
+				if (!model.enabled || model.visual.renderLayer != CoreRenderLayer_Scene || model.visual.receivesDecals != receivesDecals) {
 
 					continue;
 
@@ -3681,7 +4019,7 @@ void DrawModelPass(BlendMode blendMode) {
 
 		}
 
-		DrawInstancedModelPass();
+		DrawInstancedModelPass(receivesDecals);
 
 	}
 
@@ -3928,11 +4266,7 @@ void DrawModelPass(BlendMode blendMode) {
 		m_commandList->SetGraphicsRootDescriptorTable(
 			6,
 			m_shadowMapSrvGpuHandle);
-		m_commandList->SetGraphicsRoot32BitConstants(
-			7,
-			static_cast<UINT>(sizeof(MaterialConstants) / sizeof(float)),
-			&material.constants,
-			0);
+		m_materialConstants.Bind(m_commandList.Get(), material.constants);
 		if (useSkinning) {
 
 			SetMorphTargetConstants(subMesh, morphTargetNames, morphPlayback);
@@ -3943,6 +4277,59 @@ void DrawModelPass(BlendMode blendMode) {
 
 	}
 
+	/// <summary>
+	/// 固定MeshのGroupをPassの近い側から並べ、画面外だけのGroupを外す。
+	/// </summary>
+	/// <param name="shadow">Lightの範囲を使うか</param>
+	/// <returns>描くGroupのIndex一覧</returns>
+	std::vector<UINT> VisibleInstanceGroups(bool shadow) const {
+
+		std::vector<UINT> result;
+		for (UINT index = 0; index < m_instancedModelGroups.size(); ++index) {
+
+			const auto& group = m_instancedModelGroups[index];
+			if (!group.instances.empty() && (!group.visibility.IsPrepared() || !group.visibility.Ranges(shadow, m_shadowCascadeIndex).empty())) {
+
+				result.push_back(index);
+
+			}
+
+		}
+		const auto depth = [&](UINT index) {
+
+			const auto& visibility = m_instancedModelGroups[index].visibility;
+			return visibility.IsPrepared() ? visibility.Ranges(shadow, m_shadowCascadeIndex).front().depth : -std::numeric_limits<float>::max();
+
+		};
+		std::sort(result.begin(), result.end(), [&](UINT left, UINT right) {
+
+			return depth(left) != depth(right) ? depth(left) < depth(right) : left < right;
+
+		});
+		return result;
+
+	}
+	/// <summary>
+	/// 可視個体の連続範囲だけを固定Instance Bufferから描く。
+	/// </summary>
+	/// <param name="group">描画条件と可視範囲</param>
+	/// <param name="subMesh">描くMesh</param>
+	/// <param name="shadow">Lightの可視範囲を使うか</param>
+	void DrawVisibleInstances(const InstancedModelGroup& group, const SubMesh& subMesh, bool shadow) {
+
+		if (!group.visibility.IsPrepared()) {
+
+			m_commandList->DrawIndexedInstanced(subMesh.indexCount, static_cast<UINT>(group.instances.size()), subMesh.startIndex, 0, 0);
+			return;
+
+		}
+		for (const auto& range : group.visibility.Ranges(shadow, m_shadowCascadeIndex)) {
+
+			m_commandList->DrawIndexedInstanced(subMesh.indexCount, range.count, subMesh.startIndex, 0, range.first);
+
+		}
+
+	}
 	/// <summary>
 	/// Instanced Shadow Passを描画する。
 	/// </summary>
@@ -3961,7 +4348,7 @@ void DrawModelPass(BlendMode blendMode) {
 
 		}
 
-		for (UINT groupIndex = 0; groupIndex < m_instancedModelGroups.size(); ++groupIndex) {
+		for (UINT groupIndex : VisibleInstanceGroups(true)) {
 
 			const InstancedModelGroup& group = m_instancedModelGroups[groupIndex];
 			if (group.instances.empty()) {
@@ -4002,6 +4389,7 @@ void DrawModelPass(BlendMode blendMode) {
 				}
 
 				const SubMesh& subMesh = m_subMeshes[drawItem.subMeshIndex];
+				BindShadowMaterial(ResolveMaterial(group, subMesh), group.useSkinning, true);
 				if (group.useSkinning) {
 
 					SetMorphTargetConstants(
@@ -4010,12 +4398,7 @@ void DrawModelPass(BlendMode blendMode) {
 						group.morphPlayback);
 
 				}
-				m_commandList->DrawIndexedInstanced(
-					subMesh.indexCount,
-					static_cast<UINT>(group.instances.size()),
-					subMesh.startIndex,
-					0,
-					0);
+				DrawVisibleInstances(group, subMesh, true);
 
 			}
 
@@ -4026,9 +4409,30 @@ void DrawModelPass(BlendMode blendMode) {
 	}
 
 	/// <summary>
+	/// 通常描画と同じAlpha閾値とTextureを影の切り抜きへ渡す。
+	/// </summary>
+	/// <param name="material">解決済みの描画Material</param>
+	/// <param name="skinning">骨変形を使うか</param>
+	/// <param name="instancing">Instance用の頂点入力を使うか</param>
+	void BindShadowMaterial(const Material& material, bool skinning, bool instancing) {
+
+		// 固定Meshは通常描画と同じ前面だけを使い、葉だけAlphaを切り抜く。
+		const bool alphaCutout = material.constants.alphaCutoff > 0;
+		ID3D12PipelineState* pipeline = skinning
+			? (instancing ? m_pipelineStateManager.GetSkinnedInstancedShadowPipelineState(alphaCutout) : m_pipelineStateManager.GetSkinnedShadowPipelineState(alphaCutout))
+			: (instancing ? m_pipelineStateManager.GetInstancedShadowPipelineState(alphaCutout) : m_pipelineStateManager.GetShadowPipelineState(alphaCutout));
+		m_commandList->SetPipelineState(pipeline);
+
+		m_commandList->SetGraphicsRootDescriptorTable(1, m_textures[material.baseTextureIndex].srvGpuHandle);
+		m_materialConstants.Bind(m_commandList.Get(), material.constants);
+
+	}
+
+	/// <summary>
 	/// Instanced Model Passを描画する。
 	/// </summary>
-	void DrawInstancedModelPass() {
+	/// <param name="receivesDecals">投影を受ける配置群を描くか</param>
+	void DrawInstancedModelPass(bool receivesDecals) {
 
 		if (m_instancedModelGroups.empty()) {
 
@@ -4038,15 +4442,15 @@ void DrawModelPass(BlendMode blendMode) {
 
 		if (!m_gpuInstancingEnabled) {
 
-			DrawNonInstancedModelPass(BlendMode::Opaque);
+			DrawNonInstancedModelPass(BlendMode::Opaque, receivesDecals);
 			return;
 
 		}
 
-		for (UINT groupIndex = 0; groupIndex < m_instancedModelGroups.size(); ++groupIndex) {
+		for (UINT groupIndex : VisibleInstanceGroups(false)) {
 
 			const InstancedModelGroup& group = m_instancedModelGroups[groupIndex];
-			if (group.instances.empty()) {
+			if (group.instances.empty() || group.receivesDecals != receivesDecals) {
 
 				continue;
 
@@ -4106,11 +4510,7 @@ void DrawModelPass(BlendMode blendMode) {
 				m_commandList->SetGraphicsRootDescriptorTable(
 					6,
 					m_shadowMapSrvGpuHandle);
-				m_commandList->SetGraphicsRoot32BitConstants(
-					7,
-					static_cast<UINT>(sizeof(MaterialConstants) / sizeof(float)),
-					&material.constants,
-					0);
+				m_materialConstants.Bind(m_commandList.Get(), material.constants);
 				if (group.useSkinning) {
 
 					SetMorphTargetConstants(
@@ -4119,12 +4519,7 @@ void DrawModelPass(BlendMode blendMode) {
 						group.morphPlayback);
 
 				}
-				m_commandList->DrawIndexedInstanced(
-					subMesh.indexCount,
-					static_cast<UINT>(group.instances.size()),
-					subMesh.startIndex,
-					0,
-					0);
+				DrawVisibleInstances(group, subMesh, false);
 
 			}
 
@@ -4214,11 +4609,7 @@ void DrawModelPass(BlendMode blendMode) {
 				m_commandList->SetGraphicsRootDescriptorTable(
 					6,
 					m_shadowMapSrvGpuHandle);
-				m_commandList->SetGraphicsRoot32BitConstants(
-					7,
-					static_cast<UINT>(sizeof(MaterialConstants) / sizeof(float)),
-					&material.constants,
-					0);
+				m_materialConstants.Bind(m_commandList.Get(), material.constants);
 				if (group.useSkinning) {
 
 					SetMorphTargetConstants(
@@ -4259,6 +4650,12 @@ void DrawModelPass(BlendMode blendMode) {
 
 			for (size_t instanceIndex = 0; instanceIndex < group.instances.size(); ++instanceIndex) {
 
+				if (!group.visibility.Contains(instanceIndex, true, m_shadowCascadeIndex)) {
+
+					continue;
+
+				}
+
 				m_commandList->SetGraphicsRootConstantBufferView(
 					0,
 					group.nonInstancedConstantBuffers[instanceIndex][m_frameIndex]->GetGPUVirtualAddress());
@@ -4279,6 +4676,7 @@ void DrawModelPass(BlendMode blendMode) {
 					}
 
 					const SubMesh& subMesh = m_subMeshes[drawItem.subMeshIndex];
+					BindShadowMaterial(ResolveMaterial(group, subMesh), group.useSkinning, false);
 					if (group.useSkinning) {
 
 						SetMorphTargetConstants(
@@ -4302,7 +4700,8 @@ void DrawModelPass(BlendMode blendMode) {
 	/// Non Instanced Model Passを描画する。
 	/// </summary>
 	/// <param name="blendMode">適用するOpaque / Transparent / Additive Blend Mode</param>
-	void DrawNonInstancedModelPass(BlendMode blendMode) {
+	/// <param name="receivesDecals">不透明面の受信設定。透過面では使わない</param>
+	void DrawNonInstancedModelPass(BlendMode blendMode, bool receivesDecals = true) {
 
 		m_commandList->IASetVertexBuffers(0, 1, &m_vertexBufferView);
 		const std::vector<InstancedSubMeshDrawItem>& drawItems =
@@ -4313,8 +4712,19 @@ void DrawModelPass(BlendMode blendMode) {
 		for (UINT groupIndex = 0; groupIndex < m_instancedModelGroups.size(); ++groupIndex) {
 
 			const InstancedModelGroup& group = m_instancedModelGroups[groupIndex];
+			if (blendMode == BlendMode::Opaque && group.receivesDecals != receivesDecals) {
+
+				continue;
+
+			}
 
 			for (size_t instanceIndex = 0; instanceIndex < group.instances.size(); ++instanceIndex) {
+
+				if (!group.visibility.Contains(instanceIndex, false)) {
+
+					continue;
+
+				}
 
 				m_commandList->SetGraphicsRootConstantBufferView(
 					0,
@@ -4363,11 +4773,7 @@ void DrawModelPass(BlendMode blendMode) {
 
 			m_commandList->SetPipelineState(m_pipelineStateManager.GetFullscreenPipelineState());
 			m_commandList->SetGraphicsRootDescriptorTable(1, m_sceneColorSrvGpuHandle);
-			m_commandList->SetGraphicsRoot32BitConstants(
-				7,
-				static_cast<UINT>(sizeof(MaterialConstants) / sizeof(float)),
-				&fullscreenConstants,
-				0);
+			m_materialConstants.Bind(m_commandList.Get(), fullscreenConstants);
 			DrawFullscreenQuad();
 			return;
 
@@ -4377,11 +4783,7 @@ void DrawModelPass(BlendMode blendMode) {
 		m_commandList->SetPipelineState(m_pipelineStateManager.GetBloomCompositePipelineState());
 		m_commandList->SetGraphicsRootDescriptorTable(1, m_sceneColorSrvGpuHandle);
 		m_commandList->SetGraphicsRootDescriptorTable(2, m_bloomVerticalBlurSrvGpuHandle);
-		m_commandList->SetGraphicsRoot32BitConstants(
-			7,
-			static_cast<UINT>(sizeof(MaterialConstants) / sizeof(float)),
-			&fullscreenConstants,
-			0);
+		m_materialConstants.Bind(m_commandList.Get(), fullscreenConstants);
 		DrawFullscreenQuad();
 
 	}
@@ -4444,11 +4846,7 @@ void DrawModelPass(BlendMode blendMode) {
 			MaterialConstants copyConstants{};
 			m_commandList->SetPipelineState(m_pipelineStateManager.GetFullscreenPipelineState());
 		m_commandList->SetGraphicsRootDescriptorTable(1, finalSourceSrv);
-		m_commandList->SetGraphicsRoot32BitConstants(
-			7,
-			static_cast<UINT>(sizeof(MaterialConstants) / sizeof(float)),
-			&copyConstants,
-			0);
+		m_materialConstants.Bind(m_commandList.Get(), copyConstants);
 		DrawFullscreenQuad();
 
 	}
@@ -4456,13 +4854,14 @@ void DrawModelPass(BlendMode blendMode) {
 	/// <summary>
 	/// Fullscreen Quadを描画する。
 	/// </summary>
-	void DrawFullscreenQuad() {
+	/// <param name="scissor">部分描画の矩形。nullは全画面</param>
+	void DrawFullscreenQuad(const D3D12_RECT* scissor = nullptr) {
 
 		m_commandList->IASetVertexBuffers(0, 0, nullptr);
 		m_commandList->IASetIndexBuffer(nullptr);
 		m_commandList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
 		m_commandList->RSSetViewports(1, &m_viewport);
-		m_commandList->RSSetScissorRects(1, &m_scissorRect);
+		m_commandList->RSSetScissorRects(1, scissor != nullptr ? scissor : &m_scissorRect);
 		m_commandList->DrawInstanced(6, 1, 0, 0);
 
 	}
@@ -4628,6 +5027,37 @@ void DrawModelPass(BlendMode blendMode) {
 
 	}
 	/// <summary>
+	/// 受信設定を保持し、通常Modelは即時、Instanced Modelは次の再構築で描画群を分ける。
+	/// </summary>
+	/// <param name="modelId">対象Model ID</param>
+	/// <param name="receivesDecals">投影を受けるか</param>
+	void SetModelReceivesDecals(std::uint64_t modelId, bool receivesDecals) {
+
+		RuntimeModelDefinition& definition = FindRuntimeModelDefinition(modelId);
+		if (definition.visual.receivesDecals == receivesDecals) {
+
+			return;
+
+		}
+		definition.visual.receivesDecals = receivesDecals;
+		for (ModelInstance& model : m_modelInstances) {
+
+			if (model.runtimeId == modelId) {
+
+				model.visual.receivesDecals = receivesDecals;
+
+			}
+
+		}
+		if (definition.settings.useInstancing) {
+
+			// 異なる受信設定を同じDrawへ混ぜない。毎Frameでなく設定変更時だけ再構築する。
+			m_modelResourcesDirty = true;
+
+		}
+
+	}
+	/// <summary>
 	/// 共有Materialを触らずInstance固有の色・Alpha・合成を設定する。
 	/// </summary>
 	/// <param name="modelId">対象ModelのRuntime ID</param>
@@ -4711,6 +5141,8 @@ void DrawModelPass(BlendMode blendMode) {
 
 		}
 
+			// GPUが使い終わった後で、Effekseerが持つTexture・Pipelineを解放する。
+			m_effekseer.Shutdown();
 			m_debugUi.Shutdown();
 			m_spriteRenderer.Shutdown();
 			UnmapConstantBuffers();
@@ -4722,6 +5154,16 @@ void DrawModelPass(BlendMode blendMode) {
 			m_fenceEvent = nullptr;
 
 		}
+
+	}
+
+	/// <summary>
+	/// Effekseer Systemを参照する。所有権はRendererに残る。
+	/// </summary>
+	/// <returns>Effekseer Systemへの参照</returns>
+	EffekseerSystem& Effekseer() {
+
+		return m_effekseer;
 
 	}
 
@@ -4961,8 +5403,10 @@ private:
 	/// FullscreenのPSOを初回だけ作り、以降はCacheから返す。
 	/// </summary>
 	/// <param name="material">対象Material</param>
+	/// <param name="decal">MaterialのAlpha / 加算合成で投影するか</param>
+	/// <param name="hdrTarget">投影のHDR / LDR出力形式</param>
 	/// <returns>Cacheが所有するPSO</returns>
-	ComPtr<ID3D12PipelineState> ResolveFullscreenPipelineState(const RuntimeMaterialResource& material) {
+	ComPtr<ID3D12PipelineState> ResolveFullscreenPipelineState(const RuntimeMaterialResource& material, bool decal = false, bool hdrTarget = false) {
 
 		if (!material.customShader) {
 
@@ -4976,7 +5420,7 @@ private:
 			return pipeline;
 
 		}
-		const std::string key = CoreUtilities::PathToUtf8(material.customShaderPath);
+		const std::string key = CoreUtilities::PathToUtf8(material.customShaderPath) + (decal ? ":decal:" + std::to_string(static_cast<int>(material.material.blendMode)) + (hdrTarget ? ":hdr" : ":ldr") : ":opaque");
 		const auto cached = m_customFullscreenPipelineStates.find(key);
 		if (cached != m_customFullscreenPipelineStates.end()) {
 
@@ -4984,7 +5428,7 @@ private:
 
 		}
 		ComPtr<ID3D12PipelineState> pipeline = m_pipelineStateManager.CreateCustomFullscreenPipelineState(
-			material.customPixelShader.data(), material.customPixelShader.size());
+			material.customPixelShader.data(), material.customPixelShader.size(), decal && hdrTarget, decal ? material.material.blendMode : BlendMode::Opaque);
 		m_customFullscreenPipelineStates.emplace(key, pipeline);
 		return pipeline;
 
@@ -5351,7 +5795,7 @@ private:
 
 		D3D12_DESCRIPTOR_HEAP_DESC rtvHeapDesc{};
 		rtvHeapDesc.Type = D3D12_DESCRIPTOR_HEAP_TYPE_RTV;
-		rtvHeapDesc.NumDescriptors = MaximumFrameBufferCount + 6;
+		rtvHeapDesc.NumDescriptors = MaximumFrameBufferCount + 7;
 
 		ThrowIfFailed(m_device->CreateDescriptorHeap(&rtvHeapDesc, IID_PPV_ARGS(&m_rtvHeap)), "CreateDescriptorHeap RTV");
 
@@ -5487,6 +5931,16 @@ private:
 	}
 
 	/// <summary>
+	/// SceneColorと同じHDR FormatのFog合成先を作る。
+	/// </summary>
+	void CreateFogColorTexture() {
+
+		CreatePostEffectTexture(m_fogColorTexture, m_fogColorRtvHandle, m_fogColorSrvGpuHandle,
+			FogColorRtvIndex, FogColorSrvIndex, "CreateCommittedResource FogColorTexture", SceneColorFormat);
+
+	}
+
+	/// <summary>
 	/// Post Process Pipelinesを生成する。
 	/// </summary>
 	void CreatePostProcessPipelines() {
@@ -5578,7 +6032,7 @@ private:
 		// DepthBufferを描画時に使うためのViewを置くDescriptorHeapを作る。
 		D3D12_DESCRIPTOR_HEAP_DESC dsvHeapDesc{};
 		dsvHeapDesc.Type = D3D12_DESCRIPTOR_HEAP_TYPE_DSV;
-		dsvHeapDesc.NumDescriptors = 2;
+		dsvHeapDesc.NumDescriptors = 1;
 
 		ThrowIfFailed(m_device->CreateDescriptorHeap(&dsvHeapDesc, IID_PPV_ARGS(&m_dsvHeap)), "CreateDescriptorHeap DSV");
 
@@ -5599,7 +6053,7 @@ private:
 		resourceDesc.Height = m_clientHeight;
 		resourceDesc.DepthOrArraySize = 1;
 		resourceDesc.MipLevels = 1;
-		resourceDesc.Format = DepthBufferFormat;
+		resourceDesc.Format = DXGI_FORMAT_R32_TYPELESS;
 		resourceDesc.SampleDesc.Count = 1;
 		resourceDesc.SampleDesc.Quality = 0;
 		resourceDesc.Layout = D3D12_TEXTURE_LAYOUT_UNKNOWN;
@@ -5629,6 +6083,25 @@ private:
 			m_depthBuffer.Get(),
 			&dsvDesc,
 			m_dsvHeap->GetCPUDescriptorHandleForHeapStart());
+		D3D12_SHADER_RESOURCE_VIEW_DESC depthSrv{};
+		depthSrv.Format = DXGI_FORMAT_R32_FLOAT;
+		depthSrv.ViewDimension = D3D12_SRV_DIMENSION_TEXTURE2D;
+		depthSrv.Shader4ComponentMapping = D3D12_DEFAULT_SHADER_4_COMPONENT_MAPPING;
+		depthSrv.Texture2D.MipLevels = 1;
+		auto depthCpu = m_srvHeap->GetCPUDescriptorHandleForHeapStart();
+		depthCpu.ptr += static_cast<SIZE_T>(SceneDepthSrvIndex) * m_srvDescriptorSize;
+		m_sceneDepthSrvGpuHandle = m_srvHeap->GetGPUDescriptorHandleForHeapStart();
+		m_sceneDepthSrvGpuHandle.ptr += static_cast<UINT64>(SceneDepthSrvIndex) * m_srvDescriptorSize;
+		m_device->CreateShaderResourceView(m_depthBuffer.Get(), &depthSrv, depthCpu);
+		// 後描画の投影が人物へ付かないよう、受信面の深度だけを同じ精度で保存する。
+		resourceDesc.Flags = D3D12_RESOURCE_FLAG_NONE;
+		ThrowIfFailed(m_device->CreateCommittedResource(&heapProperties, D3D12_HEAP_FLAG_NONE, &resourceDesc,
+			D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE, nullptr, IID_PPV_ARGS(&m_decalReceiverDepth)), "Create decal receiver depth");
+		auto receiverCpu = m_srvHeap->GetCPUDescriptorHandleForHeapStart();
+		receiverCpu.ptr += static_cast<SIZE_T>(DecalReceiverDepthSrvIndex) * m_srvDescriptorSize;
+		m_decalReceiverDepthSrvGpuHandle = m_srvHeap->GetGPUDescriptorHandleForHeapStart();
+		m_decalReceiverDepthSrvGpuHandle.ptr += static_cast<UINT64>(DecalReceiverDepthSrvIndex) * m_srvDescriptorSize;
+		m_device->CreateShaderResourceView(m_decalReceiverDepth.Get(), &depthSrv, receiverCpu);
 
 	}
 
@@ -5714,72 +6187,11 @@ private:
 	/// </summary>
 	void CreateShadowMap() {
 
-		D3D12_HEAP_PROPERTIES heapProperties{};
-		heapProperties.Type = D3D12_HEAP_TYPE_DEFAULT;
-		heapProperties.CPUPageProperty = D3D12_CPU_PAGE_PROPERTY_UNKNOWN;
-		heapProperties.MemoryPoolPreference = D3D12_MEMORY_POOL_UNKNOWN;
-		heapProperties.CreationNodeMask = 1;
-		heapProperties.VisibleNodeMask = 1;
-
-		D3D12_RESOURCE_DESC resourceDesc{};
-		resourceDesc.Dimension = D3D12_RESOURCE_DIMENSION_TEXTURE2D;
-		resourceDesc.Alignment = 0;
-		resourceDesc.Width = m_shadowMapSize;
-		resourceDesc.Height = m_shadowMapSize;
-		resourceDesc.DepthOrArraySize = 1;
-		resourceDesc.MipLevels = 1;
-		resourceDesc.Format = ShadowMapResourceFormat;
-		resourceDesc.SampleDesc.Count = 1;
-		resourceDesc.SampleDesc.Quality = 0;
-		resourceDesc.Layout = D3D12_TEXTURE_LAYOUT_UNKNOWN;
-		resourceDesc.Flags = D3D12_RESOURCE_FLAG_ALLOW_DEPTH_STENCIL;
-
-		D3D12_CLEAR_VALUE clearValue{};
-		clearValue.Format = ShadowMapDepthFormat;
-		clearValue.DepthStencil.Depth = 1.0f;
-		clearValue.DepthStencil.Stencil = 0;
-
-		ThrowIfFailed(m_device->CreateCommittedResource(
-			&heapProperties,
-			D3D12_HEAP_FLAG_NONE,
-			&resourceDesc,
-			D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE,
-			&clearValue,
-			IID_PPV_ARGS(&m_shadowMap)), "CreateCommittedResource ShadowMap");
-
-		D3D12_DEPTH_STENCIL_VIEW_DESC dsvDesc{};
-		dsvDesc.Format = ShadowMapDepthFormat;
-		dsvDesc.ViewDimension = D3D12_DSV_DIMENSION_TEXTURE2D;
-
-		m_shadowDsvHandle = m_dsvHeap->GetCPUDescriptorHandleForHeapStart();
-		m_shadowDsvHandle.ptr += m_device->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_DSV);
-		m_device->CreateDepthStencilView(m_shadowMap.Get(), &dsvDesc, m_shadowDsvHandle);
-
-		D3D12_SHADER_RESOURCE_VIEW_DESC srvDesc{};
-		srvDesc.Shader4ComponentMapping = D3D12_DEFAULT_SHADER_4_COMPONENT_MAPPING;
-		srvDesc.Format = ShadowMapSrvFormat;
-		srvDesc.ViewDimension = D3D12_SRV_DIMENSION_TEXTURE2D;
-		srvDesc.Texture2D.MipLevels = 1;
-
-		D3D12_CPU_DESCRIPTOR_HANDLE srvCpuHandle = m_srvHeap->GetCPUDescriptorHandleForHeapStart();
-		srvCpuHandle.ptr += static_cast<SIZE_T>(ShadowMapSrvIndex) * m_srvDescriptorSize;
-
+		auto srv = m_srvHeap->GetCPUDescriptorHandleForHeapStart();
+		srv.ptr += static_cast<SIZE_T>(ShadowMapSrvIndex) * m_srvDescriptorSize;
 		m_shadowMapSrvGpuHandle = m_srvHeap->GetGPUDescriptorHandleForHeapStart();
 		m_shadowMapSrvGpuHandle.ptr += static_cast<UINT64>(ShadowMapSrvIndex) * m_srvDescriptorSize;
-
-		m_device->CreateShaderResourceView(m_shadowMap.Get(), &srvDesc, srvCpuHandle);
-
-		m_shadowViewport.TopLeftX = 0.0f;
-		m_shadowViewport.TopLeftY = 0.0f;
-		m_shadowViewport.Width = static_cast<float>(m_shadowMapSize);
-		m_shadowViewport.Height = static_cast<float>(m_shadowMapSize);
-		m_shadowViewport.MinDepth = 0.0f;
-		m_shadowViewport.MaxDepth = 1.0f;
-
-		m_shadowScissorRect.left = 0;
-		m_shadowScissorRect.top = 0;
-		m_shadowScissorRect.right = static_cast<LONG>(m_shadowMapSize);
-		m_shadowScissorRect.bottom = static_cast<LONG>(m_shadowMapSize);
+		m_cascadedShadowMap.Initialize(m_device.Get(), m_shadowMapSize, srv);
 
 	}
 
@@ -5797,7 +6209,7 @@ private:
 				return textureIndex;
 
 			}
-			if (m_textures.size() < MorphTargetSrvIndex) {
+			if (m_textures.size() < DecalReceiverDepthSrvIndex) {
 
 				return static_cast<UINT>(m_textures.size());
 
@@ -5850,6 +6262,11 @@ private:
 
 			// Model再構築で確定したPathに加え、Model外で生存しているRuntime Resourceの参照を収集する。
 			std::unordered_set<std::wstring> liveTextureKeys = m_modelTextureCacheKeys;
+			if (!m_skyboxTextureCacheKey.empty()) {
+
+				liveTextureKeys.insert(m_skyboxTextureCacheKey);
+
+			}
 			for (const RuntimeSprite& sprite : m_runtimeSprites) {
 
 				if (!sprite.textureCacheKey.empty()) {
@@ -6406,6 +6823,7 @@ private:
 		m_skinnedVertexShader = FileLoader::LoadBinaryFile(L"Shaders/SkinnedVertexShader.cso");
 		m_skinnedInstancedVertexShader = FileLoader::LoadBinaryFile(L"Shaders/SkinnedInstancedVertexShader.cso");
 		m_shadowVertexShader = FileLoader::LoadBinaryFile(L"Shaders/ShadowVertexShader.cso");
+		m_shadowPixelShader = FileLoader::LoadBinaryFile(L"Shaders/ShadowPixelShader.cso");
 		m_instancedShadowVertexShader = FileLoader::LoadBinaryFile(L"Shaders/InstancedShadowVertexShader.cso");
 		m_skinnedShadowVertexShader = FileLoader::LoadBinaryFile(L"Shaders/SkinnedShadowVertexShader.cso");
 		m_skinnedInstancedShadowVertexShader =
@@ -6431,7 +6849,7 @@ private:
 
 		}
 
-		D3D12_ROOT_PARAMETER rootParameters[11]{};
+		D3D12_ROOT_PARAMETER rootParameters[14]{};
 		rootParameters[0].ParameterType = D3D12_ROOT_PARAMETER_TYPE_CBV;
 		rootParameters[0].Descriptor.ShaderRegister = 0;
 		rootParameters[0].Descriptor.RegisterSpace = 0;
@@ -6474,10 +6892,9 @@ private:
 		rootParameters[6].ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
 
 		// PixelShaderへMaterialの色や光沢パラメータを渡す。
-		rootParameters[7].ParameterType = D3D12_ROOT_PARAMETER_TYPE_32BIT_CONSTANTS;
-		rootParameters[7].Constants.ShaderRegister = 1;
-		rootParameters[7].Constants.RegisterSpace = 0;
-		rootParameters[7].Constants.Num32BitValues = static_cast<UINT>(sizeof(MaterialConstants) / sizeof(float));
+		rootParameters[7].ParameterType = D3D12_ROOT_PARAMETER_TYPE_CBV;
+		rootParameters[7].Descriptor.ShaderRegister = 1;
+		rootParameters[7].Descriptor.RegisterSpace = 0;
 		rootParameters[7].ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
 
 		// VertexShaderへSkinning用のBone Matrix Paletteを渡す。
@@ -6499,8 +6916,21 @@ private:
 		rootParameters[10].Constants.Num32BitValues =
 			static_cast<UINT>(sizeof(MorphConstants) / sizeof(UINT));
 		rootParameters[10].ShaderVisibility = D3D12_SHADER_VISIBILITY_VERTEX;
+		// 投影とMaterialを同じPSで使えるよう、投影定数だけをb4へ分ける。
+		rootParameters[11].ParameterType = D3D12_ROOT_PARAMETER_TYPE_CBV;
+		rootParameters[11].Descriptor.ShaderRegister = 4;
+		rootParameters[11].ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
 
-		D3D12_STATIC_SAMPLER_DESC samplerDescs[3]{};
+		// 全Draw共通の投影はb5、影を描く段番号だけはVertex用b6へ渡す。
+		rootParameters[12].ParameterType = D3D12_ROOT_PARAMETER_TYPE_CBV;
+		rootParameters[12].Descriptor.ShaderRegister = 5;
+		rootParameters[12].ShaderVisibility = D3D12_SHADER_VISIBILITY_ALL;
+		rootParameters[13].ParameterType = D3D12_ROOT_PARAMETER_TYPE_32BIT_CONSTANTS;
+		rootParameters[13].Constants.ShaderRegister = 6;
+		rootParameters[13].Constants.Num32BitValues = 1;
+		rootParameters[13].ShaderVisibility = D3D12_SHADER_VISIBILITY_VERTEX;
+
+		D3D12_STATIC_SAMPLER_DESC samplerDescs[4]{};
 		samplerDescs[0].Filter = D3D12_FILTER_MIN_MAG_MIP_POINT;
 		samplerDescs[0].AddressU = D3D12_TEXTURE_ADDRESS_MODE_WRAP;
 		samplerDescs[0].AddressV = D3D12_TEXTURE_ADDRESS_MODE_WRAP;
@@ -6524,9 +6954,13 @@ private:
 		samplerDescs[2] = samplerDescs[1];
 		samplerDescs[2].Filter = D3D12_FILTER_MIN_MAG_MIP_LINEAR;
 		samplerDescs[2].ShaderRegister = 2;
+		samplerDescs[3] = samplerDescs[1];
+		samplerDescs[3].Filter = D3D12_FILTER_COMPARISON_MIN_MAG_LINEAR_MIP_POINT;
+		samplerDescs[3].ComparisonFunc = D3D12_COMPARISON_FUNC_LESS_EQUAL;
+		samplerDescs[3].ShaderRegister = 3;
 
 		// RootSignatureには、シェーダーへ渡すリソースの受け口を登録する。
-		// 今回はb0からb3、t0からt6、s0からs2を設定する。
+		// b0からb6、t0からt6、s0からs3を設定する。
 		D3D12_ROOT_SIGNATURE_DESC rootSignatureDesc{};
 		rootSignatureDesc.NumParameters = _countof(rootParameters);
 		rootSignatureDesc.pParameters = rootParameters;
@@ -6680,6 +7114,8 @@ private:
 		pipelineSettings.fullscreenVertexShaderData = m_fullscreenVertexShader.data();
 		pipelineSettings.fullscreenVertexShaderSize = m_fullscreenVertexShader.size();
 		pipelineSettings.shadowVertexShaderData = m_shadowVertexShader.data();
+		pipelineSettings.shadowPixelShaderData = m_shadowPixelShader.data();
+		pipelineSettings.shadowPixelShaderSize = m_shadowPixelShader.size();
 		pipelineSettings.shadowVertexShaderSize = m_shadowVertexShader.size();
 		pipelineSettings.instancedShadowVertexShaderData = m_instancedShadowVertexShader.data();
 		pipelineSettings.instancedShadowVertexShaderSize = m_instancedShadowVertexShader.size();
@@ -7420,6 +7856,7 @@ private:
 				}
 
 				LoadedModelInfo loadedModel{};
+				loadedModel.localBounds = InstanceVisibility::Measure(meshData.vertices);
 				loadedModel.subMeshStart = subMeshStart;
 				loadedModel.subMeshCount = static_cast<UINT>(m_subMeshes.size()) - subMeshStart;
 				loadedModel.materialStart = materialBase;
@@ -7577,7 +8014,7 @@ private:
 
 					if (model.enabled) {
 
-						AddInstancedModelInstance(setting, model);
+						AddInstancedModelInstance(setting, model, loadedModel.localBounds);
 
 					}
 
@@ -7785,9 +8222,10 @@ private:
 	/// </summary>
 	/// <param name="setting">適用対象1件の設定値</param>
 	/// <param name="model">更新または描画対象Model</param>
+	/// <param name="bounds">Import後のMesh境界</param>
 	void AddInstancedModelInstance(
 		const ModelLoadSettings& setting,
-		const ModelInstance& model) {
+		const ModelInstance& model, const VisibilityBounds& bounds) {
 
 		if (model.subMeshCount == 0) {
 
@@ -7800,6 +8238,7 @@ private:
 
 			if (group.modelKey == setting.modelKey &&
 				group.useSkinning == model.useSkinning &&
+				group.receivesDecals == model.visual.receivesDecals &&
 				group.materialOverrides == model.materialOverrides) {
 
 				targetGroup = &group;
@@ -7812,6 +8251,8 @@ private:
 		if (targetGroup == nullptr) {
 
 			InstancedModelGroup group;
+			group.receivesDecals = model.visual.receivesDecals;
+			group.localBounds = bounds;
 			group.modelKey = setting.modelKey;
 			group.subMeshStart = model.subMeshStart;
 			group.subMeshCount = model.subMeshCount;
@@ -7863,6 +8304,13 @@ private:
 		const UINT instanceBufferSize =
 			static_cast<UINT>(group.instances.size() * sizeof(InstanceData));
 		if (!group.hasNonOpaqueSubMeshes) {
+
+			// 頂点が変形するModelは静止Meshの境界で除外しない。
+			if (!group.useSkinning && !group.useMorphTargets && group.animationClips.empty()) {
+
+				group.visibility.Prepare(group.localBounds, group.instances);
+
+			}
 
 			CreateStaticBuffer(
 				group.instances.data(),
@@ -9492,78 +9940,6 @@ private:
 
 	}
 
-	/// <summary>
-	/// Directional Light View Projection Matrixを生成する。
-	/// </summary>
-	/// <returns>生成したDirectional Light View Projection Matrixを返す。</returns>
-	DirectX::XMMATRIX CreateDirectionalLightViewProjectionMatrix() const{
-
-		const DirectX::XMFLOAT3 lightDirectionFloat = m_sceneLightManager.GetDirectionalLightDirection();
-		DirectX::XMVECTOR lightDirection = DirectX::XMLoadFloat3(&lightDirectionFloat);
-		lightDirection = DirectX::XMVector3Normalize(lightDirection);
-
-		// Cameraが向いている地面方向(Y成分を除いた前方)を求める。真上や真下を向いて退化した場合はtarget方向だけで扱う。
-		const DirectX::XMVECTOR cameraEye = DirectX::XMLoadFloat3(&m_camera.eye);
-		const DirectX::XMVECTOR cameraTarget = DirectX::XMLoadFloat3(&m_camera.target);
-		DirectX::XMVECTOR groundForward = DirectX::XMVectorSubtract(cameraTarget, cameraEye);
-		groundForward = DirectX::XMVectorSetY(groundForward, 0.0f);
-		const bool hasGroundForward = DirectX::XMVectorGetX(DirectX::XMVector3LengthSq(groundForward)) > 1.0e-6f;
-		groundForward = hasGroundForward ? DirectX::XMVector3Normalize(groundForward) : DirectX::XMVectorZero();
-
-		// 影の範囲の中心を、Cameraの位置からCameraが向く方向へ影Sizeの0.4倍進めた点に置く。高さはCamera targetに合わせる。
-		DirectX::XMVECTOR shadowCenter = hasGroundForward
-			? DirectX::XMVectorAdd(cameraEye, DirectX::XMVectorScale(groundForward, m_shadowCameraSize * 0.4f))
-			: cameraTarget;
-		shadowCenter = DirectX::XMVectorSetY(shadowCenter, DirectX::XMVectorGetY(cameraTarget));
-
-		// Light空間の上方向は、Camera前方をLight方向に垂直な面へ射影したベクトルにする。範囲の長辺がCameraの向きに合う。
-		DirectX::XMVECTOR up = DirectX::XMVectorSubtract(
-			groundForward,
-			DirectX::XMVectorScale(lightDirection, DirectX::XMVectorGetX(DirectX::XMVector3Dot(groundForward, lightDirection))));
-		if (DirectX::XMVectorGetX(DirectX::XMVector3LengthSq(up)) < 1.0e-6f) {
-
-			up = DirectX::XMVectorSet(0.0f, 0.0f, 1.0f, 0.0f);
-			up = DirectX::XMVectorSubtract(
-				up,
-				DirectX::XMVectorScale(lightDirection, DirectX::XMVectorGetX(DirectX::XMVector3Dot(up, lightDirection))));
-			if (DirectX::XMVectorGetX(DirectX::XMVector3LengthSq(up)) < 1.0e-6f) {
-
-				up = DirectX::XMVectorSet(0.0f, 1.0f, 0.0f, 0.0f);
-
-			}
-
-		}
-		up = DirectX::XMVector3Normalize(up);
-
-		// Light空間のX/Y軸(LookAtLHと同じ向き)を作り、範囲の中心をShadow Mapの1 Texel刻みに丸めて移動中のチラつきを抑える。
-		const DirectX::XMVECTOR lightRight = DirectX::XMVector3Normalize(DirectX::XMVector3Cross(up, lightDirection));
-		const DirectX::XMVECTOR lightUp = DirectX::XMVector3Cross(lightDirection, lightRight);
-		const float texelSize = m_shadowCameraSize / static_cast<float>(m_shadowMapSize > 0 ? m_shadowMapSize : 1);
-		const float centerX = DirectX::XMVectorGetX(DirectX::XMVector3Dot(shadowCenter, lightRight));
-		const float centerY = DirectX::XMVectorGetX(DirectX::XMVector3Dot(shadowCenter, lightUp));
-		const float centerZ = DirectX::XMVectorGetX(DirectX::XMVector3Dot(shadowCenter, lightDirection));
-		const float snappedX = std::floor(centerX / texelSize) * texelSize;
-		const float snappedY = std::floor(centerY / texelSize) * texelSize;
-		const DirectX::XMVECTOR target = DirectX::XMVectorAdd(
-			DirectX::XMVectorAdd(
-				DirectX::XMVectorScale(lightRight, snappedX),
-				DirectX::XMVectorScale(lightUp, snappedY)),
-			DirectX::XMVectorScale(lightDirection, centerZ));
-
-		const DirectX::XMVECTOR eye = DirectX::XMVectorSubtract(
-			target,
-			DirectX::XMVectorScale(lightDirection, m_shadowCameraDistance));
-
-		const DirectX::XMMATRIX lightView = DirectX::XMMatrixLookAtLH(eye, target, up);
-		const DirectX::XMMATRIX lightProjection = DirectX::XMMatrixOrthographicLH(
-			m_shadowCameraSize,
-			m_shadowCameraSize,
-			m_shadowCameraNearZ,
-			m_shadowCameraFarZ);
-
-		return lightView * lightProjection;
-
-	}
 
 	/// <summary>
 	/// Screen Uiを構築する。
@@ -9598,6 +9974,8 @@ private:
 				runtimeSprite.data.color[3]
 			};
 			sprite.layer = runtimeSprite.data.layer;
+			sprite.usesRadialFill = runtimeSprite.data.radialFillEnabled != 0;
+			sprite.radialFill = runtimeSprite.data.radialFill;
 				m_spriteRenderer.DrawSprite(sprite);
 
 			}
@@ -9767,9 +10145,14 @@ private:
 				AppendPhysicsDebugBox(debugShape);
 
 			}
-			else {
+			else if (debugShape.shapeType == PhysicsShapeType::Capsule) {
 
 				AppendPhysicsDebugCapsule(debugShape);
+
+			}
+			else {
+
+				AppendPhysicsDebugRoundShape(debugShape);
 
 			}
 
@@ -9903,6 +10286,45 @@ private:
 			{ 0.0f, halfHeight, -radius },
 			world,
 			color);
+
+	}
+
+	/// <summary>
+	/// SphereとCylinderの実際の外周を線で描く。
+	/// </summary>
+	/// <param name="shape">描画するShape</param>
+	void AppendPhysicsDebugRoundShape(const PhysicsDebugShape& shape) {
+
+		const bool sphere = shape.shapeType == PhysicsShapeType::Sphere;
+		const float radius = shape.capsuleRadius;
+		const float half = shape.capsuleHalfHeight;
+		const auto world = CreateWorldMatrix(shape.transform);
+		const DirectX::XMFLOAT4 color = shape.isTrigger
+			? DirectX::XMFLOAT4{ 1, 1, 0, 1 } : DirectX::XMFLOAT4{ 0, 1, 0, 1 };
+		for (UINT index = 0; index < PhysicsDebugCurveSegmentCount; ++index) {
+
+			const float a = DirectX::XM_2PI * static_cast<float>(index) / PhysicsDebugCurveSegmentCount;
+			const float b = DirectX::XM_2PI * static_cast<float>(index + 1) / PhysicsDebugCurveSegmentCount;
+			if (sphere) {
+
+				AppendPhysicsDebugLine({ radius * std::cos(a), 0, radius * std::sin(a) }, { radius * std::cos(b), 0, radius * std::sin(b) }, world, color);
+				AppendPhysicsDebugLine({ radius * std::cos(a), radius * std::sin(a), 0 }, { radius * std::cos(b), radius * std::sin(b), 0 }, world, color);
+				AppendPhysicsDebugLine({ 0, radius * std::cos(a), radius * std::sin(a) }, { 0, radius * std::cos(b), radius * std::sin(b) }, world, color);
+
+			}
+			else {
+
+				AppendPhysicsDebugLine({ radius * std::cos(a), half, radius * std::sin(a) }, { radius * std::cos(b), half, radius * std::sin(b) }, world, color);
+				AppendPhysicsDebugLine({ radius * std::cos(a), -half, radius * std::sin(a) }, { radius * std::cos(b), -half, radius * std::sin(b) }, world, color);
+				if (index % (PhysicsDebugCurveSegmentCount / 4) == 0) {
+
+					AppendPhysicsDebugLine({ radius * std::cos(a), -half, radius * std::sin(a) }, { radius * std::cos(a), half, radius * std::sin(a) }, world, color);
+
+				}
+
+			}
+
+		}
 
 	}
 
@@ -10118,7 +10540,14 @@ private:
 
 		const DirectX::XMMATRIX view = CreateViewMatrix();
 		const DirectX::XMMATRIX projection = CreateProjectionMatrix();
-		const DirectX::XMMATRIX lightViewProjection = CreateDirectionalLightViewProjectionMatrix();
+		const DirectionalShadowSettings shadowSettings{ m_shadowViewDistance, m_shadowCameraSize,
+			m_shadowCameraDistance, m_shadowCameraNearZ, m_shadowCameraFarZ, m_shadowMapSize,
+			m_shadowNearSplit, m_shadowMiddleSplit, m_shadowBlendFraction };
+		const float aspect = static_cast<float>(m_clientWidth) / static_cast<float>(m_clientHeight);
+		m_shadowFrame = DirectionalShadowProjection::Create(m_camera, m_sceneLightManager.GetDirectionalLightDirection(), aspect, shadowSettings);
+		// 既存Custom ShaderのScene定数配置は変えず、従来の投影欄には遠景の行列を残す。
+		const auto lightViewProjection = m_shadowFrame.projections.back();
+		const float shadowDepthBias = m_shadowFrame.constants.biases.z;
 
 		for (ModelInstance& model : m_modelInstances) {
 
@@ -10143,6 +10572,7 @@ private:
 				&constantBuffer.world,
 				DirectX::XMMatrixTranspose(world));
 			m_sceneLightManager.FillSceneConstants(constantBuffer, m_camera.eye);
+			constantBuffer.lightDirection.w = shadowDepthBias;
 			constantBuffer.lightParams.z = m_normalTextureEnabled ? 1.0f : 0.0f;
 			constantBuffer.lightParams.w = m_directionalShadowStrength;
 
@@ -10177,6 +10607,11 @@ private:
 		for (InstancedModelGroup& group : m_instancedModelGroups) {
 
 			SceneConstantBuffer constantBuffer{};
+			if (group.visibility.IsPrepared()) {
+
+				group.visibility.Update(view * projection, m_shadowFrame.projections);
+
+			}
 			DirectX::XMStoreFloat4x4(
 				&constantBuffer.worldViewProjection,
 				DirectX::XMMatrixTranspose(view * projection));
@@ -10193,6 +10628,7 @@ private:
 				&constantBuffer.world,
 				DirectX::XMMatrixIdentity());
 			m_sceneLightManager.FillSceneConstants(constantBuffer, m_camera.eye);
+			constantBuffer.lightDirection.w = shadowDepthBias;
 			constantBuffer.lightParams.z = m_normalTextureEnabled ? 1.0f : 0.0f;
 			constantBuffer.lightParams.w = m_directionalShadowStrength;
 
@@ -10274,6 +10710,7 @@ private:
 					&nonInstancedConstantBuffer.world,
 					DirectX::XMMatrixTranspose(world));
 				m_sceneLightManager.FillSceneConstants(nonInstancedConstantBuffer, m_camera.eye);
+				nonInstancedConstantBuffer.lightDirection.w = shadowDepthBias;
 				nonInstancedConstantBuffer.lightParams.z = m_normalTextureEnabled ? 1.0f : 0.0f;
 				nonInstancedConstantBuffer.lightParams.w = m_directionalShadowStrength;
 
@@ -10527,6 +10964,28 @@ private:
 	std::array<ResourceUploadContext, ResourceUploadContextCount> m_resourceUploadContexts;
 	// depth Bufferを保持する。
 	ComPtr<ID3D12Resource> m_depthBuffer;
+	// 対象外の面を描く前の受信面深度を保持する。
+	ComPtr<ID3D12Resource> m_decalReceiverDepth;
+	// 保存した受信面深度のSRVを保持する。
+	D3D12_GPU_DESCRIPTOR_HANDLE m_decalReceiverDepthSrvGpuHandle{};
+	// 環境描画の設定とPSOを保持する。
+	EnvironmentRenderer m_environment;
+	// 投影箱の一覧と共有描画PSOを保持する。
+	DecalRenderer m_decals;
+	// Drawごとに固定し、FrameのFenceに従って再利用するMaterial定数を保持する。
+	MaterialConstantArena m_materialConstants;
+	// Cameraの移動に依存しないSkybox Textureの共有Indexを保持する。
+	UINT m_skyboxTextureIndex = InvalidTextureIndex;
+	// Model再構築でもSkybox Textureを生存させる参照Keyを保持する。
+	std::wstring m_skyboxTextureCacheKey;
+	// Fogが参照するScene DepthのSRVを保持する。
+	D3D12_GPU_DESCRIPTOR_HANDLE m_sceneDepthSrvGpuHandle{};
+	// HDRの発光を保持するFog合成先を保持する。
+	ComPtr<ID3D12Resource> m_fogColorTexture;
+	// Fog合成先のRTVを保持する。
+	D3D12_CPU_DESCRIPTOR_HANDLE m_fogColorRtvHandle{};
+	// Fog合成先のSRVを保持する。
+	D3D12_GPU_DESCRIPTOR_HANDLE m_fogColorSrvGpuHandle{};
 	// command Listを保持する。
 	ComPtr<ID3D12GraphicsCommandList> m_commandList;
 	// fenceを保持する。
@@ -10557,8 +11016,12 @@ private:
 	ComPtr<ID3D12Resource> m_postProcessFirstTexture;
 	// post Process Second Textureを保持する。
 	ComPtr<ID3D12Resource> m_postProcessSecondTexture;
-	// shadow Mapを保持する。
-	ComPtr<ID3D12Resource> m_shadowMap;
+	// 距離別の影Texture・深度Viewを保持する。
+	CascadedShadowMap m_cascadedShadowMap;
+	// 今Frameで共用する影の投影とGPU定数を保持する。
+	DirectionalShadowFrame m_shadowFrame{};
+	// 現在描く影の距離段を保持する。
+	UINT m_shadowCascadeIndex = 0;
 	// vertex Shaderを保持する。
 	std::vector<uint8_t> m_vertexShader;
 	// instanced Vertex Shaderを保持する。
@@ -10569,6 +11032,8 @@ private:
 	std::vector<uint8_t> m_skinnedInstancedVertexShader;
 	// shadow Vertex Shaderを保持する。
 	std::vector<uint8_t> m_shadowVertexShader;
+	// Alpha切り抜きも扱うDepth専用Pixel Shaderを保持する。
+	std::vector<uint8_t> m_shadowPixelShader;
 	// instanced Shadow Vertex Shaderを保持する。
 	std::vector<uint8_t> m_instancedShadowVertexShader;
 	// skinned Shadow Vertex Shaderを保持する。
@@ -10621,12 +11086,8 @@ private:
 	std::unordered_map<std::string, ComPtr<ID3D12PipelineState>> m_customFullscreenPipelineStates;
 	// viewportを保持する。
 	D3D12_VIEWPORT m_viewport{};
-	// shadow Viewportを保持する。
-	D3D12_VIEWPORT m_shadowViewport{};
 	// scissor Rectを保持する。
 	D3D12_RECT m_scissorRect{};
-	// shadow Scissor Rectを保持する。
-	D3D12_RECT m_shadowScissorRect{};
 	// scene Color Rtv Handleを保持する。
 	D3D12_CPU_DESCRIPTOR_HANDLE m_sceneColorRtvHandle{};
 	// bloom Extract Rtv Handleを保持する。
@@ -10651,8 +11112,6 @@ private:
 	D3D12_GPU_DESCRIPTOR_HANDLE m_postProcessFirstSrvGpuHandle{};
 	// post Process Second Srv Gpu Handleを保持する。
 	D3D12_GPU_DESCRIPTOR_HANDLE m_postProcessSecondSrvGpuHandle{};
-	// shadow Dsv Handleを保持する。
-	D3D12_CPU_DESCRIPTOR_HANDLE m_shadowDsvHandle{};
 	// shadow Map Srv Gpu Handleを保持する。
 	D3D12_GPU_DESCRIPTOR_HANDLE m_shadowMapSrvGpuHandle{};
 	// morph Target Srv Gpu Handleを保持する。
@@ -10715,6 +11174,8 @@ private:
 		PhysicsSystem* m_physicsSystem = nullptr;
 		// particle Effect Managerを保持する。
 		const ParticleEffectManager* m_particleEffectManager = nullptr;
+		// Effekseer Effectの再生管理と描画を保持する。
+		EffekseerSystem m_effekseer;
 		// scene Light Managerを保持する。
 		SceneLightManager m_sceneLightManager;
 		// sprite Rendererを保持する。
@@ -10767,8 +11228,16 @@ private:
 		float m_shadowCameraNearZ = 0.0f;
 		// shadow Camera Far Zを保持する。
 		float m_shadowCameraFarZ = 0.0f;
+		// 実際のCameraから影を受ける視錐台の奥行きを保持する。
+		float m_shadowViewDistance = 0.0f;
+		// 近景の終了距離を保持する。
+		float m_shadowNearSplit = 0.0f;
+		// 中景の終了距離を保持する。
+		float m_shadowMiddleSplit = 0.0f;
+		// 各段末尾の補間割合を保持する。
+		float m_shadowBlendFraction = 0.0f;
 		// directional Shadow Strengthを保持する。
-		float m_directionalShadowStrength = 0.0f;
+		float m_directionalShadowStrength = 0.9f;
 		// render Modeを保持する。
 		RenderMode m_renderMode = RenderMode::Phong;
 		// normal Texture Enabledかどうかを保持する。
@@ -10885,6 +11354,21 @@ void RenderingSystem::Initialize(
 		throw;
 
 	}
+
+}
+
+/// <summary>
+/// Effekseer Systemを参照する。所有権はRenderingSystemに残る。
+/// </summary>
+/// <returns>Effekseer Systemへの参照</returns>
+EffekseerSystem& RenderingSystem::Effekseer() {
+
+	if (m_implementation->renderer == nullptr) {
+
+		throw std::runtime_error("RenderingSystem is not initialized.");
+
+	}
+	return m_implementation->renderer->Effekseer();
 
 }
 
@@ -11024,6 +11508,26 @@ void RenderingSystem::SetCamera(const CoreCameraData& camera) {
 }
 
 /// <summary>
+/// Skyboxと距離Fogの設定を描画本体へ渡す。
+/// </summary>
+/// <param name="environment">適用する環境設定</param>
+void RenderingSystem::SetEnvironment(const CoreEnvironmentData& environment) {
+
+	m_implementation->renderer->SetEnvironment(environment);
+
+}
+
+/// <summary>
+/// デカール一覧を描画担当へ配送する。
+/// </summary>
+/// <param name="decals">投影箱の一覧</param>
+void RenderingSystem::SetDecals(const std::vector<DecalDrawData>& decals) {
+
+	m_implementation->renderer->SetDecals(decals);
+
+}
+
+/// <summary>
 /// Render Settingsを設定する。
 /// </summary>
 /// <param name="settings">SetRenderSettingsへ適用する設定Data</param>
@@ -11138,6 +11642,17 @@ void RenderingSystem::SetModelAnimationPlayback(
 }
 
 /// <summary>
+/// 現在Clipの指定秒へ移り、切替中の補間と揺れ物を再同期する。
+/// </summary>
+/// <param name="modelId">対象ModelのRuntime ID</param>
+/// <param name="seconds">0以上の有限秒。準備済みClipの終端を超える値は終端へ収める</param>
+void RenderingSystem::SetModelAnimationTime(std::uint64_t modelId, float seconds) {
+
+	m_implementation->renderer->SetModelAnimationTime(modelId, seconds);
+
+}
+
+/// <summary>
 /// Model Animation Finishedかどうかを確認する。
 /// </summary>
 /// <param name="modelId">対象ModelのRuntime ID</param>
@@ -11232,6 +11747,17 @@ void RenderingSystem::SetModelTintOverride(std::uint64_t modelId, const DirectX:
 void RenderingSystem::SetModelRenderLayer(std::uint64_t modelId, CoreRenderLayer renderLayer) {
 
 	m_implementation->renderer->SetModelRenderLayer(modelId, renderLayer);
+
+}
+
+/// <summary>
+/// Modelのデカール受信をRendererへ渡す。
+/// </summary>
+/// <param name="modelId">対象Model ID</param>
+/// <param name="receivesDecals">投影を受けるか</param>
+void RenderingSystem::SetModelReceivesDecals(std::uint64_t modelId, bool receivesDecals) {
+
+	m_implementation->renderer->SetModelReceivesDecals(modelId, receivesDecals);
 
 }
 
@@ -11435,10 +11961,10 @@ void RenderingSystem::SetMaterialSurfaceInheritance(std::uint64_t materialId, bo
 /// </summary>
 /// <param name="materialId">対象MaterialのRuntime ID</param>
 /// <param name="useSkinning">SkinningのModel描画</param>
-/// <param name="fullscreen">画面全体の描画</param>
-void RenderingSystem::PrepareMaterial(std::uint64_t materialId, bool useSkinning, bool fullscreen) {
+/// <param name="usage">Model・Fullscreen・Decalの準備用途</param>
+void RenderingSystem::PrepareMaterial(std::uint64_t materialId, bool useSkinning, CoreMaterialUsage usage) {
 
-	m_implementation->renderer->PrepareMaterial(materialId, useSkinning, fullscreen);
+	m_implementation->renderer->PrepareMaterial(materialId, useSkinning, usage);
 
 }
 

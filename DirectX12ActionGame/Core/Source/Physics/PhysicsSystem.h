@@ -204,6 +204,21 @@ public:
 	/// <returns>条件を満たす場合はtrueを返す。</returns>
 	bool IsTriggerOverlapping(BodyHandle triggerHandle, BodyHandle otherHandle) const;
 	/// <summary>
+	/// Triggerを以前の中心から現在位置まで掃引し、最初の接触割合を求める。
+	/// </summary>
+	/// <param name="triggerHandle">移動するTrigger</param>
+	/// <param name="otherHandle">検査するBody</param>
+	/// <param name="previousPosition">掃引開始位置</param>
+	/// <param name="fraction">接触までの移動割合</param>
+	/// <returns>接触した場合はtrue</returns>
+	bool SweepTrigger(BodyHandle triggerHandle, BodyHandle otherHandle, const DirectX::XMFLOAT3& previousPosition, float& fraction) const;
+	/// <summary>
+	/// Actorを維持したまま形状の寸法を更新する。
+	/// </summary>
+	/// <param name="handle">更新するBody</param>
+	/// <param name="size">正の有限な全寸法</param>
+	void ResizeBody(BodyHandle handle, const DirectX::XMFLOAT3& size);
+	/// <summary>
 	/// PhysX SceneへRaycastし、最も近いBlocking Hitを取得する。
 	/// </summary>
 	/// <param name="query">RayとCollision Filter設定</param>
@@ -228,6 +243,20 @@ public:
 
 private:
 	/// <summary>
+	/// 寸法からPhysXの解析形状を作る。
+	/// </summary>
+	/// <param name="type">形状の種類</param>
+	/// <param name="size">World Scale適用済みの全寸法</param>
+	/// <returns>形状を所有するGeometry Holder</returns>
+	physx::PxGeometryHolder CreateGeometry(PhysicsShapeType type, const DirectX::XMFLOAT3& size) const;
+	/// <summary>
+	/// Trigger問合せにもSimulationと同じFilterを適用する。
+	/// </summary>
+	/// <param name="triggerHandle">TriggerのHandle</param>
+	/// <param name="otherHandle">対象のHandle</param>
+	/// <returns>検査可能ならtrue</returns>
+	bool CanQueryTrigger(BodyHandle triggerHandle, BodyHandle otherHandle) const;
+	/// <summary>
 	/// Bodyで受け渡すDataをまとめる構造体。
 	/// </summary>
 	struct Body {
@@ -250,17 +279,6 @@ private:
 			bool hasPendingKinematicTarget = false;
 			// Simulation / Trigger / Debug Drawへ参加する場合はtrue。
 			bool enabled = true;
-
-	};
-	/// <summary>
-	/// TriggerOverlapで受け渡すDataをまとめる構造体。
-	/// </summary>
-	struct TriggerOverlap {
-
-		// Trigger Actorを保持する。
-		const physx::PxActor* triggerActor = nullptr;
-		// Other Actorを保持する。
-		const physx::PxActor* otherActor = nullptr;
 
 	};
 	/// <summary>
@@ -390,8 +408,6 @@ private:
 	std::vector<Body> m_bodies;
 	// Jointsを保持する。
 	std::vector<physx::PxJoint*> m_joints;
-	// Trigger Overlapsを保持する。
-	std::vector<TriggerOverlap> m_triggerOverlaps;
 	// Accumulator Secondsを保持する。
 	double m_accumulatorSeconds = 0.0;
 

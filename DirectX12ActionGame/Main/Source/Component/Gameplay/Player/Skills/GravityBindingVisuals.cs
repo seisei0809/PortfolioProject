@@ -40,9 +40,9 @@ internal sealed class GravityBindingVisuals {
     internal GravityBindingVisuals(BlackHoleSkillSettings skill, SkillVisualResolver visuals) {
 
         _settings = skill.JustDodgeGravity;
-        _floor = visuals.Get(skill.VisualGroups["gravity"]);
-        _pressure = visuals.Get(skill.VisualGroups["gravityPressure"]);
-        _ceiling = visuals.Get(skill.VisualGroups["gravityCeiling"]);
+        _floor = visuals.Get(skill.VisualGroups[PlayerKeys.VisualGroup.Gravity]);
+        _pressure = visuals.Get(skill.VisualGroups[PlayerKeys.VisualGroup.GravityPressure]);
+        _ceiling = visuals.Get(skill.VisualGroups[PlayerKeys.VisualGroup.GravityCeiling]);
 
     }
     /// <summary>

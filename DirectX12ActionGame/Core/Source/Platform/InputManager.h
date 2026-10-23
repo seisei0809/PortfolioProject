@@ -62,6 +62,13 @@ public:
 	/// <param name="gamepadIndex">0始まりのGamepad Slot</param>
 	/// <returns>指定SlotのGamepad状態を返す。</returns>
 	static CoreGamepadState GetGamepadState(int gamepadIndex);
+	/// <summary>
+	/// 接続中の全GamepadへRumbleを送る。強さ0で止まる。
+	/// </summary>
+	/// <param name="lowFrequency">低周波モーターの強さ（0から1）</param>
+	/// <param name="highFrequency">高周波モーターの強さ（0から1）</param>
+	/// <param name="durationMilliseconds">Rumbleの持続時間（ミリ秒）</param>
+	static void SetGamepadRumble(float lowFrequency, float highFrequency, std::uint32_t durationMilliseconds);
 
 private:
 	/// <summary>

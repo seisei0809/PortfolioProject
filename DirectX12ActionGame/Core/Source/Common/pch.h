@@ -10,6 +10,8 @@
 #include <AL/alc.h>
 #include <AL/alext.h>
 #include <DirectXMath.h>
+#include <Effekseer.h>
+#include <EffekseerRendererDX12.h>
 #include <assimp/Importer.hpp>
 #include <assimp/material.h>
 #include <assimp/postprocess.h>
@@ -26,6 +28,7 @@
 #include <propsys.h>
 #include <functiondiscoverykeys_devpkey.h>
 #include <PxPhysicsAPI.h>
+#include <geometry/PxConvexCoreGeometry.h>
 #include <Stb/stb_truetype.h>
 #include <wincodec.h>
 #include <wrl/client.h>

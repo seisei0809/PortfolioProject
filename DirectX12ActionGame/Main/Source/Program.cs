@@ -1,6 +1,7 @@
 ﻿using System.Diagnostics;
 using Seisei3DActionGame.Assets;
 using Seisei3DActionGame.Configuration;
+using Seisei3DActionGame.Data;
 using Seisei3DActionGame.Framework;
 using Seisei3DActionGame.Gameplay;
 using Seisei3DActionGame.Native;
@@ -20,6 +21,7 @@ internal static class Program {
 
         try {
 
+            DataSerializer.ConfigureConverters(GameplayJsonConverters.Create());
             BuildSettings settings = BuildSettings.Load();
             string packPath = Path.Combine(AppContext.BaseDirectory, settings.AssetPack);
             if (!File.Exists(packPath)) {
@@ -105,7 +107,15 @@ internal static class Program {
         // 生成に必要な設定を確定し、Runtime Resourceを組み立てる。
         ComponentRegistry components = ComponentRegistry.CreateDefault();
         components.Register<PlayerController>();
-        components.Register<TrainingEnemyController>();
+        components.Register<BossController>();
+        components.Register<BossHealthHud>();
+        components.Register<BossDebuffHud>();
+        components.Register<BossBreakHud>();
+        components.Register<BossBannerHud>();
+        components.Register<BossClashHud>();
+        components.Register<BossCinematicHud>();
+        components.Register<BossClashLight>();
+        components.Register<PlayerElementLight>();
         components.Register<LockOnTarget>();
         components.Register<PlayerCameraRig>();
         components.Register<FairyCompanion>();
@@ -114,7 +124,8 @@ internal static class Program {
         components.Register<EffectSpawner>();
         components.Register<CombatSession>();
         components.Register<CombatHud>();
-        components.Register<FollowCameraController>();
+        components.Register<PlayerVitalsHud>();
+        components.Register<PlayerSkillHud>();
         components.Register<GameManager>();
         components.Register<MouseController>();
         return components;

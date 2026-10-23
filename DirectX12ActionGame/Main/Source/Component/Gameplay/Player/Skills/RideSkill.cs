@@ -1,7 +1,7 @@
 ﻿using System.Numerics;
 
 namespace Seisei3DActionGame.Gameplay;
-
+/// 閃光属性の群れに乗るスキル。乗っている間の群れの表示と、妖精の自動射撃を管理する。
 /// <summary>
 /// 属性スキルの独立したStrategy。
 /// </summary>
@@ -17,6 +17,11 @@ internal sealed class RideSkill : PlayerSkill {
     private readonly FunnelLauncher _counter;
 
     /// <summary>
+    /// 再使用待ちが明けるまでの進み具合を取得する。
+    /// </summary>
+    protected override float ChargeRatio => Settings.Cooldown > 0.0f ? 1.0f - _cooldown / Settings.Cooldown : 1.0f;
+
+    /// <summary>
     /// 型付き設定を保持する。
     /// </summary>
     internal RideSkillSettings Settings { get; }
@@ -29,29 +34,25 @@ internal sealed class RideSkill : PlayerSkill {
     /// </summary>
     internal override bool AllowInAir => Settings.AllowInAir;
     /// <summary>
+    /// 自動で狙う敵の最大距離（m）を取得または設定する。属性の通常攻撃の妖精が届く距離と同じ値が入る。
+    /// </summary>
+    internal float ShotRange { get; }
+    /// <summary>
     /// 使用可能かを取得する。
     /// </summary>
     internal override bool CanUse => _cooldown <= 0.0f;
     /// <summary>
-    /// 再使用待ちを取得する。
-    /// </summary>
-    internal float Cooldown => _cooldown;
-    /// <summary>
-    /// HUD用の状態を取得する。
-    /// </summary>
-    internal override string StatusText => CanUse ? "準備OK" : $"{_cooldown:0.0}秒";
-
-    /// <summary>
     /// スキルの型付き設定と独立部品を保持する。
     /// </summary>
-    /// <param name = "context">Core・Asset・Input・Sceneの共有サービス</param>
+    /// <param name = "context">スキルが使う実行文脈</param>
     /// <param name = "settings">読み込み時に検証した行動または描画の設定</param>
     internal RideSkill(PlayerSkillContext context, RideSkillSettings settings) : base(settings.Id, context) {
 
         Settings = settings;
-        Funnels = new FunnelLauncher(context, settings, context.Visuals.Get(settings.VisualGroups["projectiles"]));
-        IReadOnlyList<SkillVisual> counterVisuals = context.Visuals.Get(settings.VisualGroups["counter"]);
-        SettingsValidation.Require(counterVisuals.Count == 0 || counterVisuals.Count >= settings.JustDodgeCounter.Count, "ride.counter", "visual pool must cover counter count");
+        ShotRange = context.ResolveShotRange(settings.Id);
+        Funnels = new FunnelLauncher(context, settings, context.Visuals.Get(settings.VisualGroups[PlayerKeys.VisualGroup.Projectiles]));
+        IReadOnlyList<SkillVisual> counterVisuals = context.Visuals.Get(settings.VisualGroups[PlayerKeys.VisualGroup.Counter]);
+        SettingsValidation.Require(counterVisuals.Count == 0 || counterVisuals.Count >= settings.JustDodgeCounter.Count, settings.Id + ".counter", "visual pool must cover counter count");
         _counter = new FunnelLauncher(context, settings, counterVisuals);
 
     }
@@ -77,7 +78,7 @@ internal sealed class RideSkill : PlayerSkill {
     internal override void Reset() {
 
         _cooldown = 0.0f;
-        Context.Visuals.Get(Settings.VisualGroups["main"]).FirstOrDefault()?.Hide();
+        Context.Visuals.Get(Settings.VisualGroups[PlayerKeys.VisualGroup.Main]).FirstOrDefault()?.Hide();
         Funnels.Reset();
         _counter.Reset();
 
@@ -93,7 +94,7 @@ internal sealed class RideSkill : PlayerSkill {
     internal void Show(bool heldInAir) {
 
         float offset = heldInAir ? -Settings.Height * (1.0f - Settings.SwarmHeightRatio) : Settings.Height * Settings.SwarmHeightRatio;
-        Context.Visuals.Get(Settings.VisualGroups["main"]).FirstOrDefault()?.Show(Context.Position + Vector3.UnitY * offset);
+        Context.Visuals.Get(Settings.VisualGroups[PlayerKeys.VisualGroup.Main]).FirstOrDefault()?.Show(Context.Position + Vector3.UnitY * offset);
 
     }
     /// <summary>
@@ -103,7 +104,7 @@ internal sealed class RideSkill : PlayerSkill {
     internal void Move(bool heldInAir) {
 
         float offset = heldInAir ? -Settings.Height * (1.0f - Settings.SwarmHeightRatio) : Settings.Height * Settings.SwarmHeightRatio;
-        Context.Visuals.Get(Settings.VisualGroups["main"]).FirstOrDefault()?.MoveTo(Context.Position + Vector3.UnitY * offset);
+        Context.Visuals.Get(Settings.VisualGroups[PlayerKeys.VisualGroup.Main]).FirstOrDefault()?.MoveTo(Context.Position + Vector3.UnitY * offset);
 
     }
     /// <summary>
@@ -111,7 +112,7 @@ internal sealed class RideSkill : PlayerSkill {
     /// </summary>
     internal void End() {
 
-        Context.Visuals.Get(Settings.VisualGroups["main"]).FirstOrDefault()?.Hide();
+        Context.Visuals.Get(Settings.VisualGroups[PlayerKeys.VisualGroup.Main]).FirstOrDefault()?.Hide();
         _cooldown = Settings.Cooldown;
 
     }

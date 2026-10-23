@@ -1,7 +1,7 @@
 ﻿namespace Seisei3DActionGame.Gameplay;
 
 /// <summary>
-/// 具体Controllerへ依存せず必要な情報だけを提供する契約。
+/// Damageを直書きまたはProfileの参照名で持つイベントの契約。
 /// </summary>
 internal interface IDamageReferencingEvent {
 

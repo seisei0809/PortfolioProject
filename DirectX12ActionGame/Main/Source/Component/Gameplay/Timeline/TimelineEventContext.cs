@@ -23,7 +23,7 @@ internal sealed class TimelineEventContext {
     /// <summary>
     /// Handlerが使うサービス取得口を取得する。
     /// </summary>
-    internal TimelineServices Services { get; }
+    internal TimelineEventServices Services { get; }
     /// <summary>
     /// 命中結果の通知先を取得する。
     /// </summary>
@@ -32,6 +32,10 @@ internal sealed class TimelineEventContext {
     /// 演出に適用する拡大倍率を取得する。
     /// </summary>
     internal float EffectScale => _request.EffectScale;
+    /// <summary>
+    /// Timelineと演出で共有する再生速度の倍率を取得する。
+    /// </summary>
+    internal float PlaybackSpeed => _request.PlaybackSpeed;
     /// <summary>
     /// 指定された攻撃補正、または補正なしの倍率を取得する。
     /// </summary>
@@ -44,21 +48,26 @@ internal sealed class TimelineEventContext {
     /// 攻撃1回分の固定情報を取得する。
     /// </summary>
     internal AttackSession? Session => _request.Session;
-
     /// <summary>
     /// 必須の参照を検証し、発火情報を項目ごとに作り直さず保持する。
     /// </summary>
     /// <param name = "owner">イベントの所有者</param>
     /// <param name = "services">登録済み演出サービスの取得口</param>
-    /// <param name = "request">呼び出し時に固定した実行情報</param>
-    internal TimelineEventContext(Character owner, TimelineServices services, TimelineDispatch request) {
+    /// <param name = "dispatch">呼び出し時に固定した実行情報</param>
+    internal TimelineEventContext(Character owner, TimelineEventServices services, TimelineDispatch dispatch) {
 
         // 所有者とサービスだけを検証し、任意値は既存の実行情報から読む。
         ArgumentNullException.ThrowIfNull(owner);
         ArgumentNullException.ThrowIfNull(services);
+        if (!float.IsFinite(dispatch.PlaybackSpeed) || dispatch.PlaybackSpeed <= 0.0f) {
+
+            throw new ArgumentOutOfRangeException(nameof(dispatch), "PlaybackSpeed must be positive and finite.");
+
+        }
+
         Owner = owner;
         Services = services;
-        _request = request;
+        _request = dispatch;
 
     }
 

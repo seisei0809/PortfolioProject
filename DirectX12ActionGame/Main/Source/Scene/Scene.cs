@@ -33,7 +33,6 @@ public sealed class Scene {
     /// Startedかどうかを取得する。
     /// </summary>
     public bool IsStarted => _context is not null;
-
     /// <summary>
     /// Sceneを初期化する。
     /// </summary>

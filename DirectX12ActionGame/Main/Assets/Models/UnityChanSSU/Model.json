@@ -24,7 +24,10 @@
     "JumpAir",
     "DoubleJump",
     "JumpLand",
-    "JumpFall"
+    "JumpFall",
+    "FinisherRise",
+    "FinisherCharge",
+    "FinisherRelease"
   ],
   "swayChains": [
     {
@@ -55,7 +58,7 @@
       "twistLimit": 0.2,
       "swingLimit": 0.35,
       "collideWithHeadCollider": true,
-      "debugDraw": false,
+      "debugDraw": true,
       "attachInertia": 0.3,
       "maxLinearSpeed": 4.0,
       "animationFollow": 0.15,
@@ -98,7 +101,7 @@
       "swingLimit": 0.6,
       "collideWithHeadCollider": true,
       "collideWithBodyCollider": true,
-      "debugDraw": false,
+      "debugDraw": true,
       "attachInertia": 0.15,
       "maxLinearSpeed": 4.0,
       "animationFollow": 0.15,
@@ -141,7 +144,7 @@
       "swingLimit": 0.6,
       "collideWithHeadCollider": true,
       "collideWithBodyCollider": true,
-      "debugDraw": false,
+      "debugDraw": true,
       "attachInertia": 0.15,
       "maxLinearSpeed": 4.0,
       "animationFollow": 0.15,
@@ -168,7 +171,7 @@
       "rootRotationInertia": 0.25,
       "twistLimit": 0.6,
       "swingLimit": 0.8,
-      "debugDraw": false,
+      "debugDraw": true,
       "attachInertia": 0.3,
       "maxLinearSpeed": 4.0,
       "animationFollow": 0.15,
@@ -208,7 +211,7 @@
       "twistLimit": 0.3,
       "swingLimit": 0.65,
       "collideWithBodyCollider": true,
-      "debugDraw": false,
+      "debugDraw": true,
       "attachInertia": 0.3,
       "maxLinearSpeed": 4.0,
       "animationFollow": 0.15,
@@ -248,7 +251,7 @@
       "twistLimit": 0.3,
       "swingLimit": 0.65,
       "collideWithBodyCollider": true,
-      "debugDraw": false,
+      "debugDraw": true,
       "attachInertia": 0.3,
       "maxLinearSpeed": 4.0,
       "animationFollow": 0.15,
@@ -288,7 +291,7 @@
       "twistLimit": 0.3,
       "swingLimit": 0.65,
       "collideWithBodyCollider": true,
-      "debugDraw": false,
+      "debugDraw": true,
       "attachInertia": 0.3,
       "maxLinearSpeed": 4.0,
       "animationFollow": 0.15,
@@ -327,7 +330,7 @@
       "twistLimit": 0.3,
       "swingLimit": 0.65,
       "collideWithBodyCollider": true,
-      "debugDraw": false,
+      "debugDraw": true,
       "attachInertia": 0.3,
       "maxLinearSpeed": 4.0,
       "animationFollow": 0.15,
@@ -366,7 +369,7 @@
       "twistLimit": 0.3,
       "swingLimit": 0.65,
       "collideWithBodyCollider": true,
-      "debugDraw": false,
+      "debugDraw": true,
       "attachInertia": 0.3,
       "maxLinearSpeed": 4.0,
       "animationFollow": 0.15,
@@ -405,7 +408,7 @@
       "twistLimit": 0.3,
       "swingLimit": 0.65,
       "collideWithBodyCollider": true,
-      "debugDraw": false,
+      "debugDraw": true,
       "attachInertia": 0.3,
       "maxLinearSpeed": 4.0,
       "animationFollow": 0.15,
@@ -420,7 +423,7 @@
       "shape": "capsule",
       "localPosition": [0.0, 0.07, -0.02],
       "size": [0.16, 0.08, 0.16],
-      "debugDraw": false
+      "debugDraw": true
     },
     {
       "bone": "CH_Chest",
@@ -428,7 +431,7 @@
       "shape": "box",
       "localPosition": [0.0, 0.02, 0.0],
       "size": [0.18, 0.18, 0.12],
-      "debugDraw": false
+      "debugDraw": true
     },
     {
       "bone": "CH_UpperChest",
@@ -436,7 +439,7 @@
       "shape": "box",
       "localPosition": [0.0, 0.04, 0.0],
       "size": [0.22, 0.2, 0.14],
-      "debugDraw": false
+      "debugDraw": true
     },
     {
       "bone": "CH_Hips",
@@ -444,7 +447,7 @@
       "shape": "box",
       "localPosition": [0.0, -0.03, 0.0],
       "size": [0.22, 0.16, 0.18],
-      "debugDraw": false
+      "debugDraw": true
     },
     {
       "bone": "CH_Thigh_L",
@@ -452,7 +455,7 @@
       "shape": "capsule",
       "localPosition": [0.0, 0.14, 0.0],
       "size": [0.1, 0.26, 0.1],
-      "debugDraw": false
+      "debugDraw": true
     },
     {
       "name": "CH_Thigh_L_Outer",
@@ -461,7 +464,7 @@
       "shape": "capsule",
       "localPosition": [0.07, 0.14, 0.0],
       "size": [0.08, 0.22, 0.08],
-      "debugDraw": false
+      "debugDraw": true
     },
     {
       "bone": "CH_Thigh_R",
@@ -469,7 +472,7 @@
       "shape": "capsule",
       "localPosition": [0.0, 0.14, 0.0],
       "size": [0.1, 0.26, 0.1],
-      "debugDraw": false
+      "debugDraw": true
     },
     {
       "name": "CH_Thigh_R_Outer",
@@ -478,7 +481,7 @@
       "shape": "capsule",
       "localPosition": [-0.07, 0.14, 0.0],
       "size": [0.08, 0.22, 0.08],
-      "debugDraw": false
+      "debugDraw": true
     }
   ],
   "materials": {

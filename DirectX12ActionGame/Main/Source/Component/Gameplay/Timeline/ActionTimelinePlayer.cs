@@ -7,11 +7,6 @@
 internal sealed class ActionTimelinePlayer {
 
     /// <summary>
-    /// 再生中のTimelineを取得する。停止中はnull。
-    /// </summary>
-    internal ActionTimeline? Timeline { get; private set; }
-
-    /// <summary>
     /// 再生開始からの秒数を取得する。
     /// </summary>
     public float Time { get; private set; }
@@ -19,6 +14,17 @@ internal sealed class ActionTimelinePlayer {
     /// 最後まで再生したかを取得する。
     /// </summary>
     public bool IsFinished => Timeline is null || Time >= Timeline.Duration;
+
+    /// <summary>
+    /// 再生中のTimelineを取得する。停止中はnull。
+    /// </summary>
+    internal ActionTimeline? Timeline { get; private set; }
+
+    /// <summary>
+    /// 再生中のTimelineを取得する。停止中は例外にする。
+    /// </summary>
+    /// <returns>再生中のTimeline</returns>
+    private ActionTimeline RequireTimeline() => Timeline ?? throw new InvalidOperationException("Timelineが再生されていない。");
 
     /// <summary>
     /// Timelineを先頭から再生し、0秒のイベントを発火する。
@@ -87,7 +93,8 @@ internal sealed class ActionTimelinePlayer {
     /// <param name = "onEvent">発火したイベントを受け取る処理</param>
     private void FireEvents(float previous, float current, Action<TimelineEvent> onEvent) {
 
-        foreach (TimelineEvent timelineEvent in Timeline!.Events) {
+        ActionTimeline timeline = RequireTimeline();
+        foreach (TimelineEvent timelineEvent in timeline.Events) {
 
             if (timelineEvent.Time > previous && timelineEvent.Time <= current) {
 
@@ -108,7 +115,8 @@ internal sealed class ActionTimelinePlayer {
 
         // 移動窓の距離を窓の長さで割った等速移動として、このFrameと重なった時間分だけ進める。
         float distance = 0.0f;
-        foreach (TimelineWindow window in Timeline!.Windows) {
+        ActionTimeline timeline = RequireTimeline();
+        foreach (TimelineWindow window in timeline.Windows) {
 
             if (window.Type != TimelineWindowType.Move) {
 

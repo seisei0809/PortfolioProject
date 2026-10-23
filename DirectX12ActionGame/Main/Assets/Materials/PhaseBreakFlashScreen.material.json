@@ -1,0 +1,43 @@
+{
+  "shader": {
+    "custom": "Shaders/JustDodgePixelShader.cso"
+  },
+  "textures": {},
+  "parameters": {
+    "DiffuseColor": [
+      0.5,
+      0.25,
+      1,
+      0
+    ],
+    "AmbientColor": [
+      0.5,
+      0.5,
+      0,
+      1
+    ],
+    "SpecularColor": [
+      0.1,
+      0.7,
+      0.3,
+      1.1
+    ],
+    "EmissiveColor": [
+      1,
+      0.5,
+      0.1,
+      0.2
+    ],
+    "ShadeColor": [
+      0.025,
+      1.2,
+      8,
+      0.4
+    ],
+    "Shininess": 0.06,
+    "ShadowThreshold": 0.05,
+    "ShadowSmoothness": 0.6,
+    "SpecularStrength": 0.4,
+    "CustomFloat1": 0.3
+  }
+}

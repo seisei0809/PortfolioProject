@@ -1,0 +1,189 @@
+{
+  "name": "BossChargeRush",
+  "animation": "ChargeRush",
+  "duration": 3.05,
+  "windows": [
+    {
+      "type": "faceTarget",
+      "start": 0,
+      "end": 0.3,
+      "turnSpeed": 300
+    },
+    {
+      "type": "telegraph",
+      "start": 0.1,
+      "end": 2.1167
+    },
+    {
+      "type": "superArmor",
+      "start": 0.3,
+      "end": 2.45
+    },
+    {
+      "type": "move",
+      "start": 0.6,
+      "end": 1.6,
+      "distance": 14,
+      "towardTarget": true,
+      "stopDistance": 3.2
+    },
+    {
+      "type": "hold",
+      "start": 1.6,
+      "end": 2.05
+    }
+  ],
+  "events": [
+    {
+      "type": "effekseer",
+      "time": 1.55,
+      "effect": "Effekseer/Boss/boss_charge_hold.efkefc",
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "faceAttack": false,
+      "scale": 1,
+      "attach": true,
+      "lifetime": 0.55
+    },
+    {
+      "type": "effekseer",
+      "time": 0.1,
+      "effect": "Effekseer/Boss/boss_axe_glow.efkefc",
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "faceAttack": true,
+      "scale": 1,
+      "lifetime": 1.5,
+      "bone": "BossAxeHead"
+    },
+    {
+      "type": "effekseer",
+      "time": 0.6,
+      "effect": "Effekseer/Boss/boss_leap_takeoff.efkefc",
+      "offset": [
+        0,
+        0.1,
+        0
+      ],
+      "faceAttack": false,
+      "scale": 2
+    },
+    {
+      "type": "camera",
+      "time": 0.6,
+      "duration": 1,
+      "shake": 0.12
+    },
+    {
+      "type": "strike",
+      "time": 0.6,
+      "shape": "rush",
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "duration": 1,
+      "damageKey": "chargeRush",
+      "knockback": 5,
+      "hitStop": 0.1,
+      "maxHeight": 3.5,
+      "length": 16,
+      "radius": 3,
+      "width": 3.5,
+      "grow": true,
+      "finalEvents": [
+        {
+          "type": "camera",
+          "time": 0,
+          "duration": 0.35,
+          "shake": 0.4
+        }
+      ],
+      "telegraphSeconds": 0.5,
+      "lockDirectionAt": 0.3
+    },
+    {
+      "type": "effekseer",
+      "time": 2,
+      "effect": "Effekseer/Boss/boss_sweep_slash.efkefc",
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "faceAttack": true,
+      "scale": 1,
+      "bone": "BossAxeHead",
+      "lifetime": 0.7
+    },
+    {
+      "type": "effekseer",
+      "time": 2.1167,
+      "effect": "Effekseer/Boss/boss_smash_impact.efkefc",
+      "offset": [
+        0,
+        0.05,
+        0
+      ],
+      "faceAttack": true,
+      "scale": 1,
+      "bone": "",
+      "grounded": true
+    },
+    {
+      "type": "camera",
+      "time": 2.1167,
+      "duration": 0.5,
+      "shake": 0.35,
+      "distance": -0.3
+    },
+    {
+      "type": "strike",
+      "time": 2.1167,
+      "shape": "circle",
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "duration": 0.2,
+      "damageKey": "chargeScoop",
+      "knockback": 6,
+      "hitStop": 0.1,
+      "maxHeight": 6,
+      "radius": 6.5,
+      "finalEvents": [
+        {
+          "type": "camera",
+          "time": 0,
+          "duration": 0.35,
+          "shake": 0.4
+        }
+      ],
+      "telegraphSeconds": 2.0167,
+      "lockDirectionAt": 0.3,
+      "fillLayers": 2
+    },
+    {
+      "type": "effekseer",
+      "time": 0.6,
+      "effect": "Effekseer/Boss/boss_charge_dust.efkefc",
+      "offset": [
+        0,
+        0.1,
+        0
+      ],
+      "faceAttack": true,
+      "scale": 1,
+      "attach": true,
+      "lifetime": 1
+    }
+  ]
+}

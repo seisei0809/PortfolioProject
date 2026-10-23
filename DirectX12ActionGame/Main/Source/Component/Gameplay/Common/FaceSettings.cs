@@ -43,24 +43,37 @@ public sealed class FaceSettings : IValidatable {
     /// 無表情への復帰に使う表情IDを取得または設定する。
     /// </summary>
     public string NeutralExpression { get; set; } = string.Empty;
-
     /// <summary>
     /// 表情と数値のSchemaを検証する。
     /// </summary>
     /// <param name = "path">検証結果に添えるJSONの設定Path</param>
     public void Validate(string path) {
 
-        if (Expressions is null || string.IsNullOrWhiteSpace(NeutralExpression) || !Expressions.ContainsKey(NeutralExpression) || States is null || BlinkMorph is null || BlinkMorph.Length == 0 || BlinkMorph.Any(string.IsNullOrWhiteSpace) || BlinkMorph.Distinct().Count() != BlinkMorph.Length || BlinkIntervalSeconds is null || BlinkIntervalSeconds.Length != 2 || BlinkIntervalSeconds.Any(v => !float.IsFinite(v) || v <= 0) || BlinkIntervalSeconds[1] < BlinkIntervalSeconds[0] || !float.IsFinite(BlinkSeconds) || BlinkSeconds <= 0 || !float.IsFinite(FadeInSeconds) || FadeInSeconds <= 0 || !float.IsFinite(FadeOutSeconds) || FadeOutSeconds <= 0 || ClosedExpressions is null) {
+        SettingsValidation.NotNull(Expressions, path + ".expressions", "expressions required");
+        SettingsValidation.Text(NeutralExpression, path + ".neutralExpression");
+        SettingsValidation.Require(Expressions.ContainsKey(NeutralExpression), path + ".neutralExpression", "expression not found");
+        SettingsValidation.NotNull(States, path + ".states", "states required");
+        SettingsValidation.NotNull(BlinkMorph, path + ".blinkMorph", "morph targets required");
+        SettingsValidation.Require(BlinkMorph.Length > 0 && !BlinkMorph.Any(string.IsNullOrWhiteSpace) && BlinkMorph.Distinct().Count() == BlinkMorph.Length, path + ".blinkMorph", "non-empty distinct names required");
+        SettingsValidation.NotNull(BlinkIntervalSeconds, path + ".blinkIntervalSeconds", "two values required");
+        SettingsValidation.Require(BlinkIntervalSeconds.Length == 2, path + ".blinkIntervalSeconds", "two values required");
+        SettingsValidation.Number(BlinkIntervalSeconds[0], path + ".blinkIntervalSeconds", 0.0f, float.PositiveInfinity, false);
+        SettingsValidation.Number(BlinkIntervalSeconds[1], path + ".blinkIntervalSeconds", BlinkIntervalSeconds[0]);
+        SettingsValidation.Number(BlinkSeconds, path + ".blinkSeconds", 0.0f, float.PositiveInfinity, false);
+        SettingsValidation.Number(FadeInSeconds, path + ".fadeInSeconds", 0.0f, float.PositiveInfinity, false);
+        SettingsValidation.Number(FadeOutSeconds, path + ".fadeOutSeconds", 0.0f, float.PositiveInfinity, false);
+        SettingsValidation.NotNull(ClosedExpressions, path + ".closedExpressions", "closed expressions required");
 
-            throw new InvalidDataException(path + ": face schema or times are invalid.");
+        foreach ((string name, Dictionary<string, float> weights) in Expressions) {
 
-        }
+            SettingsValidation.Text(name, path + ".expressions");
+            SettingsValidation.NotNull(weights, path + ".expressions." + name, "weights required");
+            SettingsValidation.Require(weights.Count + BlinkMorph.Count(m => !weights.ContainsKey(m)) <= 8, path + ".expressions." + name, "at most 8 targets including blink");
 
-        foreach ((string name, Dictionary<string, float> weights)in Expressions) {
+            foreach ((string key, float value) in weights) {
 
-            if (string.IsNullOrWhiteSpace(name) || weights is null || weights.Count + BlinkMorph.Count(m => !weights.ContainsKey(m)) > 8 || weights.Any(w => string.IsNullOrWhiteSpace(w.Key) || !float.IsFinite(w.Value) || w.Value < 0 || w.Value > 1)) {
-
-                throw new InvalidDataException(path + ": face.expressions." + name + " requires weights [0,1] and at most 8 targets including blink.");
+                SettingsValidation.Text(key, path + ".expressions." + name);
+                SettingsValidation.Number(value, path + ".expressions." + name, 0.0f, 1.0f);
 
             }
 
@@ -71,11 +84,7 @@ public sealed class FaceSettings : IValidatable {
 
             foreach (Dictionary<string, float> to in Expressions.Values) {
 
-                if (from.Keys.Concat(to.Keys).Concat(BlinkMorph).Distinct().Count() > 8) {
-
-                    throw new InvalidDataException(path + ": expression transitions require at most 8 morph targets including blink.");
-
-                }
+                SettingsValidation.Require(from.Keys.Concat(to.Keys).Concat(BlinkMorph).Distinct().Count() <= 8, path, "expression transitions require at most 8 morph targets including blink");
 
             }
 

@@ -191,40 +191,44 @@ ID3D12PipelineState* PipelineStateManager::GetSkinnedInstancedPipelineState(
 /// <summary>
 /// Shadow Pipeline Stateを取得する。
 /// </summary>
+/// <param name="alphaCutout">Alpha切り抜きを使うか</param>
 /// <returns>取得したShadow Pipeline Stateを返す。</returns>
-ID3D12PipelineState* PipelineStateManager::GetShadowPipelineState() const{
+ID3D12PipelineState* PipelineStateManager::GetShadowPipelineState(bool alphaCutout) const{
 
-	return m_shadowPipelineState.Get();
+	return alphaCutout ? m_shadowPipelineState.Get() : m_opaqueShadowPipelineState.Get();
 
 }
 
 /// <summary>
 /// Skinned Shadow Pipeline Stateを取得する。
 /// </summary>
+/// <param name="alphaCutout">Alpha切り抜きを使うか</param>
 /// <returns>取得したSkinned Shadow Pipeline Stateを返す。</returns>
-ID3D12PipelineState* PipelineStateManager::GetSkinnedShadowPipelineState() const{
+ID3D12PipelineState* PipelineStateManager::GetSkinnedShadowPipelineState(bool alphaCutout) const{
 
-	return m_skinnedShadowPipelineState.Get();
+	return alphaCutout ? m_skinnedShadowPipelineState.Get() : m_opaqueSkinnedShadowPipelineState.Get();
 
 }
 
 /// <summary>
 /// Skinned Instanced Shadow Pipeline Stateを取得する。
 /// </summary>
+/// <param name="alphaCutout">Alpha切り抜きを使うか</param>
 /// <returns>取得したSkinned Instanced Shadow Pipeline Stateを返す。</returns>
-ID3D12PipelineState* PipelineStateManager::GetSkinnedInstancedShadowPipelineState() const{
+ID3D12PipelineState* PipelineStateManager::GetSkinnedInstancedShadowPipelineState(bool alphaCutout) const{
 
-	return m_skinnedInstancedShadowPipelineState.Get();
+	return alphaCutout ? m_skinnedInstancedShadowPipelineState.Get() : m_opaqueSkinnedInstancedShadowPipelineState.Get();
 
 }
 
 /// <summary>
 /// Instanced Shadow Pipeline Stateを取得する。
 /// </summary>
+/// <param name="alphaCutout">Alpha切り抜きを使うか</param>
 /// <returns>取得したInstanced Shadow Pipeline Stateを返す。</returns>
-ID3D12PipelineState* PipelineStateManager::GetInstancedShadowPipelineState() const{
+ID3D12PipelineState* PipelineStateManager::GetInstancedShadowPipelineState(bool alphaCutout) const{
 
-	return m_instancedShadowPipelineState.Get();
+	return alphaCutout ? m_instancedShadowPipelineState.Get() : m_opaqueInstancedShadowPipelineState.Get();
 
 }
 
@@ -304,10 +308,12 @@ Microsoft::WRL::ComPtr<ID3D12PipelineState>
 /// </summary>
 /// <param name="pixelShaderData">pixelShaderへ適用するData</param>
 /// <param name="pixelShaderSize">pixelShaderのSize</param>
+/// <param name="hdrTarget">HDR SceneColorへ出力する場合はtrue</param>
+/// <param name="blendMode">出力先との合成方法</param>
 /// <returns>生成したPipeline Stateを返す。</returns>
 PipelineStateManager::CreateCustomFullscreenPipelineState(
 	const std::uint8_t* pixelShaderData,
-	size_t pixelShaderSize) const{
+	size_t pixelShaderSize, bool hdrTarget, BlendMode blendMode) const{
 
 	if (pixelShaderData == nullptr || pixelShaderSize == 0) {
 
@@ -317,8 +323,8 @@ PipelineStateManager::CreateCustomFullscreenPipelineState(
 	return CreateFullscreenPipelineState(
 		pixelShaderData,
 		pixelShaderSize,
-		m_settings.colorBufferFormat,
-		"CreateGraphicsPipelineState Custom Fullscreen");
+		hdrTarget ? m_settings.sceneColorFormat : m_settings.colorBufferFormat,
+		"CreateGraphicsPipelineState Custom Fullscreen", blendMode);
 
 }
 
@@ -565,7 +571,7 @@ void PipelineStateManager::CreateShadowPipelineState() {
 
 	D3D12_RASTERIZER_DESC rasterizerDesc{};
 	rasterizerDesc.FillMode = D3D12_FILL_MODE_SOLID;
-	rasterizerDesc.CullMode = D3D12_CULL_MODE_NONE;
+	rasterizerDesc.CullMode = D3D12_CULL_MODE_BACK;
 	rasterizerDesc.DepthBias = 1000;
 	rasterizerDesc.SlopeScaledDepthBias = 1.0f;
 	rasterizerDesc.DepthClipEnable = TRUE;
@@ -573,6 +579,7 @@ void PipelineStateManager::CreateShadowPipelineState() {
 	D3D12_GRAPHICS_PIPELINE_STATE_DESC pipelineStateDesc{};
 	pipelineStateDesc.pRootSignature = m_settings.rootSignature;
 	pipelineStateDesc.VS = { m_settings.shadowVertexShaderData, m_settings.shadowVertexShaderSize };
+	pipelineStateDesc.PS = { m_settings.shadowPixelShaderData, m_settings.shadowPixelShaderSize };
 	pipelineStateDesc.SampleMask = UINT_MAX;
 	pipelineStateDesc.RasterizerState = rasterizerDesc;
 	pipelineStateDesc.DepthStencilState.DepthEnable = TRUE;
@@ -591,6 +598,10 @@ void PipelineStateManager::CreateShadowPipelineState() {
 			&pipelineStateDesc,
 			IID_PPV_ARGS(&m_shadowPipelineState)),
 		"CreateGraphicsPipelineState Shadow");
+	// 不透明Meshの影はPixel Shader自体が不要。葉だけ上の切り抜きPSOを使う。
+	pipelineStateDesc.RasterizerState.CullMode = D3D12_CULL_MODE_BACK;
+	pipelineStateDesc.PS = {};
+	CheckHResult(m_device->CreateGraphicsPipelineState(&pipelineStateDesc, IID_PPV_ARGS(&m_opaqueShadowPipelineState)), "CreateGraphicsPipelineState Opaque Shadow");
 
 }
 
@@ -601,7 +612,7 @@ void PipelineStateManager::CreateInstancedShadowPipelineState() {
 
 	D3D12_RASTERIZER_DESC rasterizerDesc{};
 	rasterizerDesc.FillMode = D3D12_FILL_MODE_SOLID;
-	rasterizerDesc.CullMode = D3D12_CULL_MODE_NONE;
+	rasterizerDesc.CullMode = D3D12_CULL_MODE_BACK;
 	rasterizerDesc.DepthBias = 1000;
 	rasterizerDesc.SlopeScaledDepthBias = 1.0f;
 	rasterizerDesc.DepthClipEnable = TRUE;
@@ -612,6 +623,7 @@ void PipelineStateManager::CreateInstancedShadowPipelineState() {
 		m_settings.instancedShadowVertexShaderData,
 		m_settings.instancedShadowVertexShaderSize
 	};
+	pipelineStateDesc.PS = { m_settings.shadowPixelShaderData, m_settings.shadowPixelShaderSize };
 	pipelineStateDesc.SampleMask = UINT_MAX;
 	pipelineStateDesc.RasterizerState = rasterizerDesc;
 	pipelineStateDesc.DepthStencilState.DepthEnable = TRUE;
@@ -633,6 +645,9 @@ void PipelineStateManager::CreateInstancedShadowPipelineState() {
 			&pipelineStateDesc,
 			IID_PPV_ARGS(&m_instancedShadowPipelineState)),
 		"CreateGraphicsPipelineState Instanced Shadow");
+	pipelineStateDesc.RasterizerState.CullMode = D3D12_CULL_MODE_BACK;
+	pipelineStateDesc.PS = {};
+	CheckHResult(m_device->CreateGraphicsPipelineState(&pipelineStateDesc, IID_PPV_ARGS(&m_opaqueInstancedShadowPipelineState)), "CreateGraphicsPipelineState Opaque Instanced Shadow");
 
 }
 
@@ -654,6 +669,7 @@ void PipelineStateManager::CreateSkinnedShadowPipelineState() {
 		m_settings.skinnedShadowVertexShaderData,
 		m_settings.skinnedShadowVertexShaderSize
 	};
+	pipelineStateDesc.PS = { m_settings.shadowPixelShaderData, m_settings.shadowPixelShaderSize };
 	pipelineStateDesc.SampleMask = UINT_MAX;
 	pipelineStateDesc.RasterizerState = rasterizerDesc;
 	pipelineStateDesc.DepthStencilState.DepthEnable = TRUE;
@@ -675,6 +691,8 @@ void PipelineStateManager::CreateSkinnedShadowPipelineState() {
 			&pipelineStateDesc,
 			IID_PPV_ARGS(&m_skinnedShadowPipelineState)),
 		"CreateGraphicsPipelineState Skinned Shadow");
+	pipelineStateDesc.PS = {};
+	CheckHResult(m_device->CreateGraphicsPipelineState(&pipelineStateDesc, IID_PPV_ARGS(&m_opaqueSkinnedShadowPipelineState)), "CreateGraphicsPipelineState Opaque Skinned Shadow");
 
 }
 
@@ -696,6 +714,7 @@ void PipelineStateManager::CreateSkinnedInstancedShadowPipelineState() {
 		m_settings.skinnedInstancedShadowVertexShaderData,
 		m_settings.skinnedInstancedShadowVertexShaderSize
 	};
+	pipelineStateDesc.PS = { m_settings.shadowPixelShaderData, m_settings.shadowPixelShaderSize };
 	pipelineStateDesc.SampleMask = UINT_MAX;
 	pipelineStateDesc.RasterizerState = rasterizerDesc;
 	pipelineStateDesc.DepthStencilState.DepthEnable = TRUE;
@@ -717,6 +736,8 @@ void PipelineStateManager::CreateSkinnedInstancedShadowPipelineState() {
 			&pipelineStateDesc,
 			IID_PPV_ARGS(&m_skinnedInstancedShadowPipelineState)),
 		"CreateGraphicsPipelineState Skinned Instanced Shadow");
+	pipelineStateDesc.PS = {};
+	CheckHResult(m_device->CreateGraphicsPipelineState(&pipelineStateDesc, IID_PPV_ARGS(&m_opaqueSkinnedInstancedShadowPipelineState)), "CreateGraphicsPipelineState Opaque Skinned Instanced Shadow");
 
 }
 
@@ -870,12 +891,13 @@ void PipelineStateManager::CreatePhysicsDebugPipelineState() {
 /// <param name="pixelShaderSize">pixelShaderのSize</param>
 /// <param name="renderTargetFormat">Render TargetのDXGI_FORMAT</param>
 /// <param name="label">診断表示に使う項目名</param>
+/// <param name="blendMode">出力先との合成方法</param>
 /// <returns>生成したPipeline Stateを返す。</returns>
 Microsoft::WRL::ComPtr<ID3D12PipelineState> PipelineStateManager::CreateFullscreenPipelineState(
 	const std::uint8_t* pixelShaderData,
 	size_t pixelShaderSize,
 	DXGI_FORMAT renderTargetFormat,
-	const char* label) const{
+	const char* label, BlendMode blendMode) const{
 
 	D3D12_RASTERIZER_DESC rasterizerDesc{};
 	rasterizerDesc.FillMode = D3D12_FILL_MODE_SOLID;
@@ -891,7 +913,8 @@ Microsoft::WRL::ComPtr<ID3D12PipelineState> PipelineStateManager::CreateFullscre
 	pipelineStateDesc.DepthStencilState.DepthEnable = FALSE;
 	pipelineStateDesc.DepthStencilState.DepthWriteMask = D3D12_DEPTH_WRITE_MASK_ZERO;
 	pipelineStateDesc.DepthStencilState.StencilEnable = FALSE;
-	pipelineStateDesc.BlendState = CreateOpaqueBlendDesc();
+	pipelineStateDesc.BlendState = blendMode == BlendMode::Transparent ? CreateTransparentBlendDesc()
+		: blendMode == BlendMode::Additive ? CreateAdditiveBlendDesc() : CreateOpaqueBlendDesc();
 	pipelineStateDesc.InputLayout = { nullptr, 0 };
 	pipelineStateDesc.PrimitiveTopologyType = D3D12_PRIMITIVE_TOPOLOGY_TYPE_TRIANGLE;
 	pipelineStateDesc.NumRenderTargets = 1;

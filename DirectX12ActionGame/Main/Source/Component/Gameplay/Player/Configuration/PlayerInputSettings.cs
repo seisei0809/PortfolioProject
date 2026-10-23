@@ -1,7 +1,7 @@
 ﻿using Seisei3DActionGame.Assets;
 using Seisei3DActionGame.Data;
 using Seisei3DActionGame.Rendering;
-using static Seisei3DActionGame.Gameplay.SettingsValidation;
+using static Seisei3DActionGame.SettingsValidation;
 
 namespace Seisei3DActionGame.Gameplay;
 
@@ -43,10 +43,9 @@ public sealed class PlayerInputSettings : IValidatable {
     /// </summary>
     public string Skill { get; set; } = "Skill";
     /// <summary>
-    /// 攻撃・回避の押下を覚えておく秒数を取得または設定する。
+    /// 攻撃・強攻撃・回避・ジャンプ・スキルの押下を覚えておく秒数を取得または設定する。5種類の先行入力に共通で使う。
     /// </summary>
     public float BufferSeconds { get; set; } = 0.25f;
-
     /// <summary>
     /// この設定の必須値と範囲を検証する。
     /// </summary>

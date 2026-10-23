@@ -82,7 +82,7 @@ internal sealed class PlayerSkillsBuilder {
 
         }
 
-        return new PlayerSkills(_context!, _settings!, _elements!);
+        return new PlayerSkills(BuilderValidation.Required(_context, nameof(_context)), BuilderValidation.Required(_settings, nameof(_settings)), BuilderValidation.Required(_elements, nameof(_elements)));
 
     }
 

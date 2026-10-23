@@ -17,10 +17,6 @@ public interface ICombatant {
     /// 準備状態を取得する。
     /// </summary>
     bool IsRuntimeReady { get; }
-    /// <summary>
-    /// 練習用のHP固定を設定する。
-    /// </summary>
-    bool KeepHealth { get; set; }
 
     /// <summary>
     /// 戦闘状態を初期化する。

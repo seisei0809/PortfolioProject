@@ -12,9 +12,13 @@ internal class AttackState : TimelineActionState {
     /// </summary>
     protected readonly PlayerAttackActions _attack;
     /// <summary>
-    /// この段の発射情報を保持する。
+    /// BeginActionで作った攻撃の計算結果をまとめて保持する。派生の溜めが差し替える。
     /// </summary>
-    protected AttackSession Session = null!;
+    protected SessionBound? _bound;
+    /// <summary>
+    /// BeginAction後の攻撃の計算結果を取得する。開始前に触れた場合は原因の分かる例外にする。
+    /// </summary>
+    protected SessionBound Bound => _bound ?? throw new InvalidOperationException("攻撃の開始前に使用した。");
 
     /// <summary>
     /// 攻撃の段数を保持する。
@@ -24,11 +28,11 @@ internal class AttackState : TimelineActionState {
     /// この段の命中演出受付を保持する。
     /// </summary>
     private PlayerAttackFeedback _hitFeedback = new(false);
-
     /// <summary>
-    /// 攻撃の表情の参照キーを取得する。
+    /// この段を始めた時点の属性の基準速度を保持する。
     /// </summary>
-    public override string ExpressionKey => Presentation.Expression;
+    private float _elementRate;
+
     /// <summary>
     /// 現在の通常攻撃段の表示名を取得する。
     /// </summary>
@@ -40,53 +44,64 @@ internal class AttackState : TimelineActionState {
     protected virtual bool IsHeavy => false;
 
     /// <summary>
-    /// 攻撃Stateであることを取得する。
+    /// 攻撃中は取消窓でスキルへ移れることを取得する。
     /// </summary>
-    internal override bool IsAttack => true;
+    internal override bool AllowsSkillCancel => true;
+    /// <summary>
+    /// 攻撃の移動窓は、開始時の固定方向ではなく現在の向きに沿って進むことを取得する。
+    /// </summary>
+    internal override bool MovesAlongFacing => true;
+    /// <summary>
+    /// 最終段の後でも、攻撃の先行入力で続きを出せることを取得する。
+    /// </summary>
+    internal override bool AllowsFinalComboContinuation => true;
 
     /// <summary>
-    /// 属性ごとの攻撃速度を開始時に固定する。
+    /// 検証済みの依存と段の情報を、このAttackStateへ固定する。
     /// </summary>
-    /// <param name = "owner">行動を所有するCharacterまたはStateのLifecycle</param>
-    /// <returns>倍率</returns>
-    protected override float PlaybackRate(PlayerStateLifetime owner) => _attack.AttackSpeedFor(IsHeavy);
-    /// <summary>
-    /// 対象へ開始時の向きを合わせる。
-    /// </summary>
-    /// <param name = "owner">行動を所有するCharacterまたはStateのLifecycle</param>
-    protected override void FaceOnEnter(PlayerStateLifetime owner) {
+    /// <param name = "dependencies">Timeline行動の依存、段の番号、攻撃条件の部品</param>
+    protected AttackState(AttackDependencies dependencies) : base(dependencies.Timeline) {
 
-        if (Target is not null) {
-
-            _motion.Motor.FaceImmediately(Target.Position - _motion.Position);
-
-        }
+        _attack = dependencies.Attack;
+        _comboIndex = dependencies.ComboIndex;
 
     }
     /// <summary>
+    /// 属性の基準速度を保持し、一時的な速度上昇だけを現在値で重ねる。
+    /// </summary>
+    /// <param name = "owner">状態が行動を実行するPlayerの共通Lifetime</param>
+    /// <returns>倍率</returns>
+    protected override float PlaybackRate(PlayerStateLifetime owner) => (_elementRate > 0.0f ? _elementRate : _attack.AttackSpeed) * _attack.SpeedMultiplier;
+    /// <summary>
+    /// 対象へ開始時の向きを合わせる。
+    /// </summary>
+    /// <param name = "owner">状態が行動を実行するPlayerの共通Lifetime</param>
+    protected override void FaceOnEnter(PlayerStateLifetime owner) => _motion.FaceToward(_target);
+    /// <summary>
     /// この段だけの通し番号と受付を保持する。
     /// </summary>
-    /// <param name = "owner">行動を所有するCharacterまたはStateのLifecycle</param>
+    /// <param name = "owner">状態が行動を実行するPlayerの共通Lifetime</param>
     protected override void BeginAction(PlayerStateLifetime owner) {
 
-        Session = _attack.CreateSession(heavy: IsHeavy);
+        _bound = new SessionBound { Session = _attack.CreateSession(heavy: IsHeavy) };
+        _elementRate = _attack.AttackSpeed;
         _hitFeedback = new PlayerAttackFeedback(IsHeavy);
 
     }
     /// <summary>
     /// Timelineのイベントを実行する。攻撃の妖精のDamageが入った時は、その段の攻撃が当たったものとしてスキルへ伝える。
     /// </summary>
-    /// <param name = "owner">行動を所有するCharacterまたはStateのLifecycle</param>
+    /// <param name = "owner">状態が行動を実行するPlayerの共通Lifetime</param>
     /// <param name = "timelineEvent">実行する時刻付きイベント定義</param>
     protected override void Dispatch(PlayerStateLifetime owner, TimelineEvent timelineEvent) {
 
         // 満タンで離した強攻撃かどうかは発射時に確定し、妖精が後から当たっても変えない。
-        AttackSession session = Session;
+        AttackSession session = Bound.Session;
         bool heavy = IsHeavy;
         float effectScale = session.EffectScale;
         PlayerAttackFeedback feedback = _hitFeedback;
-        ActionTimeline timeline = TimelineDefinition;
-        Func<Character, Vector3, bool>? onFairyHit = IsAttack ? (target, attackDirection) => {
+        ActionTimeline timeline = _timelineDefinition;
+        Func<Character, Vector3, bool> onFairyHit = (target, attackDirection) => {
 
             if (feedback.TryCountHit()) {
 
@@ -98,7 +113,7 @@ internal class AttackState : TimelineActionState {
 
                 foreach (TimelineEvent hitEvent in timeline.HitEvents) {
 
-                    _events!.Dispatch(new TimelineDispatch() { TimelineEvent = hitEvent, Target = target, OnFairyHit = null, EffectScale = effectScale, AttackDirection = attackDirection });
+                    _events.Dispatch(new TimelineDispatch() { TimelineEvent = hitEvent, Target = target, OnFairyHit = null, EffectScale = effectScale, AttackDirection = attackDirection });
 
                 }
 
@@ -113,36 +128,15 @@ internal class AttackState : TimelineActionState {
             _attack.PlayElementHitEffects(session: session, target: target, effectScale: effectScale, attackDirection: attackDirection, heavy: heavy);
             return true;
 
-        } : null;
-        _events!.Dispatch(new TimelineDispatch() { TimelineEvent = timelineEvent, Target = Target, OnFairyHit = onFairyHit, EffectScale = effectScale, Impact = session.Impact, Session = session });
-
-    }
-    /// <summary>
-    /// 検証済みBuilderの値を、このAttackStateへ固定する。
-    /// </summary>
-    /// <param name = "builder">必須項目を確認した構築設定</param>
-    protected AttackState(Builder builder) : base(new TimelineActionState.Builder().WithTimeline(builder.Timeline).WithTarget(builder.Target).WithDirection(Vector3.Zero).WithAnimation(builder.Animation).WithTimelinePlayer(builder.TimelinePlayer).WithMotion(builder.Motion).WithActions(builder.Actions).WithEvents(builder.Events).WithInput(builder.Input).WithPresentation(builder.Presentation).Validate()) {
-
-        ActionTimeline timeline = builder.Timeline;
-        int comboIndex = builder.ComboIndex;
-        Character? target = builder.Target;
-        PlayerAnimator animation = builder.Animation;
-        ActionTimelinePlayer timelinePlayer = builder.TimelinePlayer;
-        PlayerMotion motion = builder.Motion;
-        PlayerActionCoordinator actions = builder.Actions;
-        TimelineEventDispatcher events = builder.Events;
-        PlayerInputReader input = builder.Input;
-        PlayerStatePresentation presentation = builder.Presentation;
-        PlayerAttackActions attack = builder.Attack;
-        _attack = attack;
-        _comboIndex = comboIndex;
+        };
+        _events.Dispatch(new TimelineDispatch() { TimelineEvent = timelineEvent, Target = _target, OnFairyHit = onFairyHit, EffectScale = effectScale, Impact = session.Impact, Session = session });
 
     }
 
     /// <summary>
     /// AttackStateの依存と開始設定を名前付きで組み立てる。
     /// </summary>
-    public new sealed class Builder {
+    public sealed class Builder {
 
         /// <summary>
         /// 開始する行動のTimeline定義を保持する。
@@ -188,51 +182,55 @@ internal class AttackState : TimelineActionState {
         /// 属性と溜めを固定した攻撃条件を作る契約を保持する。
         /// </summary>
         private PlayerAttackActions? _attack;
-
-        /// <summary>
-        /// 行動の時刻とイベントを管理するTimelineを保持する。
-        /// </summary>
-        internal ActionTimeline Timeline => _timeline!;
         /// <summary>
         /// 今回のコンボ段の0始まりIndexを保持する。
         /// </summary>
-        internal int ComboIndex { get; private set; }
+        private int _comboIndex;
+
         /// <summary>
-        /// 今回の行動が狙う相手を保持する。
+        /// 行動の時刻とイベントを管理するTimelineを取得する。
         /// </summary>
-        internal Character? Target => _target!;
+        internal ActionTimeline Timeline => BuilderValidation.Required(_timeline, nameof(Timeline));
         /// <summary>
-        /// Clipを再生するAnimation契約を保持する。
+        /// 今回のコンボ段の0始まりIndexを取得する。
         /// </summary>
-        internal PlayerAnimator Animation => _animation!;
+        internal int ComboIndex => _comboIndex;
         /// <summary>
-        /// 行動の時刻とイベントを管理するTimelineを保持する。
+        /// 今回の行動が狙う相手を取得する。
         /// </summary>
-        internal ActionTimelinePlayer TimelinePlayer => _timelinePlayer!;
+        internal Character? Target => _target;
         /// <summary>
-        /// 位置・向き・速度を扱う移動契約を保持する。
+        /// Clipを再生するAnimation契約を取得する。
         /// </summary>
-        internal PlayerMotion Motion => _motion!;
+        internal PlayerAnimator Animation => BuilderValidation.Required(_animation, nameof(Animation));
         /// <summary>
-        /// 入力意図を状態遷移へ変換する行動契約を保持する。
+        /// 行動の時刻とイベントを管理するTimelineを取得する。
         /// </summary>
-        internal PlayerActionCoordinator Actions => _actions!;
+        internal ActionTimelinePlayer TimelinePlayer => BuilderValidation.Required(_timelinePlayer, nameof(TimelinePlayer));
         /// <summary>
-        /// Timelineイベントを登録Handlerへ配信する実行口を保持する。
+        /// 位置・向き・速度を扱う移動契約を取得する。
         /// </summary>
-        internal TimelineEventDispatcher Events => _events!;
+        internal PlayerMotion Motion => BuilderValidation.Required(_motion, nameof(Motion));
         /// <summary>
-        /// 先行入力と移動意図を読み取る入力契約を保持する。
+        /// 入力意図を状態遷移へ変換する行動契約を取得する。
         /// </summary>
-        internal PlayerInputReader Input => _input!;
+        internal PlayerActionCoordinator Actions => BuilderValidation.Required(_actions, nameof(Actions));
         /// <summary>
-        /// 表示名・表情または描画部品の所有者を保持する。
+        /// Timelineイベントを登録Handlerへ配信する実行口を取得する。
         /// </summary>
-        internal PlayerStatePresentation Presentation => _presentation!;
+        internal TimelineEventDispatcher Events => BuilderValidation.Required(_events, nameof(Events));
         /// <summary>
-        /// 属性と溜めを固定した攻撃条件を作る契約を保持する。
+        /// 先行入力と移動意図を読み取る入力契約を取得する。
         /// </summary>
-        internal PlayerAttackActions Attack => _attack!;
+        internal PlayerInputReader Input => BuilderValidation.Required(_input, nameof(Input));
+        /// <summary>
+        /// 表示名・表情または描画部品の所有者を取得する。
+        /// </summary>
+        internal PlayerStatePresentation Presentation => BuilderValidation.Required(_presentation, nameof(Presentation));
+        /// <summary>
+        /// 属性と溜めを固定した攻撃条件を作る契約を取得する。
+        /// </summary>
+        internal PlayerAttackActions Attack => BuilderValidation.Required(_attack, nameof(Attack));
 
         /// <summary>
         /// 行動の時刻とイベントを管理するTimelineを指定する。
@@ -252,7 +250,7 @@ internal class AttackState : TimelineActionState {
         /// <returns>このBuilder</returns>
         public Builder WithComboIndex(int value) {
 
-            ComboIndex = value;
+            _comboIndex = value;
             _hasComboIndex = true;
             return this;
 
@@ -357,10 +355,31 @@ internal class AttackState : TimelineActionState {
 
         }
         /// <summary>
-        /// 不足項目をまとめて検証し、構築値を固定する。
+        /// 不足項目をまとめて検証し、AttackStateを作る。
         /// </summary>
         /// <returns>検証済みのAttackState</returns>
-        public AttackState Build() => new(Validate());
+        public AttackState Build() {
+
+            List<string> missing = [];
+            BuilderValidation.RequireValue(missing, nameof(Timeline), _timeline);
+            BuilderValidation.RequireValue(missing, nameof(Animation), _animation);
+            BuilderValidation.RequireValue(missing, nameof(TimelinePlayer), _timelinePlayer);
+            BuilderValidation.RequireValue(missing, nameof(Motion), _motion);
+            BuilderValidation.RequireValue(missing, nameof(Actions), _actions);
+            BuilderValidation.RequireValue(missing, nameof(Events), _events);
+            BuilderValidation.RequireValue(missing, nameof(Input), _input);
+            BuilderValidation.RequireValue(missing, nameof(Presentation), _presentation);
+            BuilderValidation.RequireValue(missing, nameof(Attack), _attack);
+            BuilderValidation.RequireFlag(missing, nameof(ComboIndex), _hasComboIndex);
+            BuilderValidation.ThrowIfMissing("AttackState.Builder", missing);
+            return new AttackState(ToAttackDependencies());
+
+        }
+        /// <summary>
+        /// 検証済みの値を、AttackStateと派生Stateが受け取る依存へ詰め直す。
+        /// </summary>
+        /// <returns>段の依存と攻撃条件</returns>
+        internal AttackDependencies ToAttackDependencies() => new(new TimelineActionDependencies() { Timeline = Timeline, Target = _target, Direction = Vector3.Zero, Animation = Animation, TimelinePlayer = TimelinePlayer, Motion = Motion, Actions = Actions, Events = Events, Input = Input, Presentation = Presentation }, ComboIndex, Attack);
 
         /// <summary>
         /// AttackStateの生成手順を、型付き開始引数と一緒に登録する。
@@ -385,83 +404,27 @@ internal class AttackState : TimelineActionState {
                 .Build());
 
         }
+
+    }
+
+    /// <summary>
+    /// BeginActionで作った攻撃の計算結果をまとめる。
+    /// </summary>
+    protected sealed class SessionBound {
+
         /// <summary>
-        /// 派生Stateの構築でも不足項目を同じ規則で検証する。
+        /// この段の攻撃の計算結果を取得する。
         /// </summary>
-        /// <returns>検証済み構築値</returns>
-        internal Builder Validate() {
-
-            List<string> missing = [];
-            if (_timeline is null) {
-
-                missing.Add(nameof(Timeline));
-
-            }
-
-            if (_animation is null) {
-
-                missing.Add(nameof(Animation));
-
-            }
-
-            if (_timelinePlayer is null) {
-
-                missing.Add(nameof(TimelinePlayer));
-
-            }
-
-            if (_motion is null) {
-
-                missing.Add(nameof(Motion));
-
-            }
-
-            if (_actions is null) {
-
-                missing.Add(nameof(Actions));
-
-            }
-
-            if (_events is null) {
-
-                missing.Add(nameof(Events));
-
-            }
-
-            if (_input is null) {
-
-                missing.Add(nameof(Input));
-
-            }
-
-            if (_presentation is null) {
-
-                missing.Add(nameof(Presentation));
-
-            }
-
-            if (_attack is null) {
-
-                missing.Add(nameof(Attack));
-
-            }
-
-            if (!_hasComboIndex) {
-
-                missing.Add(nameof(ComboIndex));
-
-            }
-
-            if (missing.Count > 0) {
-
-                throw new InvalidOperationException("AttackState.Builder missing: " + string.Join(", ", missing));
-
-            }
-
-            return this;
-
-        }
+        internal required AttackSession Session { get; init; }
 
     }
 
 }
+
+/// <summary>
+/// 攻撃の段が開始時に固定する依存。Timeline行動の依存に、段の番号と攻撃条件を加える。
+/// </summary>
+/// <param name = "Timeline">Timeline行動の共通の依存と開始値</param>
+/// <param name = "ComboIndex">コンボ段の0始まりIndex</param>
+/// <param name = "Attack">属性と溜めを固定した攻撃条件を作る契約</param>
+internal sealed record AttackDependencies(TimelineActionDependencies Timeline, int ComboIndex, PlayerAttackActions Attack);

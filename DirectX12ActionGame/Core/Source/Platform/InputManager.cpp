@@ -129,6 +129,8 @@ void InputManager::Shutdown() {
 
 		if (gamepad != nullptr) {
 
+			// 終了後に振動が残らないよう、閉じる前に強さ0を送って止める。
+			SDL_RumbleGamepad(gamepad, 0, 0, 0);
 			SDL_CloseGamepad(gamepad);
 			gamepad = nullptr;
 
@@ -327,6 +329,42 @@ CoreGamepadState InputManager::GetGamepadState(int gamepadIndex) {
 	}
 
 	return s_gamepads[gamepadIndex];
+
+}
+
+/// <summary>
+/// 接続中の全GamepadへRumbleを送る。強さ0で止まる。
+/// </summary>
+/// <param name="lowFrequency">低周波モーターの強さ（0から1）</param>
+/// <param name="highFrequency">高周波モーターの強さ（0から1）</param>
+/// <param name="durationMilliseconds">Rumbleの持続時間（ミリ秒）</param>
+void InputManager::SetGamepadRumble(float lowFrequency, float highFrequency, std::uint32_t durationMilliseconds) {
+
+	// SDLが初期化されていなければ送り先のGamepadが無いため何もしない。
+	if (!s_gamepadSubsystemInitialized) {
+
+		return;
+
+	}
+
+	// 0から1の強さをSDLの0から0xFFFFへ変換する。
+	const auto toMotorIntensity = [](float value) {
+
+		const float clamped = std::clamp(value, 0.0f, 1.0f);
+		return static_cast<Uint16>(clamped * 65535.0f + 0.5f);
+
+	};
+	const Uint16 low = toMotorIntensity(lowFrequency);
+	const Uint16 high = toMotorIntensity(highFrequency);
+	for (SDL_Gamepad* gamepad : s_openedGamepads) {
+
+		if (gamepad != nullptr) {
+
+			SDL_RumbleGamepad(gamepad, low, high, durationMilliseconds);
+
+		}
+
+	}
 
 }
 

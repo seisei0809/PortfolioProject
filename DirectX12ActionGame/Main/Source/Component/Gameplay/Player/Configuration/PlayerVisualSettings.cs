@@ -15,7 +15,6 @@ public sealed class PlayerVisualSettings : IValidatable {
     /// 強攻撃の溜めのScene Visual Groupを取得または設定する。
     /// </summary>
     public string HeavyChargeGroup { get; set; } = string.Empty;
-
     /// <summary>
     /// Sceneの種類名をコードから補わず、明示設定を要求する。
     /// </summary>

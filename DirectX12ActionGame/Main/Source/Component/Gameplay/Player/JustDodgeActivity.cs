@@ -35,13 +35,22 @@ internal sealed class JustDodgeActivity {
     /// <param name = "builder">検証済みの環境設定</param>
     private JustDodgeActivity(Builder builder) {
 
-        _settings = builder.Settings!;
+        _settings = BuilderValidation.Required(builder.Settings, nameof(builder.Settings));
         _world = builder.World;
         _screens = builder.Screens;
-        _isAlive = builder.IsAlive!;
+        _isAlive = BuilderValidation.Required(builder.IsAlive, nameof(builder.IsAlive));
 
     }
 
+    /// <summary>
+    /// ウィッチタイムの層と画面効果を解除する。
+    /// </summary>
+    internal void Reset() {
+
+        _world?.Release(_settings.WitchTime.Layer);
+        _screens?.Stop(_settings.ScreenEffect);
+
+    }
     /// <summary>
     /// 有効期間の判定に必要な環境だけを構築する。
     /// </summary>

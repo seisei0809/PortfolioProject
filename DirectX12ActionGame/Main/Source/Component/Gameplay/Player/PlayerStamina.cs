@@ -1,7 +1,7 @@
 ﻿namespace Seisei3DActionGame.Gameplay;
 
 /// <summary>
-/// 回避に使うスタミナ。消費すると少し待ってから毎秒一定量ずつ回復する。
+/// 回避に使うスタミナ。消費すると少し待ってから最大値に対する割合で回復する。
 /// 属性で最大値が変わった時は、残りの割合を保って最大値だけを差し替える。
 /// </summary>
 internal sealed class PlayerStamina {
@@ -23,7 +23,10 @@ internal sealed class PlayerStamina {
     /// 最大値を取得する。
     /// </summary>
     internal float Maximum { get; private set; }
-
+    /// <summary>
+    /// 回避の消費判定とHUDで共有する、現在の回避1回分の必要量を取得する。
+    /// </summary>
+    internal float DodgeCost => _settings.DodgeCost;
     /// <summary>
     /// PlayerStaminaを設定と最大値で初期化する。
     /// </summary>
@@ -42,13 +45,13 @@ internal sealed class PlayerStamina {
     /// <returns>消費できた場合はtrue</returns>
     internal bool TryConsumeDodge() {
 
-        if (Current < _settings.DodgeCost) {
+        if (Current < DodgeCost) {
 
             return false;
 
         }
 
-        Current -= _settings.DodgeCost;
+        Current -= DodgeCost;
         _regenDelayRemaining = _settings.RegenDelay;
         return true;
 
@@ -66,7 +69,8 @@ internal sealed class PlayerStamina {
 
         }
 
-        Current = MathF.Min(Maximum, Current + _settings.RegenPerSecond * deltaSeconds);
+        // 共通の回復割合へ現在の最大値を掛け、属性ごとの回復量へ換算する。
+        Current = MathF.Min(Maximum, Current + Maximum * _settings.RegenRatioPerSecond * deltaSeconds);
 
     }
     /// <summary>

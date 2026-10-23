@@ -1,7 +1,7 @@
 ﻿using Seisei3DActionGame.Assets;
 using Seisei3DActionGame.Data;
 using Seisei3DActionGame.Rendering;
-using static Seisei3DActionGame.Gameplay.SettingsValidation;
+using static Seisei3DActionGame.SettingsValidation;
 
 namespace Seisei3DActionGame.Gameplay;
 
@@ -31,14 +31,9 @@ public sealed class PlayerJustDodgeSettings : IValidatable {
     /// </summary>
     public string ScreenEffect { get; set; } = string.Empty;
     /// <summary>
-    /// 「JUST DODGE」の表示を続ける秒数を取得または設定する。
-    /// </summary>
-    public float DisplaySeconds { get; set; } = 0.8f;
-    /// <summary>
     /// 周りの時間を遅くする設定を取得または設定する。
     /// </summary>
     public PlayerWitchTimeSettings WitchTime { get; set; } = new();
-
     /// <summary>
     /// この設定の必須値と範囲を検証する。
     /// </summary>
@@ -47,7 +42,6 @@ public sealed class PlayerJustDodgeSettings : IValidatable {
 
         Text(Timeline, path + ".timeline");
         Require(ScreenEffect is not null, path + ".screenEffect", "text required");
-        Number(value: DisplaySeconds, path: path + ".displaySeconds");
         Part(WitchTime, path + ".witchTime");
         Part(Afterimage, path + ".afterimage");
         Part(Focus, path + ".focus");

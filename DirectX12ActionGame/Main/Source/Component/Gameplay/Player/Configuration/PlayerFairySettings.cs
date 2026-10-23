@@ -1,7 +1,7 @@
 ﻿using Seisei3DActionGame.Assets;
 using Seisei3DActionGame.Data;
 using Seisei3DActionGame.Rendering;
-using static Seisei3DActionGame.Gameplay.SettingsValidation;
+using static Seisei3DActionGame.SettingsValidation;
 
 namespace Seisei3DActionGame.Gameplay;
 
@@ -17,12 +17,11 @@ public sealed class PlayerFairySettings : IValidatable {
     /// <summary>
     /// 狙う相手がいない時に、Playerの正面へ飛ばす距離（m）を取得または設定する。空振りでも動きが見えるようにする。
     /// </summary>
-    public float MissDistance { get; set; } = 2.0f;
+    public float MissDistance { get; set; } = FairyAttackService.DefaultMissDistance;
     /// <summary>
     /// ジャスト回避の瞬間に、攻撃してきた相手へ向けて実行するイベントの一覧を取得または設定する。属性ごとの効果はSkillsに書く。
     /// </summary>
     public List<TimelineEvent> JustDodge { get; set; } = [];
-
     /// <summary>
     /// この設定の必須値と範囲を検証する。
     /// </summary>
@@ -31,8 +30,8 @@ public sealed class PlayerFairySettings : IValidatable {
 
         Number(value: Reach, path: path + ".reach", inclusiveMinimum: false);
         Number(value: MissDistance, path: path + ".missDistance");
-        Require(JustDodge is not null, path + ".justDodge", "event list required");
-        ActionTimeline.ValidateEvents(JustDodge!, null, path + ".justDodge");
+        NotNull(JustDodge, path + ".justDodge", "event list required");
+        ActionTimeline.ValidateEvents(JustDodge, null, path + ".justDodge");
 
     }
 

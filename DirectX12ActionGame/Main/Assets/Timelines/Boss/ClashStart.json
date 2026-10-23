@@ -1,0 +1,27 @@
+{
+  "name": "BossClashStart",
+  "animation": "ClashStart",
+  "duration": 0.6667,
+  "windows": [],
+  "events": [
+    {
+      "type": "effekseer",
+      "time": 0.5333,
+      "effect": "Effekseer/Boss/boss_clash_burst.efkefc",
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "faceAttack": true,
+      "scale": 0.8,
+      "bone": "BossAxeHead"
+    },
+    {
+      "type": "camera",
+      "time": 0.5333,
+      "duration": 0.4,
+      "shake": 0.25
+    }
+  ]
+}

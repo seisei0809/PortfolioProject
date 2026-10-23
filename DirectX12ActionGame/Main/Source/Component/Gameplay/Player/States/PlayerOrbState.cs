@@ -5,7 +5,7 @@ namespace Seisei3DActionGame.Gameplay;
 /// <summary>
 /// 蒼球のスキル。スキルボタンを押している間、両手を上げて頭上の妖精の玉を大きくし、離すとLock-on中の敵（いなければ正面）へ投げる。 最大未満は溜めた時間に比例して大きさと威力が上がり、最大に達すると一段大きくなって威力も跳ね上がる。 玉を持ち上げている間は被弾しても止まらず、歩いて動ける。
 /// </summary>
-internal sealed class PlayerOrbState : IState<PlayerStateLifetime> {
+internal sealed class PlayerOrbState : PlayerState {
 
     /// <summary>
     /// PlayerActionCoordinatorの依存を保持する。
@@ -32,10 +32,6 @@ internal sealed class PlayerOrbState : IState<PlayerStateLifetime> {
     /// </summary>
     private readonly PlayerMotion _motion;
     /// <summary>
-    /// PlayerStatePresentationの依存を保持する。
-    /// </summary>
-    private readonly PlayerStatePresentation Presentation;
-    /// <summary>
     /// この行動に対応するスキルのInstanceを保持する。
     /// </summary>
     private readonly OrbSkill _skill;
@@ -44,72 +40,66 @@ internal sealed class PlayerOrbState : IState<PlayerStateLifetime> {
     /// </summary>
     private float _elapsed;
     /// <summary>
-    /// 投げる動作に入ったかを保持する。
+    /// 玉を持ち上げて溜めている段階、投げる動作の段階、玉を手から離した段階を保持する。
     /// </summary>
-    private bool _throwing;
-    /// <summary>
-    /// 玉を手から離したかを保持する。
-    /// </summary>
-    private bool _released;
+    private OrbPhase _phase;
     /// <summary>
     /// 溜めながら歩く専用Clipを再生中かを保持する。
     /// </summary>
     private bool _walkingClip;
 
     /// <summary>
-    /// このスキルの表示名を取得する。
+    /// 投げる動作に入った後だけProfileの投げの表情を使い、溜め中は既定の表情を使う。
     /// </summary>
-    public string DisplayName => Presentation.DisplayName;
-    /// <summary>
-    /// スキル中であることを取得する。
-    /// </summary>
-    public bool IsSkill => true;
+    public override string ExpressionKey => Presentation.For(_phase == OrbPhase.Charging ? string.Empty : PlayerKeys.Variant.Throwing).Expression;
     /// <summary>
     /// 玉の保持中に被弾で中断しないことを取得する。
     /// </summary>
-    public bool PreventsFlinch => IsCharging;
+    public override bool PreventsFlinch => _phase != OrbPhase.Released;
     /// <summary>
-    /// 溜めている玉の割合をHUDへ渡す。
+    /// スキル中であることを取得する。
     /// </summary>
-    public string? StatusText => IsCharging ? _skill.Projectile.OrbCharge >= 1.0f ? "溜め 最大!" : $"溜め {_skill.Projectile.OrbCharge * 100.0f:0}%" : null;
-    /// <summary>
-    /// スキルの表情を参照する。
-    /// </summary>
-    public string ExpressionKey => Presentation.For(_throwing ? "Throwing" : string.Empty).Expression;
-    /// <summary>
-    /// スキルの表情優先度を取得する。
-    /// </summary>
-    public int ExpressionPriority => Presentation.Priority;
+    public override bool IsSkill => true;
 
     /// <summary>
-    /// 持ち上げているかを取得する。被弾で止めない判定に使う。
+    /// 検証済みの依存を、このPlayerOrbStateへ固定する。
     /// </summary>
-    internal bool IsCharging => !_released;
+    /// <param name = "builder">必須項目を確認した構築設定</param>
+    private PlayerOrbState(Builder builder) : base(builder.Presentation) {
+
+        _skill = builder.Skill;
+        _actions = builder.Actions;
+        _movementSettings = builder.MovementSettings;
+        _animation = builder.Animation;
+        _input = builder.Input;
+        _targeting = builder.Targeting;
+        _motion = builder.Motion;
+
+    }
 
     /// <summary>
     /// 玉を出し、両手を上げるClipを一度だけ再生する。
     /// </summary>
-    /// <param name = "owner">行動を所有するCharacterまたはStateのLifecycle</param>
-    public void Enter(PlayerStateLifetime owner) {
+    /// <param name = "owner">状態が行動を実行するPlayerの共通Lifetime</param>
+    public override void Enter(PlayerStateLifetime owner) {
 
         _elapsed = 0.0f;
-        _throwing = false;
-        _released = false;
+        _phase = OrbPhase.Charging;
         _walkingClip = false;
         _skill.BeginCharge();
-        _animation!.Play(new AnimationPlayback() { Clip = _skill.Settings.ChargeAnimation, Loop = false, Restart = true });
+        _animation.Play(new AnimationPlayback() { Clip = _skill.Settings.ChargeAnimation, Loop = false, Restart = true });
 
     }
     /// <summary>
     /// スキルボタンを押している間は玉を大きくし、離したら投げる姿勢へ移り、手を離す瞬間に玉を投げる。
     /// </summary>
-    /// <param name = "owner">行動を所有するCharacterまたはStateのLifecycle</param>
+    /// <param name = "owner">状態が行動を実行するPlayerの共通Lifetime</param>
     /// <param name = "deltaSeconds">このFrameで進める実時間の秒数</param>
-    public void Tick(PlayerStateLifetime owner, float deltaSeconds) {
+    public override void Tick(PlayerStateLifetime owner, float deltaSeconds) {
 
         OrbSkillSettings orb = _skill.Settings;
         _elapsed += deltaSeconds;
-        if (!_throwing) {
+        if (_phase == OrbPhase.Charging) {
 
             // 押している間だけ溜める。最大に達した後は押し続けても大きさを保つ。
             MoveWhileCharging(owner, orb, deltaSeconds);
@@ -118,10 +108,10 @@ internal sealed class PlayerOrbState : IState<PlayerStateLifetime> {
             if (released) {
 
                 // 投げ始めだけLock-onへ即座に向く。対象がなければ移動で決まった向きを保持する。
-                FaceTarget(owner);
-                _throwing = true;
+                FaceLockedTarget();
+                _phase = OrbPhase.Throwing;
                 _elapsed = 0.0f;
-                _animation!.Play(new AnimationPlayback() { Clip = orb.ThrowAnimation, Loop = false, Restart = true });
+                _animation.Play(new AnimationPlayback() { Clip = orb.ThrowAnimation, Loop = false, Restart = true });
 
             }
 
@@ -129,11 +119,11 @@ internal sealed class PlayerOrbState : IState<PlayerStateLifetime> {
 
         }
 
-        if (!_released && _elapsed >= orb.ReleaseTime) {
+        if (_phase == OrbPhase.Throwing && _elapsed >= orb.ReleaseTime) {
 
             // 投射Frameにも狙いと表示方向をそろえ、投げ始めから相手が動いても手元から相手へ飛ばす。
-            FaceTarget(owner);
-            _released = true;
+            FaceLockedTarget();
+            _phase = OrbPhase.Released;
             _skill.Projectile.ThrowOrb(_targeting.LockOnTarget?.Character);
 
         }
@@ -148,10 +138,10 @@ internal sealed class PlayerOrbState : IState<PlayerStateLifetime> {
     /// <summary>
     /// 投げる前に止められた場合は玉を消す。次の状態が再生Clipを切り替える。
     /// </summary>
-    /// <param name = "owner">行動を所有するCharacterまたはStateのLifecycle</param>
-    public void Exit(PlayerStateLifetime owner) {
+    /// <param name = "owner">状態が行動を実行するPlayerの共通Lifetime</param>
+    public override void Exit(PlayerStateLifetime owner) {
 
-        if (!_released) {
+        if (_phase != OrbPhase.Released) {
 
             _skill.Projectile.CancelOrb();
 
@@ -160,33 +150,9 @@ internal sealed class PlayerOrbState : IState<PlayerStateLifetime> {
     }
 
     /// <summary>
-    /// 検証済みBuilderの値を、このPlayerOrbStateへ固定する。
-    /// </summary>
-    /// <param name = "builder">必須項目を確認した構築設定</param>
-    private PlayerOrbState(Builder builder) {
-
-        OrbSkill skill = builder.Skill;
-        PlayerActionCoordinator actions = builder.Actions;
-        PlayerMovementSettings movementSettings = builder.MovementSettings;
-        PlayerAnimator animation = builder.Animation;
-        PlayerInputReader input = builder.Input;
-        PlayerTargeting targeting = builder.Targeting;
-        PlayerMotion motion = builder.Motion;
-        PlayerStatePresentation presentation = builder.Presentation;
-        _actions = actions;
-        _movementSettings = movementSettings;
-        _animation = animation;
-        _input = input;
-        _targeting = targeting;
-        _motion = motion;
-        Presentation = presentation;
-        _skill = skill;
-
-    }
-    /// <summary>
     /// 溜めている間はLock-onの有無によらず、歩き速度で動いて移動方向へ体を向ける。 専用の歩きClipがProfileにあれば、動いている間だけそのClipへ切り替える。
     /// </summary>
-    /// <param name = "owner">行動を所有するCharacterまたはStateのLifecycle</param>
+    /// <param name = "owner">状態が行動を実行するPlayerの共通Lifetime</param>
     /// <param name = "orb">蒼球属性のスキル設定</param>
     /// <param name = "deltaSeconds">このFrameで進める実時間の秒数</param>
     private void MoveWhileCharging(PlayerStateLifetime owner, OrbSkillSettings orb, float deltaSeconds) {
@@ -196,9 +162,15 @@ internal sealed class PlayerOrbState : IState<PlayerStateLifetime> {
         bool moving = magnitude > movement.IdleThreshold;
         if (moving) {
 
-            float speed = movement.WalkSpeed * orb.ChargeMoveSpeedScale * MathF.Min(magnitude, 1.0f);
+            float speed = movement.WalkSpeed * orb.ChargeMoveSpeedScale * MathF.Min(magnitude, 1.0f) * _motion.MovementSpeedScale;
             _motion.Motor.MoveHorizontal(_input.MoveInput / magnitude * speed * deltaSeconds);
             _motion.Motor.Face(_input.MoveInput, movement.RotationSpeed * deltaSeconds);
+
+        }
+
+        if (moving && _walkingClip && !string.IsNullOrWhiteSpace(orb.ChargeWalkAnimation)) {
+
+            _animation.SetSpeed(_motion.MovementSpeedScale);
 
         }
 
@@ -212,30 +184,20 @@ internal sealed class PlayerOrbState : IState<PlayerStateLifetime> {
         _walkingClip = moving;
         if (moving) {
 
-            _animation!.Play(new AnimationPlayback() { Clip = orb.ChargeWalkAnimation, Loop = true, Restart = false });
+            _animation.Play(new AnimationPlayback() { Clip = orb.ChargeWalkAnimation, Loop = true, Restart = false, Speed = _motion.MovementSpeedScale });
 
         }
         else {
 
-            _animation!.Play(new AnimationPlayback() { Clip = orb.ChargeAnimation, Loop = false, Restart = false });
+            _animation.Play(new AnimationPlayback() { Clip = orb.ChargeAnimation, Loop = false, Restart = false });
 
         }
 
     }
     /// <summary>
-    /// Lock-on中の敵の方へ向く。
+    /// Lock-on中の敵の方へ向く。対象がいなければ向きを変えない。
     /// </summary>
-    /// <param name = "owner">行動を所有するCharacterまたはStateのLifecycle</param>
-    private void FaceTarget(PlayerStateLifetime owner) {
-
-        Character? target = _targeting.LockOnTarget?.Character;
-        if (target is not null) {
-
-            _motion.Motor.FaceImmediately(target.Position - _motion.Position);
-
-        }
-
-    }
+    private void FaceLockedTarget() => _motion.FaceToward(_targeting.LockOnTarget?.Character);
 
     /// <summary>
     /// PlayerOrbStateの依存と開始設定を名前付きで組み立てる。
@@ -276,37 +238,37 @@ internal sealed class PlayerOrbState : IState<PlayerStateLifetime> {
         private PlayerStatePresentation? _presentation;
 
         /// <summary>
-        /// 属性に対応するスキル実行部品を保持する。
+        /// 属性に対応するスキル実行部品を取得する。
         /// </summary>
-        internal OrbSkill Skill => _skill!;
+        internal OrbSkill Skill => BuilderValidation.Required(_skill, nameof(Skill));
         /// <summary>
-        /// 入力意図を状態遷移へ変換する行動契約を保持する。
+        /// 入力意図を状態遷移へ変換する行動契約を取得する。
         /// </summary>
-        internal PlayerActionCoordinator Actions => _actions!;
+        internal PlayerActionCoordinator Actions => BuilderValidation.Required(_actions, nameof(Actions));
         /// <summary>
-        /// 地上の移動速度と旋回速度の設定を保持する。
+        /// 地上の移動速度と旋回速度の設定を取得する。
         /// </summary>
-        internal PlayerMovementSettings MovementSettings => _movementSettings!;
+        internal PlayerMovementSettings MovementSettings => BuilderValidation.Required(_movementSettings, nameof(MovementSettings));
         /// <summary>
-        /// Clipを再生するAnimation契約を保持する。
+        /// Clipを再生するAnimation契約を取得する。
         /// </summary>
-        internal PlayerAnimator Animation => _animation!;
+        internal PlayerAnimator Animation => BuilderValidation.Required(_animation, nameof(Animation));
         /// <summary>
-        /// 先行入力と移動意図を読み取る入力契約を保持する。
+        /// 先行入力と移動意図を読み取る入力契約を取得する。
         /// </summary>
-        internal PlayerInputReader Input => _input!;
+        internal PlayerInputReader Input => BuilderValidation.Required(_input, nameof(Input));
         /// <summary>
-        /// 射程内の相手とLock-onを解決する照準契約を保持する。
+        /// 射程内の相手とLock-onを解決する照準契約を取得する。
         /// </summary>
-        internal PlayerTargeting Targeting => _targeting!;
+        internal PlayerTargeting Targeting => BuilderValidation.Required(_targeting, nameof(Targeting));
         /// <summary>
-        /// 位置・向き・速度を扱う移動契約を保持する。
+        /// 位置・向き・速度を扱う移動契約を取得する。
         /// </summary>
-        internal PlayerMotion Motion => _motion!;
+        internal PlayerMotion Motion => BuilderValidation.Required(_motion, nameof(Motion));
         /// <summary>
-        /// 表示名・表情または描画部品の所有者を保持する。
+        /// 表示名・表情または描画部品の所有者を取得する。
         /// </summary>
-        internal PlayerStatePresentation Presentation => _presentation!;
+        internal PlayerStatePresentation Presentation => BuilderValidation.Required(_presentation, nameof(Presentation));
 
         /// <summary>
         /// 属性に対応するスキル実行部品を指定する。
@@ -403,60 +365,15 @@ internal sealed class PlayerOrbState : IState<PlayerStateLifetime> {
         public PlayerOrbState Build() {
 
             List<string> missing = [];
-            if (_skill is null) {
-
-                missing.Add(nameof(Skill));
-
-            }
-
-            if (_actions is null) {
-
-                missing.Add(nameof(Actions));
-
-            }
-
-            if (_movementSettings is null) {
-
-                missing.Add(nameof(MovementSettings));
-
-            }
-
-            if (_animation is null) {
-
-                missing.Add(nameof(Animation));
-
-            }
-
-            if (_input is null) {
-
-                missing.Add(nameof(Input));
-
-            }
-
-            if (_targeting is null) {
-
-                missing.Add(nameof(Targeting));
-
-            }
-
-            if (_motion is null) {
-
-                missing.Add(nameof(Motion));
-
-            }
-
-            if (_presentation is null) {
-
-                missing.Add(nameof(Presentation));
-
-            }
-
-            if (missing.Count > 0) {
-
-                throw new InvalidOperationException("PlayerOrbState.Builder missing: " + string.Join(", ", missing));
-
-            }
-
+            BuilderValidation.RequireValue(missing, nameof(Skill), _skill);
+            BuilderValidation.RequireValue(missing, nameof(Actions), _actions);
+            BuilderValidation.RequireValue(missing, nameof(MovementSettings), _movementSettings);
+            BuilderValidation.RequireValue(missing, nameof(Animation), _animation);
+            BuilderValidation.RequireValue(missing, nameof(Input), _input);
+            BuilderValidation.RequireValue(missing, nameof(Targeting), _targeting);
+            BuilderValidation.RequireValue(missing, nameof(Motion), _motion);
+            BuilderValidation.RequireValue(missing, nameof(Presentation), _presentation);
+            BuilderValidation.ThrowIfMissing("PlayerOrbState.Builder", missing);
             return new PlayerOrbState(this);
 
         }
@@ -481,6 +398,26 @@ internal sealed class PlayerOrbState : IState<PlayerStateLifetime> {
                 .Build());
 
         }
+
+    }
+
+    /// <summary>
+    /// 蒼球の段階。溜め・投げる動作・投射済みの順に進む。
+    /// </summary>
+    private enum OrbPhase {
+
+        /// <summary>
+        /// スキルボタンを押したまま玉を大きくしている。
+        /// </summary>
+        Charging,
+        /// <summary>
+        /// 離した後の投げる動作。まだ玉は手にある。
+        /// </summary>
+        Throwing,
+        /// <summary>
+        /// 玉を投げ終えている。
+        /// </summary>
+        Released
 
     }
 

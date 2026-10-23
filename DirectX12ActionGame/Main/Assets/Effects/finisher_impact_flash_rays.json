@@ -1,0 +1,65 @@
+{
+  "name": "finisher_impact_flash_rays",
+  "loop": false,
+  "emitter": {
+    "count": 96,
+    "phaseSpread": true
+  },
+  "render": {
+    "texture": "Textures/Fairy.png",
+    "color": [
+      1,
+      1,
+      0,
+      1
+    ],
+    "trailEnabled": true,
+    "headSize": 0.08,
+    "headBrightness": 4,
+    "trailSampleCount": 24,
+    "trailSize": 0.03,
+    "trailBrightness": 6
+  },
+  "states": [
+    {
+      "name": "seed",
+      "motion": "bezier",
+      "ease": "linear",
+      "duration": 0.02,
+      "next": "burst",
+      "localPosition": [
+        0,
+        0,
+        0
+      ],
+      "spread": 0.1
+    },
+    {
+      "name": "burst",
+      "motion": "bezier",
+      "ease": "easeOutExpo",
+      "duration": 0.45,
+      "next": "fade",
+      "localPosition": [
+        0,
+        0,
+        0
+      ],
+      "noiseStrength": 0,
+      "spread": 3.5
+    },
+    {
+      "name": "fade",
+      "motion": "bezier",
+      "ease": "linear",
+      "duration": 0.35,
+      "localPosition": [
+        0,
+        0,
+        0
+      ],
+      "noiseStrength": 0,
+      "spread": 4
+    }
+  ]
+}

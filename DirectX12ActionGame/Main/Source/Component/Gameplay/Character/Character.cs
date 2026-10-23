@@ -6,7 +6,8 @@ using Seisei3DActionGame.Physics;
 namespace Seisei3DActionGame.Gameplay;
 
 /// <summary>
-/// PlayerとEnemyが共有する戦うActorの基底Component。 HP、重力つき移動、攻撃・被弾Colliderの同期、命中判定、Hit Stopを持ち、 入力やAIによる行動の決定は派生Componentへ任せる。
+/// PlayerとEnemyが共有する戦うActorの基底Component。HP、重力つき移動、攻撃・被弾Colliderの同期、命中判定、Hit Stopを持ち、入力やAIによる行動の決定は派生Componentへ任せる。
+/// Colliderの配置はCharacterColliderRig、Hit Stopの時間はCharacterHitStop、体の押し合いはCharacterBodySeparationが担当する。
 /// </summary>
 public abstract class Character : Component, IFocusTarget, ICombatant {
 
@@ -25,6 +26,11 @@ public abstract class Character : Component, IFocusTarget, ICombatant {
     /// </summary>
     [SerializeField]
     private GameObject? hitbox = null;
+    /// <summary>
+    /// AIや配置計算で使う行動範囲の半径（m）を保持する。0より大きければProfileのArena半径より優先する。移動座標は制限しない。
+    /// </summary>
+    [SerializeField]
+    private float arenaRadius = 0.0f;
 
     /// <summary>
     /// 1つの攻撃時間窓で命中済みのCharacterを保持する。同じ窓で二重に当てない。
@@ -39,6 +45,14 @@ public abstract class Character : Component, IFocusTarget, ICombatant {
     /// </summary>
     private CharacterSettings? _settings;
     /// <summary>
+    /// ロード時に確保した攻撃用Triggerを保持する。
+    /// </summary>
+    private CombatColliderPool? _combatColliders;
+    /// <summary>
+    /// 被弾・攻撃のColliderとRigidbodyの組と、その位置の同期を保持する。Start後に作る。
+    /// </summary>
+    private CharacterColliderRig? _colliders;
+    /// <summary>
     /// 時間倍率を問い合わせるWorldTimeを保持する。Sceneにない場合はnullで、倍率は常に1。
     /// </summary>
     private WorldTime? _worldTime;
@@ -51,29 +65,13 @@ public abstract class Character : Component, IFocusTarget, ICombatant {
     /// </summary>
     private CharacterMotor? _motor;
     /// <summary>
-    /// 攻撃TriggerのCollider有効状態を切り替えるComponentを保持する。
+    /// Hit Stopの残り時間を保持する。
     /// </summary>
-    private PhysicsCollider? _hitCollider;
-    /// <summary>
-    /// 攻撃TriggerのRigidbodyを保持する。
-    /// </summary>
-    private Rigidbody? _hitBody;
-    /// <summary>
-    /// 被弾ColliderのRigidbodyを保持する。
-    /// </summary>
-    private Rigidbody? _hurtBody;
-    /// <summary>
-    /// 爪の連続接触判定に使う被弾形状を保持する。
-    /// </summary>
-    private PhysicsCollider? _hurtCollider;
+    private readonly CharacterHitStop _hitStop = new();
     /// <summary>
     /// 現在有効な攻撃時間窓を保持する。nullなら攻撃判定なし。
     /// </summary>
     private TimelineWindow? _activeHitWindow;
-    /// <summary>
-    /// Hit Stopの残り秒数を保持する。
-    /// </summary>
-    private float _hitStopRemaining;
     /// <summary>
     /// 再戦時に戻す位置を保持する。
     /// </summary>
@@ -84,7 +82,7 @@ public abstract class Character : Component, IFocusTarget, ICombatant {
     private float _initialYaw;
 
     /// <summary>
-    /// 陣営番号を取得する。
+    /// 陣営番号を取得する。Startより前に他のComponentから読まれても例外にしないよう、Startの前は0を返す。
     /// </summary>
     public int Team => _settings?.Team ?? 0;
     /// <summary>
@@ -114,15 +112,11 @@ public abstract class Character : Component, IFocusTarget, ICombatant {
     /// <summary>
     /// Lock-onやCameraが狙うWorld位置を取得する。
     /// </summary>
-    public Vector3 AimPoint => Position + Vector3.UnitY * Settings.AimHeight;
-    /// <summary>
-    /// 攻撃Colliderの中心のWorld位置を取得する。ジャスト回避で、攻撃から離れる向きを求めるために使う。
-    /// </summary>
-    public Vector3 HitboxPosition => Position + Motor.Forward * Settings.HitboxForward + Vector3.UnitY * Settings.HitboxHeight;
+    public virtual Vector3 AimPoint => Position + Vector3.UnitY * Settings.AimHeight;
     /// <summary>
     /// このCharacterの時間倍率を取得する。WorldTimeが無ければ1。状態・移動・Timeline・Hit Stop・Animationの進みへ掛ける。
     /// </summary>
-    public float TimeScale => _worldTime is null ? 1.0f : _worldTime.GetScale(Settings.TimeGroup, this);
+    public float TimeScale => _worldTime is null ? 1.0f : _worldTime.GetScale(Settings.TimeGroup);
     /// <summary>
     /// 論理ForwardのXZ方向を取得する。
     /// </summary>
@@ -136,18 +130,14 @@ public abstract class Character : Component, IFocusTarget, ICombatant {
     /// </summary>
     public bool IsRuntimeReady => _motor is not null;
     /// <summary>
-    /// trueの間は被弾してもHPを減らさないかを取得または設定する。練習用の無敵に使う。命中・怯み・Hit Stopは通常どおり起きる。
-    /// </summary>
-    public bool KeepHealth { get; set; }
-    /// <summary>
     /// 現在Damageを受け付けるかを取得する。
     /// </summary>
-    public bool CanReceiveDamage => IsAlive && IsEffectivelyActive && _hurtBody is not null && !IsInvulnerable;
+    public bool CanReceiveDamage => IsAlive && IsEffectivelyActive && _colliders?.HurtBody is not null && !IsInvulnerable;
 
     /// <summary>
     /// Hit Stop中かを取得する。
     /// </summary>
-    protected bool IsInHitStop => _hitStopRemaining > 0.0f;
+    protected bool IsInHitStop => _hitStop.IsStopped;
     /// <summary>
     /// 攻撃時間窓のDamageへ掛ける倍率を取得する。派生側が属性などで変える。
     /// </summary>
@@ -166,6 +156,10 @@ public abstract class Character : Component, IFocusTarget, ICombatant {
     protected abstract bool IsInvulnerable { get; }
 
     /// <summary>
+    /// キャラクター同士の押し出しを有効にするかを取得または設定する。
+    /// </summary>
+    internal bool BodySeparationEnabled { get; set; } = true;
+    /// <summary>
     /// 設定の取得元を診断用に取得する。
     /// </summary>
     internal string ProfilePath => profile;
@@ -173,6 +167,10 @@ public abstract class Character : Component, IFocusTarget, ICombatant {
     /// 死亡・無効化・破棄されていない戦闘対象かを取得する。
     /// </summary>
     internal bool IsCombatActive => IsRuntimeReady && IsAlive && IsEffectivelyActive;
+    /// <summary>
+    /// 自身に付与されたデバフとその解除所有権を取得する。
+    /// </summary>
+    internal CharacterDebuffs Debuffs { get; } = new();
     /// <summary>
     /// HP部品を取得する。
     /// </summary>
@@ -182,18 +180,22 @@ public abstract class Character : Component, IFocusTarget, ICombatant {
     /// </summary>
     internal CharacterMotor Motor => _motor ?? throw new InvalidOperationException("Character has not started.");
     /// <summary>
+    /// 位置の拘束や引き寄せで、自由に移動できない状態かを取得する。跳躍や突進のように移動が前提の行動は、この間は始めない。
+    /// </summary>
+    internal bool IsMovementRestricted => Debuffs.RestrictsMovement || _motor?.IsMovementRestricted == true;
+    /// <summary>
     /// Profileから読んだ共通の調整値を取得する。
     /// </summary>
     internal CharacterSettings Settings => _settings ?? throw new InvalidOperationException("Character has not started.");
+    /// <summary>
+    /// 攻撃用Triggerの貸し出し元を取得する。
+    /// </summary>
+    internal CombatColliderPool CombatColliders => _combatColliders ?? throw new InvalidOperationException("Character has not started.");
 
     /// <summary>
-    /// 無効・死亡したActorをフォーカスから外す。
+    /// 被弾Colliderの同期で使う、被弾Bodyを取得する。被弾しないCharacterや未開始ならnull。
     /// </summary>
-    bool IFocusTarget.CanFocus => IsAlive && IsEffectivelyActive;
-    /// <summary>
-    /// Rendererの種類に依存しないフォーカス対象を取得する。
-    /// </summary>
-    ModelRenderer? IFocusTarget.FocusRenderer => _focusRenderer;
+    private Rigidbody? HurtBody => _colliders?.HurtBody;
 
     /// <summary>
     /// HPと移動部品を作り、Scene内の攻撃・被弾Colliderを解決する。
@@ -202,25 +204,24 @@ public abstract class Character : Component, IFocusTarget, ICombatant {
 
         CombatRegistry.For(Scene).Add(this);
         _focusRenderer = GameObject.GetComponent<ModelRenderer>();
-        if (string.IsNullOrWhiteSpace(profile) || (hurtbox is not null && ReferenceEquals(hurtbox, hitbox))) {
-
-            throw new InvalidDataException($"{GameObject.Name}: Character profile or colliders are invalid.");
-
-        }
+        SettingsValidation.Text(profile, $"{GameObject.Name}.profile");
+        SettingsValidation.Require(hurtbox is null || !ReferenceEquals(hurtbox, hitbox), $"{GameObject.Name}.colliders", "hurtbox and hitbox must be different colliders");
 
         // 調整値はProfile JSONから読み、派生Characterが自分専用の項目も同じ読み込みで解決する。
         _settings = LoadSettings(profile);
         _settings.Validate(profile);
+        _combatColliders = new CombatColliderPool(Core, _settings.CombatColliders);
         _worldTime = Scene.GetComponents<WorldTime>().FirstOrDefault();
         // 同じGameObjectにRaycastがあれば足元の地面探しに使い、なければ重力を使わない。
         Raycast? groundRaycast = GameObject.GetComponent<Raycast>();
         Func<Vector3, float, float?>? groundProbe = groundRaycast is null ? null : (origin, distance) => groundRaycast.Cast(origin, -Vector3.UnitY, distance, out RaycastHit hit) ? hit.Position.Y : null;
         _health = new CharacterHealth(_settings.MaximumHealth);
-        _motor = new CharacterMotor.Builder().WithTransform(GameObject.Transform).WithModelForwardOffset(_settings.ModelForwardOffset).WithArenaRadius(_settings.ArenaRadius).WithGravity(_settings.Gravity).WithFootOffset(_settings.FootOffset).WithGroundProbe(groundProbe).WithGroundSnapDistance(_settings.GroundSnapDistance).WithProbeStartHeight(_settings.ProbeStartHeight).Build();
+        CharacterCollisionMovement? collisionMovement = groundRaycast is null ? null : new CharacterCollisionMovement(groundRaycast, _settings);
+        _motor = new CharacterMotor.Builder().WithTransform(GameObject.Transform).WithModelForwardOffset(_settings.ModelForwardOffset).WithArenaRadius(arenaRadius > 0.0f ? arenaRadius : _settings.ArenaRadius).WithGravity(_settings.Gravity).WithFootOffset(_settings.FootOffset).WithGroundProbe(groundProbe).WithHorizontalResolver(collisionMovement is null ? null : collisionMovement.Resolve).WithGroundSnapDistance(_settings.GroundSnapDistance).WithProbeStartHeight(_settings.ProbeStartHeight).Build();
         _initialPosition = _motor.Position;
         _initialYaw = _motor.Yaw;
-        _hurtBody = ResolveColliderObject(hurtbox, trigger: false, out _hurtCollider);
-        _hitBody = ResolveColliderObject(hitbox, trigger: true, out _hitCollider);
+        _colliders = new CharacterColliderRig(GameObject, hurtbox, hitbox);
+        _colliders.Resolve();
         EndHitWindow();
 
     }
@@ -229,25 +230,11 @@ public abstract class Character : Component, IFocusTarget, ICombatant {
     /// </summary>
     public override void PrePhysicsUpdate() {
 
-        SeparateFromOthers();
+        CharacterBodySeparation.Separate(this);
         Vector3 feet = Position;
-        if (hurtbox is not null) {
-
-            hurtbox.Transform.Position = [feet.X, feet.Y + Settings.HurtboxHeight, feet.Z];
-            _hurtBody?.PrePhysicsUpdate();
-
-        }
-
-        if (hitbox is not null && _hitCollider is not null) {
-
-            Vector3 hitPosition = feet + Motor.Forward * Settings.HitboxForward + Vector3.UnitY * Settings.HitboxHeight;
-            hitbox.Transform.Position = [hitPosition.X, hitPosition.Y, hitPosition.Z];
-            hitbox.Transform.Rotation = [0.0f, Motor.Yaw, 0.0f];
-            _hitCollider.Enabled = _activeHitWindow is not null && IsAlive;
-            // SceneのObject順に依存せず、このFrameの最新位置をKinematic Targetとして渡す。
-            _hitBody?.PrePhysicsUpdate();
-
-        }
+        _colliders?.PlaceHurtbox(feet, Settings.HurtboxHeight);
+        Vector3 hitPosition = feet + Motor.Forward * Settings.HitboxForward + Vector3.UnitY * Settings.HitboxHeight;
+        _colliders?.PlaceHitbox(hitPosition, Motor.Yaw, _activeHitWindow is not null && IsAlive);
 
     }
     /// <summary>
@@ -256,7 +243,9 @@ public abstract class Character : Component, IFocusTarget, ICombatant {
     /// <param name = "deltaSeconds">このFrameで進める実時間の秒数</param>
     public override void LateUpdate(float deltaSeconds) {
 
-        if (_activeHitWindow is not TimelineWindow window || _hitBody is null || !IsAlive) {
+        Debuffs.Tick(deltaSeconds * TimeScale);
+        Rigidbody? hitBody = _colliders?.HitBody;
+        if (_activeHitWindow is not TimelineWindow window || hitBody is null || !IsAlive) {
 
             return;
 
@@ -265,7 +254,8 @@ public abstract class Character : Component, IFocusTarget, ICombatant {
         // PhysXのTrigger重なりを使い、同陣営・命中済みの相手はGame側で除外する。
         foreach (Character target in CombatRegistry.For(Scene).Characters) {
 
-            if (ReferenceEquals(target, this) || target.Team == Team || _hitCharacters.Contains(target) || target._hurtBody is null || !_hitBody.IsOverlapping(target._hurtBody)) {
+            Rigidbody? targetBody = target.HurtBody;
+            if (ReferenceEquals(target, this) || target.Team == Team || _hitCharacters.Contains(target) || targetBody is null || !hitBody.IsOverlapping(targetBody)) {
 
                 continue;
 
@@ -285,9 +275,7 @@ public abstract class Character : Component, IFocusTarget, ICombatant {
 
             }
 
-            Vector3 away = target.Position - Position;
-            away.Y = 0.0f;
-            Vector3 knockbackDirection = away.LengthSquared() > float.Epsilon ? Vector3.Normalize(away) : Motor.Forward;
+            Vector3 knockbackDirection = GameMath.FlatDirection(target.Position - Position, float.Epsilon, Motor.Forward);
             float hitStop = window.HitStop * OutgoingHitStopScale;
             DamageInfo damage = new DamageInfo {
 
@@ -314,19 +302,21 @@ public abstract class Character : Component, IFocusTarget, ICombatant {
     /// </summary>
     public void ResetCharacter() {
 
+        ReleaseCombatState();
         EndHitWindow();
-        _hitStopRemaining = 0.0f;
+        _hitStop.Clear();
         Health.Reset();
         Motor.Reset(_initialPosition, _initialYaw);
         OnReset();
 
     }
     /// <summary>
-    /// 破棄時に攻撃判定を止める。ColliderのGameObjectの寿命はSceneへ任せる。
+    /// 破棄時に攻撃判定とデバフを止める。ColliderのGameObjectの寿命はSceneへ任せる。
     /// </summary>
     public override void OnDestroy() {
 
-        _motor?.ClearPositionHolds();
+        _combatColliders?.Dispose();
+        ClearCombatStatus();
         CombatRegistry.For(Scene).Remove(this);
         EndHitWindow();
 
@@ -355,21 +345,14 @@ public abstract class Character : Component, IFocusTarget, ICombatant {
     /// <returns>Hit Stop中は0、それ以外は経過秒数</returns>
     protected float ConsumeHitStop(float deltaSeconds) {
 
-        if (_hitStopRemaining <= 0.0f) {
+        float actionDelta = _hitStop.Consume(deltaSeconds, out bool ended);
+        if (ended) {
 
-            return deltaSeconds;
-
-        }
-
-        _hitStopRemaining -= deltaSeconds;
-        if (_hitStopRemaining <= 0.0f) {
-
-            _hitStopRemaining = 0.0f;
             OnHitStopChanged(false);
 
         }
 
-        return 0.0f;
+        return actionDelta;
 
     }
     /// <summary>
@@ -394,11 +377,7 @@ public abstract class Character : Component, IFocusTarget, ICombatant {
     protected void EndHitWindow() {
 
         SetHitWindow(null);
-        if (_hitCollider is not null) {
-
-            _hitCollider.Enabled = false;
-
-        }
+        _colliders?.DisableHit();
 
     }
     /// <summary>
@@ -410,7 +389,7 @@ public abstract class Character : Component, IFocusTarget, ICombatant {
     /// <summary>
     /// 被弾時の状態遷移を派生側へ任せる。
     /// </summary>
-    /// <param name = "damage">Profileに置いた共通Damageの参照表</param>
+    /// <param name = "damage">受けたDamage情報</param>
     protected abstract void OnDamaged(DamageInfo damage);
     /// <summary>
     /// 自分の攻撃が命中した時の演出を派生側へ任せる。
@@ -447,16 +426,36 @@ public abstract class Character : Component, IFocusTarget, ICombatant {
         base.OnActiveStateChanged(active);
         if (!active) {
 
-            _motor?.ClearPositionHolds();
+            ReleaseCombatState();
 
         }
 
     }
 
     /// <summary>
+    /// 固定Stepを待たず、Query用に被弾Bodyを最新の論理位置へ同期する。
+    /// </summary>
+    /// <returns>被弾Body。被弾しないCharacterならnull</returns>
+    internal Rigidbody? SyncHurtBody() => _colliders?.SyncHurtBody(Position, Settings.HurtboxHeight);
+    /// <summary>
+    /// 攻撃TriggerがこのCharacterの実体に触れているかを調べる。
+    /// </summary>
+    /// <param name="trigger">攻撃Trigger</param>
+    /// <returns>被弾実体と重なっているか</returns>
+    internal bool Overlaps(PhysicsTrigger trigger) => IsCombatActive && SyncHurtBody() is Rigidbody body && trigger.Overlaps(body);
+
+    /// <summary>
+    /// 無効・死亡したActorをフォーカスから外す。
+    /// </summary>
+    bool IFocusTarget.CanFocus => IsAlive && IsEffectivelyActive;
+    /// <summary>
+    /// Rendererの種類に依存しないフォーカス対象を取得する。
+    /// </summary>
+    ModelRenderer? IFocusTarget.FocusRenderer => _focusRenderer;
+    /// <summary>
     /// 共通のDamage契約でHPを減らし、派生側へ被弾を通知する。
     /// </summary>
-    /// <param name = "damage">Profileに置いた共通Damageの参照表</param>
+    /// <param name = "damage">受けたDamage情報</param>
     /// <returns>Damageを受けた場合はtrue</returns>
     internal bool ReceiveDamage(DamageInfo damage) {
 
@@ -472,16 +471,12 @@ public abstract class Character : Component, IFocusTarget, ICombatant {
 
         }
 
-        if (!KeepHealth) {
-
-            Health.ApplyDamage(damage.Damage);
-
-        }
+        Health.ApplyDamage(damage.Damage);
 
         ApplyHitStop(damage.HitStop);
         if (!IsAlive) {
 
-            _motor?.ClearPositionHolds();
+            ReleaseCombatState();
 
         }
 
@@ -490,85 +485,47 @@ public abstract class Character : Component, IFocusTarget, ICombatant {
 
     }
     /// <summary>
-    /// 最新のCharacter位置にある被弾形状へ、爪のFrame間の線分が触れるかを判定する。
+    /// 攻撃判定に重なったが無敵で受けなかったことを、このCharacterへ通知する。判定を自前で行う攻撃側が回避の成立を伝えるために使う。
     /// </summary>
-    /// <param name = "from">掃引区間の始点のWorld座標</param>
-    /// <param name = "to">掃引区間の終点のWorld座標</param>
-    /// <param name = "radius">掃引する球の半径</param>
-    /// <param name = "fraction">区間内で最初に交差した割合の出力先</param>
-    /// <returns>有効な被弾形状へ接触した場合はtrue</returns>
-    internal bool TryIntersectHurtbox(Vector3 from, Vector3 to, float radius, out float fraction) {
+    /// <param name="attacker">攻撃を発生させたCharacter</param>
+    internal void NotifyAttackEvaded(Character attacker) => OnAttackEvaded(attacker);
+    /// <summary>
+    /// 指定した点から、このCharacterの被弾形状の最寄り点までの3次元距離を求める。高さの差も距離に含める。形状が使えない時はAimPointまでの距離を返す。
+    /// </summary>
+    /// <param name = "point">距離を測るWorld座標</param>
+    /// <returns>被弾形状の表面までの距離。形状の内側なら0</returns>
+    internal float DistanceToHurtShape(Vector3 point) {
 
-        fraction = 0.0f;
-        if (!IsAlive || !IsEffectivelyActive || _hurtBody is null || _hurtCollider is null || hurtbox is null || !_hurtCollider.Enabled || !hurtbox.Active || _hurtCollider.DisableCollision) {
-
-            return false;
-
-        }
-
-        // PrePhysicsUpdate前でも位置を古いTransformから読まず、現在の足元とProfileから中心を求める。
         Vector3 center = Position + Vector3.UnitY * Settings.HurtboxHeight;
-        float[] rotation = hurtbox.Transform.Rotation;
-        Quaternion inverse = Quaternion.Conjugate(Quaternion.CreateFromYawPitchRoll(rotation[1] * MathF.PI / 180.0f, rotation[0] * MathF.PI / 180.0f, rotation[2] * MathF.PI / 180.0f));
-        Vector3 localFrom = Vector3.Transform(from - center, inverse);
-        Vector3 localTo = Vector3.Transform(to - center, inverse);
-        float[] size = _hurtCollider.Size;
-        float[] scale = hurtbox.Transform.Scale;
-        Vector3 scaled = new(MathF.Abs(size[0] * scale[0]), MathF.Abs(size[1] * scale[1]), MathF.Abs(size[2] * scale[2]));
-        return _hurtCollider is BoxCollider ? CombatSweepGeometry.Box(localFrom, localTo, scaled * 0.5f + new Vector3(radius), out fraction) : CombatSweepGeometry.Capsule(localFrom, localTo, MathF.Min(scaled.X, scaled.Z) * 0.5f + radius, scaled.Y * 0.5f, out fraction);
+        return _colliders?.DistanceToHurtShape(point, center) ?? Vector3.Distance(point, AimPoint);
 
     }
 
     /// <summary>
-    /// 生きている他のCharacterと体の半径が重なっていれば、重なりの BodyPushRatio 倍だけ離れる。 両方のCharacterが同じ処理をするため、0.5なら合わせて重なりの分だけ離れる。
+    /// 死亡・無効化・再戦で、攻撃用Triggerの予約・デバフ・位置拘束をまとめて解放する。
     /// </summary>
-    private void SeparateFromOthers() {
+    private void ReleaseCombatState() {
 
-        if (Settings.BodyRadius <= 0.0f || !IsAlive) {
-
-            return;
-
-        }
-
-        foreach (Character other in CombatRegistry.For(Scene).Characters) {
-
-            if (ReferenceEquals(other, this) || other.Settings.BodyRadius <= 0.0f || !other.IsAlive || !other.IsRuntimeReady) {
-
-                continue;
-
-            }
-
-            Vector3 away = Position - other.Position;
-            away.Y = 0.0f;
-            float minimum = Settings.BodyRadius + other.Settings.BodyRadius;
-            float distance = away.Length();
-            if (distance >= minimum) {
-
-                continue;
-
-            }
-
-            Vector3 direction = distance > 0.001f ? away / distance : -Motor.Forward;
-            Motor.MoveHorizontal(direction * (minimum - distance) * Settings.BodyPushRatio);
-
-        }
+        _combatColliders?.Reset();
+        ClearCombatStatus();
 
     }
     /// <summary>
-    /// Hit Stopを開始する。すでに止まっている場合は長い方を残す。
+    /// デバフと位置拘束の所有権を失効させる。Colliderの予約は含まない。
+    /// </summary>
+    private void ClearCombatStatus() {
+
+        Debuffs.Clear();
+        _motor?.ClearPositionHolds();
+
+    }
+    /// <summary>
+    /// Hit Stopを開始する。止まり始めた時だけ派生側へ通知する。
     /// </summary>
     /// <param name = "seconds">継続する時間の秒数</param>
     private void ApplyHitStop(float seconds) {
 
-        if (seconds <= 0.0f) {
-
-            return;
-
-        }
-
-        bool wasStopped = _hitStopRemaining > 0.0f;
-        _hitStopRemaining = Math.Max(_hitStopRemaining, seconds);
-        if (!wasStopped) {
+        if (_hitStop.Apply(seconds)) {
 
             OnHitStopChanged(true);
 
@@ -576,32 +533,9 @@ public abstract class Character : Component, IFocusTarget, ICombatant {
 
     }
     /// <summary>
-    /// 攻撃・被弾ColliderのGameObjectを検証し、Rigidbodyを取得する。
+    /// 演出などから、この相手にHit Stopを掛ける。
     /// </summary>
-    /// <param name = "colliderObject">当たり判定を所有するGameObject</param>
-    /// <param name = "trigger">判定を通知だけのTriggerとして扱うか</param>
-    /// <param name = "collider">同期するPhysics Collider</param>
-    /// <returns>取得したRigidbody。GameObjectがnullならnull</returns>
-    private Rigidbody? ResolveColliderObject(GameObject? colliderObject, bool trigger, out PhysicsCollider? collider) {
-
-        collider = null;
-        if (colliderObject is null) {
-
-            return null;
-
-        }
-
-        // ColliderはCharacter本体とは別のGameObjectに置き、Kinematicで毎Frame位置を渡す。
-        collider = colliderObject.GetComponent<PhysicsCollider>();
-        Rigidbody? body = colliderObject.GetComponent<Rigidbody>();
-        if (collider is null || body is null || collider.IsTrigger != trigger || body.BodyType != PhysicsBodyType.Kinematic || ReferenceEquals(colliderObject, GameObject) || !ReferenceEquals(colliderObject.Scene, Scene)) {
-
-            throw new InvalidDataException($"{GameObject.Name}: {colliderObject.Name} needs a {(trigger ? "trigger" : "solid")} collider and a kinematic rigidbody on a separate object.");
-
-        }
-
-        return body;
-
-    }
+    /// <param name = "seconds">止める秒数</param>
+    internal void StartHitStop(float seconds) => ApplyHitStop(seconds);
 
 }

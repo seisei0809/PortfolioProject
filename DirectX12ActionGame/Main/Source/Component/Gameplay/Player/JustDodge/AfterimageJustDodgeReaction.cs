@@ -14,6 +14,11 @@ internal sealed class AfterimageJustDodgeReaction : IJustDodgeReaction {
     private readonly AfterimageTrail _trail;
 
     /// <summary>
+    /// 戦闘ボーナスを含まない既存の表示反応であることを取得する。
+    /// </summary>
+    public bool PresentationOnly => true;
+
+    /// <summary>
     /// この反応の依存を受け取る。
     /// </summary>
     /// <param name = "trail">trailの依存</param>

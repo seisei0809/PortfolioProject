@@ -8,10 +8,6 @@ namespace Seisei3DActionGame.Rendering;
 public sealed class TimeStopStageSettings : IValidatable {
 
     /// <summary>
-    /// Cube定義のPack内Pathを取得または設定する。
-    /// </summary>
-    public string Model { get; set; } = string.Empty;
-    /// <summary>
     /// 加算の波紋MaterialのPack内Pathを取得または設定する。
     /// </summary>
     public string Material { get; set; } = string.Empty;
@@ -20,13 +16,13 @@ public sealed class TimeStopStageSettings : IValidatable {
     /// </summary>
     public float Radius { get; set; } = float.NaN;
     /// <summary>
-    /// 床の天面のWorld高さをmで取得または設定する。
+    /// 成立時の地面から上へ投影する高さをmで取得または設定する。
     /// </summary>
-    public float FloorHeight { get; set; } = float.NaN;
+    public float ProjectionHeightAbove { get; set; } = float.NaN;
     /// <summary>
-    /// 薄い板の厚さをmで取得または設定する。
+    /// 成立時の地面から下へ投影する深さをmで取得または設定する。
     /// </summary>
-    public float SurfaceThickness { get; set; } = float.NaN;
+    public float ProjectionDepthBelow { get; set; } = float.NaN;
     /// <summary>
     /// 中心から波紋全体へ展開する実秒数を取得または設定する。
     /// </summary>
@@ -35,25 +31,19 @@ public sealed class TimeStopStageSettings : IValidatable {
     /// 総継続時間の末尾で消える実秒数を取得または設定する。
     /// </summary>
     public float FadeSeconds { get; set; } = float.NaN;
-
     /// <summary>
     /// Path・寸法・秒数の欠落と不正値を拒否する。
     /// </summary>
     /// <param name = "path">設定のPath</param>
     public void Validate(string path) {
 
-        if (string.IsNullOrWhiteSpace(Model) || string.IsNullOrWhiteSpace(Material) || !float.IsFinite(FloorHeight) || new[] {
-
-            Radius,
-            SurfaceThickness,
-            ExpandSeconds,
-            FadeSeconds
-
-        }.Any(value => !float.IsFinite(value) || value <= 0.0f) || SurfaceThickness >= Radius) {
-
-            throw new InvalidDataException($"Invalid stage settings: {path}");
-
-        }
+        SettingsValidation.Text(Material, $"{path}.material");
+        SettingsValidation.Number(Radius, $"{path}.radius", 0.0f, inclusiveMinimum: false);
+        SettingsValidation.Number(ProjectionHeightAbove, $"{path}.projectionHeightAbove", 0.0f, inclusiveMinimum: false);
+        SettingsValidation.Number(ProjectionDepthBelow, $"{path}.projectionDepthBelow", 0.0f, inclusiveMinimum: false);
+        SettingsValidation.Number(ExpandSeconds, $"{path}.expandSeconds", 0.0f, inclusiveMinimum: false);
+        SettingsValidation.Number(FadeSeconds, $"{path}.fadeSeconds", 0.0f, inclusiveMinimum: false);
+        SettingsValidation.Finite(ProjectionHeightAbove + ProjectionDepthBelow, $"{path}.projectionHeightAbove + projectionDepthBelow");
 
     }
 

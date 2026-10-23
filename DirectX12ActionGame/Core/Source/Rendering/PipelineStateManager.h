@@ -34,6 +34,10 @@ public:
 		const std::uint8_t* shadowVertexShaderData = nullptr;
 		// Shadow Vertex Shader Sizeを保持する。
 		size_t shadowVertexShaderSize = 0;
+		// Alphaを検査するShadow Pixel Shader Dataを保持する。
+		const std::uint8_t* shadowPixelShaderData = nullptr;
+		// Shadow Pixel ShaderのByte数を保持する。
+		size_t shadowPixelShaderSize = 0;
 		// Instanced Shadow Vertex Shader Dataを保持する。
 		const std::uint8_t* instancedShadowVertexShaderData = nullptr;
 		// Instanced Shadow Vertex Shader Sizeを保持する。
@@ -147,23 +151,27 @@ public:
 	/// <summary>
 	/// Shadow Pipeline Stateを取得する。
 	/// </summary>
+	/// <param name="alphaCutout">Alpha切り抜きを使うか</param>
 	/// <returns>取得したShadow Pipeline Stateを返す。</returns>
-	ID3D12PipelineState* GetShadowPipelineState() const;
+	ID3D12PipelineState* GetShadowPipelineState(bool alphaCutout = true) const;
 	/// <summary>
 	/// Instanced Shadow Pipeline Stateを取得する。
 	/// </summary>
+	/// <param name="alphaCutout">Alpha切り抜きを使うか</param>
 	/// <returns>取得したInstanced Shadow Pipeline Stateを返す。</returns>
-	ID3D12PipelineState* GetInstancedShadowPipelineState() const;
+	ID3D12PipelineState* GetInstancedShadowPipelineState(bool alphaCutout = true) const;
 	/// <summary>
 	/// Skinned Shadow Pipeline Stateを取得する。
 	/// </summary>
+	/// <param name="alphaCutout">Alpha切り抜きを使うか</param>
 	/// <returns>取得したSkinned Shadow Pipeline Stateを返す。</returns>
-	ID3D12PipelineState* GetSkinnedShadowPipelineState() const;
+	ID3D12PipelineState* GetSkinnedShadowPipelineState(bool alphaCutout = true) const;
 	/// <summary>
 	/// Skinned Instanced Shadow Pipeline Stateを取得する。
 	/// </summary>
+	/// <param name="alphaCutout">Alpha切り抜きを使うか</param>
 	/// <returns>取得したSkinned Instanced Shadow Pipeline Stateを返す。</returns>
-	ID3D12PipelineState* GetSkinnedInstancedShadowPipelineState() const;
+	ID3D12PipelineState* GetSkinnedInstancedShadowPipelineState(bool alphaCutout = true) const;
 	/// <summary>
 	/// Fullscreen Pipeline Stateを取得する。
 	/// </summary>
@@ -204,10 +212,12 @@ public:
 		/// </summary>
 		/// <param name="pixelShaderData">pixelShaderへ適用するData</param>
 		/// <param name="pixelShaderSize">pixelShaderのSize</param>
+		/// <param name="hdrTarget">HDR SceneColorへ出力する場合はtrue</param>
+		/// <param name="blendMode">出力先との合成方法</param>
 		/// <returns>生成したPipeline Stateを返す。</returns>
 		Microsoft::WRL::ComPtr<ID3D12PipelineState> CreateCustomFullscreenPipelineState(
 		const std::uint8_t* pixelShaderData,
-		size_t pixelShaderSize) const;
+		size_t pixelShaderSize, bool hdrTarget = false, BlendMode blendMode = BlendMode::Opaque) const;
 	/// <summary>
 	/// Custom Model Pipeline Stateを生成する。
 	/// </summary>
@@ -268,12 +278,13 @@ private:
 	/// <param name="pixelShaderSize">pixelShaderのSize</param>
 	/// <param name="renderTargetFormat">Render TargetのDXGI_FORMAT</param>
 	/// <param name="label">診断表示に使う項目名</param>
+	/// <param name="blendMode">出力先との合成方法</param>
 		/// <returns>生成したPipeline Stateを返す。</returns>
 		Microsoft::WRL::ComPtr<ID3D12PipelineState> CreateFullscreenPipelineState(
 		const std::uint8_t* pixelShaderData,
 		size_t pixelShaderSize,
 		DXGI_FORMAT renderTargetFormat,
-		const char* label) const;
+		const char* label, BlendMode blendMode = BlendMode::Opaque) const;
 	/// <summary>
 	/// Base Pipeline State Descを生成する。
 	/// </summary>
@@ -348,10 +359,18 @@ private:
 	Microsoft::WRL::ComPtr<ID3D12PipelineState> m_shadowPipelineState;
 	// Instanced Shadow Pipeline Stateを保持する。
 	Microsoft::WRL::ComPtr<ID3D12PipelineState> m_instancedShadowPipelineState;
+	// 切り抜きのない通常Meshの深度専用PSOを保持する。
+	Microsoft::WRL::ComPtr<ID3D12PipelineState> m_opaqueShadowPipelineState;
+	// 切り抜きのないInstanced Meshの深度専用PSOを保持する。
+	Microsoft::WRL::ComPtr<ID3D12PipelineState> m_opaqueInstancedShadowPipelineState;
 	// Skinned Shadow Pipeline Stateを保持する。
 	Microsoft::WRL::ComPtr<ID3D12PipelineState> m_skinnedShadowPipelineState;
 	// Skinned Instanced Shadow Pipeline Stateを保持する。
 	Microsoft::WRL::ComPtr<ID3D12PipelineState> m_skinnedInstancedShadowPipelineState;
+	// 切り抜きを使わないSkinned Modelの深度専用PSOを保持する。
+	Microsoft::WRL::ComPtr<ID3D12PipelineState> m_opaqueSkinnedShadowPipelineState;
+	// 切り抜きを使わないSkinned Instanceの深度専用PSOを保持する。
+	Microsoft::WRL::ComPtr<ID3D12PipelineState> m_opaqueSkinnedInstancedShadowPipelineState;
 	// Fullscreen Pipeline Stateを保持する。
 	Microsoft::WRL::ComPtr<ID3D12PipelineState> m_fullscreenPipelineState;
 	// Bloom Extract Pipeline Stateを保持する。

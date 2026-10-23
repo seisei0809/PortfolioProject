@@ -1,0 +1,51 @@
+{
+  "name": "finisher_impact_void_core",
+  "loop": false,
+  "emitter": {
+    "count": 48,
+    "phaseSpread": true
+  },
+  "render": {
+    "texture": "Textures/Fairy.png",
+    "color": [
+      1,
+      0,
+      1,
+      1
+    ],
+    "trailEnabled": true,
+    "headSize": 0.25,
+    "headBrightness": 4,
+    "trailSampleCount": 8,
+    "trailSize": 0.07,
+    "trailBrightness": 8
+  },
+  "states": [
+    {
+      "name": "seed",
+      "motion": "bezier",
+      "ease": "linear",
+      "duration": 0.02,
+      "next": "burst",
+      "localPosition": [
+        0,
+        0,
+        0
+      ],
+      "spread": 0.1
+    },
+    {
+      "name": "burst",
+      "motion": "bezier",
+      "ease": "easeOutExpo",
+      "duration": 0.3,
+      "localPosition": [
+        0,
+        0,
+        0
+      ],
+      "noiseStrength": 0,
+      "spread": 1.2
+    }
+  ]
+}

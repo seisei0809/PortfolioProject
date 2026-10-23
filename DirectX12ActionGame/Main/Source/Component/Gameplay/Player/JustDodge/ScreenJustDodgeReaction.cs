@@ -22,18 +22,9 @@ internal sealed class ScreenJustDodgeReaction : IJustDodgeReaction {
     private readonly GameObject _subject;
 
     /// <summary>
-    /// 成立通知へ反応する。
+    /// 戦闘ボーナスを含まない既存の表示反応であることを取得する。
     /// </summary>
-    /// <param name = "attacker">回避した相手</param>
-    public void Apply(Character attacker) {
-
-        if (!string.IsNullOrWhiteSpace(_settings.ScreenEffect)) {
-
-            _screens?.Play(path: _settings.ScreenEffect, subject: _subject, durationSeconds: _settings.WitchTime.Seconds);
-
-        }
-
-    }
+    public bool PresentationOnly => true;
 
     /// <summary>
     /// この反応の依存を受け取る。
@@ -46,6 +37,20 @@ internal sealed class ScreenJustDodgeReaction : IJustDodgeReaction {
         _screens = screens;
         _settings = settings;
         _subject = subject;
+
+    }
+
+    /// <summary>
+    /// 成立通知へ反応する。
+    /// </summary>
+    /// <param name = "attacker">回避した相手</param>
+    public void Apply(Character attacker) {
+
+        if (!string.IsNullOrWhiteSpace(_settings.ScreenEffect)) {
+
+            _screens?.Play(path: _settings.ScreenEffect, subject: _subject, durationSeconds: _settings.WitchTime.Seconds);
+
+        }
 
     }
 

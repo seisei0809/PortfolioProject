@@ -16,13 +16,13 @@ public sealed class DirectionalLight : LightComponent {
     private float[] ambient = [0.05f, 0.05f, 0.05f, 1.0f];
 
     /// <summary>
-    /// Light Typeを取得する。
-    /// </summary>
-    private protected override CoreLightType LightType => CoreLightType.CoreLightType_Directional;
-
-    /// <summary>
     /// Ambient Colorを取得する。
     /// </summary>
     protected override float[] AmbientColor => ambient;
+
+    /// <summary>
+    /// Light Typeを取得する。
+    /// </summary>
+    private protected override CoreLightType LightType => CoreLightType.CoreLightType_Directional;
 
 }

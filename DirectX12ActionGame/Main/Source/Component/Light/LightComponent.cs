@@ -1,4 +1,5 @@
-﻿using System.Numerics;
+﻿using Seisei3DActionGame.Gameplay;
+using System.Numerics;
 using Seisei3DActionGame.Framework;
 using Seisei3DActionGame.Native;
 
@@ -26,9 +27,44 @@ public abstract class LightComponent : Component {
     private NativeLight? _nativeLight;
 
     /// <summary>
-    /// Light Typeを取得する。
+    /// LightのRGB色を取得または設定する。強さはSceneのintensityを維持する。
     /// </summary>
-    private protected abstract CoreLightType LightType { get; }
+    public Vector3 Color {
+
+        get => new(color[0], color[1], color[2]);
+        set {
+
+            if (!float.IsFinite(value.X) || !float.IsFinite(value.Y) || !float.IsFinite(value.Z) || value.X < 0 || value.Y < 0 || value.Z < 0) {
+
+                throw new ArgumentOutOfRangeException(nameof(value));
+
+            }
+
+            color[0] = value.X;
+            color[1] = value.Y;
+            color[2] = value.Z;
+
+        }
+
+    }
+    /// <summary>
+    /// 光の強さを取得または設定する。変更は次の描画同期で反映する。
+    /// </summary>
+    public float Intensity {
+
+        get => intensity;
+        set {
+
+            if (!float.IsFinite(value) || value < 0) {
+
+                throw new ArgumentOutOfRangeException(nameof(value));
+
+            }
+            intensity = value;
+
+        }
+
+    }
 
     /// <summary>
     /// Ambient Colorを取得する。
@@ -46,6 +82,11 @@ public abstract class LightComponent : Component {
     /// Outer Cone Angle Degreesを取得する。
     /// </summary>
     protected virtual float OuterConeAngleDegrees => 0.0f;
+
+    /// <summary>
+    /// Light Typeを取得する。
+    /// </summary>
+    private protected abstract CoreLightType LightType { get; }
 
     /// <summary>
     /// Component開始時の初期化処理を行う。
@@ -93,11 +134,7 @@ public abstract class LightComponent : Component {
         ValidateColor(color, "Color");
         float[] ambient = AmbientColor;
         ValidateColor(ambient, nameof(AmbientColor));
-        if (!float.IsFinite(intensity) || intensity < 0.0f) {
-
-            throw new InvalidDataException("Light intensity must be finite and zero or greater.");
-
-        }
+        SettingsValidation.Number(intensity, "light.intensity", 0.0f);
 
         Vector3 direction = Camera.CalculateForward(GameObject.Transform.Rotation);
         float[] position = GameObject.Transform.Position;
@@ -133,11 +170,8 @@ public abstract class LightComponent : Component {
     /// <param name = "name">ValidateColorで検索・設定する名前</param>
     private static void ValidateColor(float[] color, string name) {
 
-        if (color.Length != 4 || color.Any(value => !float.IsFinite(value))) {
-
-            throw new InvalidDataException($"{name} must contain four finite values.");
-
-        }
+        SettingsValidation.Require(color.Length == 4, name, "four values required");
+        SettingsValidation.Require(color.All(value => float.IsFinite(value)), name, "four finite values required");
 
     }
 

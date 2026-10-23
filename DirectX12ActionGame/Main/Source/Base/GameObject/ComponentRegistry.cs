@@ -2,6 +2,7 @@
 using Seisei3DActionGame.Data;
 using Seisei3DActionGame.Audio;
 using Seisei3DActionGame.Debugging;
+using Seisei3DActionGame.Gameplay;
 using Seisei3DActionGame.Rendering;
 using Seisei3DActionGame.Physics;
 
@@ -26,23 +27,28 @@ public sealed class ComponentRegistry {
         ComponentRegistry registry = new();
         // JSONで使用可能なComponentを明示し、起動時のAssembly全走査を避ける。
         registry.Register("StaticModelRenderer", typeof(StaticModelRenderer));
+        registry.Register("SceneEnvironment", typeof(SceneEnvironment));
+        registry.Register("StaticModelInstances", typeof(StaticModelInstances));
         registry.Register("RiggedModelRenderer", typeof(RiggedModelRenderer));
         registry.Register("SpriteRenderer", typeof(SpriteRenderer));
         registry.Register("TextRenderer", typeof(TextRenderer));
         registry.Register("AudioSource", typeof(AudioSource));
         registry.Register("AssetPreloader", typeof(AssetPreloader));
         registry.Register("FpsLogger", typeof(FpsLogger));
+        registry.Register("FpsHud", typeof(FpsHud));
         registry.Register("Camera", typeof(Camera));
-        registry.Register("FreeCameraController", typeof(FreeCameraController));
         registry.Register("DirectionalLight", typeof(DirectionalLight));
         registry.Register("PointLight", typeof(PointLight));
         registry.Register("SpotLight", typeof(SpotLight));
         registry.Register("BoxCollider", typeof(BoxCollider));
         registry.Register("CapsuleCollider", typeof(CapsuleCollider));
+        registry.Register("SphereCollider", typeof(SphereCollider));
+        registry.Register("CylinderCollider", typeof(CylinderCollider));
         registry.Register("Rigidbody", typeof(Rigidbody));
         registry.Register("Raycast", typeof(Raycast));
         registry.Register("ParticleEmitter", typeof(ParticleEmitter));
         registry.Register("ScreenEffectController", typeof(ScreenEffectController));
+        registry.Register("EffekseerSpawner", typeof(EffekseerSpawner));
         return registry;
 
     }
@@ -73,7 +79,7 @@ public sealed class ComponentRegistry {
         where T : Component {
 
         Type componentType = typeof(T);
-        SceneComponentAttribute attribute = componentType.GetCustomAttributes(typeof(SceneComponentAttribute), false).OfType<SceneComponentAttribute>().SingleOrDefault() ?? throw new InvalidOperationException($"{componentType.Name} needs SceneComponentAttribute.");
+        SceneComponentAttribute attribute = DataValidation.Required(componentType.GetCustomAttributes(typeof(SceneComponentAttribute), false).OfType<SceneComponentAttribute>().SingleOrDefault(), $"{componentType.Name} needs SceneComponentAttribute.");
         Register(attribute.TypeName, componentType);
 
     }
@@ -99,7 +105,7 @@ public sealed class ComponentRegistry {
 
         }
 
-        Component component = (Component? )Activator.CreateInstance(componentType) ?? throw new InvalidDataException($"Component could not be created: {typeName}");
+        Component component = DataValidation.Required((Component?)Activator.CreateInstance(componentType), $"Component could not be created: {typeName}");
         IReadOnlyList<SerializedComponentField> fields = component.GetSerializedFields();
         for (int fieldIndex = 0; fieldIndex < fields.Count; ++fieldIndex) {
 
@@ -126,11 +132,8 @@ public sealed class ComponentRegistry {
                 }
 
                 string gameObjectId = fieldJson.AsString();
-                if (gameObjectsById is null || !gameObjectsById.TryGetValue(gameObjectId, out GameObject? referencedGameObject)) {
-
-                    throw new InvalidDataException($"GameObject reference ID was not found: {gameObjectId}");
-
-                }
+                SettingsValidation.NotNull(gameObjectsById, field.Name, "GameObject reference table required");
+                SettingsValidation.Require(gameObjectsById.TryGetValue(gameObjectId, out GameObject? referencedGameObject), field.Name, $"GameObject reference ID was not found: {gameObjectId}");
 
                 field.Value = referencedGameObject;
                 continue;

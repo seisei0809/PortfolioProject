@@ -87,7 +87,9 @@ enum class PhysicsBodyType {
 enum class PhysicsShapeType {
 
 	Box,
-	Capsule
+	Capsule,
+	Sphere,
+	Cylinder
 
 };
 
@@ -217,11 +219,12 @@ struct MaterialConstants {
 	float shadeColor[4] = { 1.0f, 1.0f, 1.0f, 1.0f };
 	// Optionsを保持する。
 	float options[4] = { DefaultShininess, DefaultShadowThreshold, DefaultShadowSmoothness, DefaultSpecularStrength };
-	// Root Signature全体を64 DWORD以内に収めるため、Custom Parameterは
-	// Float4を2組までRoot Constantsとして保持する。
+	// Custom Shader向けにFloat4を2組まで保持する。描画時はFrame別CBVへ転送する。
 	float customParameters[8] = {};
 	// Normal MapのMaterial固有Strengthを保持する。
 	float normalStrength = 1.0f;
+	// 透明画素をDepthと影から除外するAlpha閾値を保持する。0なら切り抜かない。
+	float alphaCutoff = 0.0f;
 
 };
 
@@ -618,7 +621,7 @@ struct SceneConstantBuffer {
 	DirectX::XMFLOAT4 cameraPosition;
 	// Light Positionを保持する。
 	DirectX::XMFLOAT4 lightPosition;
-	// Light Directionを保持する。
+	// xyzにLight Direction、wに受信側Shadow比較の正規化深度余裕を保持する。
 	DirectX::XMFLOAT4 lightDirection;
 	// Light Colorを保持する。
 	DirectX::XMFLOAT4 lightColor;
@@ -676,6 +679,30 @@ struct Transform {
 	DirectX::XMFLOAT3 scale = { 1.0f, 1.0f, 1.0f };
 	// Use Quaternionかどうかを保持する。
 	bool useQuaternion = false;
+
+};
+
+/// <summary>
+/// Handleを解決済みのデカールを描画層へ渡す。
+/// </summary>
+struct DecalDrawData {
+
+	// 共有MaterialのRuntime IDを保持する。
+	std::uint64_t materialId = 0;
+	// 投影箱の中心・回転・各辺の長さを保持する。
+	Transform transform;
+	// MaterialのAlphaへ掛ける不透明度を保持する。
+	float opacity = 1.0f;
+	// 投影方向から外れる面を除く内積の下限を保持する。
+	float normalThreshold = 0.5f;
+	// 画像全体または角度で切り出した画像を選ぶ種類を保持する。
+	CoreDecalShape shape = CoreDecalShape_Texture;
+	// 扇形の全開き角を度で保持する。
+	float sectorAngleDegrees = 360.0f;
+	// 投影箱内の扇形の中心方向を度で保持する。
+	float sectorDirectionDegrees = 0.0f;
+	// Sceneの投影または画面効果後の投影を保持する。
+	CoreRenderLayer renderLayer = CoreRenderLayer_Scene;
 
 };
 
@@ -880,9 +907,9 @@ struct PhysicsDebugShape {
 	PhysicsShapeType shapeType = PhysicsShapeType::Box;
 	// Box Half Extentsを保持する。
 	DirectX::XMFLOAT3 boxHalfExtents = { 0.5f, 0.5f, 0.5f };
-	// Capsule Radiusを保持する。
+	// Capsule / Sphere / Cylinderの半径を保持する。
 	float capsuleRadius = 0.5f;
-	// Capsule Half Heightを保持する。
+	// Capsuleの円柱部分またはCylinderの半高を保持する。Sphereでは使用しない。
 	float capsuleHalfHeight = 0.5f;
 	// Is Triggerかどうかを保持する。
 	bool isTrigger = false;
@@ -982,6 +1009,8 @@ struct ModelLoadSettings {
 
 	// Runtime Idを保持する。
 	std::uint64_t runtimeId = 0;
+	// 0なら従来の正規化、正値なら元の原点を保持して単位をmへ変換する。
+	float sourceUnitScale = 0.0f;
 	// Nameを保持する。
 	std::string name;
 	// Default Modelを保持する。
@@ -1020,6 +1049,8 @@ struct ModelLoadSettings {
 /// </summary>
 struct ModelVisualState {
 
+	// 不透明面へ投影デカールを重ねるかを保持する。
+	bool receivesDecals = true;
 	// 取得したSkinning Poseを固定表示するかを保持する。
 	bool poseFrozen = false;
 	// AnimationとSwayを反映済みの固定Bone行列を保持する。

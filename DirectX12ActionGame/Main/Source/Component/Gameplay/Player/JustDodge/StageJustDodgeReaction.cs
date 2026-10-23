@@ -1,4 +1,5 @@
-﻿using Seisei3DActionGame.Framework;
+﻿using System.Numerics;
+using Seisei3DActionGame.Framework;
 using Seisei3DActionGame.Rendering;
 
 namespace Seisei3DActionGame.Gameplay;
@@ -22,6 +23,11 @@ internal sealed class StageJustDodgeReaction : IJustDodgeReaction {
     private readonly PlayerWitchTimeSettings _settings;
 
     /// <summary>
+    /// 戦闘ボーナスを含まない既存の表示反応であることを取得する。
+    /// </summary>
+    public bool PresentationOnly => true;
+
+    /// <summary>
     /// この反応の依存を受け取る。
     /// </summary>
     /// <param name = "stage">stageの依存</param>
@@ -41,7 +47,7 @@ internal sealed class StageJustDodgeReaction : IJustDodgeReaction {
     /// <param name = "attacker">回避した相手</param>
     public void Apply(Character attacker) {
 
-        _stage.Begin(_motion.Position, _settings.Seconds);
+        _stage.Begin(new Vector3(_motion.Position.X, _motion.GroundHeight, _motion.Position.Z), _settings.Seconds);
 
     }
 

@@ -6,6 +6,11 @@
 internal sealed class PlayerExpressionSource : IExpressionSource {
 
     /// <summary>
+    /// 優先度を解決した要求を通知する。
+    /// </summary>
+    public event Action<ExpressionRequest>? ExpressionRequested;
+
+    /// <summary>
     /// 表情と状態の対応を保持する。
     /// </summary>
     private readonly FaceSettings _settings;
@@ -25,11 +30,20 @@ internal sealed class PlayerExpressionSource : IExpressionSource {
     /// 最後に配った表情を保持する。
     /// </summary>
     private string _lastExpression = string.Empty;
+    /// <summary>
+    /// 演出が行動の表情より優先して指定している表情を保持する。指定がなければnull。
+    /// </summary>
+    private string? _override;
 
     /// <summary>
-    /// 優先度を解決した要求を通知する。
+    /// JSONの表情対応を保持する。
     /// </summary>
-    public event Action<ExpressionRequest>? ExpressionRequested;
+    /// <param name = "settings">読み込み時に検証した行動または描画の設定</param>
+    internal PlayerExpressionSource(FaceSettings settings) {
+
+        _settings = settings;
+
+    }
 
     /// <summary>
     /// Timeline内で表情を切り替える。
@@ -42,16 +56,23 @@ internal sealed class PlayerExpressionSource : IExpressionSource {
         Update();
 
     }
-
     /// <summary>
-    /// JSONの表情対応を保持する。
+    /// 行動の表情やTimelineの要求より優先する表情を指定または解除する。せめぎあいなどの演出が顔を固定するために使う。
     /// </summary>
-    /// <param name = "settings">読み込み時に検証した行動または描画の設定</param>
-    internal PlayerExpressionSource(FaceSettings settings) {
+    /// <param name = "expression">face.expressionsに登録された表情id。解除する時はnull</param>
+    public void SetOverride(string? expression) {
 
-        _settings = settings;
+        if (expression is not null) {
+
+            _settings.RequireExpression(expression, "override");
+
+        }
+
+        _override = expression;
+        Update();
 
     }
+
     /// <summary>
     /// State変更の通知を受け、前の行動の要求を捨てる。
     /// </summary>
@@ -74,15 +95,21 @@ internal sealed class PlayerExpressionSource : IExpressionSource {
 
             _lastKey = key;
             _timeline = null;
+            _settings.RequireExpression(_settings.States.GetValueOrDefault(key, key), "face.states." + key);
 
         }
 
         string expression = _settings.States.GetValueOrDefault(key, key);
-        _settings.RequireExpression(expression, "face.states." + key);
         ExpressionRequest request = new(_state ?? (object)this, expression, _state?.ExpressionPriority ?? 0);
         if (_timeline is not null && _timeline.Priority > request.Priority) {
 
             request = _timeline;
+
+        }
+
+        if (_override is not null) {
+
+            request = new ExpressionRequest(this, _override, int.MaxValue);
 
         }
 
@@ -101,6 +128,7 @@ internal sealed class PlayerExpressionSource : IExpressionSource {
     /// </summary>
     internal void Reset() {
 
+        _override = null;
         _state = null;
         _timeline = null;
         _lastKey = string.Empty;

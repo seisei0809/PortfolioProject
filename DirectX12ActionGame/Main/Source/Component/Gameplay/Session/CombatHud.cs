@@ -6,7 +6,7 @@ using Seisei3DActionGame.Rendering;
 namespace Seisei3DActionGame.Gameplay;
 
 /// <summary>
-/// 戦闘中のHP、Lock-on対象、決着を文字で表示する。表示内容の計算だけを行い、描画はTextRendererへ任せる。
+/// 敵の状態、Lock-on対象、決着を文字で表示する。プレイヤーの残量バーはPlayerVitalsHudへ分ける。
 /// </summary>
 [SceneComponent("CombatHud")]
 public sealed class CombatHud : Component {
@@ -21,11 +21,6 @@ public sealed class CombatHud : Component {
     /// </summary>
     [SerializeField]
     private GameObject? session = null;
-    /// <summary>
-    /// PlayerのHPを表示するTextRendererのGameObjectを保持する。
-    /// </summary>
-    [SerializeField]
-    private GameObject? playerText = null;
     /// <summary>
     /// 敵のHPを表示するTextRendererのGameObjectを保持する。
     /// </summary>
@@ -57,62 +52,40 @@ public sealed class CombatHud : Component {
     [SerializeField]
     private float markTextOffset = 40.0f;
 
-    // HPバーの目盛りの数。
     /// <summary>
-    /// HPとスタミナの表示バーを分割する数。
+    /// 練習用の敵のHPを文字で表示するバーの分割数。
     /// </summary>
     private const int BarSegments = 20;
     /// <summary>
-    /// Playerを保持する。
+    /// Start時に解決したPlayer・文字・カメラをまとめる。
     /// </summary>
-    private PlayerStatusPresenter? _player;
+    private CombatBound? _bound;
     /// <summary>
-    /// 決着を持つCombatSessionを保持する。
+    /// 決着を持つCombatSessionを保持する。Sceneに無い場合は結果を表示しない。
     /// </summary>
     private CombatSession? _session;
-    /// <summary>
-    /// PlayerのHP表示を保持する。
-    /// </summary>
-    private TextRenderer? _playerText;
-    /// <summary>
-    /// 敵のHP表示を保持する。
-    /// </summary>
-    private TextRenderer? _enemyText;
-    /// <summary>
-    /// 照準表示を保持する。
-    /// </summary>
-    private TextRenderer? _reticleText;
-    /// <summary>
-    /// 決着表示を保持する。
-    /// </summary>
-    private TextRenderer? _resultText;
-    /// <summary>
-    /// 宿った数の表示先を保持する。
-    /// </summary>
-    private TextRenderer? _markText;
-    /// <summary>
-    /// 照準の位置計算に使うCameraを保持する。
-    /// </summary>
-    private Camera? _camera;
-    /// <summary>
-    /// Sceneで指定された照準の位置を保持する。文字の中心を狙い位置へ合わせるためのずれとして使う。
-    /// </summary>
-    private Vector2 _reticleOffset;
 
     /// <summary>
     /// 表示先のTextRendererを解決する。
     /// </summary>
     public override void Start() {
 
-        _player = player?.GetComponent<PlayerController>()?.Status ?? throw new InvalidDataException("CombatHud.player must have a PlayerController.");
+        PlayerStatusPresenter presenter = this.player.RequireComponent<PlayerController>("CombatHud.player must have a PlayerController.").Status;
         _session = session?.GetComponent<CombatSession>();
-        _playerText = RequireText(playerText, nameof(playerText));
-        _enemyText = RequireText(enemyText, nameof(enemyText));
-        _reticleText = RequireText(reticleText, nameof(reticleText));
-        _resultText = RequireText(resultText, nameof(resultText));
-        _markText = RequireText(markText, nameof(markText));
-        _camera = camera?.GetComponent<Camera>() ?? throw new InvalidDataException("CombatHud.camera must have a Camera.");
-        _reticleOffset = _reticleText.Position;
+        TextRenderer enemyLabel = RequireText(enemyText, nameof(enemyText));
+        TextRenderer reticleLabel = RequireText(reticleText, nameof(reticleText));
+        TextRenderer resultLabel = RequireText(resultText, nameof(resultText));
+        TextRenderer markLabel = RequireText(markText, nameof(markText));
+        Camera cameraComponent = camera.RequireComponent<Camera>("CombatHud.camera must have a Camera.");
+        _bound = new CombatBound {
+            Player = presenter,
+            Enemy = enemyLabel,
+            Reticle = reticleLabel,
+            Result = resultLabel,
+            Mark = markLabel,
+            Camera = cameraComponent,
+            ReticleOffset = reticleLabel.Position
+        };
 
     }
     /// <summary>
@@ -121,36 +94,34 @@ public sealed class CombatHud : Component {
     /// <param name = "deltaSeconds">このFrameで進める実時間の秒数</param>
     public override void LateUpdate(float deltaSeconds) {
 
-        if (!_player!.IsRuntimeReady) {
+        if (_bound is not { } bound) {
 
             return;
 
         }
 
-        PlayerStatusSnapshot status = _player.Snapshot;
-        string justDodge = status.JustDodgeRemaining > 0.0f ? "  JUST DODGE" : string.Empty;
-        // 通常攻撃や移動は可能なまま、強攻撃だけが再使用待ちであることを表示する。
-        string heavyWait = status.HeavyCooldownRemaining > 0.0f ? $"  強再開 {status.HeavyCooldownRemaining:0.0}秒" : string.Empty;
-        _playerText!.Text = $"体力 {Bar(status.HealthCurrent, status.HealthMaximum)} {status.HealthCurrent:0}\n" + $"スタミナ {Bar(status.StaminaCurrent, status.StaminaMaximum)}\n" + $"属性 {status.ElementName}  スキル {status.SkillStatus}\n" + $"{status.StateName}{justDodge}{heavyWait}";
-        // Lock中はその敵、未Lock時は生きている最初の敵を表示する。
-        Character? enemy = _player.LockOnTarget?.Character ?? FindFirstEnemy();
-        _enemyText!.Text = enemy is null ? string.Empty : $"敵 {Bar(enemy.HealthCurrent, enemy.HealthMaximum)} {enemy.HealthCurrent:0}\n{enemy.StateName}{(_session?.EnemyInvincible == true ? "  無敵" : string.Empty)}";
-        UpdateReticle(enemy);
-        _resultText!.Text = _session?.Result switch {
+        if (!bound.Player.IsRuntimeReady) {
 
+            return;
+
+        }
+
+        // Lock中はその敵、未Lock時は生きている最初の敵を表示する。
+        Character? enemy = bound.Player.LockOnTarget?.Character ?? FindFirstEnemy(bound.Player);
+        bound.Enemy.Text = enemy is null ? string.Empty : $"敵 {Bar(enemy.HealthCurrent, enemy.HealthMaximum)} {enemy.HealthCurrent:0}\n{enemy.StateName}";
+        UpdateReticle(enemy, bound);
+        bound.Result.Text = _session?.Result switch {
             CombatResult.Victory => "勝利\nR / Menu で再戦",
             CombatResult.Defeat => "敗北\nR / Menu で再戦",
             _ => string.Empty
-
         };
 
     }
-
     /// <summary>
     /// HPを■と□の目盛りへ変換する。
     /// </summary>
     /// <param name = "current">現在実行中の行動State</param>
-    /// <param name = "maximum">最大溜めとして実行するか</param>
+    /// <param name = "maximum">表示する最大値</param>
     /// <returns>目盛りの文字列</returns>
     private static string Bar(float current, float maximum) {
 
@@ -165,14 +136,15 @@ public sealed class CombatHud : Component {
     /// 敵の狙い位置を画面座標へ変換し、照準と宿った数をそこへ置く。画面外や背後なら表示しない。
     /// </summary>
     /// <param name = "enemy">戦闘対象の敵Character</param>
-    private void UpdateReticle(Character? enemy) {
+    /// <param name = "bound">Start時に解決した表示部品</param>
+    private void UpdateReticle(Character? enemy, CombatBound bound) {
 
-        int marks = enemy is null ? 0 : _player!.CountMarks(enemy);
-        bool locked = _player!.LockOnTarget is not null && ReferenceEquals(_player.LockOnTarget.Character, enemy);
-        if (enemy is null || (!locked && marks == 0) || !_camera!.TryWorldToScreen(enemy.AimPoint, out Vector2 screen)) {
+        int marks = enemy is null ? 0 : bound.Player.CountMarks(enemy);
+        bool locked = bound.Player.LockOnTarget is not null && ReferenceEquals(bound.Player.LockOnTarget.Character, enemy);
+        if (enemy is null || (!locked && marks == 0) || !bound.Camera.TryWorldToScreen(enemy.AimPoint, out Vector2 screen)) {
 
-            _reticleText!.Text = string.Empty;
-            _markText!.Text = string.Empty;
+            bound.Reticle.Text = string.Empty;
+            bound.Mark.Text = string.Empty;
             return;
 
         }
@@ -180,10 +152,10 @@ public sealed class CombatHud : Component {
         // Pixel座標を、画面中央を原点にしたUIの基準解像度の座標へ直す。
         (uint width, uint height) = Core.GetClientSize();
         Vector2 design = new((screen.X - width * 0.5f) * UIBoard.ReferenceWidth / width, (screen.Y - height * 0.5f) * UIBoard.ReferenceHeight / height);
-        _reticleText!.Position = design + _reticleOffset;
-        _reticleText.Text = locked ? "◇" : string.Empty;
-        _markText!.Position = design + new Vector2(0.0f, markTextOffset);
-        _markText.Text = new string ('◆', marks);
+        bound.Reticle.Position = design + bound.ReticleOffset;
+        bound.Reticle.Text = locked ? "◇" : string.Empty;
+        bound.Mark.Position = design + new Vector2(0.0f, markTextOffset);
+        bound.Mark.Text = new string ('◆', marks);
 
     }
     /// <summary>
@@ -192,16 +164,17 @@ public sealed class CombatHud : Component {
     /// <param name = "gameObject">部品またはAssetを配置するGameObject</param>
     /// <param name = "fieldName">検証エラーに表示するJSON Field名</param>
     /// <returns>TextRenderer</returns>
-    private static TextRenderer RequireText(GameObject? gameObject, string fieldName) => gameObject?.GetComponent<TextRenderer>() ?? throw new InvalidDataException($"CombatHud.{fieldName} must have a TextRenderer.");
+    private static TextRenderer RequireText(GameObject? gameObject, string fieldName) => gameObject.RequireComponent<TextRenderer>($"CombatHud.{fieldName} must have a TextRenderer.");
     /// <summary>
     /// Playerと別陣営で、Startが終わっている最初の敵を探す。
     /// </summary>
+    /// <param name = "presenter">Playerの表示窓口</param>
     /// <returns>敵。いなければnull</returns>
-    private Character? FindFirstEnemy() {
+    private Character? FindFirstEnemy(PlayerStatusPresenter presenter) {
 
         foreach (Character character in CombatRegistry.For(Scene).Characters) {
 
-            if (character.Team != _player!.Team && character.IsRuntimeReady) {
+            if (character.Team != presenter.Team && character.IsRuntimeReady) {
 
                 return character;
 
@@ -210,6 +183,42 @@ public sealed class CombatHud : Component {
         }
 
         return null;
+
+    }
+
+    /// <summary>
+    /// Start時に解決した表示部品と照準の位置をまとめる。
+    /// </summary>
+    private sealed class CombatBound {
+
+        /// <summary>
+        /// Playerの表示窓口を取得または設定する。
+        /// </summary>
+        internal required PlayerStatusPresenter Player { get; init; }
+        /// <summary>
+        /// 敵の体力を表示するTextRendererを取得または設定する。
+        /// </summary>
+        internal required TextRenderer Enemy { get; init; }
+        /// <summary>
+        /// 照準を表示するTextRendererを取得または設定する。
+        /// </summary>
+        internal required TextRenderer Reticle { get; init; }
+        /// <summary>
+        /// 勝敗を表示するTextRendererを取得または設定する。
+        /// </summary>
+        internal required TextRenderer Result { get; init; }
+        /// <summary>
+        /// 宿った数を表示するTextRendererを取得または設定する。
+        /// </summary>
+        internal required TextRenderer Mark { get; init; }
+        /// <summary>
+        /// 画面座標への変換に使うCameraを取得または設定する。
+        /// </summary>
+        internal required Camera Camera { get; init; }
+        /// <summary>
+        /// 照準の文字の中心を狙い位置へ合わせるためのずれを取得または設定する。
+        /// </summary>
+        internal required Vector2 ReticleOffset { get; init; }
 
     }
 

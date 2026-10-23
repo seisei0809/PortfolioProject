@@ -1,4 +1,5 @@
-﻿namespace Seisei3DActionGame.Rendering;
+﻿
+namespace Seisei3DActionGame.Rendering;
 
 /// <summary>
 /// RenderSettingsとして外部から指定する値をまとめる。
@@ -54,11 +55,11 @@ public sealed class RenderSettings {
     /// </summary>
     public float BloomBlurScale { get; set; } = 3.0f;
     /// <summary>
-    /// Directional Shadow Distanceを取得または設定する。
+    /// 受信範囲より光源側へ遮蔽物を含める距離を取得または設定する。
     /// </summary>
     public float DirectionalShadowDistance { get; set; } = 30.0f;
     /// <summary>
-    /// Directional Shadow Sizeを取得または設定する。
+    /// 視錐台へ合わせる正射影の最小幅と高さを取得または設定する。
     /// </summary>
     public float DirectionalShadowSize { get; set; } = 30.0f;
     /// <summary>
@@ -66,31 +67,51 @@ public sealed class RenderSettings {
     /// </summary>
     public float DirectionalShadowNearZ { get; set; } = 0.1f;
     /// <summary>
-    /// Directional Shadow Far Zを取得または設定する。
+    /// Light Cameraの最小Farを取得または設定する。受信範囲を収める場合は自動で伸ばす。
     /// </summary>
     public float DirectionalShadowFarZ { get; set; } = 70.0f;
     /// <summary>
-    /// Directional Shadow Strengthを取得または設定する。
+    /// Cameraから影を表示する視錐台の奥行き（m）を取得または設定する。
     /// </summary>
-    public float DirectionalShadowStrength { get; set; } = 0.9f;
+    public float DirectionalShadowViewDistance { get; set; } = 30.0f;
+    /// <summary>
+    /// 近景の影を担当する終了距離（Cameraからのm）を取得または設定する。
+    /// </summary>
+    public float DirectionalShadowNearSplit { get; set; } = 8.0f;
+    /// <summary>
+    /// 中景の影を担当する終了距離（Cameraからのm）を取得または設定する。
+    /// </summary>
+    public float DirectionalShadowMiddleSplit { get; set; } = 20.0f;
+    /// <summary>
+    /// Cascade末尾で次の影へ補間する区間の割合を取得または設定する。
+    /// </summary>
+    public float DirectionalShadowBlendFraction { get; set; } = 0.1f;
 
     /// <summary>
     /// 対象の設定値を検証する。
     /// </summary>
     internal void Validate() {
 
-        if (ClearColor is null || ClearColor.Length != 4) {
+        SettingsValidation.NotNull(ClearColor, "clearColor", "four values required");
+        SettingsValidation.Require(ClearColor.Length == 4, "clearColor", "four values required");
 
-            throw new InvalidDataException("clearColor must contain four values.");
+        float[] finiteValues = [..ClearColor, BloomThreshold, BloomKnee, BloomStrength, BloomBlurScale, DirectionalShadowDistance, DirectionalShadowSize, DirectionalShadowNearZ, DirectionalShadowFarZ, DirectionalShadowViewDistance, DirectionalShadowNearSplit, DirectionalShadowMiddleSplit, DirectionalShadowBlendFraction];
+        SettingsValidation.Require(finiteValues.All(value => float.IsFinite(value)), "rendering", "all values must be finite");
 
-        }
+        SettingsValidation.Number(BloomThreshold, "bloomThreshold", 0.0f);
+        SettingsValidation.Number(BloomKnee, "bloomKnee", 0.0f);
+        SettingsValidation.Number(BloomStrength, "bloomStrength", 0.0f);
+        SettingsValidation.Number(BloomBlurScale, "bloomBlurScale", 0.0f, inclusiveMinimum: false);
+        SettingsValidation.Number(DirectionalShadowDistance, "directionalShadowDistance", 0.0f, inclusiveMinimum: false);
+        SettingsValidation.Number(DirectionalShadowSize, "directionalShadowSize", 0.0f, inclusiveMinimum: false);
+        SettingsValidation.Number(DirectionalShadowNearZ, "directionalShadowNearZ", 0.0f, inclusiveMinimum: false);
+        SettingsValidation.Require(DirectionalShadowFarZ > DirectionalShadowNearZ, "directionalShadowFarZ", "must be greater than directionalShadowNearZ");
+        SettingsValidation.Number(DirectionalShadowViewDistance, "directionalShadowViewDistance", 0.0f, inclusiveMinimum: false);
 
-        float[] finiteValues = [..ClearColor, BloomThreshold, BloomKnee, BloomStrength, BloomBlurScale, DirectionalShadowDistance, DirectionalShadowSize, DirectionalShadowNearZ, DirectionalShadowFarZ, DirectionalShadowStrength];
-        if (finiteValues.Any(value => !float.IsFinite(value)) || BloomThreshold < 0.0f || BloomKnee < 0.0f || BloomStrength < 0.0f || BloomBlurScale <= 0.0f || DirectionalShadowDistance <= 0.0f || DirectionalShadowSize <= 0.0f || DirectionalShadowNearZ <= 0.0f || DirectionalShadowFarZ <= DirectionalShadowNearZ || DirectionalShadowStrength is < 0.0f or > 1.0f) {
-
-            throw new InvalidDataException("Rendering settings are invalid.");
-
-        }
+        SettingsValidation.Number(DirectionalShadowNearSplit, "directionalShadowNearSplit", 0.0f, inclusiveMinimum: false);
+        SettingsValidation.Require(DirectionalShadowMiddleSplit > DirectionalShadowNearSplit, "directionalShadowMiddleSplit", "must be greater than directionalShadowNearSplit");
+        SettingsValidation.Require(DirectionalShadowMiddleSplit < DirectionalShadowViewDistance, "directionalShadowMiddleSplit", "must be less than directionalShadowViewDistance");
+        SettingsValidation.Number(DirectionalShadowBlendFraction, "directionalShadowBlendFraction", 0.0f, 0.5f);
 
     }
 

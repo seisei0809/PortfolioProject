@@ -1,9 +1,19 @@
 ﻿namespace Seisei3DActionGame.Gameplay;
 
 /// <summary>
-/// 属性スキルの独立したStrategy。
+/// 紅炎属性の炎を溜めて爆発させるスキル。対象ごとの炎の蓄積と爆発を管理する。
 /// </summary>
 internal sealed class BurnSkill : PlayerSkill {
+
+    /// <summary>
+    /// ジャスト回避の速度上昇と赤いオーラの寿命を管理する。
+    /// </summary>
+    private readonly TimedSpeedBoost _boost;
+
+    /// <summary>
+    /// 炎は合図の使用可否で即座に切り替わるため、充填の割合は持たない。
+    /// </summary>
+    protected override float ChargeRatio => 0.0f;
 
     /// <summary>
     /// 型付き設定を取得する。
@@ -20,21 +30,17 @@ internal sealed class BurnSkill : PlayerSkill {
     /// <summary>
     /// 対象に炎があるかを取得する。
     /// </summary>
-    internal override bool CanUse => Stacks.FindBurnTarget(Context.LockOnTarget?.Character)is not null;
-    /// <summary>
-    /// HUD用の状態を取得する。
-    /// </summary>
-    internal override string StatusText => Context.LockOnTarget?.Character is Character target ? $"{Settings.MarkLabel} {Stacks.BurnStacks(target)}" : Settings.MarkLabel;
-
+    internal override bool CanUse => Stacks.FindBurnTarget(Context.LockOnTarget?.Character) is not null;
     /// <summary>
     /// 設定と独立部品を作る。
     /// </summary>
-    /// <param name = "context">Core・Asset・Input・Sceneの共有サービス</param>
+    /// <param name = "context">スキルが使う実行文脈</param>
     /// <param name = "settings">読み込み時に検証した行動または描画の設定</param>
     internal BurnSkill(PlayerSkillContext context, BurnSkillSettings settings) : base(settings.Id, context) {
 
         Settings = settings;
         Stacks = new BurnStackTracker(context, settings, context.Visuals.Get(settings.VisualGroups[settings.MarkVisualRole]));
+        _boost = new TimedSpeedBoost(context, settings.JustDodgeBoost);
 
     }
     /// <summary>
@@ -57,14 +63,32 @@ internal sealed class BurnSkill : PlayerSkill {
     /// </summary>
     internal override void Activate() => Stacks.ExplodeBurn(Stacks.FindBurnTarget(Context.LockOnTarget?.Character));
     /// <summary>
-    /// 炎の見た目を進める。
+    /// 炎の見た目と速度上昇の有効時間を進める。
     /// </summary>
     /// <param name = "deltaSeconds">このFrameで進める実時間の秒数</param>
-    internal override void Tick(float deltaSeconds) => Stacks.Tick(deltaSeconds);
+    internal override void Tick(float deltaSeconds) {
+
+        Stacks.Tick(deltaSeconds);
+        _boost.Update(deltaSeconds);
+
+    }
     /// <summary>
     /// 炎を初期化する。
     /// </summary>
-    internal override void Reset() => Stacks.Reset();
+    internal override void Reset() {
+
+        Stacks.Reset();
+        _boost.Cancel();
+
+    }
+    /// <summary>
+    /// 死亡・無効化時に速度上昇とオーラを解除する。
+    /// </summary>
+    internal override void CancelJustDodgeBonus() => _boost.Cancel();
+    /// <summary>
+    /// 戦闘区間の終了で敵の炎の蓄積と表示を消す。
+    /// </summary>
+    internal override void EndEncounter() => Stacks.Reset();
     /// <summary>
     /// 命中した段が紅炎なら炎を宿す。
     /// </summary>
@@ -81,7 +105,7 @@ internal sealed class BurnSkill : PlayerSkill {
 
     }
     /// <summary>
-    /// ジャスト回避で攻撃者へ炎を宿す。
+    /// 紅炎のジャスト回避で、追加の炎を与えずに速度上昇を開始する。
     /// </summary>
     /// <param name = "attacker">攻撃を発生させたCharacter</param>
     /// <param name = "isCurrentElement">このスキルの属性が現在選択中か</param>
@@ -89,7 +113,7 @@ internal sealed class BurnSkill : PlayerSkill {
 
         if (isCurrentElement) {
 
-            Stacks.AddBurn(attacker, Settings.JustDodgeStacks);
+            _boost.Activate();
 
         }
 

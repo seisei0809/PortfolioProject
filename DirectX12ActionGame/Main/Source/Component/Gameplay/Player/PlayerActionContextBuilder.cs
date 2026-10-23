@@ -73,67 +73,67 @@ internal sealed class PlayerActionContextBuilder {
     /// <summary>
     /// 位置・向き・速度を扱う移動契約を保持する。
     /// </summary>
-    internal PlayerMotion Motion => _motion!;
+    internal PlayerMotion Motion => BuilderValidation.Required(_motion, nameof(Motion));
     /// <summary>
     /// 行動と描画の基準となる所有者を保持する。
     /// </summary>
-    internal ICombatant Actor => _actor!;
+    internal ICombatant Actor => BuilderValidation.Required(_actor, nameof(Actor));
     /// <summary>
     /// 現在Stateと遷移を管理する状態機械を保持する。
     /// </summary>
-    internal StateMachine<PlayerStateLifetime> Machine => _machine!;
+    internal StateMachine<PlayerStateLifetime> Machine => BuilderValidation.Required(_machine, nameof(Machine));
     /// <summary>
     /// 検証済みAssetの設定を保持する。
     /// </summary>
-    internal PlayerProfile Profile => _profile!;
+    internal PlayerProfile Profile => BuilderValidation.Required(_profile, nameof(Profile));
     /// <summary>
     /// 通常段・強段と再開待ちを保持するコンボ履歴を保持する。
     /// </summary>
-    internal PlayerComboTracker Combo => _combo!;
+    internal PlayerComboTracker Combo => BuilderValidation.Required(_combo, nameof(Combo));
     /// <summary>
     /// ジャンプごとの空中コンボ・回避の使用履歴を保持する。
     /// </summary>
-    internal PlayerAirborne Airborne => _airborne!;
+    internal PlayerAirborne Airborne => BuilderValidation.Required(_airborne, nameof(Airborne));
     /// <summary>
     /// 現在のLock-on相手を保持する照準管理を保持する。
     /// </summary>
-    internal PlayerLockOn LockOn => _lockOn!;
+    internal PlayerLockOn LockOn => BuilderValidation.Required(_lockOn, nameof(LockOn));
     /// <summary>
     /// 属性別の最大値と回避消費を管理するスタミナを保持する。
     /// </summary>
-    internal PlayerStamina Stamina => _stamina!;
+    internal PlayerStamina Stamina => BuilderValidation.Required(_stamina, nameof(Stamina));
     /// <summary>
     /// 属性に対応するスキル実行部品を保持する。
     /// </summary>
-    internal PlayerSkills Skills => _skills!;
+    internal PlayerSkills Skills => BuilderValidation.Required(_skills, nameof(Skills));
     /// <summary>
     /// 回避の無敵・移動・取消窓のTimelineを保持する。
     /// </summary>
-    internal ActionTimeline DodgeTimeline => _dodgeTimeline!;
+    internal ActionTimeline DodgeTimeline => BuilderValidation.Required(_dodgeTimeline, nameof(DodgeTimeline));
     /// <summary>
     /// 先行入力と移動意図を読み取る入力契約を保持する。
     /// </summary>
-    internal PlayerInputReader Input => _input!;
+    internal PlayerInputReader Input => BuilderValidation.Required(_input, nameof(Input));
     /// <summary>
     /// StateMachineの共通Lifecycle Markerを保持する。
     /// </summary>
-    internal PlayerStateLifetime StateContext => _stateContext!;
+    internal PlayerStateLifetime StateContext => BuilderValidation.Required(_stateContext, nameof(StateContext));
     /// <summary>
     /// 狭い契約からStateを生成するFactoryを保持する。
     /// </summary>
-    internal PlayerStateFactory States => _states!;
+    internal PlayerStateFactory States => BuilderValidation.Required(_states, nameof(States));
     /// <summary>
     /// 空中行動中に足元へ出すVisualを保持する。
     /// </summary>
-    internal SkillVisual? Platform => _platform!;
+    internal SkillVisual? Platform => _platform;
     /// <summary>
     /// 現在属性と攻撃Timelineを管理する部品を保持する。
     /// </summary>
-    internal PlayerElementController Elements => _elements!;
+    internal PlayerElementController Elements => BuilderValidation.Required(_elements, nameof(Elements));
     /// <summary>
     /// Scene内の戦闘対象を登録する一覧を保持する。
     /// </summary>
-    internal CombatRegistry Registry => _registry!;
+    internal CombatRegistry Registry => BuilderValidation.Required(_registry, nameof(Registry));
 
     /// <summary>
     /// 位置・向き・速度を扱う移動契約を指定する。

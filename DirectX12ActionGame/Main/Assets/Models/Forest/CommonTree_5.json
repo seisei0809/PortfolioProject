@@ -1,0 +1,29 @@
+{
+  "path": "Models/Forest/CommonTree_5.fbx",
+  "sourceUnitScale": 0.01,
+  "materials": {
+    "Bark_NormalTree.002": {
+      "diffuseColor": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "textures": {
+        "base": "Textures/Bark_NormalTree.png",
+        "normal": "Textures/Bark_NormalTree_Normal.png"
+      }
+    },
+    "Leaves_NormalTree.002": {
+      "diffuseColor": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "textures": {
+        "base": "Textures/Leaves_NormalTree_C.png"
+      }
+    }
+  }
+}

@@ -1,4 +1,5 @@
-﻿using Seisei3DActionGame.Native;
+﻿using Seisei3DActionGame.Gameplay;
+using Seisei3DActionGame.Native;
 using System.Numerics;
 using Seisei3DActionGame.Framework;
 
@@ -67,11 +68,8 @@ public sealed class Raycast : Component {
 
         }
 
-        if (!PhysicsCollisionLayers.IsValid(collisionLayer) || !PhysicsCollisionLayers.IsValid(collisionMask)) {
-
-            throw new InvalidDataException("Raycast collision layers must use the gameplay layer range.");
-
-        }
+        SettingsValidation.Require(PhysicsCollisionLayers.IsValid(collisionLayer), "Raycast.collisionLayer", "gameplay layer range required");
+        SettingsValidation.Require(PhysicsCollisionLayers.IsValid(collisionMask), "Raycast.collisionMask", "gameplay layer range required");
 
         float directionLengthSquared = direction.LengthSquared();
         if (!float.IsFinite(directionLengthSquared) || directionLengthSquared <= float.Epsilon) {

@@ -1,7 +1,7 @@
 ﻿using Seisei3DActionGame.Assets;
 using Seisei3DActionGame.Data;
 using Seisei3DActionGame.Rendering;
-using static Seisei3DActionGame.Gameplay.SettingsValidation;
+using static Seisei3DActionGame.SettingsValidation;
 
 namespace Seisei3DActionGame.Gameplay;
 
@@ -11,7 +11,7 @@ namespace Seisei3DActionGame.Gameplay;
 public sealed class PlayerMovementSettings : IValidatable {
 
     /// <summary>
-    /// Stickを倒し切った時の移動速度（m/s）を取得または設定する。
+    /// 歩きで入力を最大にした時の移動速度（m/s）を取得または設定する。
     /// </summary>
     public float WalkSpeed { get; set; } = 3.5f;
     /// <summary>
@@ -27,7 +27,7 @@ public sealed class PlayerMovementSettings : IValidatable {
     /// </summary>
     public float RunSpeed { get; set; } = 6.5f;
     /// <summary>
-    /// 走りに切り替わる入力の倒し量（0〜1）を取得または設定する。Keyboardは常に1なので走る。
+    /// 走りを許可された時に切り替わる入力の倒し量（0〜1）を取得または設定する。Keyboardは回避後の保持中だけ走れる。
     /// </summary>
     public float RunThreshold { get; set; } = 0.9f;
     /// <summary>
@@ -42,7 +42,6 @@ public sealed class PlayerMovementSettings : IValidatable {
     /// 歩きの再生倍率を倒し量に比例させる時の、倍率の下限（0〜1）を取得または設定する。
     /// </summary>
     public float WalkAnimationMinimum { get; set; } = 0.3f;
-
     /// <summary>
     /// この設定の必須値と範囲を検証する。
     /// </summary>

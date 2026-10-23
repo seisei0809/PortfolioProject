@@ -1,4 +1,5 @@
 #include "MorphTarget.hlsli"
+#include "ShadowCascadeSelection.hlsli"
 
 cbuffer SceneConstantBuffer : register(b0){
 
@@ -25,6 +26,7 @@ cbuffer SkinningConstantBuffer : register(b2){
 struct VSInput{
 
 	float3 position : POSITION;
+    float2 texcoord : TEXCOORD;
 	uint4 boneIndices : BONEINDICES;
 	float4 boneWeights : BONEWEIGHTS;
 	float4 instanceWorld0 : INSTANCEWORLD0;
@@ -45,7 +47,7 @@ float4x4 CreateSkinMatrix(uint4 boneIndices, float4 boneWeights){
 
 }
 
-float4 VSMain(VSInput input) : SV_POSITION{
+float4 CalculateShadowPosition(VSInput input){
 
 	ApplyMorphPosition(input.vertexId, input.position);
 	const float4x4 skinMatrix = CreateSkinMatrix(input.boneIndices, input.boneWeights);
@@ -56,6 +58,23 @@ float4 VSMain(VSInput input) : SV_POSITION{
 		input.instanceWorld3);
 	const float4 localPosition = mul(float4(input.position, 1.0f), skinMatrix);
 	const float4 worldPosition = mul(localPosition, instanceWorld);
-	return mul(worldPosition, lightViewProjection);
+	return mul(worldPosition, cascadeProjections[shadowCascadeIndex]);
 
 }
+
+struct ShadowOutput {
+
+    float4 position : SV_POSITION;
+    float2 texcoord : TEXCOORD;
+
+};
+
+ShadowOutput VSMain(VSInput input) {
+
+    ShadowOutput output;
+    output.position = CalculateShadowPosition(input);
+    output.texcoord = input.texcoord;
+    return output;
+
+}
+

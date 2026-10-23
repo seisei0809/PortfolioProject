@@ -1,4 +1,6 @@
-﻿using System.Numerics;
+﻿using Seisei3DActionGame.Gameplay;
+using System.Numerics;
+using System.Runtime.CompilerServices;
 
 namespace Seisei3DActionGame.Framework;
 
@@ -14,14 +16,34 @@ public enum InputActionValueType {
 }
 
 /// <summary>
+/// Bindingの読取りを絞り込む入力Deviceを表す。UIの表示Deviceとは独立する。
+/// </summary>
+public enum InputDevice {
+
+    /// <summary>
+    /// キーボードのBindingだけを読む。
+    /// </summary>
+    Keyboard,
+    /// <summary>
+    /// マウスのBindingだけを読む。
+    /// </summary>
+    Mouse,
+    /// <summary>
+    /// ゲームパッドのBindingだけを読む。
+    /// </summary>
+    Gamepad
+
+}
+
+/// <summary>
 /// 関連するInput Actionを名前付きの有効化単位としてまとめる。
 /// </summary>
 public sealed class InputActionMap {
 
     /// <summary>
-    /// Action Mapを所有するInputを保持する。
+    /// Device入力の読取元を保持する。
     /// </summary>
-    private readonly Input _input;
+    private readonly IInputDeviceReader _reader;
     /// <summary>
     /// 名前で検索できるAction一覧を保持する。
     /// </summary>
@@ -63,24 +85,22 @@ public sealed class InputActionMap {
     /// <summary>
     /// JSON定義からAction Mapを生成する。
     /// </summary>
-    /// <param name = "input">Device入力の読取元</param>
+    /// <param name = "reader">Device入力の読取元</param>
     /// <param name = "definition">Action Map定義</param>
-    internal InputActionMap(Input input, InputActionMapDefinition definition) {
+    internal InputActionMap(IInputDeviceReader reader, InputActionMapDefinition definition) {
 
-        _input = input ?? throw new ArgumentNullException(nameof(input));
+        _reader = reader ?? throw new ArgumentNullException(nameof(reader));
         ArgumentNullException.ThrowIfNull(definition);
-        if (string.IsNullOrWhiteSpace(definition.Name) || definition.Actions is null || definition.Actions.Count == 0) {
-
-            throw new InvalidDataException("Input Action Map needs a name and at least one action.");
-
-        }
+        SettingsValidation.Text(definition.Name, "actionMap.name");
+        SettingsValidation.NotNull(definition.Actions, "actionMap.actions", "at least one action required");
+        SettingsValidation.Require(definition.Actions.Count > 0, "actionMap.actions", "at least one action required");
 
         Name = definition.Name;
         Enabled = definition.Enabled;
         _actions = new Dictionary<string, InputAction>(StringComparer.OrdinalIgnoreCase);
         foreach (InputActionDefinition actionDefinition in definition.Actions) {
 
-            InputAction action = new(this, _input, actionDefinition);
+            InputAction action = new(this, _reader, actionDefinition);
             if (!_actions.TryAdd(action.Name, action)) {
 
                 throw new InvalidDataException($"Duplicate input action in {Name}: {action.Name}");
@@ -105,11 +125,11 @@ public sealed class InputAction {
     /// <summary>
     /// Device入力の読取元を保持する。
     /// </summary>
-    private readonly Input _input;
+    private readonly IInputDeviceReader _reader;
     /// <summary>
-    /// Actionへ割り当てたBinding一覧を保持する。
+    /// ロード時に解析済みのBinding一覧を保持する。
     /// </summary>
-    private readonly InputBindingDefinition[] _bindings;
+    private readonly InputBinding[] _bindings;
     /// <summary>
     /// Axis2D値を単位円内へ正規化するかを保持する。
     /// </summary>
@@ -128,49 +148,43 @@ public sealed class InputAction {
     /// Axis2D Actionの現在値を取得する。
     /// </summary>
     /// <returns>統合後の2D値を返す。</returns>
-    public Vector2 ReadVector2() {
-
-        RequireType(InputActionValueType.Axis2D);
-        if (!_actionMap.Enabled) {
-
-            return Vector2.Zero;
-
-        }
-
-        Vector2 value = Vector2.Zero;
-        foreach (InputBindingDefinition binding in _bindings) {
-
-            InputControlSample sample = _input.ReadBinding(binding);
-            if (string.IsNullOrWhiteSpace(binding.Part)) {
-
-                value += sample.Vector * binding.Scale;
-                continue;
-
-            }
-
-            value += ResolveVectorPart(binding.Part) * sample.Scalar * binding.Scale;
-
-        }
-
-        if (_normalize && value.LengthSquared() > 1.0f) {
-
-            value = Vector2.Normalize(value);
-
-        }
-
-        return value;
-
-    }
+    public Vector2 ReadVector2() => ReadVector2ForDevice(null);
     /// <summary>
-    /// Action Typeに対応する値を指定型で取得する。
+    /// 指定Deviceに割り当てたBindingだけからAxis2Dの現在値を取得する。
+    /// </summary>
+    /// <param name="device">読み取るDevice</param>
+    /// <returns>指定Device内で統合した2D値</returns>
+    public Vector2 ReadVector2(InputDevice device) => ReadVector2ForDevice(RequireDevice(device));
+    /// <summary>
+    /// Action Typeに対応する値を指定型で取得する。値はボックス化せず返す。
     /// </summary>
     /// <typeparam name = "T">float、Vector2、boolのいずれか</typeparam>
     /// <returns>Actionの現在値を返す。</returns>
     public T ReadValue<T>()
         where T : struct {
 
-        object value = typeof(T) == typeof(Vector2) ? ReadVector2() : typeof(T) == typeof(float) ? ReadFloat() : typeof(T) == typeof(bool) ? IsPressed() : throw new NotSupportedException($"InputAction.ReadValue does not support {typeof(T).Name}.");
-        return (T)value;
+        if (typeof(T) == typeof(Vector2)) {
+
+            Vector2 vector = ReadVector2();
+            return Unsafe.As<Vector2, T>(ref vector);
+
+        }
+
+        if (typeof(T) == typeof(float)) {
+
+            float scalar = ReadFloat();
+            return Unsafe.As<float, T>(ref scalar);
+
+        }
+
+        if (typeof(T) == typeof(bool)) {
+
+            bool pressed = IsPressed();
+            return Unsafe.As<bool, T>(ref pressed);
+
+        }
+
+        throw new NotSupportedException($"InputAction.ReadValue does not support {typeof(T).Name}.");
 
     }
     /// <summary>
@@ -187,11 +201,9 @@ public sealed class InputAction {
         }
 
         float value = 0.0f;
-        foreach (InputBindingDefinition binding in _bindings) {
+        foreach (InputBinding binding in _bindings) {
 
-            InputControlSample sample = _input.ReadBinding(binding);
-            float direction = ResolveAxisDirection(binding.Part);
-            value += sample.Scalar * direction * binding.Scale;
+            value += binding.ReadAxis1D(_reader);
 
         }
 
@@ -206,6 +218,18 @@ public sealed class InputAction {
 
         RequireType(InputActionValueType.Button);
         return _actionMap.Enabled && ReadButtonState().Current;
+
+    }
+    /// <summary>
+    /// 指定Deviceに割り当てたButtonが現在押されているかを確認する。
+    /// </summary>
+    /// <param name="device">読み取るDevice</param>
+    /// <returns>指定DeviceのBindingに押下があるか</returns>
+    public bool IsPressed(InputDevice device) {
+
+        RequireType(InputActionValueType.Button);
+        InputDevice target = RequireDevice(device);
+        return _actionMap.Enabled && ReadButtonState(device: target).Current;
 
     }
     /// <summary>
@@ -238,77 +262,102 @@ public sealed class InputAction {
     }
 
     /// <summary>
-    /// Button ActionがこのFrameで離されたか確認する。
-    /// </summary>
-    /// <returns>Action全体が押下から未押下へ変化した場合はtrueを返す。</returns>
-    public bool WasReleasedThisFrame() {
-
-        RequireType(InputActionValueType.Button);
-        if (!_actionMap.Enabled) {
-
-            return false;
-
-        }
-
-        (bool Current, bool Previous) state = ReadButtonState();
-        return !state.Current && state.Previous;
-
-    }
-
-    /// <summary>
-    /// JSON定義からActionを生成する。
+    /// JSON定義からActionを生成し、全Bindingを解析・検証する。
     /// </summary>
     /// <param name = "actionMap">所属Action Map</param>
-    /// <param name = "input">Device入力の読取元</param>
+    /// <param name = "reader">Device入力の読取元</param>
     /// <param name = "definition">Action定義</param>
-    internal InputAction(InputActionMap actionMap, Input input, InputActionDefinition definition) {
+    internal InputAction(InputActionMap actionMap, IInputDeviceReader reader, InputActionDefinition definition) {
 
         _actionMap = actionMap ?? throw new ArgumentNullException(nameof(actionMap));
-        _input = input ?? throw new ArgumentNullException(nameof(input));
+        _reader = reader ?? throw new ArgumentNullException(nameof(reader));
         ArgumentNullException.ThrowIfNull(definition);
-        if (string.IsNullOrWhiteSpace(definition.Name) || definition.Bindings is null || definition.Bindings.Count == 0 || !Enum.IsDefined(definition.Type) || (definition.Normalize && definition.Type != InputActionValueType.Axis2D)) {
+        SettingsValidation.Text(definition.Name, "action.name");
+        SettingsValidation.NotNull(definition.Bindings, "action.bindings", "at least one binding required");
+        SettingsValidation.Require(definition.Bindings.Count > 0, "action.bindings", "at least one binding required");
+        SettingsValidation.Require(Enum.IsDefined(definition.Type), "action.type", "defined value type required");
+        SettingsValidation.Require(!(definition.Normalize && definition.Type != InputActionValueType.Axis2D), "action.normalize", "normalize is only allowed for Axis2D");
 
-            throw new InvalidDataException("Input Action needs a name and at least one binding.");
-
-        }
-
+        _bindings = new InputBinding[definition.Bindings.Count];
         for (int index = 0; index < definition.Bindings.Count; ++index) {
 
-            if (string.IsNullOrWhiteSpace(definition.Bindings[index].Path) || !float.IsFinite(definition.Bindings[index].Scale) || !float.IsFinite(definition.Bindings[index].Deadzone) || definition.Bindings[index].Deadzone < 0.0f || definition.Bindings[index].Deadzone >= 1.0f || definition.Bindings[index].Gamepad is < 0 or > 3) {
+            InputBindingDefinition bindingDefinition = definition.Bindings[index];
+            SettingsValidation.Text(bindingDefinition.Path, $"{definition.Name}.bindings.path");
+            SettingsValidation.Finite(bindingDefinition.Scale, $"{definition.Name}.bindings.scale");
+            SettingsValidation.Number(bindingDefinition.Deadzone, $"{definition.Name}.bindings.deadzone", 0.0f, 1.0f, inclusiveMaximum: false);
+            SettingsValidation.Require(bindingDefinition.Gamepad is >= 0 and <= 3, $"{definition.Name}.bindings.gamepad", "gamepad index must be 0 to 3");
 
-                throw new InvalidDataException($"Input Action has an invalid binding: {definition.Name}");
-
-            }
-
-            _input.ValidateBinding(definition.Bindings[index], definition.Type);
+            _bindings[index] = new InputBinding(bindingDefinition, definition.Type);
 
         }
 
         Name = definition.Name;
         Type = definition.Type;
         _normalize = definition.Normalize;
-        _bindings = [..definition.Bindings];
 
     }
 
     /// <summary>
-    /// Button Action全体の現在Frameと前Frameの状態を取得する。
+    /// Device条件に一致する2D Bindingを統合し、単位円内へ整える。
     /// </summary>
-    /// <returns>現在と前Frameの押下状態を返す。</returns>
-    /// <param name = "includeMouse">Mouse Bindingを判定へ含めるか</param>
-    private (bool Current, bool Previous) ReadButtonState(bool includeMouse = true) {
+    /// <param name="device">読み取り対象のDevice。nullなら全Device</param>
+    /// <returns>統合した移動値</returns>
+    private Vector2 ReadVector2ForDevice(InputDevice? device) {
 
-        bool current = false;
-        bool previous = false;
-        foreach (InputBindingDefinition binding in _bindings) {
+        RequireType(InputActionValueType.Axis2D);
+        if (!_actionMap.Enabled) {
 
-            if (!includeMouse && binding.Path.StartsWith("<Mouse>/", StringComparison.OrdinalIgnoreCase)) {
+            return Vector2.Zero;
+
+        }
+
+        Vector2 value = Vector2.Zero;
+        foreach (InputBinding binding in _bindings) {
+
+            if (device is not null && binding.Device != device) {
 
                 continue;
 
             }
 
-            InputControlSample sample = _input.ReadBinding(binding);
+            value += binding.ReadAxis2D(_reader);
+
+        }
+
+        if (_normalize && value.LengthSquared() > 1.0f) {
+
+            value = Vector2.Normalize(value);
+
+        }
+
+        return value;
+
+    }
+    /// <summary>
+    /// Button Action全体の現在Frameと前Frameの状態を取得する。
+    /// </summary>
+    /// <param name = "includeMouse">Mouse Bindingを判定へ含めるか</param>
+    /// <param name="device">読み取り対象のDevice。nullなら全Device</param>
+    /// <returns>現在と前Frameの押下状態を返す。</returns>
+    private (bool Current, bool Previous) ReadButtonState(bool includeMouse = true, InputDevice? device = null) {
+
+        bool current = false;
+        bool previous = false;
+        foreach (InputBinding binding in _bindings) {
+
+            if (device is not null && binding.Device != device) {
+
+                continue;
+
+            }
+
+            if (!includeMouse && binding.Device == InputDevice.Mouse) {
+
+                continue;
+
+            }
+
+            InputControlSample sample = binding.ReadSample(_reader);
             current |= sample.Down;
             previous |= sample.Pressed ? false : sample.Released ? true : sample.Down;
 
@@ -317,31 +366,22 @@ public sealed class InputAction {
         return (current, previous);
 
     }
-
     /// <summary>
-    /// Axis2D Composite Part名を方向Vectorへ変換する。
+    /// Device列挙値が定義済みであることを確認する。
     /// </summary>
-    /// <param name = "part">Composite Part名</param>
-    /// <returns>対応する方向Vectorを返す。</returns>
-    internal static Vector2 ResolveVectorPart(string part) => part.ToLowerInvariant() switch {
+    /// <param name="device">確認するDevice</param>
+    /// <returns>検証済みのDeviceを返す。</returns>
+    private static InputDevice RequireDevice(InputDevice device) {
 
-        "up" => Vector2.UnitY,
-        "down" => -Vector2.UnitY,
-        "left" => -Vector2.UnitX,
-        "right" => Vector2.UnitX,
-        _ => throw new InvalidDataException($"Unsupported Axis2D binding part: {part}")};
-    /// <summary>
-    /// Axis1D Composite Part名を符号へ変換する。
-    /// </summary>
-    /// <param name = "part">Composite Part名</param>
-    /// <returns>対応する符号を返す。</returns>
-    internal static float ResolveAxisDirection(string part) => part.ToLowerInvariant() switch {
+        if (!Enum.IsDefined(device)) {
 
-        "" => 1.0f,
-        "positive" => 1.0f,
-        "negative" => -1.0f,
-        _ => throw new InvalidDataException($"Unsupported Axis1D binding part: {part}")};
+            throw new ArgumentOutOfRangeException(nameof(device));
 
+        }
+
+        return device;
+
+    }
     /// <summary>
     /// ActionのValue Typeが要求と一致することを確認する。
     /// </summary>

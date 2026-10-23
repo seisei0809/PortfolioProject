@@ -36,6 +36,10 @@ struct SpriteDrawData {
 	float layer = 0.0f;
 	// Uses Signed Distance Fieldかどうかを保持する。
 	bool usesSignedDistanceField = false;
+	// Uses Radial Fillかどうかを保持する。
+	bool usesRadialFill = false;
+	// Radial Fillで表示する割合（0から1）を保持する。12時を0として時計回りに測る。
+	float radialFill = 1.0f;
 
 };
 
@@ -146,6 +150,8 @@ private:
 		float texcoord[2];
 		// Signed Distance Fieldを保持する。
 		float signedDistanceField;
+		// Radial Fill（x: 有効なら1、y: 表示割合）を保持する。
+		float radialFill[2];
 
 	};
 	/// <summary>

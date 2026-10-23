@@ -109,7 +109,6 @@ public sealed class PlayerProfile {
     /// 被弾TimelineのPack内Pathを取得または設定する。
     /// </summary>
     public string Hit { get; set; } = string.Empty;
-
     /// <summary>
     /// Pack内PathのProfileを読み込んで検証する。
     /// </summary>
@@ -173,11 +172,11 @@ public sealed class PlayerProfile {
         SettingsValidation.Number(value: ComboCooldownSeconds, path: logicalPath + ".comboCooldownSeconds");
         SettingsValidation.Number(value: HeavyComboCooldownSeconds, path: logicalPath + ".heavyComboCooldownSeconds");
         SettingsValidation.Require(Combo is { Count: > 0 } && !Combo.Any(string.IsNullOrWhiteSpace), logicalPath + ".combo", "timeline paths required");
-        SettingsValidation.Require(HeavyCombo is { Count: 2 } && !HeavyCombo.Any(string.IsNullOrWhiteSpace), logicalPath + ".heavyCombo", "two timeline paths required");
-        SettingsValidation.Require(States is not null, logicalPath + ".states", "state presentation table required");
+        SettingsValidation.Require(HeavyCombo is { Count: ElementDefinition.HeavyComboSegmentCount } && !HeavyCombo.Any(string.IsNullOrWhiteSpace), logicalPath + ".heavyCombo", "two timeline paths required");
+        SettingsValidation.NotNull(States, logicalPath + ".states", "state presentation table required");
         foreach (Type stateType in PlayerStateRegistry.StateTypes) {
 
-            SettingsValidation.Require(States!.TryGetValue(stateType.Name, out PlayerStatePresentation? presentation) && presentation is not null, logicalPath + ".states." + stateType.Name, "presentation required");
+            SettingsValidation.Require(States.TryGetValue(stateType.Name, out PlayerStatePresentation? presentation) && presentation is not null, logicalPath + ".states." + stateType.Name, "presentation required");
             States[stateType.Name].Validate(Face, logicalPath + ".states." + stateType.Name);
 
         }
@@ -196,10 +195,10 @@ public sealed class PlayerProfile {
     /// <param name = "logicalPath">Packから読むAssetの相対Path</param>
     private void ValidateElementsAndSkills(string logicalPath) {
 
-        SettingsValidation.Require(Elements is not null, logicalPath + ".elements", "element settings required");
-        SettingsValidation.Require(Skills is not null, logicalPath + ".skills", "skill settings required");
-        Elements!.Validate(StartElement, logicalPath + ".elements");
-        Skills!.Validate(logicalPath + ".skills");
+        SettingsValidation.NotNull(Elements, logicalPath + ".elements", "element settings required");
+        SettingsValidation.NotNull(Skills, logicalPath + ".skills", "skill settings required");
+        Elements.Validate(StartElement, logicalPath + ".elements");
+        Skills.Validate(logicalPath + ".skills");
         foreach (SkillSettings skill in Skills) {
 
             skill.Validate(logicalPath, Damage);

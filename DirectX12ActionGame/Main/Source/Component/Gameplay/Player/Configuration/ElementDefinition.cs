@@ -5,62 +5,61 @@
 /// </summary>
 public sealed class ElementDefinition {
 
+    // 強攻撃のTimeline段数。通常と強攻撃の両方で、この段数の2つを指定する。
+    public const int HeavyComboSegmentCount = 2;
+
     /// <summary>
     /// 属性の識別子を取得または設定する。
     /// </summary>
-    public string Id { get; set; } = string.Empty;
+    public required string Id { get; set; }
     /// <summary>
     /// 切り替えAction名を取得または設定する。
     /// </summary>
-    public string InputAction { get; set; } = string.Empty;
+    public required string InputAction { get; set; }
     /// <summary>
     /// 対応するスキルの識別子を取得または設定する。
     /// </summary>
-    public string SkillId { get; set; } = string.Empty;
+    public required string SkillId { get; set; }
     /// <summary>
     /// HUDに表示する名前を取得または設定する。
     /// </summary>
-    public string DisplayName { get; set; } = string.Empty;
+    public required string DisplayName { get; set; }
+    /// <summary>
+    /// プレイヤー周囲のポイントライトのRGB色を取得または設定する。
+    /// </summary>
+    public float[] LightColor { get; set; } = [1.0f, 1.0f, 1.0f];
     /// <summary>
     /// 妖精のEffect JSONのPack内Pathを取得または設定する。
     /// </summary>
-    public string FairyEffect { get; set; } = string.Empty;
+    public required string FairyEffect { get; set; }
     /// <summary>
     /// 強攻撃の爪の軌跡に使う属性色のEffect Pathを取得または設定する。
     /// </summary>
-    public string HeavyTrailEffect { get; set; } = string.Empty;
+    public required string HeavyTrailEffect { get; set; }
     /// <summary>
     /// 強攻撃を溜めている間、足元で回し続ける属性色の渦のEffect Pathを取得または設定する。
     /// </summary>
-    public string HeavyChargeEffect { get; set; } = string.Empty;
+    public required string HeavyChargeEffect { get; set; }
     /// <summary>
     /// 強攻撃が満タンになった瞬間にPlayerの位置で一度だけ再生する、属性色のEffect Pathを取得または設定する。
     /// </summary>
-    public string HeavyChargeFullEffect { get; set; } = string.Empty;
+    public required string HeavyChargeFullEffect { get; set; }
     /// <summary>
-    /// 通常攻撃のTimelineとAnimationを進める倍率を取得または設定する。
+    /// 通常・強攻撃のTimelineとAnimationを進める倍率を取得または設定する。
     /// </summary>
-    public float AttackSpeed { get; set; } = 1.0f;
+    public required float AttackSpeed { get; set; }
     /// <summary>
     /// 通常・強攻撃の妖精へ掛ける属性のDamage倍率を取得または設定する。
     /// </summary>
-    public float DamageScale { get; set; } = 1.0f;
-    /// <summary>
-    /// 強攻撃の段だけに、通常の攻撃速度（AttackSpeed）へさらに掛ける倍率を取得または設定する。1なら通常攻撃と同じ速さ。
-    /// </summary>
-    public float HeavySpeedScale { get; set; } = 1.0f;
+    public required float DamageScale { get; set; }
     /// <summary>
     /// 強攻撃の満タンまでの行動秒数を取得または設定する。省略時は共通heavyCharge.fullSecondsを使う。
     /// </summary>
     public float? HeavyChargeFullSeconds { get; set; }
     /// <summary>
-    /// 通常・強攻撃の妖精の到達距離を取得または設定する。省略時はAimRange、さらに共通fairy.reachを使う。
-    /// </summary>
-    public float? FairyReach { get; set; }
-    /// <summary>
     /// スタミナの最大値を取得または設定する。
     /// </summary>
-    public float Stamina { get; set; } = 100.0f;
+    public required float Stamina { get; set; }
     /// <summary>
     /// この属性の通常攻撃Comboの各段TimelineのPack内Pathを取得または設定する。空なら Profile の combo を使う。
     /// </summary>
@@ -70,7 +69,7 @@ public sealed class ElementDefinition {
     /// </summary>
     public List<string> HeavyCombo { get; set; } = [];
     /// <summary>
-    /// 通常攻撃の狙いを探す距離（m）を取得または設定する。0なら近接の自動照準（lockOn.softLockRange）を使う。 0より大きい時は、Lock-on中の敵、いなければ正面の円錐内で一番近い敵を狙う。
+    /// 通常・強攻撃の狙い探しと到達に共有する属性の射程（m）を取得または設定する。0なら近接照準と共通fairy.reachを使う。
     /// </summary>
     public float AimRange { get; set; }
     /// <summary>
@@ -80,40 +79,61 @@ public sealed class ElementDefinition {
     /// <summary>
     /// この属性の通常攻撃が敵に当たった時に、当たった位置で実行するイベントを取得または設定する。
     /// </summary>
-    public List<TimelineEvent> HitEvents { get; set; } = [];
+    public required List<TimelineEvent> HitEvents { get; set; }
     /// <summary>
     /// この属性の強攻撃が敵に当たった時に実行するイベントを取得または設定する。空なら属性演出なし。
     /// </summary>
-    public List<TimelineEvent> HeavyHitEvents { get; set; } = [];
+    public required List<TimelineEvent> HeavyHitEvents { get; set; }
+    /// <summary>
+    /// 通常攻撃とスキルが共有する射程を解決する。属性のAimRangeが0なら共通fairy.reachを使う。
+    /// </summary>
+    /// <param name = "commonReach">属性が指定しない時に使う共通のfairy.reach（m）</param>
+    /// <returns>この属性の妖精が届く3次元距離（m）</returns>
+    public float ResolveAimRange(float commonReach) {
 
+        return AimRange > 0.0f ? AimRange : commonReach;
+
+    }
     /// <summary>
     /// 属性の補正・入力・イベントを検証する。
     /// </summary>
     /// <param name = "path">検証結果に添えるJSONの設定Path</param>
-    /// <param name = "damage">Profileに置いた共通Damageの参照表</param>
+    /// <param name = "damage">Playerの攻撃Damage設定</param>
     public void Validate(string path, PlayerDamageSettings damage) {
 
-        if (string.IsNullOrWhiteSpace(Id) || string.IsNullOrWhiteSpace(InputAction) || string.IsNullOrWhiteSpace(SkillId)) {
+        SettingsValidation.NotNull(LightColor, $"{path}/{Id}.lightColor", "three nonnegative values required");
+        SettingsValidation.Require(LightColor.Length == 3, $"{path}/{Id}.lightColor", "three nonnegative values required");
+        foreach (float value in LightColor) {
 
-            throw new InvalidDataException($"Invalid element identity: {path}");
-
-        }
-
-        if (string.IsNullOrWhiteSpace(DisplayName) || string.IsNullOrWhiteSpace(FairyEffect) || string.IsNullOrWhiteSpace(HeavyTrailEffect) || string.IsNullOrWhiteSpace(HeavyChargeEffect) || string.IsNullOrWhiteSpace(HeavyChargeFullEffect) || !float.IsFinite(AttackSpeed) || AttackSpeed <= 0.0f || !float.IsFinite(DamageScale) || DamageScale < 0.0f || !float.IsFinite(HeavySpeedScale) || HeavySpeedScale <= 0.0f || !float.IsFinite(Stamina) || Stamina <= 0.0f || Combo is null || Combo.Any(string.IsNullOrWhiteSpace) || HeavyCombo is null || (HeavyCombo.Count != 0 && HeavyCombo.Count != 2) || HeavyCombo.Any(string.IsNullOrWhiteSpace) || !float.IsFinite(AimRange) || AimRange < 0.0f || !float.IsFinite(AimConeDegrees) || AimConeDegrees <= 0.0f || AimConeDegrees > 180.0f || HitEvents is null || HeavyHitEvents is null) {
-
-            throw new InvalidDataException($"Invalid element values: {path}/{Id}");
+            SettingsValidation.Number(value, $"{path}/{Id}.lightColor", 0.0f);
 
         }
+
+        SettingsValidation.Text(Id, $"{path}.id");
+        SettingsValidation.Text(InputAction, $"{path}.inputAction");
+        SettingsValidation.Text(SkillId, $"{path}.skillId");
+
+        SettingsValidation.Text(DisplayName, path + ".displayName");
+        SettingsValidation.Text(FairyEffect, path + ".fairyEffect");
+        SettingsValidation.Text(HeavyTrailEffect, path + ".heavyTrailEffect");
+        SettingsValidation.Text(HeavyChargeEffect, path + ".heavyChargeEffect");
+        SettingsValidation.Text(HeavyChargeFullEffect, path + ".heavyChargeFullEffect");
+        SettingsValidation.Number(AttackSpeed, path + ".attackSpeed", 0.0f, float.PositiveInfinity, inclusiveMinimum: false);
+        SettingsValidation.Number(DamageScale, path + ".damageScale");
+        SettingsValidation.Number(Stamina, path + ".stamina", 0.0f, float.PositiveInfinity, inclusiveMinimum: false);
+        SettingsValidation.NotNull(Combo, path + ".combo", "list required");
+        SettingsValidation.Require(!Combo.Any(string.IsNullOrWhiteSpace), path + ".combo", "non-empty paths required");
+        SettingsValidation.NotNull(HeavyCombo, path + ".heavyCombo", "list required");
+        SettingsValidation.Require(HeavyCombo.Count == 0 || HeavyCombo.Count == HeavyComboSegmentCount, path + ".heavyCombo", "0 or two paths required");
+        SettingsValidation.Require(!HeavyCombo.Any(string.IsNullOrWhiteSpace), path + ".heavyCombo", "non-empty paths required");
+        SettingsValidation.Number(AimRange, path + ".aimRange");
+        SettingsValidation.Number(AimConeDegrees, path + ".aimConeDegrees", 0.0f, 180.0f, inclusiveMinimum: false);
+        SettingsValidation.NotNull(HitEvents, path + ".hitEvents", "list required");
+        SettingsValidation.NotNull(HeavyHitEvents, path + ".heavyHitEvents", "list required");
 
         if (HeavyChargeFullSeconds is float fullSeconds) {
 
             SettingsValidation.Number(value: fullSeconds, path: path + ".heavyChargeFullSeconds", inclusiveMinimum: false);
-
-        }
-
-        if (FairyReach is float reach) {
-
-            SettingsValidation.Number(value: reach, path: path + ".fairyReach", inclusiveMinimum: false);
 
         }
 

@@ -1,0 +1,25 @@
+{
+  "shader": {
+    "builtin": "Phong"
+  },
+  "textures": {
+    "base": "Models/Forest/Textures/Leaves_NormalTree_C.png"
+  },
+  "parameters": {
+    "DiffuseColor": [
+      1,
+      1,
+      1,
+      1
+    ],
+    "AmbientColor": [
+      0.5,
+      0.5,
+      0.5,
+      1
+    ],
+    "SpecularStrength": 0,
+    "AlphaCutoff": 0.5
+  },
+  "blendMode": "Opaque"
+}

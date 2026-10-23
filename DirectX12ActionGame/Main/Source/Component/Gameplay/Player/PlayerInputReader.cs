@@ -48,6 +48,18 @@ internal sealed class PlayerInputReader {
     /// 属性を切り替えるActionを、属性ごとに保持する。
     /// </summary>
     private readonly Dictionary<string, InputAction> _elementActions = [];
+    /// <summary>
+    /// キーボードから有効な移動入力があるかを保持する。
+    /// </summary>
+    private bool _keyboardMovement;
+    /// <summary>
+    /// キーボードの回避Actionを保持しているかを保持する。
+    /// </summary>
+    private bool _keyboardDodgeHeld;
+    /// <summary>
+    /// 成立した回避からキーを離すまでのダッシュ許可を保持する。
+    /// </summary>
+    private bool _keyboardSprintArmed;
 
     /// <summary>
     /// 強攻撃ボタンの保持を取得する。
@@ -61,6 +73,10 @@ internal sealed class PlayerInputReader {
     /// このFrameの移動意図を取得する。
     /// </summary>
     public Vector3 MoveInput { get; set; }
+    /// <summary>
+    /// キーボードは回避後の保持中だけ、ゲームパッドは従来どおり走れることを取得する。
+    /// </summary>
+    public bool AllowsRun => !_keyboardMovement || _keyboardSprintArmed;
     /// <summary>
     /// 着地の硬直を解除する入力があるかを取得する。
     /// </summary>
@@ -86,23 +102,6 @@ internal sealed class PlayerInputReader {
     /// ジャンプの先行入力を保持する。
     /// </summary>
     internal InputBuffer JumpBuffer { get; }
-
-    /// <summary>
-    /// 回避の先行入力を消費する。
-    /// </summary>
-    /// <returns>入力があったか</returns>
-    public bool ConsumeDodge() => DodgeBuffer.TryConsume();
-    /// <summary>
-    /// スキルの先行入力を消費する。
-    /// </summary>
-    /// <returns>入力があったか</returns>
-    public bool ConsumeSkill() => SkillBuffer.TryConsume();
-    /// <summary>
-    /// ジャンプの先行入力を消費する。
-    /// </summary>
-    /// <returns>入力があったか</returns>
-    public bool ConsumeJump() => JumpBuffer.TryConsume();
-
     /// <summary>
     /// 解決済みのActionと先行入力を構築する。
     /// </summary>
@@ -134,6 +133,23 @@ internal sealed class PlayerInputReader {
         _mouseController = mouse;
 
     }
+
+    /// <summary>
+    /// 回避の先行入力を消費する。
+    /// </summary>
+    /// <returns>入力があったか</returns>
+    public bool ConsumeDodge() => DodgeBuffer.TryConsume();
+    /// <summary>
+    /// スキルの先行入力を消費する。
+    /// </summary>
+    /// <returns>入力があったか</returns>
+    public bool ConsumeSkill() => SkillBuffer.TryConsume();
+    /// <summary>
+    /// ジャンプの先行入力を消費する。
+    /// </summary>
+    /// <returns>入力があったか</returns>
+    public bool ConsumeJump() => JumpBuffer.TryConsume();
+
     /// <summary>
     /// 入力Deviceを行動意図と先行入力に変換する。
     /// </summary>
@@ -147,12 +163,21 @@ internal sealed class PlayerInputReader {
     internal PlayerInputSnapshot Read(PlayerProfile profile, PlayerAirborne airborne, bool skillAllowedInAir, Vector3 viewForward, bool includeGameplayMouse, float deltaSeconds) {
 
         MoveInput = CharacterMotor.CameraRelative(_moveAction.ReadValue<Vector2>(), viewForward);
+        // 接続中のDeviceや案内表示ではなく、実際に有効なKeyboard Bindingを読む。
+        _keyboardMovement = _moveAction.ReadVector2(InputDevice.Keyboard).LengthSquared() > _idleThreshold * _idleThreshold;
+        _keyboardDodgeHeld = _dodgeAction.IsPressed(InputDevice.Keyboard);
+        if (!_keyboardDodgeHeld) {
+
+            _keyboardSprintArmed = false;
+
+        }
+
         bool includeMouse = _mouseController?.AllowsGameplayMouse ?? includeGameplayMouse;
-        AttackBuffer!.Update(_attackAction!.WasPressedThisFrame(includeMouse), deltaSeconds);
-        HeavyBuffer!.Update(_heavyAction!.WasPressedThisFrame(includeMouse), deltaSeconds);
-        JumpBuffer!.Update(_jumpAction!.WasPressedThisFrame(), deltaSeconds);
-        DodgeBuffer!.Update(_dodgeAction!.WasPressedThisFrame(), deltaSeconds);
-        SkillBuffer!.Update(_skillAction!.WasPressedThisFrame(), deltaSeconds);
+        AttackBuffer.Update(_attackAction.WasPressedThisFrame(includeMouse), deltaSeconds);
+        HeavyBuffer.Update(_heavyAction.WasPressedThisFrame(includeMouse), deltaSeconds);
+        JumpBuffer.Update(_jumpAction.WasPressedThisFrame(), deltaSeconds);
+        DodgeBuffer.Update(_dodgeAction.WasPressedThisFrame(), deltaSeconds);
+        SkillBuffer.Update(_skillAction.WasPressedThisFrame(), deltaSeconds);
         if (airborne.Active) {
 
             // 空中でも回避は使えるが、そのジャンプの回数を使い切ったら先行入力を捨てる。スキルは空中で許可された属性だけ残す。
@@ -184,13 +209,17 @@ internal sealed class PlayerInputReader {
 
         }
 
-        bool lockOn = _lockOnAction!.WasPressedThisFrame(includeMouse);
+        bool lockOn = _lockOnAction.WasPressedThisFrame(includeMouse);
         string? element = _elementActions.LastOrDefault(pair => pair.Value.WasPressedThisFrame()).Key;
         return new PlayerInputSnapshot(MoveInput, lockOn, element);
 
     }
     /// <summary>
-    /// 先行入力をすべて消す。
+    /// 実際に回避へ入ったときだけ、保持中のキーボード回避Actionからダッシュを許可する。
+    /// </summary>
+    internal void OnDodgeStarted() => _keyboardSprintArmed = _keyboardDodgeHeld;
+    /// <summary>
+    /// 先行入力と回避後のダッシュ許可をすべて消す。
     /// </summary>
     internal void Clear() {
 
@@ -199,6 +228,9 @@ internal sealed class PlayerInputReader {
         DodgeBuffer.Clear();
         SkillBuffer.Clear();
         JumpBuffer.Clear();
+        _keyboardSprintArmed = false;
+        _keyboardDodgeHeld = false;
+        _keyboardMovement = false;
 
     }
 

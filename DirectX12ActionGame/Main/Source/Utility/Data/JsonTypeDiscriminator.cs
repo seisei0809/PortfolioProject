@@ -1,4 +1,5 @@
-﻿using System.Text.Json;
+﻿using Seisei3DActionGame.Data;
+using System.Text.Json;
 
 namespace Seisei3DActionGame.Data;
 
@@ -21,7 +22,7 @@ internal static class JsonTypeDiscriminator {
 
                 if (string.Equals(property.Name, "type", StringComparison.OrdinalIgnoreCase) && property.Value.ValueKind == JsonValueKind.String && !string.IsNullOrWhiteSpace(property.Value.GetString())) {
 
-                    return property.Value.GetString()!;
+                    return DataValidation.Required(property.Value.GetString(), "type値が文字列ではない。");
 
                 }
 

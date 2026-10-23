@@ -57,7 +57,6 @@ public sealed class TimelineWindow {
     /// Cancel：割り込みを許可する行動名（attack / dodge / move）を取得または設定する。
     /// </summary>
     public List<string> Into { get; set; } = [];
-
     /// <summary>
     /// 指定秒がこの時間窓に含まれるかを判定する。
     /// </summary>

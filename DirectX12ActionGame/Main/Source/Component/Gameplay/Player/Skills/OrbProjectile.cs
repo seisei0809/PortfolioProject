@@ -28,10 +28,6 @@ internal sealed class OrbProjectile {
     /// </summary>
     private Vector3 _orbDirection;
     /// <summary>
-    /// 飛んでいる玉が狙う相手を保持する。いない場合は向きへまっすぐ飛ぶ。
-    /// </summary>
-    private Character? _orbTarget;
-    /// <summary>
     /// 飛んでいる玉が進んだ距離を保持する。
     /// </summary>
     private float _orbTravelled;
@@ -47,6 +43,10 @@ internal sealed class OrbProjectile {
     /// 玉の大きさの倍率を保持する。
     /// </summary>
     private float _orbScale = 1.0f;
+    /// <summary>
+    /// 飛行中の球Triggerを保持する。
+    /// </summary>
+    private CombatColliderLease? _collider;
 
     /// <summary>
     /// 持ち上げている玉の溜めた割合（0〜1、1で最大）を取得する。
@@ -56,11 +56,10 @@ internal sealed class OrbProjectile {
     /// 玉が飛んでいるかを取得する。
     /// </summary>
     internal bool IsFlying => _orbFlying;
-
     /// <summary>
     /// 所有者・設定・解決済みの見た目へ接続する。
     /// </summary>
-    /// <param name = "owner">行動を所有するCharacterまたはStateのLifecycle</param>
+    /// <param name = "owner">スキルが使う実行文脈</param>
     /// <param name = "settings">読み込み時に検証した行動または描画の設定</param>
     /// <param name = "visuals">配置または解除するVisualの一覧</param>
     internal OrbProjectile(PlayerSkillContext owner, OrbSkillSettings settings, IReadOnlyList<SkillVisual> visuals) {
@@ -113,17 +112,20 @@ internal sealed class OrbProjectile {
 
     }
     /// <summary>
-    /// 玉を投げる。相手がいればその狙い位置へ向かって追い、いなければPlayerの正面へまっすぐ飛ぶ。
+    /// 玉を投げる。投げた瞬間に、相手がいればその狙い位置へ、いなければPlayerの正面へ向きを決め、以後は向きを変えず一直線に飛ぶ。
     /// </summary>
     /// <param name = "target">今回の攻撃またはスキルの相手</param>
     internal void ThrowOrb(Character? target) {
 
         _orbPosition = OrbChargePosition();
-        _orbTarget = target;
         Vector3 aim = target is not null ? target.AimPoint : _owner.AimPoint + _owner.Forward * _settings.MaximumDistance;
         _orbDirection = Vector3.Normalize(aim - _orbPosition);
         _orbTravelled = 0.0f;
         _orbFlying = true;
+        _collider?.Dispose();
+        _collider = _owner.DamageSource.CombatColliders.Rent(Seisei3DActionGame.Physics.PhysicsShape.Sphere);
+        _collider.Trigger.Place(_orbPosition, new Vector3(_settings.Radius * _orbScale * 2.0f));
+        _collider.Trigger.SetEnabled(true);
         foreach (SkillVisual layer in _orbLayers) {
 
             layer.SendFlag("throw");
@@ -172,6 +174,8 @@ internal sealed class OrbProjectile {
     /// </summary>
     private void HideOrb() {
 
+        _collider?.Dispose();
+        _collider = null;
         foreach (SkillVisual layer in _orbLayers) {
 
             layer.Hide();
@@ -190,41 +194,54 @@ internal sealed class OrbProjectile {
 
     }
     /// <summary>
-    /// 玉を進め、相手へ届くか最大距離まで飛んだら命中処理をする。相手がいる間は向きを相手へ曲げ続ける。
+    /// 玉を一直線に進め、敵の被弾形状に触れるか最大距離まで飛んだら命中処理をする。
     /// </summary>
     /// <param name = "deltaSeconds">このFrameで進める実時間の秒数</param>
     private void UpdateOrbFlight(float deltaSeconds) {
 
         OrbSkillSettings orb = _settings;
-        if (_orbTarget is not null && _orbTarget.IsRuntimeReady && _orbTarget.IsAlive) {
+        if (_collider is not { IsActive: true }) {
 
-            Vector3 toTarget = _orbTarget.AimPoint - _orbPosition;
-            if (toTarget.Length() <= orb.Radius * _orbScale) {
+            Reset();
+            return;
 
-                ImpactOrb(_orbTarget);
-                return;
+        }
+        Vector3 previous = _orbPosition;
+        float step = Math.Min(orb.FlightSpeed * deltaSeconds, Math.Max(0.0f, orb.MaximumDistance - _orbTravelled));
+        _orbPosition += _orbDirection * step;
+        _collider.Trigger.Place(_orbPosition, new Vector3(orb.Radius * _orbScale * 2.0f));
+        Character? touched = null;
+        float nearest = float.PositiveInfinity;
+        foreach (Character candidate in _owner.Combatants) {
+
+            if (candidate.Team != _owner.Team && candidate.IsCombatActive &&
+                candidate.SyncHurtBody() is Seisei3DActionGame.Physics.Rigidbody body &&
+                _collider.Trigger.Sweep(body, previous, out float fraction) && fraction < nearest) {
+
+                touched = candidate;
+                nearest = fraction;
 
             }
 
-            _orbDirection = Vector3.Normalize(toTarget);
+        }
+        if (touched is not null) {
+
+            _orbPosition = Vector3.Lerp(previous, _orbPosition, nearest);
+            ImpactOrb(touched);
+            return;
 
         }
-
-        float step = orb.FlightSpeed * deltaSeconds;
-        _orbPosition += _orbDirection * step;
         _orbTravelled += step;
         foreach (SkillVisual layer in _orbLayers) {
 
             layer.MoveTo(_orbPosition);
 
         }
-
         if (_orbTravelled >= orb.MaximumDistance || _orbPosition.Y <= _owner.Position.Y) {
 
             ImpactOrb(null);
 
         }
-
     }
     /// <summary>
     /// 玉が当たった時にDamageと演出を出し、玉を消す。

@@ -75,6 +75,11 @@ public sealed class RiggedModelRenderer : ModelRenderer {
 
     }
     /// <summary>
+    /// 現在Clipの指定秒へ移り、補間と揺れ物を再同期する。再生速度は変えない。
+    /// </summary>
+    /// <param name="seconds">0以上の有限秒。終端を超える値は終端へ収める</param>
+    public void SetAnimationTime(float seconds) => RequireNativeModel().SetAnimationTime(seconds);
+    /// <summary>
     /// Animation Finishedかどうかを確認する。
     /// </summary>
     /// <returns>条件を満たす場合はtrueを返す。</returns>

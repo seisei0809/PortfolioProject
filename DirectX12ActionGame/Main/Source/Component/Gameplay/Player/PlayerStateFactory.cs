@@ -17,16 +17,15 @@ internal sealed class PlayerStateFactory {
     /// 構築終了後に登録変更を禁止するフラグを保持する。
     /// </summary>
     private bool _sealed;
+    /// <summary>
+    /// Seal時に生成した常駐Stateをまとめて保持する。Seal前は無い。
+    /// </summary>
+    private StateBound? _bound;
 
     /// <summary>
-    /// 起動時に一度生成した空中Stateを保持する。
+    /// 起動時に一度生成した地上Stateを取得する。
     /// </summary>
-    internal PlayerAirState AirState { get; private set; } = null!;
-    /// <summary>
-    /// 起動時に一度生成した地上Stateを保持する。
-    /// </summary>
-    internal PlayerLocomotionState LocomotionState { get; private set; } = null!;
-
+    internal PlayerLocomotionState LocomotionState => (_bound ?? throw new InvalidOperationException("PlayerStateFactory is not sealed.")).LocomotionState;
     /// <summary>
     /// Profileの表示設定を生成用に受け取る。
     /// </summary>
@@ -65,8 +64,7 @@ internal sealed class PlayerStateFactory {
 
         }
 
-        AirState = Create<PlayerAirState>();
-        LocomotionState = Create<PlayerLocomotionState>();
+        _bound = new StateBound { LocomotionState = Create<PlayerLocomotionState>() };
         _sealed = true;
 
     }
@@ -100,6 +98,18 @@ internal sealed class PlayerStateFactory {
         }
 
         return factory(arguments);
+
+    }
+
+    /// <summary>
+    /// Seal時に生成した常駐Stateをまとめる。
+    /// </summary>
+    private sealed class StateBound {
+
+        /// <summary>
+        /// 移動の常駐Stateを取得する。
+        /// </summary>
+        internal required PlayerLocomotionState LocomotionState { get; init; }
 
     }
 

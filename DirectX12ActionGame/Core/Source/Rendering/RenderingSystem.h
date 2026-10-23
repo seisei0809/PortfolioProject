@@ -9,6 +9,7 @@ class PreparedAssetCache;
 class PhysicsSystem;
 class ParticleEffectManager;
 class WindowSystem;
+class EffekseerSystem;
 
 /// <summary>
 /// RenderingAudioDebugDataで受け渡すDataをまとめる構造体。
@@ -71,6 +72,11 @@ public:
 	/// </summary>
 	void Shutdown();
 	/// <summary>
+	/// Effekseer Systemを参照する。所有権はRenderingSystemに残る。
+	/// </summary>
+	/// <returns>Effekseer Systemへの参照</returns>
+	EffekseerSystem& Effekseer();
+	/// <summary>
 	/// Animationsを更新する。
 	/// </summary>
 	/// <param name="deltaSeconds">前Frameからの経過秒数</param>
@@ -132,6 +138,16 @@ public:
 	/// <param name="camera">描画とAudio Listenerへ反映するCamera Data</param>
 	void SetCamera(const CoreCameraData& camera);
 	/// <summary>
+	/// Skyboxと距離Fogの設定を描画担当へ渡す。
+	/// </summary>
+	/// <param name="environment">描画する環境設定</param>
+	void SetEnvironment(const CoreEnvironmentData& environment);
+	/// <summary>
+	/// 検証・Handle解決済みのデカール一覧を描画担当へ渡す。
+	/// </summary>
+	/// <param name="decals">描画順の投影箱</param>
+	void SetDecals(const std::vector<DecalDrawData>& decals);
+	/// <summary>
 	/// Render Settingsを設定する。
 	/// </summary>
 	/// <param name="settings">SetRenderSettingsへ適用する設定Data</param>
@@ -191,6 +207,12 @@ public:
 	/// <param name="speed">再生または移動に使用するSpeed</param>
 	void SetModelAnimationPlayback(std::uint64_t modelId, bool loop, float speed);
 	/// <summary>
+	/// 現在Clipの指定秒へ移り、切替中の補間と揺れ物を再同期する。
+	/// </summary>
+	/// <param name="modelId">対象ModelのRuntime ID</param>
+	/// <param name="seconds">0以上の有限秒。準備済みClipの終端を超える値は終端へ収める</param>
+	void SetModelAnimationTime(std::uint64_t modelId, float seconds);
+	/// <summary>
 	/// Model Animation Finishedかどうかを確認する。
 	/// </summary>
 	/// <param name="modelId">対象ModelのRuntime ID</param>
@@ -242,6 +264,12 @@ public:
 	/// <param name="modelId">対象Model ID</param>
 	/// <param name="renderLayer">Sceneまたは画面効果後</param>
 	void SetModelRenderLayer(std::uint64_t modelId, CoreRenderLayer renderLayer);
+	/// <summary>
+	/// 対象Modelの不透明面へ投影を重ねるかを設定する。
+	/// </summary>
+	/// <param name="modelId">対象Model ID</param>
+	/// <param name="receivesDecals">投影を受けるか</param>
+	void SetModelReceivesDecals(std::uint64_t modelId, bool receivesDecals);
 	/// <summary>
 	/// 非Instanced Modelの全SlotのMaterialを上書きする。
 	/// </summary>
@@ -360,8 +388,8 @@ public:
 	/// </summary>
 	/// <param name="materialId">対象MaterialのRuntime ID</param>
 	/// <param name="useSkinning">SkinningのModel描画</param>
-	/// <param name="fullscreen">画面全体の描画</param>
-	void PrepareMaterial(std::uint64_t materialId, bool useSkinning, bool fullscreen);
+	/// <param name="usage">Model・Fullscreen・Decalの準備用途</param>
+	void PrepareMaterial(std::uint64_t materialId, bool useSkinning, CoreMaterialUsage usage);
 	/// <summary>
 	/// Post Processをクリアする。
 	/// </summary>

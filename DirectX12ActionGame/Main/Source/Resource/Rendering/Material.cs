@@ -68,6 +68,18 @@ public sealed class Material : IDisposable {
     public IReadOnlyList<string> ExcludedSourceSlots { get; private set; } = Array.Empty<string>();
 
     /// <summary>
+    /// Materialを初期化する。
+    /// </summary>
+    /// <param name = "assetPath">AssetPack内のAsset Path</param>
+    /// <param name = "shader">適用するShader Resourceまたは設定</param>
+    internal Material(string assetPath, ShaderReference shader) {
+
+        AssetPath = assetPath;
+        Shader = shader;
+
+    }
+
+    /// <summary>
     /// 非Instanced Modelの元SlotからBaseTextureとDiffuse色を引き継ぐか設定する。
     /// </summary>
     /// <param name = "enabled">継承する場合はtrue</param>
@@ -112,6 +124,17 @@ public sealed class Material : IDisposable {
     /// </summary>
     /// <param name = "core">描画Core</param>
     public void PrepareForFullscreen(CoreRuntime core) => Bind(core).Prepare(false, true);
+    /// <summary>
+    /// 投影用Materialと共有PSOをロード中に準備する。
+    /// </summary>
+    /// <param name="core">描画Core</param>
+    public void PrepareForDecal(CoreRuntime core) {
+
+        SettingsValidation.Require(Shader.Builtin == BuiltinShader.Decal || Shader.Custom is not null, "decal.shader", "BuiltinShader.Decal or a custom decal PixelShader required");
+        SettingsValidation.Require(BlendMode != MaterialBlendMode.Opaque, "decal.blendMode", "Transparent or Additive blending required");
+        Bind(core).PrepareDecal();
+
+    }
     /// <summary>
     /// Shaderを設定する。
     /// </summary>
@@ -249,17 +272,6 @@ public sealed class Material : IDisposable {
     }
 
     /// <summary>
-    /// Materialを初期化する。
-    /// </summary>
-    /// <param name = "assetPath">AssetPack内のAsset Path</param>
-    /// <param name = "shader">適用するShader Resourceまたは設定</param>
-    internal Material(string assetPath, ShaderReference shader) {
-
-        AssetPath = assetPath;
-        Shader = shader;
-
-    }
-    /// <summary>
     /// 対象をNative Resourceへ接続する。
     /// </summary>
     /// <param name = "core">Native Core Runtime</param>
@@ -281,13 +293,13 @@ public sealed class Material : IDisposable {
             }
             else {
 
-                string customShaderPath = Shader.Custom ?? throw new InvalidDataException("Custom Shader path is missing.");
+                string customShaderPath = DataValidation.Required(Shader.Custom, "Custom Shader path is missing.");
                 nativeMaterial.SetCustomShader(customShaderPath);
 
             }
 
             foreach ( // name、logicalPathを保持する。
-            (string name, string logicalPath)in Textures) {
+            (string name, string logicalPath) in Textures) {
 
                 nativeMaterial.SetTexture(name, logicalPath);
 
@@ -298,7 +310,7 @@ public sealed class Material : IDisposable {
             nativeMaterial.SetSurfaceSelection(OpaqueSurfaceOnly, ExcludedSourceSlots);
             nativeMaterial.SetBlendMode(ToNativeBlendMode(BlendMode));
             foreach ( // name、valueを保持する。
-            (string name, float[] value)in _parameters) {
+            (string name, float[] value) in _parameters) {
 
                 ApplyParameter(nativeMaterial, name, value);
 
@@ -326,11 +338,7 @@ public sealed class Material : IDisposable {
         // 入力を検証して、必要なAsset準備処理を開始する。
         string normalizedPath = AssetPathUtility(logicalPath);
         DataNode root = DataSerializer.LoadNode(assets, normalizedPath);
-        if (!root.TryGet("shader", out DataNode shaderJson) || shaderJson.Kind != DataKind.Object) {
-
-            throw new InvalidDataException($"Material needs a shader object: {normalizedPath}");
-
-        }
+        SettingsValidation.Require(root.TryGet("shader", out DataNode shaderJson) && shaderJson.Kind == DataKind.Object, normalizedPath, "shader object required");
 
         ShaderReference shader = new();
         if (shaderJson.TryGet("builtin", out DataNode builtinElement)) {
@@ -524,7 +532,9 @@ public sealed class Material : IDisposable {
         MaterialBlendMode.Opaque => CoreBlendMode.CoreBlendMode_Opaque,
         MaterialBlendMode.Transparent => CoreBlendMode.CoreBlendMode_Transparent,
         MaterialBlendMode.Additive => CoreBlendMode.CoreBlendMode_Additive,
-        _ => throw new ArgumentOutOfRangeException(nameof(blendMode))};
+        _ => throw new ArgumentOutOfRangeException(nameof(blendMode))
+
+    };
     /// <summary>
     /// Material JSON内のAsset PathをGameAssets.pack内で使うPath表記へ正規化する。
     /// </summary>

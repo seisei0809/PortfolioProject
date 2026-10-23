@@ -7,6 +7,11 @@
 internal sealed class StateMachine<TOwner> {
 
     /// <summary>
+    /// ExitとEnterの完了後に状態変更を通知する。
+    /// </summary>
+    internal event Action<IState<TOwner>>? StateChanged;
+
+    /// <summary>
     /// 状態へ渡す所有者を保持する。
     /// </summary>
     private readonly TOwner _owner;
@@ -16,19 +21,13 @@ internal sealed class StateMachine<TOwner> {
     private bool _changing;
 
     /// <summary>
-    /// ExitとEnterの完了後に状態変更を通知する。
-    /// </summary>
-    internal event Action<IState<TOwner>>? StateChanged;
-
-    /// <summary>
     /// 現在の状態を読み取り専用で取得する。
     /// </summary>
     internal IState<TOwner>? Current { get; private set; }
-
     /// <summary>
     /// StateMachineを所有者へ接続する。
     /// </summary>
-    /// <param name = "owner">行動を所有するCharacterまたはStateのLifecycle</param>
+    /// <param name = "owner">状態機械が行動を実行する所有者</param>
     internal StateMachine(TOwner owner) {
 
         _owner = owner;

@@ -9,7 +9,6 @@ internal sealed class StrikeFairyAction : IFairyAction {
     /// 種類IDを取得する。
     /// </summary>
     public string Id => "strike";
-
     /// <summary>
     /// 行動固有の設定を検証する。
     /// </summary>
@@ -26,7 +25,6 @@ internal sealed class StrikeFairyAction : IFairyAction {
     /// <param name = "service">攻撃サービス</param>
     /// <param name = "value">イベント</param>
     /// <param name = "context">実行情報</param>
-    public void Execute(FairyAttackService service, FairyTimelineEvent value, TimelineEventContext context) => service.Send(value, context, null);
+    public void Execute(FairyAttackService service, FairyTimelineEvent value, TimelineEventContext context) => service.Send(value, context, StrikeFairyTrajectory.Instance);
 
 }
-

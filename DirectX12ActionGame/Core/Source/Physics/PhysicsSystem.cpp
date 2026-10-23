@@ -386,16 +386,6 @@ void PhysicsSystem::RemoveBody(BodyHandle handle) {
 
 	Body& body = GetBody(handle);
 	physx::PxActor* actor = body.actor;
-	m_triggerOverlaps.erase(
-		std::remove_if(
-			m_triggerOverlaps.begin(),
-			m_triggerOverlaps.end(),
-			[actor](const TriggerOverlap& overlap) {
-
-				return overlap.triggerActor == actor || overlap.otherActor == actor;
-
-			}),
-		m_triggerOverlaps.end());
 	actor->release();
 	body.actor = nullptr;
 	body.transform = nullptr;
@@ -418,25 +408,9 @@ void PhysicsSystem::SetBodyEnabled(BodyHandle handle, bool enabled) {
 	}
 	body.enabled = enabled;
 	body.actor->setActorFlag(physx::PxActorFlag::eDISABLE_SIMULATION, !enabled);
-	if (!enabled) {
+	if (enabled && m_scene != nullptr) {
 
-		const physx::PxActor* actor = body.actor;
-		m_triggerOverlaps.erase(
-			std::remove_if(
-				m_triggerOverlaps.begin(),
-				m_triggerOverlaps.end(),
-				[actor](const TriggerOverlap& overlap) {
-
-					return overlap.triggerActor == actor || overlap.otherActor == actor;
-
-				}),
-			m_triggerOverlaps.end());
-
-	}
-	else if (m_scene != nullptr) {
-
-		// Simulationへ戻したActorと既存ShapeのFilter Pairを再評価し、
-		// Trigger overlapのFOUND通知も再び生成できる状態へ戻す。
+		// 再有効化したShapeのCollision Filter Pairを再評価する。
 		m_scene->resetFiltering(*body.actor);
 
 	}
@@ -866,7 +840,8 @@ void PhysicsSystem::GetDebugShapes(
 		}
 		else {
 
-			debugShape.capsuleRadius = std::min(scaledSize.x, scaledSize.z) * 0.5f;
+			debugShape.capsuleRadius = (body.settings.shapeType == PhysicsShapeType::Sphere
+				? std::min({ scaledSize.x, scaledSize.y, scaledSize.z }) : std::min(scaledSize.x, scaledSize.z)) * 0.5f;
 			debugShape.capsuleHalfHeight = scaledSize.y * 0.5f;
 
 		}
@@ -884,30 +859,160 @@ void PhysicsSystem::GetDebugShapes(
 /// <param name="otherHandle">操作対象otherのOpaque Handle</param>
 /// <returns>条件を満たす場合はtrueを返す。</returns>
 bool PhysicsSystem::IsTriggerOverlapping(
-	BodyHandle triggerHandle,
-	BodyHandle otherHandle) const{
+	BodyHandle triggerHandle, BodyHandle otherHandle) const {
 
-	const Body& triggerBody = GetBody(triggerHandle);
-	const Body& otherBody = GetBody(otherHandle);
-	if (!triggerBody.enabled || !otherBody.enabled ||
-		!triggerBody.settings.isTrigger || triggerBody.settings.disableCollision ||
-		otherBody.settings.disableCollision) {
+	if (!CanQueryTrigger(triggerHandle, otherHandle)) {
 
 		return false;
 
 	}
-	const physx::PxActor* triggerActor = triggerBody.actor;
-	const physx::PxActor* otherActor = otherBody.actor;
+	const Body& trigger = GetBody(triggerHandle);
+	const Body& other = GetBody(otherHandle);
+	physx::PxShape* a = nullptr;
+	physx::PxShape* b = nullptr;
+	trigger.actor->getShapes(&a, 1);
+	other.actor->getShapes(&b, 1);
+	return physx::PxGeometryQuery::overlap(
+		a->getGeometry(), CreatePhysicsTransform(*trigger.transform) * a->getLocalPose(),
+		b->getGeometry(), CreatePhysicsTransform(*other.transform) * b->getLocalPose());
 
-	return std::any_of(
-		m_triggerOverlaps.begin(),
-		m_triggerOverlaps.end(),
-		[triggerActor, otherActor](const TriggerOverlap& overlap) {
+}
 
-			return overlap.triggerActor == triggerActor &&
-				overlap.otherActor == otherActor;
+/// <summary>
+/// Trigger問合せにもSimulationと同じFilterを適用する。
+/// </summary>
+/// <param name="triggerHandle">TriggerのHandle</param>
+/// <param name="otherHandle">対象のHandle</param>
+/// <returns>検査可能ならtrue</returns>
+bool PhysicsSystem::CanQueryTrigger(BodyHandle triggerHandle, BodyHandle otherHandle) const {
 
-		});
+	const Body& a = GetBody(triggerHandle);
+	const Body& b = GetBody(otherHandle);
+	return triggerHandle != otherHandle && a.actor != nullptr && b.actor != nullptr &&
+		a.enabled && b.enabled && a.settings.isTrigger &&
+		!a.settings.disableCollision && !b.settings.disableCollision &&
+		(a.settings.collisionLayer & b.settings.collisionMask) != 0 &&
+		(b.settings.collisionLayer & a.settings.collisionMask) != 0 &&
+		(a.settings.ignoredCollisionIds & b.settings.collisionId) == 0 &&
+		(b.settings.ignoredCollisionIds & a.settings.collisionId) == 0;
+
+}
+
+/// <summary>
+/// Triggerを以前の中心から現在位置まで掃引し、最初の接触割合を求める。
+/// </summary>
+/// <param name="triggerHandle">移動するTrigger</param>
+/// <param name="otherHandle">検査するBody</param>
+/// <param name="previousPosition">掃引開始位置</param>
+/// <param name="fraction">接触までの移動割合</param>
+/// <returns>接触した場合はtrue</returns>
+bool PhysicsSystem::SweepTrigger(BodyHandle triggerHandle, BodyHandle otherHandle,
+	const DirectX::XMFLOAT3& previousPosition, float& fraction) const {
+
+	fraction = 1.0f;
+	if (!CanQueryTrigger(triggerHandle, otherHandle)) {
+
+		return false;
+
+	}
+	const Body& a = GetBody(triggerHandle);
+	const Body& b = GetBody(otherHandle);
+	physx::PxShape* source = nullptr;
+	if (a.settings.shapeType == PhysicsShapeType::Cylinder) {
+
+		throw std::invalid_argument("PhysX sweep source must be Box, Sphere or Capsule; Cylinder supports overlap only.");
+
+	}
+	physx::PxShape* target = nullptr;
+	a.actor->getShapes(&source, 1);
+	b.actor->getShapes(&target, 1);
+	Transform start = *a.transform;
+	start.position = previousPosition;
+	const auto sourcePose = CreatePhysicsTransform(start) * source->getLocalPose();
+	const auto targetPose = CreatePhysicsTransform(*b.transform) * target->getLocalPose();
+	if (physx::PxGeometryQuery::overlap(source->getGeometry(), sourcePose, target->getGeometry(), targetPose)) {
+
+		fraction = 0.0f;
+		return true;
+
+	}
+	const physx::PxVec3 delta = CreatePhysicsTransform(*a.transform).p - CreatePhysicsTransform(start).p;
+	const float length = delta.magnitude();
+	if (length <= 0.0f) {
+
+		return false;
+
+	}
+	physx::PxGeomSweepHit hit;
+	if (!physx::PxGeometryQuery::sweep(delta / length, length, source->getGeometry(),
+		sourcePose, target->getGeometry(), targetPose, hit)) {
+
+		return IsTriggerOverlapping(triggerHandle, otherHandle);
+
+	}
+	fraction = std::clamp(hit.distance / length, 0.0f, 1.0f);
+	return true;
+
+}
+
+/// <summary>
+/// 寸法からPhysXの解析形状を作る。
+/// </summary>
+/// <param name="type">形状の種類</param>
+/// <param name="size">World Scale適用済みの全寸法</param>
+/// <returns>形状を所有するGeometry Holder</returns>
+physx::PxGeometryHolder PhysicsSystem::CreateGeometry(PhysicsShapeType type, const DirectX::XMFLOAT3& size) const {
+
+	if (!std::isfinite(size.x) || !std::isfinite(size.y) || !std::isfinite(size.z) ||
+		size.x <= 0.0f || size.y <= 0.0f || size.z <= 0.0f) {
+
+		throw std::invalid_argument("Physics shape dimensions must be positive and finite.");
+
+	}
+	const float radius = std::min(size.x, size.z) * 0.5f;
+	switch (type) {
+	case PhysicsShapeType::Box:
+		return physx::PxGeometryHolder(physx::PxBoxGeometry(size.x * 0.5f, size.y * 0.5f, size.z * 0.5f));
+	case PhysicsShapeType::Capsule:
+		return physx::PxGeometryHolder(physx::PxCapsuleGeometry(radius, size.y * 0.5f));
+	case PhysicsShapeType::Sphere:
+		return physx::PxGeometryHolder(physx::PxSphereGeometry(std::min(radius, size.y * 0.5f)));
+	case PhysicsShapeType::Cylinder:
+		return physx::PxGeometryHolder(physx::PxConvexCoreGeometry(physx::PxConvexCore::Cylinder(size.y, radius), 0.0f));
+	default:
+		throw std::invalid_argument("Unsupported physics shape.");
+
+	}
+
+}
+
+/// <summary>
+/// Actorを維持したまま形状の寸法を更新する。
+/// </summary>
+/// <param name="handle">更新するBody</param>
+/// <param name="size">正の有限な全寸法</param>
+void PhysicsSystem::ResizeBody(BodyHandle handle, const DirectX::XMFLOAT3& size) {
+
+	// Scaleの符号反転と、寸法そのものの負値を区別する。
+	if (!std::isfinite(size.x) || !std::isfinite(size.y) || !std::isfinite(size.z) ||
+		size.x <= 0.0f || size.y <= 0.0f || size.z <= 0.0f) {
+
+		throw std::invalid_argument("Physics body size must be positive and finite.");
+
+	}
+	Body& body = GetBody(handle);
+	PhysicsSettings settings = body.settings;
+	settings.size = size;
+	const auto geometry = CreateGeometry(settings.shapeType, CalculateScaledShapeSize(*body.transform, settings));
+	physx::PxShape* shape = nullptr;
+	body.actor->getShapes(&shape, 1);
+	shape->setGeometry(geometry.any());
+	body.settings.size = size;
+	if (body.settings.bodyType == PhysicsBodyType::Dynamic) {
+
+		physx::PxRigidBodyExt::updateMassAndInertia(*body.actor->is<physx::PxRigidDynamic>(), body.settings.density);
+
+	}
 
 }
 
@@ -1109,7 +1214,6 @@ void PhysicsSystem::Update(double deltaSeconds, double fixedDeltaSeconds) {
 /// </summary>
 void PhysicsSystem::Shutdown() {
 
-	m_triggerOverlaps.clear();
 	for (physx::PxJoint* joint : m_joints) {
 
 		if (joint != nullptr) {
@@ -1248,48 +1352,12 @@ DirectX::XMFLOAT3 PhysicsSystem::CalculateScaledShapeSize(
 	const DirectX::XMFLOAT3 scaledSize = CalculateScaledShapeSize(transform, settings);
 	try {
 
-		if (settings.shapeType == PhysicsShapeType::Box) {
+		const auto geometry = CreateGeometry(settings.shapeType, scaledSize);
+		shape = m_physics->createShape(geometry.any(), *material);
+		if (shape != nullptr && (settings.shapeType == PhysicsShapeType::Capsule || settings.shapeType == PhysicsShapeType::Cylinder)) {
 
-		const physx::PxVec3 halfExtents(
-			scaledSize.x * 0.5f,
-			scaledSize.y * 0.5f,
-			scaledSize.z * 0.5f);
-		if (halfExtents.x <= 0.0f ||
-			halfExtents.y <= 0.0f ||
-			halfExtents.z <= 0.0f) {
-
-			throw std::runtime_error("PhysX box scaled size must be greater than zero.");
-
-		}
-
-			shape = m_physics->createShape(
-				physx::PxBoxGeometry(halfExtents),
-				*material);
-
-		}
-		else {
-
-		const float radius =
-			std::min(scaledSize.x, scaledSize.z) * 0.5f;
-		const float halfHeight = scaledSize.y * 0.5f;
-		if (radius <= 0.0f || halfHeight <= 0.0f) {
-
-			throw std::runtime_error(
-				"PhysX capsule scaled size needs a positive radius and cylinder height.");
-
-		}
-
-			shape = m_physics->createShape(
-				physx::PxCapsuleGeometry(radius, halfHeight),
-				*material);
-			if (shape != nullptr) {
-
-			shape->setLocalPose(physx::PxTransform(
-				physx::PxQuat(
-					physx::PxHalfPi,
-					physx::PxVec3(0.0f, 0.0f, 1.0f))));
-
-			}
+			// CapsuleとCylinderのNative軸Xを公開形状の軸Yへ揃える。
+			shape->setLocalPose(physx::PxTransform(physx::PxQuat(physx::PxHalfPi, physx::PxVec3(0.0f, 0.0f, 1.0f))));
 
 		}
 
@@ -1586,65 +1654,9 @@ void PhysicsSystem::onTrigger(
 	physx::PxTriggerPair* pairs,
 	physx::PxU32 count) {
 
-	for (physx::PxU32 pairIndex = 0; pairIndex < count; ++pairIndex) {
-
-		const physx::PxTriggerPair& pair = pairs[pairIndex];
-		if (pair.flags &
-			(physx::PxTriggerPairFlag::eREMOVED_SHAPE_TRIGGER |
-				physx::PxTriggerPairFlag::eREMOVED_SHAPE_OTHER)) {
-
-			// Shape削除通知でも以前のOverlap Cacheを明示的に除去する。
-			// Pointer値の比較だけを行い、削除済みActor自体へは触れない。
-			const physx::PxActor* triggerActor = pair.triggerActor;
-			const physx::PxActor* otherActor = pair.otherActor;
-			std::erase_if(
-				m_triggerOverlaps,
-				[triggerActor, otherActor](const TriggerOverlap& current) {
-
-					return (triggerActor != nullptr && current.triggerActor == triggerActor) ||
-						(otherActor != nullptr && current.otherActor == otherActor);
-
-				});
-			continue;
-
-		}
-
-		const TriggerOverlap overlap = {
-			pair.triggerActor,
-			pair.otherActor
-		};
-		if (pair.status & physx::PxPairFlag::eNOTIFY_TOUCH_FOUND) {
-
-			const auto iterator = std::find_if(
-				m_triggerOverlaps.begin(),
-				m_triggerOverlaps.end(),
-				[&overlap](const TriggerOverlap& current) {
-
-					return current.triggerActor == overlap.triggerActor &&
-						current.otherActor == overlap.otherActor;
-
-				});
-			if (iterator == m_triggerOverlaps.end()) {
-
-				m_triggerOverlaps.push_back(overlap);
-
-			}
-
-		}
-		else if (pair.status & physx::PxPairFlag::eNOTIFY_TOUCH_LOST) {
-
-			std::erase_if(
-				m_triggerOverlaps,
-				[&overlap](const TriggerOverlap& current) {
-
-					return current.triggerActor == overlap.triggerActor &&
-						current.otherActor == overlap.otherActor;
-
-				});
-
-		}
-
-	}
+	// Overlap APIは最新Poseを即時Queryするため、固定Step通知のCacheは持たない。
+	(void)pairs;
+	(void)count;
 
 }
 

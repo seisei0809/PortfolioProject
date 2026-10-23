@@ -1,0 +1,65 @@
+{
+  "name": "finisher_impact_burn_sparks",
+  "loop": false,
+  "emitter": {
+    "count": 128,
+    "phaseSpread": true
+  },
+  "render": {
+    "texture": "Textures/Fairy.png",
+    "color": [
+      1,
+      0,
+      0,
+      1
+    ],
+    "trailEnabled": true,
+    "headSize": 0.06,
+    "headBrightness": 3,
+    "trailSampleCount": 12,
+    "trailSize": 0.02,
+    "trailBrightness": 3
+  },
+  "states": [
+    {
+      "name": "seed",
+      "motion": "bezier",
+      "ease": "linear",
+      "duration": 0.02,
+      "next": "burst",
+      "localPosition": [
+        0,
+        0,
+        0
+      ],
+      "spread": 0.15
+    },
+    {
+      "name": "burst",
+      "motion": "bezier",
+      "ease": "easeOutCubic",
+      "duration": 0.5,
+      "next": "fall",
+      "localPosition": [
+        0,
+        0,
+        0
+      ],
+      "noiseStrength": 0.1,
+      "spread": 3
+    },
+    {
+      "name": "fall",
+      "motion": "bezier",
+      "ease": "linear",
+      "duration": 0.65,
+      "localPosition": [
+        0,
+        -1,
+        0
+      ],
+      "noiseStrength": 0.1,
+      "spread": 3.5
+    }
+  ]
+}

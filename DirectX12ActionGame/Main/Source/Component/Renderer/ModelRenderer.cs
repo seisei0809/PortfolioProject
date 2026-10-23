@@ -1,4 +1,5 @@
-﻿using System.Numerics;
+﻿using Seisei3DActionGame.Gameplay;
+using System.Numerics;
 using Seisei3DActionGame.Framework;
 using Seisei3DActionGame.Native;
 
@@ -29,6 +30,21 @@ public abstract class ModelRenderer : Component {
     /// </summary>
     [SerializeField]
     private bool instancing = false;
+    /// <summary>
+    /// 生成時の座標を固定し、毎FrameのNativeへの座標再送を省くかを保持する。
+    /// </summary>
+    [SerializeField]
+    private bool staticTransform = false;
+    /// <summary>
+    /// このModelの不透明面へ投影デカールを重ねるかを保持する。
+    /// </summary>
+    [SerializeField]
+    private bool receivesDecals = true;
+    /// <summary>
+    /// 0ならAsset設定を使い、正値なら元座標をmへ変換する倍率を保持する。
+    /// </summary>
+    [SerializeField]
+    private float sourceUnitScale = 0;
 
     /// <summary>
     /// Native Modelを保持する。
@@ -50,6 +66,62 @@ public abstract class ModelRenderer : Component {
     /// Texture準備完了後にNativeへ反映するRuntime Material Slotを保持する。
     /// </summary>
     private readonly HashSet<int> _pendingRuntimeMaterialSlots = [];
+
+    /// <summary>
+    /// 生成時の座標で固定するかを取得または設定する。Native生成後は変更できない。
+    /// </summary>
+    public bool StaticTransform {
+
+        get => staticTransform;
+        set {
+
+            if (_nativeModel is not null && value != staticTransform) {
+
+                throw new InvalidOperationException("StaticTransform must be configured before model creation.");
+
+            }
+            staticTransform = value;
+
+        }
+
+    }
+    /// <summary>
+    /// 投影デカールを受けるかを取得または設定する。透過面は元から投影対象外。
+    /// </summary>
+    public bool ReceivesDecals {
+
+        get => receivesDecals;
+        set {
+
+            if (receivesDecals == value) {
+
+                return;
+
+            }
+            _nativeModel?.SetReceivesDecals(value);
+            receivesDecals = value;
+
+        }
+
+    }
+    /// <summary>
+    /// 生成前に指定する元座標の単位倍率を取得または設定する。0はAsset設定を使う。
+    /// </summary>
+    public float SourceUnitScale {
+
+        get => sourceUnitScale;
+        set {
+
+            if (_nativeModel is not null || !float.IsFinite(value) || value < 0) {
+
+                throw new InvalidOperationException("SourceUnitScale needs a finite non-negative value before model creation.");
+
+            }
+            sourceUnitScale = value;
+
+        }
+
+    }
 
     /// <summary>
     /// Uses Skinningを取得する。
@@ -86,11 +158,8 @@ public abstract class ModelRenderer : Component {
     /// </summary>
     public override void Start() {
 
-        if (string.IsNullOrWhiteSpace(model)) {
-
-            throw new InvalidDataException($"{GetType().Name} needs a model asset path.");
-
-        }
+        SettingsValidation.Text(model, $"{GetType().Name}.model");
+        SettingsValidation.Number(sourceUnitScale, $"{GetType().Name}.sourceUnitScale", 0.0f);
 
         Assets.LoadModelAsync(logicalPath: model, useSkinning: UsesSkinning, useMorphTargets: UsesMorphTargets);
         // Material JSON自体は小さいためここで解析し、参照Textureだけを非同期Decodeへ送る。
@@ -131,7 +200,8 @@ public abstract class ModelRenderer : Component {
         }
 
         // Assimp/WICのCPU処理が終わった後に、GPU ResourceだけをMain Threadで確定する。
-        _nativeModel = Core.CreateModel(new ModelCreation() { ConfigAssetPath = model, InstanceName = GameObject.Name, Transform = GameObject.Transform, InitialAnimation = InitialAnimation, UseInstancing = instancing, UseSkinning = UsesSkinning, UseMorphTargets = UsesMorphTargets, UseSway = UsesSway });
+        _nativeModel = Core.CreateModel(new ModelCreation() { ConfigAssetPath = model, InstanceName = GameObject.Name, Transform = GameObject.Transform, InitialAnimation = InitialAnimation, UseInstancing = instancing, UseSkinning = UsesSkinning, UseMorphTargets = UsesMorphTargets, UseSway = UsesSway, SourceUnitScale = sourceUnitScale });
+        _nativeModel.SetReceivesDecals(receivesDecals);
         // 旧SchemaのMaterial PropertyはMaterial Slot 0として扱う。
         if (_legacyMaterial is not null) {
 
@@ -150,7 +220,7 @@ public abstract class ModelRenderer : Component {
 
         }
 
-        foreach ((int materialSlot, Rendering.Material? material)in _runtimeMaterialOverrides) {
+        foreach ((int materialSlot, Rendering.Material? material) in _runtimeMaterialOverrides) {
 
             if (material is null) {
 
@@ -302,8 +372,9 @@ public abstract class ModelRenderer : Component {
     public ModelPoseSnapshot CreateModelPoseSnapshot(string name) {
 
         RequireNativeModel();
-        NativeModel snapshot = Core.CreateModel(new ModelCreation() { ConfigAssetPath = model, InstanceName = name, Transform = GameObject.Transform, InitialAnimation = null, UseInstancing = false, UseSkinning = UsesSkinning, UseMorphTargets = UsesMorphTargets, UseSway = false });
+        NativeModel snapshot = Core.CreateModel(new ModelCreation() { ConfigAssetPath = model, InstanceName = name, Transform = GameObject.Transform, InitialAnimation = null, UseInstancing = false, UseSkinning = UsesSkinning, UseMorphTargets = UsesMorphTargets, UseSway = false, SourceUnitScale = sourceUnitScale });
         snapshot.SetEnabled(false);
+        snapshot.SetReceivesDecals(receivesDecals);
         // 既定素材は同じAssetから共有し、SceneとRuntimeのSlot指定もSnapshotへ引き継ぐ。
         foreach (int slot in Enumerable.Range(0, Math.Max(1, _resolvedMaterials.Count)).Concat(_runtimeMaterialOverrides.Keys).Distinct()) {
 
@@ -330,17 +401,33 @@ public abstract class ModelRenderer : Component {
     }
 
     /// <summary>
-    /// 利用可能なNative Modelを取得し、未生成または無効な状態なら例外にする。
+    /// 未開始の描画部品へModelとMaterial一覧を設定する。
     /// </summary>
-    /// <returns>取得したNativeModelを返す。</returns>
-    private protected NativeModel RequireNativeModel() => _nativeModel ?? throw new InvalidOperationException($"{GetType().Name} Native Model is still loading or has not started.");
+    /// <param name="modelPath">Model設定のPack内Path</param>
+    /// <param name="materialPaths">Slot順のMaterial一覧</param>
+    /// <param name="useInstancing">GPU Instancingを使用するか</param>
+    internal void ConfigureAsset(string modelPath, IReadOnlyList<string> materialPaths, bool useInstancing) {
 
+        if (model.Length > 0 || string.IsNullOrWhiteSpace(modelPath)) {
+
+            throw new InvalidOperationException("ConfigureAsset requires a new renderer and a model path.");
+
+        }
+        model = modelPath;
+        materials = materialPaths.Select(path => (string?)path).ToList();
+        instancing = useInstancing;
+
+    }
     /// <summary>
-    /// 現在TransformをNative Modelへ同期する。
+    /// 動くModelだけ現在Transformを同期する。固定Modelは生成時に渡した座標を使う。
     /// </summary>
     internal void SyncTransformToNative() {
 
-        _nativeModel?.SetTransform(GameObject.Transform);
+        if (!staticTransform) {
+
+            _nativeModel?.SetTransform(GameObject.Transform);
+
+        }
 
     }
     /// <summary>
@@ -361,6 +448,11 @@ public abstract class ModelRenderer : Component {
     }
 
     /// <summary>
+    /// 利用可能なNative Modelを取得し、未生成または無効な状態なら例外にする。
+    /// </summary>
+    /// <returns>取得したNativeModelを返す。</returns>
+    private protected NativeModel RequireNativeModel() => _nativeModel ?? throw new InvalidOperationException($"{GetType().Name} Native Model is still loading or has not started.");
+    /// <summary>
     /// Runtimeで指定されたMaterialのTexture準備完了後、Native Slotへ差し替えを反映する。
     /// </summary>
     private void ApplyPendingRuntimeMaterials() {
@@ -378,7 +470,7 @@ public abstract class ModelRenderer : Component {
             ThrowIfMaterialTextureLoadFailed(material);
             if (AreMaterialTexturesLoaded(material)) {
 
-                _nativeModel!.SetMaterial(materialSlot, material.Bind(Core));
+                RequireNativeModel().SetMaterial(materialSlot, material.Bind(Core));
                 _pendingRuntimeMaterialSlots.Remove(materialSlot);
 
             }

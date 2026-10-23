@@ -12,6 +12,10 @@ namespace Seisei3DActionGame.Gameplay;
 internal sealed class PlayerRuntimeBuilder {
 
     /// <summary>
+    /// Effekseerを元の大きさと再生速度で出すための倍率。
+    /// </summary>
+    private const float UnitEffectValue = 1.0f;
+    /// <summary>
     /// Playerの共通Characterを保持する。
     /// </summary>
     private Character? _actor;
@@ -145,13 +149,13 @@ internal sealed class PlayerRuntimeBuilder {
 
         }
 
-        Character actor = _actor!;
-        PlayerProfile profile = _profile!;
-        GameContext context = _context!;
-        GameObject movementReference = _movementReference!;
+        Character actor = BuilderValidation.Required(_actor, nameof(_actor));
+        PlayerProfile profile = BuilderValidation.Required(_profile, nameof(_profile));
+        GameContext context = BuilderValidation.Required(_context, nameof(_context));
+        GameObject movementReference = BuilderValidation.Required(_movementReference, nameof(_movementReference));
         EffectSpawner? effects = _effects;
-        Func<bool> isActive = _isActive!;
-        if (movementReference?.GetComponent<Camera>()is null) {
+        Func<bool> isActive = BuilderValidation.Required(_isActive, nameof(_isActive));
+        if (movementReference?.GetComponent<Camera>() is null) {
 
             throw new InvalidDataException("PlayerController.movementReference must reference a Camera GameObject.");
 
@@ -169,7 +173,7 @@ internal sealed class PlayerRuntimeBuilder {
 
         }
 
-        RiggedModelRenderer renderer = actor.GameObject.GetComponent<RiggedModelRenderer>() ?? throw new InvalidDataException("PlayerController requires a RiggedModelRenderer.");
+        RiggedModelRenderer renderer = actor.GameObject.RequireComponent<RiggedModelRenderer>("PlayerController requires a RiggedModelRenderer.");
         ActionTimeline dodge = LoadTimeline(profile, assets, profile.Dodge);
         ActionTimeline justDodgeTimeline = LoadTimeline(profile, assets, profile.JustDodge.Timeline);
         ActionTimeline hit = LoadTimeline(profile, assets, profile.Hit);
@@ -186,7 +190,7 @@ internal sealed class PlayerRuntimeBuilder {
         FairyCompanion[] fairies = scene.GetComponents<FairyCompanion>().Where(fairy => fairy.Owner == actor.GameObject).ToArray();
         PlayerStamina stamina = new(profile.Stamina, profile.Elements.Get(profile.StartElement).Stamina);
         PlayerElementController elements = new PlayerElementController.Builder().WithProfile(profile).WithLoad(path => LoadTimeline(profile, assets, path)).WithFairies(fairies).WithStamina(stamina).Build();
-        PlayerComboTracker combo = new();
+        PlayerComboTracker combo = new(profile.ComboCooldownSeconds, profile.HeavyComboCooldownSeconds);
         PlayerAirborne airborne = new();
         PlayerStateLifetime lifetime = new();
         StateMachine<PlayerStateLifetime> machine = new(lifetime);
@@ -196,23 +200,24 @@ internal sealed class PlayerRuntimeBuilder {
         FaceController face = new(renderer, profile.Face, actor.ProfilePath);
         expressions.ExpressionRequested += face.OnExpressionRequested;
         machine.StateChanged += expressions.OnStateChanged;
-        TimelineServices services = new();
-        services.Add(scene);
-        services.Add(actor);
-        services.Add(states);
-        services.Add<PlayerCameraRig>(camera);
-        services.Add(effects);
-        services.Add(screens);
-        services.Add<PlayerExpressionSource>(expressions);
+        TimelineEventServices services = new() {
+
+            Camera = camera,
+            Effects = effects,
+            Effekseer = effects?.GameObject.GetComponent<EffekseerSpawner>(),
+            Screens = screens,
+            Expressions = expressions
+
+        };
         TimelineEventDispatcher dispatcher = new(actor, services);
         SkillVisual[] visuals = scene.GetComponents<SkillVisual>().ToArray();
         SkillVisual? platform = visuals.SingleOrDefault(visual => visual.Group == profile.Visuals.AirPlatformGroup);
-        PlayerSkills skills = new PlayerSkillsBuilder().WithContext(new PlayerSkillContext.Builder().WithSource(actor).WithMotion(motion).WithTargeting(targeting).WithRegistry(registry).WithEvents(dispatcher).WithDamage(profile.Damage).WithStates(states).WithAir(airborne).WithVisuals(new SkillVisualResolver(visuals)).WithEffects(effects).Build()).WithSettings(profile.Skills).WithElements(profile.Elements).Build();
+        PlayerSkills skills = new PlayerSkillsBuilder().WithContext(new PlayerSkillContext.Builder().WithSource(actor).WithMotion(motion).WithTargeting(targeting).WithRegistry(registry).WithEvents(dispatcher).WithDamage(profile.Damage).WithStates(states).WithAir(airborne).WithVisuals(new SkillVisualResolver(visuals)).WithEffects(effects).WithEffekseer(scene.GetComponents<EffekseerSpawner>().FirstOrDefault()).WithElements(profile.Elements).WithNormalReach(profile.Fairy.Reach).Build()).WithSettings(profile.Skills).WithElements(profile.Elements).Build();
         PlayerActionContext actionContext = new PlayerActionContextBuilder().WithMotion(motion).WithActor(actor).WithMachine(machine).WithProfile(profile).WithCombo(combo).WithAirborne(airborne).WithLockOn(lockOn).WithStamina(stamina).WithSkills(skills).WithDodgeTimeline(dodge).WithInput(input).WithStateContext(lifetime).WithStates(states).WithPlatform(platform).WithElements(elements).WithRegistry(registry).Build();
         PlayerActionCoordinator actions = new(actionContext);
         PlayerAttackActions attack = new PlayerAttackActions.Builder().WithElements(elements).WithCharge(profile.HeavyCharge).WithDamage(profile.Damage).WithSkills(skills).WithEvents(dispatcher).WithSerial(() => actions.AttackSerial).Build();
-        services.Add(new FairyAttackService.Builder().WithOwner(actor).WithCameraRig(camera).WithEffects(effects).WithFairies(fairies).WithFairyReach(profile.Fairy.Reach).WithMissDistance(profile.Fairy.MissDistance).WithDispatchFinal((value, target, scale, direction) => dispatcher.Dispatch(new TimelineDispatch() { TimelineEvent = value, Target = target, OnFairyHit = null, EffectScale = scale, AttackDirection = direction })).WithModifiers(() => attack.CreateSession(heavy: false)).Build());
-        PlayerHeavyChargeVisuals charge = new PlayerHeavyChargeVisuals.Builder().WithVisual(visuals.SingleOrDefault(visual => visual.Group == profile.Visuals.HeavyChargeGroup)).WithSettings(profile.HeavyCharge).WithPosition(() => motion.Position).WithDispatcher(dispatcher).WithSpawn((path, position) => effects?.Spawn(effect: path, position: position, scale: 1, timeScale: 1, owner: actor)).Build();
+        services.Fairies = new FairyAttackService.Builder().WithOwner(actor).WithCameraSink(camera).WithEffects(effects).WithFairies(fairies).WithDefaultReach(profile.Fairy.Reach).WithMissDistance(profile.Fairy.MissDistance).WithDispatchFinal((value, target, scale, direction) => dispatcher.Dispatch(new TimelineDispatch() { TimelineEvent = value, Target = target, OnFairyHit = null, EffectScale = scale, AttackDirection = direction })).WithModifiers(() => attack.CreateSession(heavy: false)).Build();
+        PlayerHeavyChargeVisuals charge = new PlayerHeavyChargeVisuals.Builder().WithVisual(visuals.SingleOrDefault(visual => visual.Group == profile.Visuals.HeavyChargeGroup)).WithSettings(profile.HeavyCharge).WithPosition(() => motion.Position).WithDispatcher(dispatcher).WithSpawn((path, position) => effects?.Spawn(effect: path, position: position, scale: UnitEffectValue, timeScale: UnitEffectValue, owner: actor)).Build();
         PlayerStateRegistry.Register(states, new PlayerStateServices { Motion = motion, Animator = animator, ModelGrounding = grounding, InputReader = input, Airborne = airborne, Targeting = targeting, ActionCoordinator = actions, AttackActions = attack, HeavyChargeVisuals = charge, ActionTimelinePlayer = timeline, TimelineEventDispatcher = dispatcher, MovementSettings = profile.Movement, AnimationSettings = profile.Animations, JumpSettings = profile.Jump, HitReactionSettings = profile.HitReaction, HeavyChargeSettings = profile.HeavyCharge, });
         states.Seal();
         PlayerDeadState dead = states.Create<PlayerDeadState>();
@@ -225,8 +230,8 @@ internal sealed class PlayerRuntimeBuilder {
         scene.GetComponents<AssetPreloader>().FirstOrDefault()?.RegisterPreparation(presentation);
         try {
 
-            PlayerJustDodgeHandler justDodge = new PlayerJustDodgeHandler.Builder().WithSettings(profile.JustDodge).WithWorld(world).WithScreens(screens).WithIsAlive(() => actor.IsAlive).WithReactions(new JustDodgeReactionsBuilder().WithReaction(new FairyJustDodgeReaction(profile.Fairy.JustDodge, dispatcher)).WithReaction(new SkillBonusJustDodgeReaction(skills, elements)).WithReaction(new ScreenJustDodgeReaction(screens, profile.JustDodge, actor.GameObject)).WithReaction(new WorldTimeJustDodgeReaction(world, profile.JustDodge.WitchTime)).WithReaction(new AfterimageJustDodgeReaction(afterimages)).WithReaction(new FocusJustDodgeReaction(focus)).WithReaction(new StageJustDodgeReaction(stage, motion, profile.JustDodge.WitchTime)).Build()).Build();
-            PlayerStatusPresenter status = new PlayerStatusPresenter.Builder().WithOwner(actor).WithState(() => machine.Current).WithSkill(() => skills.Current(elements.Current.Id)).WithTargeting(targeting).WithStamina(stamina).WithElements(elements).WithJustDodge(justDodge).WithCombo(combo).WithSkills(skills).Build();
+            PlayerJustDodgeHandler justDodge = new PlayerJustDodgeHandler.Builder().WithActivity(activity).WithReactions(new JustDodgeReactionsBuilder().WithReaction(new FairyJustDodgeReaction(profile.Fairy.JustDodge, dispatcher)).WithReaction(new SkillBonusJustDodgeReaction(skills, elements)).WithReaction(new ScreenJustDodgeReaction(screens, profile.JustDodge, actor.GameObject)).WithReaction(new WorldTimeJustDodgeReaction(world, profile.JustDodge.WitchTime)).WithReaction(new AfterimageJustDodgeReaction(afterimages)).WithReaction(new FocusJustDodgeReaction(focus)).WithReaction(new StageJustDodgeReaction(stage, motion, profile.JustDodge.WitchTime)).Build()).Build();
+            PlayerStatusPresenter status = new PlayerStatusPresenter.Builder().WithOwner(actor).WithSkill(() => skills.Current(elements.Current.Id)).WithTargeting(targeting).WithStamina(stamina).WithElements(elements).WithSkills(skills).Build();
             return new PlayerRuntime(new PlayerRuntimeParts { Actor = actor, Profile = profile, Context = context, MovementReference = movementReference, Camera = camera, Animator = animator, Grounding = grounding, Input = input, Elements = elements, Stamina = stamina, Skills = skills, LockOn = lockOn, Combo = combo, Airborne = airborne, Timeline = timeline, Machine = machine, Actions = actions, ActionContext = actionContext, States = states, Dead = dead, JustDodgeTimeline = justDodgeTimeline, HitTimeline = hit, JustDodge = justDodge, Presentation = presentation, Status = status, Platform = platform, });
 
         }

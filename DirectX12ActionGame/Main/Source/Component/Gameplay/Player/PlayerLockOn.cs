@@ -3,7 +3,7 @@
 namespace Seisei3DActionGame.Gameplay;
 
 /// <summary>
-/// PlayerのLock-on対象を選び、距離や撃破による自動解除を判定する。
+/// PlayerのLock-on対象を選び、設定された解除条件を判定する。
 /// </summary>
 internal sealed class PlayerLockOn {
 
@@ -16,7 +16,6 @@ internal sealed class PlayerLockOn {
     /// 現在のLock-on対象を取得する。未Lock時はnull。
     /// </summary>
     internal LockOnTarget? Target { get; private set; }
-
     /// <summary>
     /// PlayerLockOnを距離設定で初期化する。
     /// </summary>
@@ -38,12 +37,12 @@ internal sealed class PlayerLockOn {
 
     }
     /// <summary>
-    /// 対象が倒れた・無効になった・離れすぎた場合にLock-onを解除する。
+    /// 対象の死亡・無効化を確認し、解除距離が指定されている場合だけ距離も調べる。
     /// </summary>
     /// <param name = "origin">Playerの位置</param>
     internal void Validate(Vector3 origin) {
 
-        if (Target is not null && (!Target.IsTargetable || Vector3.Distance(origin, Target.Character.Position) > _settings.BreakRange)) {
+        if (Target is not null && (!Target.IsTargetable || (_settings.BreakRange is float limit && Vector3.Distance(origin, Target.Character.Position) > limit))) {
 
             Target = null;
 
@@ -88,7 +87,7 @@ internal sealed class PlayerLockOn {
         // 正面との角度が円錐の内側にある候補のうち、水平距離が一番近いものを選ぶ。
         Vector3 flatForward = new(forward.X, 0.0f, forward.Z);
         flatForward = flatForward.LengthSquared() > float.Epsilon ? Vector3.Normalize(flatForward) : Vector3.UnitZ;
-        float minimumDot = MathF.Cos(coneDegrees * MathF.PI / 180.0f);
+        float minimumDot = MathF.Cos(GameMath.DegreesToRadians(coneDegrees));
         Character? best = null;
         float bestDistance = range;
         foreach (LockOnTarget candidate in candidates) {
@@ -99,8 +98,7 @@ internal sealed class PlayerLockOn {
 
             }
 
-            Vector3 toTarget = candidate.Character.Position - origin;
-            toTarget.Y = 0.0f;
+            Vector3 toTarget = GameMath.Flat(candidate.Character.Position - origin);
             float distance = toTarget.Length();
             if (distance > bestDistance || distance <= float.Epsilon || Vector3.Dot(toTarget / distance, flatForward) < minimumDot) {
 
@@ -149,8 +147,7 @@ internal sealed class PlayerLockOn {
 
             }
 
-            Vector3 toTarget = candidate.Character.Position - origin;
-            toTarget.Y = 0.0f;
+            Vector3 toTarget = GameMath.Flat(candidate.Character.Position - origin);
             float distance = toTarget.Length();
             if (distance > range) {
 

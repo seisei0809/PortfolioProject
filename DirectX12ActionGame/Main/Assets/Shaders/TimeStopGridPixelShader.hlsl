@@ -1,13 +1,4 @@
-cbuffer SceneConstants : register(b0) {
-
-    float4x4 worldViewProjection;
-    float4x4 lightWorldViewProjection;
-    float4x4 viewProjection;
-    float4x4 lightViewProjection;
-    float4x4 world;
-    float4 cameraPosition;
-
-};
+#include "../../../Core/Shaders/DecalProjection.hlsli"
 
 cbuffer MaterialConstants : register(b1) {
 
@@ -30,23 +21,11 @@ cbuffer MaterialConstants : register(b1) {
 
 };
 
-struct PSInput {
+// 既存の波紋を復元した地形座標で描き、平面Modelは使わない。
+float4 PSMain(float4 position : SV_POSITION, float2 texcoord : TEXCOORD) : SV_TARGET {
 
-    float4 position : SV_POSITION;
-    float3 worldPosition : TEXCOORD1;
-    float4 lightClipPosition : TEXCOORD2;
-    float4 color : COLOR;
-    float3 normal : NORMAL;
-    float4 tangent : TANGENT;
-    float2 texcoord : TEXCOORD;
-
-};
-
-// 床に溶け込む途切れた波紋。四角い板の輪郭は円形Falloffで消す。
-float4 PSMain(PSInput input) : SV_TARGET {
-
-    clip(input.normal.y - 0.5f);
-    float2 p = input.worldPosition.xz - customParameters0.xz;
+    DecalSurface surface = ProjectDecal(position, texcoord);
+    float2 p = surface.world.xz - customParameters0.xz;
     float r = length(p);
     float radius = customParameters0.w;
     float spacing = materialOptions.x;
@@ -72,6 +51,6 @@ float4 PSMain(PSInput input) : SV_TARGET {
     float3 color = hue * (ringLine * arc + halo) + emissiveColor.rgb * entrance * emissiveColor.a;
     color *= materialOptions.z * falloff * expansion * fade;
     clip(max(color.r, max(color.g, color.b)) - 0.001f);
-    return float4(color, 1.0f);
+    return float4(color, decalOpacity);
 
 }

@@ -1651,6 +1651,17 @@ ModelLoadSettings ReadModelLoadSettings(
 
 	ModelLoadSettings setting;
 	setting.transform = ReadTransform(modelJson);
+	if (modelJson.contains("sourceUnitScale") && !modelJson["sourceUnitScale"].is_number()) {
+
+		throw std::invalid_argument("sourceUnitScale must be a number.");
+
+	}
+	JsonHelpers::TryReadFloat(modelJson, "sourceUnitScale", setting.sourceUnitScale);
+	if (!std::isfinite(setting.sourceUnitScale) || setting.sourceUnitScale < 0) {
+
+		throw std::invalid_argument("sourceUnitScale must be finite and non-negative.");
+
+	}
 	JsonHelpers::TryReadString(modelJson, "name", setting.name);
 	JsonHelpers::TryReadBool(modelJson, "instancing", setting.useInstancing);
 	JsonHelpers::TryReadBool(modelJson, "skinning", setting.useSkinning);
@@ -1798,6 +1809,12 @@ void ModelLoader::ApplyRuntimeImportOptions(
 
 	constexpr std::string_view SkinningSuffix = ":skinning";
 	constexpr std::string_view MorphTargetsSuffix = ":morphTargets";
+	const auto sourceSuffix = settings.modelKey.find(":sourceUnits=");
+	if (sourceSuffix != std::string::npos) {
+
+		settings.modelKey.erase(sourceSuffix);
+
+	}
 	if (settings.modelKey.ends_with(MorphTargetsSuffix)) {
 
 		settings.modelKey.erase(settings.modelKey.size() - MorphTargetsSuffix.size());
@@ -1819,6 +1836,13 @@ void ModelLoader::ApplyRuntimeImportOptions(
 	if (settings.useMorphTargets) {
 
 		settings.modelKey += MorphTargetsSuffix;
+
+	}
+	if (settings.sourceUnitScale > 0) {
+
+		std::uint32_t sourceBits = 0;
+		std::memcpy(&sourceBits, &settings.sourceUnitScale, sizeof(sourceBits));
+		settings.modelKey += ":sourceUnits=" + std::to_string(sourceBits);
 
 	}
 
@@ -1874,7 +1898,7 @@ MeshData ModelLoader::LoadModel(const ModelLoadSettings& settings) {
 		settings.modelPath,
 		settings.materialOverrides,
 		settings.useSkinning,
-		settings.useMorphTargets);
+		settings.useMorphTargets, settings.sourceUnitScale);
 
 }
 
@@ -1918,11 +1942,12 @@ MeshData ModelLoader::LoadDefaultModel(
 /// <param name="useSkinning">Skinning機能を有効にする場合はtrue</param>
 /// <param name="useMorphTargets">MorphTargets機能を有効にする場合はtrue</param>
 /// <returns>現在状態が条件を満たす場合はtrueを返す。</returns>
+/// <param name="sourceUnitScale">0は従来の正規化、正値は原点保持の単位変換</param>
 MeshData ModelLoader::LoadModelFile(
 	const std::filesystem::path& path,
 	const std::unordered_map<std::string, MaterialOverride>& materialOverrides,
 	bool useSkinning,
-	bool useMorphTargets) {
+	bool useMorphTargets, float sourceUnitScale) {
 
 	if (useMorphTargets && !useSkinning) {
 
@@ -2579,7 +2604,7 @@ MeshData ModelLoader::LoadModelFile(
 
 	}
 
-	const DirectX::XMFLOAT3 center = {
+	const DirectX::XMFLOAT3 center = sourceUnitScale > 0 ? DirectX::XMFLOAT3{} : DirectX::XMFLOAT3{
 		(minPosition.x + maxPosition.x) * 0.5f,
 		(minPosition.y + maxPosition.y) * 0.5f,
 		(minPosition.z + maxPosition.z) * 0.5f
@@ -2589,7 +2614,7 @@ MeshData ModelLoader::LoadModelFile(
 	const float extentZ = maxPosition.z - minPosition.z;
 	const float maxExtent = std::max({ extentX, extentY, extentZ });
 	const float scale =
-		maxExtent > 0.0f ? NormalizedModelMaxExtent / maxExtent : 1.0f;
+		sourceUnitScale > 0 ? sourceUnitScale : (maxExtent > 0.0f ? NormalizedModelMaxExtent / maxExtent : 1.0f);
 	const float boundsMinY = (minPosition.y - center.y) * scale;
 	const DirectX::XMMATRIX normalizationTransform =
 		DirectX::XMMatrixTranslation(-center.x, -center.y, -center.z) *

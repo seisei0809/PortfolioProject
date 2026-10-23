@@ -51,7 +51,6 @@ public sealed class FunnelCounterSettings : IValidatable {
     /// 攻撃対象に届く最大水平距離を取得または設定する。
     /// </summary>
     public float Range { get; set; }
-
     /// <summary>
     /// 必須の有限値と同時発射数を検証する。
     /// </summary>

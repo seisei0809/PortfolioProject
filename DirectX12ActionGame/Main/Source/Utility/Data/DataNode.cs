@@ -1,4 +1,5 @@
-﻿using System.Text.Json;
+﻿using Seisei3DActionGame.Data;
+using System.Text.Json;
 
 namespace Seisei3DActionGame.Data;
 
@@ -164,7 +165,7 @@ public readonly struct DataNode {
     /// 文字列として読む。文字列でなければ例外にする。
     /// </summary>
     /// <returns>文字列</returns>
-    public string AsString() => Kind == DataKind.String ? _element.GetString()! : throw new InvalidDataException("Data value is not a string.");
+    public string AsString() => Kind == DataKind.String ? DataValidation.Required(_element.GetString(), "文字列の値が無い。") : throw new InvalidDataException("Data value is not a string.");
     /// <summary>
     /// 実数として読む。数値でなければ例外にする。
     /// </summary>

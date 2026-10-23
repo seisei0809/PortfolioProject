@@ -1,4 +1,6 @@
-﻿namespace Seisei3DActionGame.Gameplay;
+﻿using System.Numerics;
+
+namespace Seisei3DActionGame.Gameplay;
 
 /// <summary>
 /// 一つのFrameのHUD情報を不変の値として渡す。
@@ -22,24 +24,16 @@ public sealed record PlayerStatusSnapshot {
     /// </summary>
     public float StaminaMaximum { get; init; }
     /// <summary>
-    /// ElementNameの表示値を取得する。
+    /// 現在の回避1回に必要なスタミナ量を取得する。
     /// </summary>
-    public string ElementName { get; init; } = string.Empty;
+    public float DodgeStaminaCost { get; init; }
     /// <summary>
-    /// SkillStatusの表示値を取得する。
+    /// 現在属性のスキルの充填割合（0から1）を取得する。スキルがなければ0。
     /// </summary>
-    public string SkillStatus { get; init; } = string.Empty;
+    public float SkillGauge { get; init; }
     /// <summary>
-    /// StateNameの表示値を取得する。
+    /// 現在属性の光の色（RGBA、Aは1）を取得する。
     /// </summary>
-    public string StateName { get; init; } = string.Empty;
-    /// <summary>
-    /// JustDodgeRemainingの表示値を取得する。
-    /// </summary>
-    public float JustDodgeRemaining { get; init; }
-    /// <summary>
-    /// HeavyCooldownRemainingの表示値を取得する。
-    /// </summary>
-    public float HeavyCooldownRemaining { get; init; }
+    public Vector4 ElementColor { get; init; }
 
 }

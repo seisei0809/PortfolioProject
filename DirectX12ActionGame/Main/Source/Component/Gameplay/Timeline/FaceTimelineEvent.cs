@@ -9,7 +9,6 @@ public sealed class FaceTimelineEvent : TimelineEvent {
     /// 表情名を取得または設定する。
     /// </summary>
     public string Expression { get; set; } = string.Empty;
-
     /// <summary>
     /// 種類IDを初期化する。
     /// </summary>

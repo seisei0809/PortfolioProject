@@ -8,51 +8,28 @@ namespace Seisei3DActionGame.Gameplay;
 internal sealed class DodgeState : TimelineActionState {
 
     /// <summary>
-    /// 表示名を取得する。
+    /// 回避中の実命中からジャスト回避の成立を許すことを取得する。
     /// </summary>
-    public override string DisplayName => Presentation.DisplayName;
-    /// <summary>
-    /// 回避の集中した表情を参照する。
-    /// </summary>
-    public override string ExpressionKey => Presentation.Expression;
+    internal override bool AllowsJustDodge => true;
 
     /// <summary>
-    /// 回避であることを取得する。
-    /// </summary>
-    internal override bool IsDodge => true;
-    /// <summary>
-    /// ジャスト回避成立を許すことを取得する。
-    /// </summary>
-    internal override bool IsJustDodgeEligible => true;
-
-    /// <summary>
-    /// 回避方向へ向きを合わせる。
-    /// </summary>
-    /// <param name = "owner">行動を所有するCharacterまたはStateのLifecycle</param>
-    protected override void FaceOnEnter(PlayerStateLifetime owner) => _motion.Motor.FaceImmediately(Direction);
-
-    /// <summary>
-    /// 検証済みBuilderの値を、このDodgeStateへ固定する。
+    /// 検証済みの依存を、このDodgeStateへ固定する。
     /// </summary>
     /// <param name = "builder">必須項目を確認した構築設定</param>
-    private DodgeState(Builder builder) : base(new TimelineActionState.Builder().WithTimeline(builder.Timeline).WithTarget(null).WithDirection(builder.Direction).WithAnimation(builder.Animation).WithTimelinePlayer(builder.TimelinePlayer).WithMotion(builder.Motion).WithActions(builder.Actions).WithEvents(builder.Events).WithInput(builder.Input).WithPresentation(builder.Presentation).Validate()) {
-
-        ActionTimeline timeline = builder.Timeline;
-        Vector3 direction = builder.Direction;
-        PlayerAnimator animation = builder.Animation;
-        ActionTimelinePlayer timelinePlayer = builder.TimelinePlayer;
-        PlayerMotion motion = builder.Motion;
-        PlayerActionCoordinator actions = builder.Actions;
-        TimelineEventDispatcher events = builder.Events;
-        PlayerInputReader input = builder.Input;
-        PlayerStatePresentation presentation = builder.Presentation;
+    private DodgeState(Builder builder) : base(builder.ToTimelineDependencies()) {
 
     }
 
     /// <summary>
+    /// 回避方向へ向きを合わせる。
+    /// </summary>
+    /// <param name = "owner">状態が行動を実行するPlayerの共通Lifetime</param>
+    protected override void FaceOnEnter(PlayerStateLifetime owner) => _motion.Motor.FaceImmediately(_direction);
+
+    /// <summary>
     /// DodgeStateの依存と開始設定を名前付きで組み立てる。
     /// </summary>
-    public new sealed class Builder {
+    public sealed class Builder {
 
         /// <summary>
         /// 開始する行動のTimeline定義を保持する。
@@ -62,6 +39,10 @@ internal sealed class DodgeState : TimelineActionState {
         /// Directionを明示的に指定したかを保持する。
         /// </summary>
         private bool _hasDirection;
+        /// <summary>
+        /// 今回の行動で固定する移動方向を保持する。
+        /// </summary>
+        private Vector3 _direction;
         /// <summary>
         /// 現在Clipの再生と速度を操作する契約を保持する。
         /// </summary>
@@ -92,41 +73,41 @@ internal sealed class DodgeState : TimelineActionState {
         private PlayerStatePresentation? _presentation;
 
         /// <summary>
-        /// 行動の時刻とイベントを管理するTimelineを保持する。
+        /// 行動の時刻とイベントを管理するTimelineを取得する。
         /// </summary>
-        internal ActionTimeline Timeline => _timeline!;
+        internal ActionTimeline Timeline => BuilderValidation.Required(_timeline, nameof(Timeline));
         /// <summary>
-        /// 今回の行動で固定する移動方向を保持する。
+        /// 今回の行動で固定する移動方向を取得する。
         /// </summary>
-        internal Vector3 Direction { get; private set; }
+        internal Vector3 Direction => _direction;
         /// <summary>
-        /// Clipを再生するAnimation契約を保持する。
+        /// Clipを再生するAnimation契約を取得する。
         /// </summary>
-        internal PlayerAnimator Animation => _animation!;
+        internal PlayerAnimator Animation => BuilderValidation.Required(_animation, nameof(Animation));
         /// <summary>
-        /// 行動の時刻とイベントを管理するTimelineを保持する。
+        /// 行動の時刻とイベントを管理するTimelineを取得する。
         /// </summary>
-        internal ActionTimelinePlayer TimelinePlayer => _timelinePlayer!;
+        internal ActionTimelinePlayer TimelinePlayer => BuilderValidation.Required(_timelinePlayer, nameof(TimelinePlayer));
         /// <summary>
-        /// 位置・向き・速度を扱う移動契約を保持する。
+        /// 位置・向き・速度を扱う移動契約を取得する。
         /// </summary>
-        internal PlayerMotion Motion => _motion!;
+        internal PlayerMotion Motion => BuilderValidation.Required(_motion, nameof(Motion));
         /// <summary>
-        /// 入力意図を状態遷移へ変換する行動契約を保持する。
+        /// 入力意図を状態遷移へ変換する行動契約を取得する。
         /// </summary>
-        internal PlayerActionCoordinator Actions => _actions!;
+        internal PlayerActionCoordinator Actions => BuilderValidation.Required(_actions, nameof(Actions));
         /// <summary>
-        /// Timelineイベントを登録Handlerへ配信する実行口を保持する。
+        /// Timelineイベントを登録Handlerへ配信する実行口を取得する。
         /// </summary>
-        internal TimelineEventDispatcher Events => _events!;
+        internal TimelineEventDispatcher Events => BuilderValidation.Required(_events, nameof(Events));
         /// <summary>
-        /// 先行入力と移動意図を読み取る入力契約を保持する。
+        /// 先行入力と移動意図を読み取る入力契約を取得する。
         /// </summary>
-        internal PlayerInputReader Input => _input!;
+        internal PlayerInputReader Input => BuilderValidation.Required(_input, nameof(Input));
         /// <summary>
-        /// 表示名・表情または描画部品の所有者を保持する。
+        /// 表示名・表情または描画部品の所有者を取得する。
         /// </summary>
-        internal PlayerStatePresentation Presentation => _presentation!;
+        internal PlayerStatePresentation Presentation => BuilderValidation.Required(_presentation, nameof(Presentation));
 
         /// <summary>
         /// 行動の時刻とイベントを管理するTimelineを指定する。
@@ -146,7 +127,7 @@ internal sealed class DodgeState : TimelineActionState {
         /// <returns>このBuilder</returns>
         public Builder WithDirection(Vector3 value) {
 
-            Direction = value;
+            _direction = value;
             _hasDirection = true;
             return this;
 
@@ -235,69 +216,24 @@ internal sealed class DodgeState : TimelineActionState {
         public DodgeState Build() {
 
             List<string> missing = [];
-            if (_timeline is null) {
-
-                missing.Add(nameof(Timeline));
-
-            }
-
-            if (!_hasDirection) {
-
-                missing.Add(nameof(Direction));
-
-            }
-
-            if (_animation is null) {
-
-                missing.Add(nameof(Animation));
-
-            }
-
-            if (_timelinePlayer is null) {
-
-                missing.Add(nameof(TimelinePlayer));
-
-            }
-
-            if (_motion is null) {
-
-                missing.Add(nameof(Motion));
-
-            }
-
-            if (_actions is null) {
-
-                missing.Add(nameof(Actions));
-
-            }
-
-            if (_events is null) {
-
-                missing.Add(nameof(Events));
-
-            }
-
-            if (_input is null) {
-
-                missing.Add(nameof(Input));
-
-            }
-
-            if (_presentation is null) {
-
-                missing.Add(nameof(Presentation));
-
-            }
-
-            if (missing.Count > 0) {
-
-                throw new InvalidOperationException("DodgeState.Builder missing: " + string.Join(", ", missing));
-
-            }
-
+            BuilderValidation.RequireValue(missing, nameof(Timeline), _timeline);
+            BuilderValidation.RequireFlag(missing, nameof(Direction), _hasDirection);
+            BuilderValidation.RequireValue(missing, nameof(Animation), _animation);
+            BuilderValidation.RequireValue(missing, nameof(TimelinePlayer), _timelinePlayer);
+            BuilderValidation.RequireValue(missing, nameof(Motion), _motion);
+            BuilderValidation.RequireValue(missing, nameof(Actions), _actions);
+            BuilderValidation.RequireValue(missing, nameof(Events), _events);
+            BuilderValidation.RequireValue(missing, nameof(Input), _input);
+            BuilderValidation.RequireValue(missing, nameof(Presentation), _presentation);
+            BuilderValidation.ThrowIfMissing("DodgeState.Builder", missing);
             return new DodgeState(this);
 
         }
+        /// <summary>
+        /// 検証済みの値を、Timeline行動の共通の依存へ詰め直す。回避は対象を持たない。
+        /// </summary>
+        /// <returns>Timeline行動の共通の依存と開始値</returns>
+        internal TimelineActionDependencies ToTimelineDependencies() => new() { Timeline = Timeline, Target = null, Direction = _direction, Animation = Animation, TimelinePlayer = TimelinePlayer, Motion = Motion, Actions = Actions, Events = Events, Input = Input, Presentation = Presentation };
 
         /// <summary>
         /// DodgeStateの生成手順を、型付き開始引数と一緒に登録する。

@@ -6,6 +6,7 @@
 #include "CoreBuildSettings.h"
 #include "CoreRuntime.h"
 #include "CoreUtilities.h"
+#include "EffekseerSystem.h"
 #include "GameTypes.h"
 #include "InputManager.h"
 
@@ -18,7 +19,7 @@ constexpr std::uint32_t CoreVersionMinor = 0;
 // Core Version Patchを保持する。
 constexpr std::uint32_t CoreVersionPatch = 0;
 // Current public C ABI generation.
-constexpr std::uint32_t CoreApiVersion = 17;
+constexpr std::uint32_t CoreApiVersion = 30;
 // Minimum Compatible Api Versionを保持する。
 constexpr std::uint32_t MinimumCompatibleApiVersion = CoreApiVersion;
 
@@ -140,6 +141,30 @@ struct ParticleEffectHandleState {
 
 };
 
+/// <summary>
+/// EffekseerEffectHandleStateで受け渡すDataをまとめる構造体。
+/// </summary>
+struct EffekseerEffectHandleState {
+
+	// Coreを保持する。
+	CoreRuntime* core = nullptr;
+	// Effect Asset IDを保持する。
+	std::uint32_t effectId = 0;
+
+};
+
+/// <summary>
+/// EffekseerInstanceHandleStateで受け渡すDataをまとめる構造体。
+/// </summary>
+struct EffekseerInstanceHandleState {
+
+	// Coreを保持する。
+	CoreRuntime* core = nullptr;
+	// Effekseer再生Instance IDを保持する。
+	std::int32_t instanceId = -1;
+
+};
+
 // Last Errorを保持する。
 thread_local std::string g_lastError;
 // Handle Mutexを保持する。
@@ -166,6 +191,10 @@ std::unordered_set<LightHandleState*> g_lightHandles;
 std::unordered_set<PhysicsBodyHandleState*> g_physicsBodyHandles;
 // Particle Effect Handlesを保持する。
 std::unordered_set<ParticleEffectHandleState*> g_particleEffectHandles;
+// Effekseer Effect Handlesを保持する。
+std::unordered_set<EffekseerEffectHandleState*> g_effekseerEffectHandles;
+// Effekseer Instance Handlesを保持する。
+std::unordered_set<EffekseerInstanceHandleState*> g_effekseerInstanceHandles;
 // Core Build In Progressかどうかを保持する。
 bool g_coreBuildInProgress = false;
 
@@ -424,6 +453,42 @@ ParticleEffectHandleState* FindParticleEffectHandle(CoreParticleEffectHandle eff
 	ParticleEffectHandleState* effect = static_cast<ParticleEffectHandleState*>(effectHandle);
 	std::scoped_lock lock(g_handleMutex);
 	return g_particleEffectHandles.contains(effect) ? effect : nullptr;
+
+}
+
+/// <summary>
+/// Effekseer Effect Handleを検索する。
+/// </summary>
+/// <param name="effectHandle">対象Effect Asset Handle</param>
+/// <returns>検索したHandle状態。無効ならnullptr</returns>
+EffekseerEffectHandleState* FindEffekseerEffectHandle(CoreEffekseerEffectHandle effectHandle) {
+
+	if (effectHandle == nullptr) {
+
+		return nullptr;
+
+	}
+	EffekseerEffectHandleState* effect = static_cast<EffekseerEffectHandleState*>(effectHandle);
+	std::scoped_lock lock(g_handleMutex);
+	return g_effekseerEffectHandles.contains(effect) ? effect : nullptr;
+
+}
+
+/// <summary>
+/// Effekseer Instance Handleを検索する。
+/// </summary>
+/// <param name="instanceHandle">対象Instance Handle</param>
+/// <returns>検索したHandle状態。無効ならnullptr</returns>
+EffekseerInstanceHandleState* FindEffekseerInstanceHandle(CoreEffekseerInstanceHandle instanceHandle) {
+
+	if (instanceHandle == nullptr) {
+
+		return nullptr;
+
+	}
+	EffekseerInstanceHandleState* instance = static_cast<EffekseerInstanceHandleState*>(instanceHandle);
+	std::scoped_lock lock(g_handleMutex);
+	return g_effekseerInstanceHandles.contains(instance) ? instance : nullptr;
 
 }
 
@@ -1268,6 +1333,66 @@ CoreResult CORE_CALL Core_SetCamera(
 }
 
 /// <summary>
+/// Main Thread上で環境設定を検証し描画担当へ配送する。
+/// </summary>
+/// <param name="coreHandle">操作対象Core</param>
+/// <param name="environment">SkyboxとFogの設定</param>
+/// <returns>成功時はCoreResult_Success。</returns>
+CoreResult CORE_CALL Core_SetEnvironment(CoreHandle coreHandle, const CoreEnvironmentData* environment) {
+
+	if (environment == nullptr) {
+
+		SetLastError("environment must not be null.");
+		return CoreResult_InvalidArgument;
+
+	}
+	return InvokeCore(coreHandle, [environment](CoreRuntime& core) {
+
+		core.SetEnvironment(*environment);
+
+	});
+
+}
+
+/// <summary>
+/// 呼出し元のMaterialを同じCoreのIDへ解決し、一覧を原子的に置き換える。
+/// </summary>
+/// <param name="coreHandle">描画先Core</param>
+/// <param name="decals">呼出し中だけ参照する配列</param>
+/// <param name="count">最大128件の要素数</param>
+/// <returns>処理の成否</returns>
+CoreResult CORE_CALL Core_SetDecals(CoreHandle coreHandle, const CoreDecalData* decals, uint32_t count) {
+
+	if (count > 128 || (count > 0 && decals == nullptr)) {
+
+		SetLastError("Decal array must be non-null for 1..128 entries.");
+		return CoreResult_InvalidArgument;
+
+	}
+	return InvokeCore(coreHandle, [decals, count](CoreRuntime& core) {
+
+		std::vector<DecalDrawData> resolved;
+		resolved.reserve(count);
+		for (uint32_t index = 0; index < count; ++index) {
+
+			const auto& source = decals[index];
+			const auto* material = FindMaterialHandle(source.material);
+			if (material == nullptr || material->core != &core) {
+
+				throw std::invalid_argument("Decal material must be valid and belong to the target Core.");
+
+			}
+			resolved.push_back({ material->id, ToNativeTransform(source.transform), source.opacity, source.normalThreshold,
+				source.shape, source.sectorAngleDegrees, source.sectorDirectionDegrees, source.renderLayer });
+
+		}
+		core.SetDecals(resolved);
+
+	});
+
+}
+
+/// <summary>
 /// CoreのRender Settingsを設定する。
 /// </summary>
 /// <param name="coreHandle">操作対象CoreのOpaque Handle</param>
@@ -1621,6 +1746,36 @@ CoreResult CORE_CALL Core_InputGetGamepadState(
 }
 
 /// <summary>
+/// 接続中の全Gamepadを指定の強さで振動させる。強さ0で止まる。Main Threadで呼ぶ。
+/// </summary>
+/// <param name="coreHandle">操作対象CoreのOpaque Handle</param>
+/// <param name="lowFrequency">低周波モーターの強さ。0から1までの有限値</param>
+/// <param name="highFrequency">高周波モーターの強さ。0から1までの有限値</param>
+/// <param name="durationMilliseconds">振動の持続時間（ミリ秒）</param>
+/// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
+CoreResult CORE_CALL Core_InputSetGamepadRumble(
+	CoreHandle coreHandle,
+	float lowFrequency,
+	float highFrequency,
+	uint32_t durationMilliseconds) {
+
+	const bool lowValid = std::isfinite(lowFrequency) && lowFrequency >= 0.0f && lowFrequency <= 1.0f;
+	const bool highValid = std::isfinite(highFrequency) && highFrequency >= 0.0f && highFrequency <= 1.0f;
+	if (!lowValid || !highValid) {
+
+		SetLastError("Gamepad rumble intensities must be finite values from 0 to 1.");
+		return CoreResult_InvalidArgument;
+
+	}
+	return InvokeCore(coreHandle, [lowFrequency, highFrequency, durationMilliseconds](CoreRuntime& core) {
+
+		core.SetGamepadRumble(lowFrequency, highFrequency, durationMilliseconds);
+
+	});
+
+}
+
+/// <summary>
 /// Model Handleの所有Coreを検証してから指定Native操作を実行する。
 /// </summary>
 /// <param name="modelHandle">操作対象ModelのOpaque Handle</param>
@@ -1907,6 +2062,28 @@ CoreResult CORE_CALL Model_SetAnimationPlayback(
 }
 
 /// <summary>
+/// 現在Clipの指定秒へ移り、補間と揺れ物を再同期する。
+/// </summary>
+/// <param name="modelHandle">操作対象ModelのOpaque Handle</param>
+/// <param name="seconds">0以上の有限秒</param>
+/// <returns>成功またはHandle・入力の検証結果</returns>
+CoreResult CORE_CALL Model_SetAnimationTime(ModelHandle modelHandle, float seconds) {
+
+	if (!std::isfinite(seconds) || seconds < 0.0f) {
+
+		SetLastError("Animation time must be finite and non-negative.");
+		return CoreResult_InvalidArgument;
+
+	}
+	return InvokeModel(modelHandle, [seconds](CoreRuntime& core, std::uint64_t id) {
+
+		core.SetModelAnimationTime(id, seconds);
+
+	});
+
+}
+
+/// <summary>
 /// ModelのAnimation Finishedかどうかを確認する。
 /// </summary>
 /// <param name="modelHandle">操作対象ModelのOpaque Handle</param>
@@ -2162,6 +2339,28 @@ CoreResult CORE_CALL Model_SetRenderLayer(ModelHandle modelHandle, CoreRenderLay
 	return InvokeModel(modelHandle, [renderLayer](CoreRuntime& core, std::uint64_t id) {
 
 		core.SetModelRenderLayer(id, renderLayer);
+
+	});
+
+}
+
+/// <summary>
+/// 通常・骨変形・Instanced共通でデカールの受信を設定する。
+/// </summary>
+/// <param name="modelHandle">対象Model</param>
+/// <param name="receivesDecals">受ける場合1、除外する場合0</param>
+/// <returns>引数・Handle・Main Thread検証の結果</returns>
+CoreResult CORE_CALL Model_SetReceivesDecals(ModelHandle modelHandle, int32_t receivesDecals) {
+
+	if (receivesDecals != 0 && receivesDecals != 1) {
+
+		SetLastError("ReceivesDecals must be 0 or 1.");
+		return CoreResult_InvalidArgument;
+
+	}
+	return InvokeModel(modelHandle, [receivesDecals](CoreRuntime& core, std::uint64_t id) {
+
+		core.SetModelReceivesDecals(id, receivesDecals != 0);
 
 	});
 
@@ -2620,20 +2819,21 @@ CoreResult CORE_CALL Material_SetSurfaceSelection(MaterialHandle materialHandle,
 /// </summary>
 /// <param name="materialHandle">対象Material</param>
 /// <param name="useSkinning">Skinningありなら1、なしなら0</param>
-/// <param name="fullscreen">Fullscreenなら1、Modelなら0</param>
+/// <param name="usage">Model・Fullscreen・Decalの準備用途</param>
 /// <returns>成功または検証Error</returns>
-CoreResult CORE_CALL Material_Prepare(MaterialHandle materialHandle, int32_t useSkinning, int32_t fullscreen) {
+CoreResult CORE_CALL Material_Prepare(MaterialHandle materialHandle, int32_t useSkinning, CoreMaterialUsage usage) {
 
-	if ((useSkinning != 0 && useSkinning != 1) || (fullscreen != 0 && fullscreen != 1)
-		|| (useSkinning != 0 && fullscreen != 0)) {
+	if ((useSkinning != 0 && useSkinning != 1)
+		|| (usage != CoreMaterialUsage_Model && usage != CoreMaterialUsage_Fullscreen && usage != CoreMaterialUsage_Decal)
+		|| (useSkinning != 0 && usage != CoreMaterialUsage_Model)) {
 
-		SetLastError("Material preparation expects boolean flags; fullscreen cannot use skinning.");
+		SetLastError("Material preparation needs a valid usage and boolean skinning; only Model can use skinning.");
 		return CoreResult_InvalidArgument;
 
 	}
-	return InvokeMaterial(materialHandle, [useSkinning, fullscreen](CoreRuntime& core, std::uint64_t id) {
+	return InvokeMaterial(materialHandle, [useSkinning, usage](CoreRuntime& core, std::uint64_t id) {
 
-		core.PrepareMaterial(id, useSkinning != 0, fullscreen != 0);
+		core.PrepareMaterial(id, useSkinning != 0, usage);
 
 	});
 
@@ -2778,6 +2978,35 @@ void CORE_CALL Model_Destroy(ModelHandle modelHandle) {
 
 }
 
+namespace {
+
+/// <summary>
+/// Spriteの扇形の切り取りに関するDataが有効かを検証する。
+/// </summary>
+/// <param name="spriteData">検証するSpriteの描画Data</param>
+/// <returns>有効ならtrueを返す。</returns>
+bool IsValidSpriteRadialFill(const CoreSpriteData& spriteData) {
+
+	// 切り取りの有効フラグは0か1だけを受け付ける。
+	if (spriteData.radialFillEnabled != 0 && spriteData.radialFillEnabled != 1) {
+
+		return false;
+
+	}
+	// 無効な時は割合を参照しないため、有効な時だけ有限な0から1の範囲を確認する。
+	if (spriteData.radialFillEnabled == 1) {
+
+		return std::isfinite(spriteData.radialFill) &&
+			spriteData.radialFill >= 0.0f &&
+			spriteData.radialFill <= 1.0f;
+
+	}
+	return true;
+
+}
+
+}
+
 /// <summary>
 /// Spriteの対象を生成する。
 /// </summary>
@@ -2796,6 +3025,12 @@ CoreResult CORE_CALL Sprite_Create(
 		outSpriteHandle == nullptr) {
 
 		SetLastError("Sprite texture, data, and output handle must be valid.");
+		return CoreResult_InvalidArgument;
+
+	}
+	if (!IsValidSpriteRadialFill(*spriteData)) {
+
+		SetLastError("Sprite radial fill settings must be 0 or 1, and a finite radial fill from 0 to 1 when enabled.");
 		return CoreResult_InvalidArgument;
 
 	}
@@ -2848,6 +3083,12 @@ CoreResult CORE_CALL Sprite_SetData(
 
 		SetLastError("The Sprite handle or data is invalid.");
 		return CoreResult_InvalidHandle;
+
+	}
+	if (!IsValidSpriteRadialFill(*spriteData)) {
+
+		SetLastError("Sprite radial fill settings must be 0 or 1, and a finite radial fill from 0 to 1 when enabled.");
+		return CoreResult_InvalidArgument;
 
 	}
 	try {
@@ -3851,6 +4092,84 @@ CoreResult CORE_CALL PhysicsBody_IsTriggerOverlapping(
 }
 
 /// <summary>
+/// Actorを作り直さず全寸法を更新する。
+/// </summary>
+/// <param name="bodyHandle">更新するBody</param>
+/// <param name="x">X全寸法</param>
+/// <param name="y">Y全寸法</param>
+/// <param name="z">Z全寸法</param>
+/// <returns>処理結果</returns>
+CoreResult CORE_CALL PhysicsBody_SetSize(CorePhysicsBodyHandle bodyHandle, float x, float y, float z) {
+
+	PhysicsBodyHandleState* body = FindPhysicsBodyHandle(bodyHandle);
+	if (body == nullptr || FindCore(body->core) == nullptr) {
+
+		SetLastError("Physics body size handle is not active.");
+		return CoreResult_InvalidHandle;
+
+	}
+	try {
+
+		body->core->ResizePhysicsBody(body->id, { x, y, z });
+		ClearLastError();
+		return CoreResult_Success;
+
+	}
+	catch (...) {
+
+		return TranslateCurrentException();
+
+	}
+
+}
+
+/// <summary>
+/// Triggerを以前の中心から現在位置まで掃引する。
+/// </summary>
+/// <param name="triggerHandle">移動するTrigger</param>
+/// <param name="otherHandle">検査するBody</param>
+/// <param name="x">以前の中心X</param>
+/// <param name="y">以前の中心Y</param>
+/// <param name="z">以前の中心Z</param>
+/// <param name="outFraction">最初の接触割合</param>
+/// <param name="outHit">接触時は1</param>
+/// <returns>処理結果</returns>
+CoreResult CORE_CALL PhysicsBody_Sweep(CorePhysicsBodyHandle triggerHandle, CorePhysicsBodyHandle otherHandle,
+	float x, float y, float z, float* outFraction, int32_t* outHit) {
+
+	if (outFraction == nullptr || outHit == nullptr ||
+		!std::isfinite(x) || !std::isfinite(y) || !std::isfinite(z)) {
+
+		SetLastError("Sweep needs finite coordinates and non-null outputs.");
+		return CoreResult_InvalidArgument;
+
+	}
+	*outFraction = 1.0f;
+	*outHit = 0;
+	PhysicsBodyHandleState* a = FindPhysicsBodyHandle(triggerHandle);
+	PhysicsBodyHandleState* b = FindPhysicsBodyHandle(otherHandle);
+	if (a == nullptr || b == nullptr || a->core != b->core || FindCore(a->core) == nullptr) {
+
+		SetLastError("Sweep bodies must belong to the same active Core.");
+		return CoreResult_InvalidHandle;
+
+	}
+	try {
+
+		*outHit = a->core->SweepPhysicsBody(a->id, b->id, { x, y, z }, *outFraction) ? 1 : 0;
+		ClearLastError();
+		return CoreResult_Success;
+
+	}
+	catch (...) {
+
+		return TranslateCurrentException();
+
+	}
+
+}
+
+/// <summary>
 /// PhysX SceneへRaycastし、最も近いBlocking Hitを取得する。
 /// </summary>
 /// <param name="coreHandle">操作対象CoreのOpaque Handle</param>
@@ -4238,6 +4557,429 @@ void CORE_CALL ParticleEffect_Destroy(CoreParticleEffectHandle effectHandle) {
 }
 
 /// <summary>
+/// Effekseer Effect Assetを読み込む。Pack内のFileだけを読み、同じPathとmagnificationはCacheを共有する。Main Threadで呼ぶ。
+/// </summary>
+/// <param name="coreHandle">操作対象CoreのOpaque Handle</param>
+/// <param name="effectAssetPathUtf8">UTF-8で渡すEffect FileのLogical Asset Path（.efkefcまたは.efk）</param>
+/// <param name="magnification">読込時にEffect全体へ掛ける拡大率（0より大きい値）</param>
+/// <param name="outEffectHandle">生成したEffect Asset Handleを書き込む出力先</param>
+/// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
+CoreResult CORE_CALL EffekseerEffect_Load(
+	CoreHandle coreHandle,
+	const char* effectAssetPathUtf8,
+	float magnification,
+	CoreEffekseerEffectHandle* outEffectHandle) {
+
+	if (effectAssetPathUtf8 == nullptr || effectAssetPathUtf8[0] == '\0' || outEffectHandle == nullptr ||
+		!std::isfinite(magnification) || magnification <= 0.0f) {
+
+		SetLastError("Effekseer effect path, magnification, and output handle must be valid.");
+		return CoreResult_InvalidArgument;
+
+	}
+	*outEffectHandle = nullptr;
+	CoreRuntime* core = FindCore(coreHandle);
+	if (core == nullptr) {
+
+		SetLastError("The Core handle is invalid or already destroyed.");
+		return CoreResult_InvalidHandle;
+
+	}
+	try {
+
+		auto effect = std::make_unique<EffekseerEffectHandleState>();
+		effect->core = core;
+		effect->effectId = core->Effekseer().LoadEffect(
+			CoreUtilities::PathFromUtf8(effectAssetPathUtf8),
+			magnification);
+		EffekseerEffectHandleState* effectPointer = effect.get();
+		{
+
+			std::scoped_lock lock(g_handleMutex);
+			g_effekseerEffectHandles.insert(effectPointer);
+
+		}
+		*outEffectHandle = effect.release();
+		ClearLastError();
+		return CoreResult_Success;
+
+	}
+	catch (...) {
+
+		return TranslateCurrentException();
+
+	}
+
+}
+
+/// <summary>
+/// 読み込み済みEffekseer Effectを再生し、操作用のInstance Handleを返す。Main Threadで呼ぶ。
+/// </summary>
+/// <param name="effectHandle">再生するEffect Asset Handle</param>
+/// <param name="playData">再生位置・回転・拡大率・速度</param>
+/// <param name="outInstanceHandle">再生Instance Handleを書き込む出力先</param>
+/// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
+CoreResult CORE_CALL EffekseerEffect_Play(
+	CoreEffekseerEffectHandle effectHandle,
+	const CoreEffekseerPlayData* playData,
+	CoreEffekseerInstanceHandle* outInstanceHandle) {
+
+	if (playData == nullptr || outInstanceHandle == nullptr) {
+
+		SetLastError("Effekseer play data and output handle must not be null.");
+		return CoreResult_InvalidArgument;
+
+	}
+	*outInstanceHandle = nullptr;
+	for (int index = 0; index < 3; ++index) {
+
+		if (!std::isfinite(playData->position[index]) || !std::isfinite(playData->rotationDegrees[index]) ||
+			!std::isfinite(playData->scale[index]) || playData->scale[index] <= 0.0f) {
+
+			SetLastError("Effekseer position and rotation must be finite, and scale must be greater than zero.");
+			return CoreResult_InvalidArgument;
+
+		}
+
+	}
+	if (!std::isfinite(playData->speed) || playData->speed < 0.0f) {
+
+		SetLastError("Effekseer speed must be finite and zero or greater.");
+		return CoreResult_InvalidArgument;
+
+	}
+	EffekseerEffectHandleState* effect = FindEffekseerEffectHandle(effectHandle);
+	if (effect == nullptr || FindCore(effect->core) == nullptr) {
+
+		SetLastError("The Effekseer effect handle is invalid.");
+		return CoreResult_InvalidHandle;
+
+	}
+	try {
+
+		auto instance = std::make_unique<EffekseerInstanceHandleState>();
+		instance->core = effect->core;
+		instance->instanceId = effect->core->Effekseer().Play(
+			effect->effectId,
+			{ playData->position[0], playData->position[1], playData->position[2] },
+			{ playData->rotationDegrees[0], playData->rotationDegrees[1], playData->rotationDegrees[2] },
+			{ playData->scale[0], playData->scale[1], playData->scale[2] },
+			playData->speed);
+		EffekseerInstanceHandleState* instancePointer = instance.get();
+		{
+
+			std::scoped_lock lock(g_handleMutex);
+			g_effekseerInstanceHandles.insert(instancePointer);
+
+		}
+		*outInstanceHandle = instance.release();
+		ClearLastError();
+		return CoreResult_Success;
+
+	}
+	catch (...) {
+
+		return TranslateCurrentException();
+
+	}
+
+}
+
+/// <summary>
+/// Effekseer Effect Assetの参照を手放す。再生中のInstanceは終了まで再生を続ける。
+/// </summary>
+/// <param name="effectHandle">対象Effect Asset Handle</param>
+void CORE_CALL EffekseerEffect_Destroy(CoreEffekseerEffectHandle effectHandle) {
+
+	EffekseerEffectHandleState* effect = static_cast<EffekseerEffectHandleState*>(effectHandle);
+	if (effect == nullptr) {
+
+		return;
+
+	}
+	{
+
+		std::scoped_lock lock(g_handleMutex);
+		if (g_effekseerEffectHandles.erase(effect) == 0) {
+
+			return;
+
+		}
+
+	}
+	if (FindCore(effect->core) != nullptr) {
+
+		try { effect->core->Effekseer().ReleaseEffect(effect->effectId); } catch (...) {}
+
+	}
+	delete effect;
+
+}
+
+/// <summary>
+/// Effekseer Instance Handleの所有Coreを検証してから指定Native操作を実行する。
+/// </summary>
+/// <param name="instanceHandle">対象Instance Handle</param>
+/// <param name="function">Core Handle検証後に実行するNative操作</param>
+/// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
+template<typename Function>
+CoreResult InvokeEffekseerInstance(CoreEffekseerInstanceHandle instanceHandle, Function&& function) {
+
+	EffekseerInstanceHandleState* instance = FindEffekseerInstanceHandle(instanceHandle);
+	if (instance == nullptr || FindCore(instance->core) == nullptr) {
+
+		SetLastError("The Effekseer instance handle is invalid.");
+		return CoreResult_InvalidHandle;
+
+	}
+	try {
+
+		function(instance->core->Effekseer(), instance->instanceId);
+		ClearLastError();
+		return CoreResult_Success;
+
+	}
+	catch (...) {
+
+		return TranslateCurrentException();
+
+	}
+
+}
+
+/// <summary>
+/// Effekseer Instanceの位置を設定する。
+/// </summary>
+/// <param name="instanceHandle">対象Instance Handle</param>
+/// <param name="x">X成分</param>
+/// <param name="y">Y成分</param>
+/// <param name="z">Z成分</param>
+/// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
+CoreResult CORE_CALL EffekseerInstance_SetPosition(
+	CoreEffekseerInstanceHandle instanceHandle,
+	float x,
+	float y,
+	float z) {
+
+	if (!std::isfinite(x) || !std::isfinite(y) || !std::isfinite(z)) {
+
+		SetLastError("Effekseer position must contain finite values.");
+		return CoreResult_InvalidArgument;
+
+	}
+	return InvokeEffekseerInstance(instanceHandle, [=](EffekseerSystem& effekseer, std::int32_t id) {
+
+		effekseer.SetLocation(id, { x, y, z });
+
+	});
+
+}
+
+/// <summary>
+/// Effekseer InstanceのEuler角を設定する。
+/// </summary>
+/// <param name="instanceHandle">対象Instance Handle</param>
+/// <param name="xDegrees">X軸のEuler角、度</param>
+/// <param name="yDegrees">Y軸のEuler角、度</param>
+/// <param name="zDegrees">Z軸のEuler角、度</param>
+/// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
+CoreResult CORE_CALL EffekseerInstance_SetRotation(
+	CoreEffekseerInstanceHandle instanceHandle,
+	float xDegrees,
+	float yDegrees,
+	float zDegrees) {
+
+	if (!std::isfinite(xDegrees) || !std::isfinite(yDegrees) || !std::isfinite(zDegrees)) {
+
+		SetLastError("Effekseer rotation must contain finite degree values.");
+		return CoreResult_InvalidArgument;
+
+	}
+	return InvokeEffekseerInstance(instanceHandle, [=](EffekseerSystem& effekseer, std::int32_t id) {
+
+		effekseer.SetRotation(id, { xDegrees, yDegrees, zDegrees });
+
+	});
+
+}
+
+/// <summary>
+/// Effekseer Instanceの拡大率を設定する。
+/// </summary>
+/// <param name="instanceHandle">対象Instance Handle</param>
+/// <param name="x">X方向の拡大率（0より大きい値）</param>
+/// <param name="y">Y方向の拡大率（0より大きい値）</param>
+/// <param name="z">Z方向の拡大率（0より大きい値）</param>
+/// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
+CoreResult CORE_CALL EffekseerInstance_SetScale(
+	CoreEffekseerInstanceHandle instanceHandle,
+	float x,
+	float y,
+	float z) {
+
+	if (!std::isfinite(x) || !std::isfinite(y) || !std::isfinite(z) || x <= 0.0f || y <= 0.0f || z <= 0.0f) {
+
+		SetLastError("Effekseer scale must be finite and greater than zero.");
+		return CoreResult_InvalidArgument;
+
+	}
+	return InvokeEffekseerInstance(instanceHandle, [=](EffekseerSystem& effekseer, std::int32_t id) {
+
+		effekseer.SetScale(id, { x, y, z });
+
+	});
+
+}
+
+/// <summary>
+/// Effekseer Instance単位の再生速度を設定する。0で停止し、1が通常速度。
+/// </summary>
+/// <param name="instanceHandle">対象Instance Handle</param>
+/// <param name="speed">再生速度（有限で0以上）</param>
+/// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
+CoreResult CORE_CALL EffekseerInstance_SetSpeed(
+	CoreEffekseerInstanceHandle instanceHandle,
+	float speed) {
+
+	if (!std::isfinite(speed) || speed < 0.0f) {
+
+		SetLastError("Effekseer speed must be finite and zero or greater.");
+		return CoreResult_InvalidArgument;
+
+	}
+	return InvokeEffekseerInstance(instanceHandle, [=](EffekseerSystem& effekseer, std::int32_t id) {
+
+		effekseer.SetSpeed(id, speed);
+
+	});
+
+}
+
+/// <summary>
+/// Effekseer Instanceが再生中かどうかを確認する。
+/// </summary>
+/// <param name="instanceHandle">対象Instance Handle</param>
+/// <param name="outIsPlaying">再生中なら1を書き込む出力先</param>
+/// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
+CoreResult CORE_CALL EffekseerInstance_IsPlaying(
+	CoreEffekseerInstanceHandle instanceHandle,
+	int32_t* outIsPlaying) {
+
+	if (outIsPlaying == nullptr) {
+
+		SetLastError("Effekseer playing output must not be null.");
+		return CoreResult_InvalidArgument;
+
+	}
+	return InvokeEffekseerInstance(instanceHandle, [outIsPlaying](EffekseerSystem& effekseer, std::int32_t id) {
+
+		*outIsPlaying = effekseer.IsPlaying(id) ? 1 : 0;
+
+	});
+
+}
+
+/// <summary>
+/// Effekseer Instanceを即座に停止する。
+/// </summary>
+/// <param name="instanceHandle">対象Instance Handle</param>
+/// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
+CoreResult CORE_CALL EffekseerInstance_Stop(CoreEffekseerInstanceHandle instanceHandle) {
+
+	return InvokeEffekseerInstance(instanceHandle, [](EffekseerSystem& effekseer, std::int32_t id) {
+
+		effekseer.Stop(id);
+
+	});
+
+}
+
+/// <summary>
+/// Effekseer Instanceの操作用Handleを破棄する。再生は止めないため、終了まで流す演出ではStopを呼ばずに破棄する。
+/// </summary>
+/// <param name="instanceHandle">対象Instance Handle</param>
+void CORE_CALL EffekseerInstance_Destroy(CoreEffekseerInstanceHandle instanceHandle) {
+
+	EffekseerInstanceHandleState* instance = static_cast<EffekseerInstanceHandleState*>(instanceHandle);
+	if (instance == nullptr) {
+
+		return;
+
+	}
+	{
+
+		std::scoped_lock lock(g_handleMutex);
+		if (g_effekseerInstanceHandles.erase(instance) == 0) {
+
+			return;
+
+		}
+
+	}
+	delete instance;
+
+}
+
+/// <summary>
+/// Effekseerで再生中のInstanceをすべて停止する。
+/// </summary>
+/// <param name="coreHandle">操作対象CoreのOpaque Handle</param>
+/// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
+CoreResult CORE_CALL Effekseer_StopAll(CoreHandle coreHandle) {
+
+	CoreRuntime* core = FindCore(coreHandle);
+	if (core == nullptr) {
+
+		SetLastError("The Core handle is invalid or already destroyed.");
+		return CoreResult_InvalidHandle;
+
+	}
+	try {
+
+		core->Effekseer().StopAll();
+		ClearLastError();
+		return CoreResult_Success;
+
+	}
+	catch (...) {
+
+		return TranslateCurrentException();
+
+	}
+
+}
+
+/// <summary>
+/// Effekseerで再生中のすべてのInstanceを一時停止または再開する（ヒットストップ用）。
+/// </summary>
+/// <param name="coreHandle">操作対象CoreのOpaque Handle</param>
+/// <param name="paused">一時停止する場合は1、再開する場合は0</param>
+/// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
+CoreResult CORE_CALL Effekseer_SetAllPaused(CoreHandle coreHandle, int32_t paused) {
+
+	CoreRuntime* core = FindCore(coreHandle);
+	if (core == nullptr) {
+
+		SetLastError("The Core handle is invalid or already destroyed.");
+		return CoreResult_InvalidHandle;
+
+	}
+	try {
+
+		core->Effekseer().SetAllPaused(paused != 0);
+		ClearLastError();
+		return CoreResult_Success;
+
+	}
+	catch (...) {
+
+		return TranslateCurrentException();
+
+	}
+
+}
+
+/// <summary>
 /// Coreの対象を破棄する。
 /// </summary>
 /// <param name="coreHandle">操作対象CoreのOpaque Handle</param>
@@ -4259,6 +5001,8 @@ void CORE_CALL Core_Destroy(CoreHandle coreHandle) {
 	std::vector<LightHandleState*> lightsToDelete;
 	std::vector<PhysicsBodyHandleState*> physicsBodiesToDelete;
 	std::vector<ParticleEffectHandleState*> particleEffectsToDelete;
+	std::vector<EffekseerEffectHandleState*> effekseerEffectsToDelete;
+	std::vector<EffekseerInstanceHandleState*> effekseerInstancesToDelete;
 	{
 
 		std::scoped_lock lock(g_handleMutex);
@@ -4397,6 +5141,38 @@ void CORE_CALL Core_Destroy(CoreHandle coreHandle) {
 			}
 
 		}
+		for (auto iterator = g_effekseerEffectHandles.begin();
+			iterator != g_effekseerEffectHandles.end();) {
+
+			if ((*iterator)->core == core) {
+
+				effekseerEffectsToDelete.push_back(*iterator);
+				iterator = g_effekseerEffectHandles.erase(iterator);
+
+			}
+			else {
+
+				++iterator;
+
+			}
+
+		}
+		for (auto iterator = g_effekseerInstanceHandles.begin();
+			iterator != g_effekseerInstanceHandles.end();) {
+
+			if ((*iterator)->core == core) {
+
+				effekseerInstancesToDelete.push_back(*iterator);
+				iterator = g_effekseerInstanceHandles.erase(iterator);
+
+			}
+			else {
+
+				++iterator;
+
+			}
+
+		}
 		for (auto iterator = g_particleEffectHandles.begin();
 			iterator != g_particleEffectHandles.end();) {
 
@@ -4459,6 +5235,16 @@ void CORE_CALL Core_Destroy(CoreHandle coreHandle) {
 	for (ParticleEffectHandleState* effect : particleEffectsToDelete) {
 
 		delete effect;
+
+	}
+	for (EffekseerEffectHandleState* effect : effekseerEffectsToDelete) {
+
+		delete effect;
+
+	}
+	for (EffekseerInstanceHandleState* instance : effekseerInstancesToDelete) {
+
+		delete instance;
 
 	}
 	delete core;

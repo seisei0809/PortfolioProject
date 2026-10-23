@@ -34,6 +34,32 @@ internal sealed class PlayerPresentation : IDisposable, IAssetPreparation {
     private readonly PlayerHeavyChargeVisuals _charge;
 
     /// <summary>
+    /// Stateの表情通知を取得する。演出が表情を上書きする時に使う。
+    /// </summary>
+    internal PlayerExpressionSource Expressions => _expressions;
+
+    /// <summary>
+    /// 検証済みBuilderの値を、このPlayerPresentationへ固定する。
+    /// </summary>
+    /// <param name = "builder">必須項目を確認した構築設定</param>
+    private PlayerPresentation(Builder builder) {
+
+        FaceController face = builder.Face;
+        PlayerExpressionSource expressions = builder.Expressions;
+        AfterimageTrail afterimages = builder.Afterimages;
+        FocusTargetController focus = builder.Focus;
+        TimeStopStageEffect stage = builder.Stage;
+        PlayerHeavyChargeVisuals charge = builder.Charge;
+        _face = face;
+        _expressions = expressions;
+        _afterimages = afterimages;
+        _focus = focus;
+        _stage = stage;
+        _charge = charge;
+
+    }
+
+    /// <summary>
     /// 各表示部品のPoolと描画設定を操作開始前に用意する。
     /// </summary>
     /// <returns>全表示部品が準備済みか</returns>
@@ -97,27 +123,6 @@ internal sealed class PlayerPresentation : IDisposable, IAssetPreparation {
     }
 
     /// <summary>
-    /// 検証済みBuilderの値を、このPlayerPresentationへ固定する。
-    /// </summary>
-    /// <param name = "builder">必須項目を確認した構築設定</param>
-    private PlayerPresentation(Builder builder) {
-
-        FaceController face = builder.Face;
-        PlayerExpressionSource expressions = builder.Expressions;
-        AfterimageTrail afterimages = builder.Afterimages;
-        FocusTargetController focus = builder.Focus;
-        TimeStopStageEffect stage = builder.Stage;
-        PlayerHeavyChargeVisuals charge = builder.Charge;
-        _face = face;
-        _expressions = expressions;
-        _afterimages = afterimages;
-        _focus = focus;
-        _stage = stage;
-        _charge = charge;
-
-    }
-
-    /// <summary>
     /// PlayerPresentationの依存と開始設定を名前付きで組み立てる。
     /// </summary>
     public sealed class Builder {
@@ -150,27 +155,27 @@ internal sealed class PlayerPresentation : IDisposable, IAssetPreparation {
         /// <summary>
         /// Morphを合成して表情とまばたきを適用する部品を保持する。
         /// </summary>
-        internal FaceController Face => _face!;
+        internal FaceController Face => BuilderValidation.Required(_face, nameof(Face));
         /// <summary>
         /// Stateの変更を表情要求へ変換する通知元を保持する。
         /// </summary>
-        internal PlayerExpressionSource Expressions => _expressions!;
+        internal PlayerExpressionSource Expressions => BuilderValidation.Required(_expressions, nameof(Expressions));
         /// <summary>
         /// 描画済みPoseを固定しフェードする残像Poolを保持する。
         /// </summary>
-        internal AfterimageTrail Afterimages => _afterimages!;
+        internal AfterimageTrail Afterimages => BuilderValidation.Required(_afterimages, nameof(Afterimages));
         /// <summary>
         /// 対象Actorの表示コピーを選別する描画部品を保持する。
         /// </summary>
-        internal FocusTargetController Focus => _focus!;
+        internal FocusTargetController Focus => BuilderValidation.Required(_focus, nameof(Focus));
         /// <summary>
         /// 床の波紋の準備・表示・解除を行う部品を保持する。
         /// </summary>
-        internal TimeStopStageEffect Stage => _stage!;
+        internal TimeStopStageEffect Stage => BuilderValidation.Required(_stage, nameof(Stage));
         /// <summary>
         /// 強攻撃の溜め時間・倍率・演出設定を保持する。
         /// </summary>
-        internal PlayerHeavyChargeVisuals Charge => _charge!;
+        internal PlayerHeavyChargeVisuals Charge => BuilderValidation.Required(_charge, nameof(Charge));
 
         /// <summary>
         /// Morphを合成して表情とまばたきを適用する部品を指定する。

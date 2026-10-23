@@ -10,6 +10,7 @@ struct VSInput{
 	float4 color : COLOR;
 	float2 texcoord : TEXCOORD;
 	float signedDistanceField : SDF;
+	float2 radialFill : RADIAL;
 
 };
 
@@ -19,6 +20,7 @@ struct VSOutput{
 	float4 color : COLOR;
 	float2 texcoord : TEXCOORD;
 	float signedDistanceField : SDF;
+	float2 radialFill : RADIAL;
 
 };
 
@@ -34,6 +36,7 @@ VSOutput VSMain(VSInput input){
 	output.color = input.color;
 	output.texcoord = input.texcoord;
 	output.signedDistanceField = input.signedDistanceField;
+	output.radialFill = input.radialFill;
 	return output;
 
 }

@@ -1,4 +1,5 @@
-﻿namespace Seisei3DActionGame.Gameplay;
+﻿using Seisei3DActionGame.Data;
+namespace Seisei3DActionGame.Gameplay;
 
 /// <summary>
 /// sweepの検証と飛行コマンドを担当する。
@@ -9,7 +10,6 @@ internal sealed class SweepFairyAction : IFairyAction {
     /// 種類IDを取得する。
     /// </summary>
     public string Id => "sweep";
-
     /// <summary>
     /// 行動固有の設定を検証する。
     /// </summary>
@@ -17,9 +17,9 @@ internal sealed class SweepFairyAction : IFairyAction {
     /// <param name = "path">設定Path</param>
     public void Validate(FairyTimelineEvent value, string path) {
 
-        FairySweepSettings s = value.Sweep ?? throw new InvalidDataException(path + ".sweep: settings required");
+        FairySweepSettings s = DataValidation.Required(value.Sweep, path + ".sweep: settings required");
         SettingsValidation.Number(value: s.Radius, path: path + ".sweep.radius", inclusiveMinimum: false);
-        SettingsValidation.Number(value: s.HitRadius, path: path + ".sweep.hitRadius", inclusiveMinimum: false);
+        SettingsValidation.Require(s.HitboxSize is { Length: 3 } && s.HitboxSize.All(number => float.IsFinite(number) && number > 0.0f), path + ".sweep.hitboxSize", "three positive finite full dimensions required");
         SettingsValidation.Number(value: MathF.Abs(s.Degrees), path: path + ".sweep.degrees", minimum: 1, maximum: 180);
         SettingsValidation.Number(value: s.EntrySeconds, path: path + ".sweep.entrySeconds", inclusiveMinimum: false);
         SettingsValidation.Number(value: s.Seconds, path: path + ".sweep.seconds", inclusiveMinimum: false);
@@ -33,7 +33,6 @@ internal sealed class SweepFairyAction : IFairyAction {
     /// <param name = "service">攻撃サービス</param>
     /// <param name = "value">イベント</param>
     /// <param name = "context">実行情報</param>
-    public void Execute(FairyAttackService service, FairyTimelineEvent value, TimelineEventContext context) => service.Send(value, context, value.Sweep);
+    public void Execute(FairyAttackService service, FairyTimelineEvent value, TimelineEventContext context) => service.Send(value, context, new SweepFairyTrajectory(DataValidation.Required(value.Sweep, "sweep settings required")));
 
 }
-

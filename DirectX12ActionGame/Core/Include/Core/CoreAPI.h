@@ -14,6 +14,32 @@
 extern "C"{
 #endif
 
+/// <summary>
+/// 横4×縦3のCross Cubemapと距離Fogの描画設定を渡す。
+/// </summary>
+typedef struct CoreEnvironmentData {
+
+	// 空文字またはnullならSkyboxを無効にするPack内Texture Path。
+	const char* skyboxTexturePathUtf8;
+	// Skyboxの水平回転角を保持する。
+	float skyboxYawDegrees;
+	// Skyboxの明るさ倍率を保持する。
+	float skyboxExposure;
+	// 距離Fogの有効状態を保持する。
+	int32_t fogEnabled;
+	// Fogが始まるCameraからの距離を保持する。
+	float fogStart;
+	// Fogが最大になるCameraからの距離を保持する。
+	float fogEnd;
+	// FogのRGB色を保持する。
+	float fogColor[3];
+	// Fogの最大不透明度を保持する。
+	float fogMaximumOpacity;
+	// Directional Lightの影を混ぜる強さを保持する。0は影なし、1は元の影。
+	float directionalShadowStrength;
+
+} CoreEnvironmentData;
+
 // CoreBuilder InstanceをC ABI越しに識別するHandle型。
 typedef void* CoreBuilderHandle;
 // Core Runtime InstanceをC ABI越しに識別するHandle型。
@@ -36,6 +62,10 @@ typedef void* CoreLightHandle;
 typedef void* CorePhysicsBodyHandle;
 // Particle EffectをC ABI越しに識別するHandle型。
 typedef void* CoreParticleEffectHandle;
+// Effekseer Effect AssetをC ABI越しに識別するHandle型。
+typedef void* CoreEffekseerEffectHandle;
+// Effekseerで再生したInstanceの操作用HandleをC ABI越しに識別する型。
+typedef void* CoreEffekseerInstanceHandle;
 
 typedef struct CoreTransformData {
 
@@ -47,6 +77,61 @@ typedef struct CoreTransformData {
 	float scale[3];
 
 } CoreTransformData;
+
+/// <summary>
+/// MaterialのPSOを準備する描画用途を定義する。
+/// </summary>
+typedef enum CoreMaterialUsage {
+
+	CoreMaterialUsage_Model = 0,
+	CoreMaterialUsage_Fullscreen = 1,
+	CoreMaterialUsage_Decal = 2
+
+} CoreMaterialUsage;
+
+/// <summary>
+/// ModelとDecalを通常Sceneまたは画面効果後へ分類する。
+/// </summary>
+typedef enum CoreRenderLayer {
+
+	CoreRenderLayer_Scene = 0,
+	CoreRenderLayer_AfterPostProcess = 1
+
+} CoreRenderLayer;
+
+/// <summary>
+/// 投影画像全体または角度による切り出しを選ぶ種類を定義する。
+/// </summary>
+typedef enum CoreDecalShape {
+
+	CoreDecalShape_Texture = 0,
+	CoreDecalShape_Sector = 1
+
+} CoreDecalShape;
+
+/// <summary>
+/// 共有Materialと投影箱、画像の切り出し方を渡す。
+/// </summary>
+typedef struct CoreDecalData {
+
+	// 同じCoreが所有するDecal Materialを保持する。
+	MaterialHandle material;
+	// 投影箱の中心・回転角・各辺の長さを保持する。TextureはローカルXZへ貼る。
+	CoreTransformData transform;
+	// MaterialのAlphaへ掛ける不透明度を保持する。
+	float opacity;
+	// 投影箱の上方向と受け面法線の内積の下限を保持する。
+	float normalThreshold;
+	// 画像投影全体または角度による切り出しを保持する。
+	CoreDecalShape shape;
+	// 扇形の開き角を0〜360度で保持する。
+	float sectorAngleDegrees;
+	// ローカル+Zから時計回りの中心方向角を保持する。
+	float sectorDirectionDegrees;
+	// Sceneの投影または画面効果後の投影を保持する。
+	CoreRenderLayer renderLayer;
+
+} CoreDecalData;
 
 typedef struct CoreCameraData {
 
@@ -91,16 +176,22 @@ typedef struct CoreRenderSettingsData {
 	float bloomStrength;
 	// Bloom Blur Scaleを保持する。
 	float bloomBlurScale;
-	// Directional Shadow Distanceを保持する。
+	// 受信範囲より光源側へ含める遮蔽物の距離を保持する。
 	float directionalShadowDistance;
-	// Directional Shadow Sizeを保持する。
+	// 視錐台へ合わせる正射影の最小幅・高さを保持する。
 	float directionalShadowSize;
 	// Directional Shadow Near Zを保持する。
 	float directionalShadowNearZ;
-	// Directional Shadow Far Zを保持する。
+	// Light Cameraの最小Farを保持する。受信範囲に合わせて拡大する。
 	float directionalShadowFarZ;
-	// Directional Shadow Strengthを保持する。
-	float directionalShadowStrength;
+	// 実際のCameraから影を表示する視錐台の奥行きを保持する。
+	float directionalShadowViewDistance;
+	// 近景Cascadeの終了距離（Cameraからのm）を保持する。
+	float directionalShadowNearSplit;
+	// 中景Cascadeの終了距離（Cameraからのm）を保持する。
+	float directionalShadowMiddleSplit;
+	// 各Cascade末尾で次の段へ補間する区間の割合を保持する。
+	float directionalShadowBlendFraction;
 
 } CoreRenderSettingsData;
 
@@ -122,6 +213,8 @@ typedef struct CoreModelCreateData {
 	int32_t useMorphTargets;
 	// Use Swayを保持する。
 	int32_t useSway;
+	// 0ならAsset設定、正値なら元座標を保持してこの倍率でmへ変換する。
+	float sourceUnitScale;
 
 } CoreModelCreateData;
 
@@ -137,6 +230,10 @@ typedef struct CoreSpriteData {
 	float layer;
 	// Visibleを保持する。
 	int32_t visible;
+	// 扇形の切り取りを有効にするかを保持する。0なら従来どおり全体を表示する。1のみ有効。
+	int32_t radialFillEnabled;
+	// 扇形の切り取りで表示する割合（0から1）を保持する。12時を0として時計回りに測り、この割合の角度の内側だけを表示する。
+	float radialFill;
 
 } CoreSpriteData;
 
@@ -245,7 +342,9 @@ typedef enum CorePhysicsBodyType {
 typedef enum CorePhysicsShapeType {
 
 	CorePhysicsShapeType_Box = 0,
-	CorePhysicsShapeType_Capsule = 1
+	CorePhysicsShapeType_Capsule = 1,
+	CorePhysicsShapeType_Sphere = 2,
+	CorePhysicsShapeType_Cylinder = 3
 
 } CorePhysicsShapeType;
 
@@ -264,7 +363,7 @@ typedef struct CorePhysicsBodyData {
 	CorePhysicsBodyType bodyType;
 	// Shape Typeを保持する。
 	CorePhysicsShapeType shapeType;
-	// Sizeを保持する。
+	// Boxは全寸法、Capsule / CylinderはXZ直径とY円柱高、Sphereは最小成分を直径として保持する。
 	float size[3];
 	// Densityを保持する。
 	float density;
@@ -354,6 +453,19 @@ typedef struct CoreParticleEffectData {
 
 } CoreParticleEffectData;
 
+typedef struct CoreEffekseerPlayData {
+
+	// World空間の再生位置を保持する。
+	float position[3];
+	// X・Y・Z軸のEuler角（度）を保持する。
+	float rotationDegrees[3];
+	// X・Y・Zの拡大率を保持する。0より大きい値。
+	float scale[3];
+	// 再生速度を保持する。0以上で1が通常速度。
+	float speed;
+
+} CoreEffekseerPlayData;
+
 typedef enum CoreResult {
 
 	CoreResult_Success = 0,
@@ -382,16 +494,6 @@ typedef enum CoreBlendMode {
 	CoreBlendMode_Additive = 2
 
 } CoreBlendMode;
-
-/// <summary>
-/// Modelを通常Sceneまたは画面効果後の深度付き描画へ分類する。
-/// </summary>
-typedef enum CoreRenderLayer {
-
-	CoreRenderLayer_Scene = 0,
-	CoreRenderLayer_AfterPostProcess = 1
-
-} CoreRenderLayer;
 
 typedef enum CoreGamepadButton {
 
@@ -686,6 +788,21 @@ CORE_API CoreResult CORE_CALL Core_SetCamera(
 	CoreHandle coreHandle,
 	const CoreCameraData* camera);
 /// <summary>
+/// Skyboxと距離Fogを設定する。Texture Pathは呼出し中に複写する。
+/// </summary>
+/// <param name="coreHandle">操作対象Core</param>
+/// <param name="environment">検証する環境設定</param>
+/// <returns>成功時はCoreResult_Success。</returns>
+CORE_API CoreResult CORE_CALL Core_SetEnvironment(CoreHandle coreHandle, const CoreEnvironmentData* environment);
+/// <summary>
+/// デカール一覧を複写して置き換える。0件なら表示をすべて解除する。
+/// </summary>
+/// <param name="coreHandle">描画先Core</param>
+/// <param name="decals">呼出し中だけ有効な配列</param>
+/// <param name="count">最大128件の要素数</param>
+/// <returns>成功時はCoreResult_Success。</returns>
+CORE_API CoreResult CORE_CALL Core_SetDecals(CoreHandle coreHandle, const CoreDecalData* decals, uint32_t count);
+/// <summary>
 /// CoreのRender Settingsを設定する。
 /// </summary>
 /// <param name="coreHandle">操作対象CoreのOpaque Handle</param>
@@ -827,6 +944,19 @@ CORE_API CoreResult CORE_CALL Core_InputGetGamepadState(
 	int32_t gamepadIndex,
 	CoreGamepadState* outState);
 /// <summary>
+/// 接続中の全Gamepadを指定の強さで振動させる。強さ0で止まる。
+/// </summary>
+/// <param name="coreHandle">操作対象CoreのOpaque Handle</param>
+/// <param name="lowFrequency">低周波モーターの強さ。0から1までの有限値</param>
+/// <param name="highFrequency">高周波モーターの強さ。0から1までの有限値</param>
+/// <param name="durationMilliseconds">振動の持続時間（ミリ秒）</param>
+/// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
+CORE_API CoreResult CORE_CALL Core_InputSetGamepadRumble(
+	CoreHandle coreHandle,
+	float lowFrequency,
+	float highFrequency,
+	uint32_t durationMilliseconds);
+/// <summary>
 /// Modelの対象を生成する。
 /// </summary>
 /// <param name="coreHandle">操作対象CoreのOpaque Handle</param>
@@ -897,6 +1027,14 @@ CORE_API CoreResult CORE_CALL Model_SetAnimationPlayback(
 	ModelHandle modelHandle,
 	int32_t loop,
 	float speed);
+
+/// <summary>
+/// 現在Clipの指定秒へ移り、補間と揺れ物を再同期する。
+/// </summary>
+/// <param name="modelHandle">操作対象ModelのOpaque Handle</param>
+/// <param name="seconds">0以上の有限秒。Clip終端を超える値は終端へ収める</param>
+/// <returns>成功またはHandle・入力の検証結果</returns>
+CORE_API CoreResult CORE_CALL Model_SetAnimationTime(ModelHandle modelHandle, float seconds);
 /// <summary>
 /// ModelのAnimation Finishedかどうかを確認する。
 /// </summary>
@@ -981,6 +1119,13 @@ CORE_API CoreResult CORE_CALL Model_SetTintOverride(ModelHandle modelHandle, flo
 /// <param name="renderLayer">SceneまたはAfterPostProcess</param>
 /// <returns>引数・Handle・Main Thread検証の結果</returns>
 CORE_API CoreResult CORE_CALL Model_SetRenderLayer(ModelHandle modelHandle, CoreRenderLayer renderLayer);
+/// <summary>
+/// Modelの不透明面にデカールを重ねるかを設定する。
+/// </summary>
+/// <param name="modelHandle">通常・骨変形・Instanced共通の対象Model</param>
+/// <param name="receivesDecals">受ける場合1、除外する場合0</param>
+/// <returns>引数・Handle・Main Thread検証の結果</returns>
+CORE_API CoreResult CORE_CALL Model_SetReceivesDecals(ModelHandle modelHandle, int32_t receivesDecals);
 /// <summary>
 /// 非Instanced Modelの全Slotを共有Materialで上書きする。nullで解除する。
 /// </summary>
@@ -1152,9 +1297,9 @@ CORE_API CoreResult CORE_CALL Material_SetSurfaceSelection(MaterialHandle materi
 /// </summary>
 /// <param name="materialHandle">対象Material</param>
 /// <param name="useSkinning">Skinningありなら1、なしなら0</param>
-/// <param name="fullscreen">Fullscreenなら1、Modelなら0</param>
+/// <param name="usage">Model・Fullscreen・Decalの準備用途</param>
 /// <returns>成功または検証Error</returns>
-CORE_API CoreResult CORE_CALL Material_Prepare(MaterialHandle materialHandle, int32_t useSkinning, int32_t fullscreen);
+CORE_API CoreResult CORE_CALL Material_Prepare(MaterialHandle materialHandle, int32_t useSkinning, CoreMaterialUsage usage);
 /// <summary>
 /// Materialを解放する。
 /// </summary>
@@ -1453,6 +1598,28 @@ CORE_API CoreResult CORE_CALL PhysicsBody_IsTriggerOverlapping(
 	CorePhysicsBodyHandle otherHandle,
 	int32_t* outOverlapping);
 /// <summary>
+/// Actorを作り直さず全寸法を更新する。
+/// </summary>
+/// <param name="bodyHandle">更新するBody</param>
+/// <param name="x">X全寸法</param>
+/// <param name="y">Y全寸法</param>
+/// <param name="z">Z全寸法</param>
+/// <returns>処理結果</returns>
+CORE_API CoreResult CORE_CALL PhysicsBody_SetSize(CorePhysicsBodyHandle bodyHandle, float x, float y, float z);
+/// <summary>
+/// Triggerを以前の中心から現在位置まで掃引する。向きは現在の向きで固定する。
+/// </summary>
+/// <param name="triggerHandle">移動するTrigger</param>
+/// <param name="otherHandle">検査するBody</param>
+/// <param name="x">以前の中心X</param>
+/// <param name="y">以前の中心Y</param>
+/// <param name="z">以前の中心Z</param>
+/// <param name="outFraction">最初の接触割合</param>
+/// <param name="outHit">接触時は1</param>
+/// <returns>処理結果</returns>
+CORE_API CoreResult CORE_CALL PhysicsBody_Sweep(CorePhysicsBodyHandle triggerHandle, CorePhysicsBodyHandle otherHandle,
+	float x, float y, float z, float* outFraction, int32_t* outHit);
+/// <summary>
 /// PhysX SceneへRaycastし、最も近いBlocking Hitを取得する。
 /// </summary>
 /// <param name="coreHandle">操作対象CoreのOpaque Handle</param>
@@ -1556,6 +1723,116 @@ CORE_API CoreResult CORE_CALL ParticleEffect_Stop(CoreParticleEffectHandle effec
 /// </summary>
 /// <param name="effectHandle">対象Particle EffectのHandle</param>
 CORE_API void CORE_CALL ParticleEffect_Destroy(CoreParticleEffectHandle effectHandle);
+/// <summary>
+/// Effekseer Effect Assetを読み込む。Pack内のFileだけを読み、同じPathとmagnificationはCacheを共有する。Main Threadで呼ぶ。
+/// </summary>
+/// <param name="coreHandle">操作対象CoreのOpaque Handle</param>
+/// <param name="effectAssetPathUtf8">UTF-8で渡すEffect FileのLogical Asset Path（.efkefcまたは.efk）</param>
+/// <param name="magnification">読込時にEffect全体へ掛ける拡大率（0より大きい値）</param>
+/// <param name="outEffectHandle">生成したEffect Asset Handleを書き込む出力先</param>
+/// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
+CORE_API CoreResult CORE_CALL EffekseerEffect_Load(
+	CoreHandle coreHandle,
+	const char* effectAssetPathUtf8,
+	float magnification,
+	CoreEffekseerEffectHandle* outEffectHandle);
+/// <summary>
+/// 読み込み済みEffekseer Effectを再生し、操作用のInstance Handleを返す。Main Threadで呼ぶ。
+/// </summary>
+/// <param name="effectHandle">再生するEffect Asset Handle</param>
+/// <param name="playData">再生位置・回転・拡大率・速度</param>
+/// <param name="outInstanceHandle">再生Instance Handleを書き込む出力先</param>
+/// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
+CORE_API CoreResult CORE_CALL EffekseerEffect_Play(
+	CoreEffekseerEffectHandle effectHandle,
+	const CoreEffekseerPlayData* playData,
+	CoreEffekseerInstanceHandle* outInstanceHandle);
+/// <summary>
+/// Effekseer Effect Assetの参照を手放す。再生中のInstanceは終了まで再生を続ける。
+/// </summary>
+/// <param name="effectHandle">対象Effect Asset Handle</param>
+CORE_API void CORE_CALL EffekseerEffect_Destroy(CoreEffekseerEffectHandle effectHandle);
+/// <summary>
+/// Effekseer Instanceの位置を設定する。
+/// </summary>
+/// <param name="instanceHandle">対象Instance Handle</param>
+/// <param name="x">X成分</param>
+/// <param name="y">Y成分</param>
+/// <param name="z">Z成分</param>
+/// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
+CORE_API CoreResult CORE_CALL EffekseerInstance_SetPosition(
+	CoreEffekseerInstanceHandle instanceHandle,
+	float x,
+	float y,
+	float z);
+/// <summary>
+/// Effekseer InstanceのEuler角を設定する。
+/// </summary>
+/// <param name="instanceHandle">対象Instance Handle</param>
+/// <param name="xDegrees">X軸のEuler角、度</param>
+/// <param name="yDegrees">Y軸のEuler角、度</param>
+/// <param name="zDegrees">Z軸のEuler角、度</param>
+/// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
+CORE_API CoreResult CORE_CALL EffekseerInstance_SetRotation(
+	CoreEffekseerInstanceHandle instanceHandle,
+	float xDegrees,
+	float yDegrees,
+	float zDegrees);
+/// <summary>
+/// Effekseer Instanceの拡大率を設定する。
+/// </summary>
+/// <param name="instanceHandle">対象Instance Handle</param>
+/// <param name="x">X方向の拡大率（0より大きい値）</param>
+/// <param name="y">Y方向の拡大率（0より大きい値）</param>
+/// <param name="z">Z方向の拡大率（0より大きい値）</param>
+/// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
+CORE_API CoreResult CORE_CALL EffekseerInstance_SetScale(
+	CoreEffekseerInstanceHandle instanceHandle,
+	float x,
+	float y,
+	float z);
+/// <summary>
+/// Effekseer Instance単位の再生速度を設定する。0で停止し、1が通常速度。
+/// </summary>
+/// <param name="instanceHandle">対象Instance Handle</param>
+/// <param name="speed">再生速度（有限で0以上）</param>
+/// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
+CORE_API CoreResult CORE_CALL EffekseerInstance_SetSpeed(
+	CoreEffekseerInstanceHandle instanceHandle,
+	float speed);
+/// <summary>
+/// Effekseer Instanceが再生中かどうかを確認する。
+/// </summary>
+/// <param name="instanceHandle">対象Instance Handle</param>
+/// <param name="outIsPlaying">再生中なら1を書き込む出力先</param>
+/// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
+CORE_API CoreResult CORE_CALL EffekseerInstance_IsPlaying(
+	CoreEffekseerInstanceHandle instanceHandle,
+	int32_t* outIsPlaying);
+/// <summary>
+/// Effekseer Instanceを即座に停止する。
+/// </summary>
+/// <param name="instanceHandle">対象Instance Handle</param>
+/// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
+CORE_API CoreResult CORE_CALL EffekseerInstance_Stop(CoreEffekseerInstanceHandle instanceHandle);
+/// <summary>
+/// Effekseer Instanceの操作用Handleを破棄する。再生は止めないため、終了まで流す演出ではStopを呼ばずに破棄する。
+/// </summary>
+/// <param name="instanceHandle">対象Instance Handle</param>
+CORE_API void CORE_CALL EffekseerInstance_Destroy(CoreEffekseerInstanceHandle instanceHandle);
+/// <summary>
+/// Effekseerで再生中のInstanceをすべて停止する。
+/// </summary>
+/// <param name="coreHandle">操作対象CoreのOpaque Handle</param>
+/// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
+CORE_API CoreResult CORE_CALL Effekseer_StopAll(CoreHandle coreHandle);
+/// <summary>
+/// Effekseerで再生中のすべてのInstanceを一時停止または再開する（ヒットストップ用）。
+/// </summary>
+/// <param name="coreHandle">操作対象CoreのOpaque Handle</param>
+/// <param name="paused">一時停止する場合は1、再開する場合は0</param>
+/// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
+CORE_API CoreResult CORE_CALL Effekseer_SetAllPaused(CoreHandle coreHandle, int32_t paused);
 /// <summary>
 /// Coreの対象を破棄する。
 /// </summary>

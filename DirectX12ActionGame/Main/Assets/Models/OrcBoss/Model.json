@@ -1,0 +1,113 @@
+{
+  "path": "Models/OrcBoss/OrcBoss.fbx",
+  "materials": {
+    "OrcSkin": {
+      "diffuseColor": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "shadeColor": [
+        0.5,
+        0.5,
+        0.5,
+        1.0
+      ],
+      "shadowThreshold": 0.5,
+      "shadowSmoothness": 0.1,
+      "textures": {
+        "base": "Textures/OrcSkin_Base.png",
+        "normal": "Textures/OrcSkin_Normal.png"
+      }
+    },
+    "OrcPants": {
+      "diffuseColor": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "shadeColor": [
+        0.5,
+        0.5,
+        0.5,
+        1.0
+      ],
+      "shadowThreshold": 0.5,
+      "shadowSmoothness": 0.1,
+      "textures": {
+        "base": "Textures/OrcPants_Base.png",
+        "normal": "Textures/OrcPants_Normal.png"
+      }
+    },
+    "OrcSkirt": {
+      "diffuseColor": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "shadeColor": [
+        0.5,
+        0.5,
+        0.5,
+        1.0
+      ],
+      "shadowThreshold": 0.5,
+      "shadowSmoothness": 0.1,
+      "textures": {
+        "base": "Textures/OrcSkirt_Base.png",
+        "normal": "Textures/OrcSkirt_Normal.png"
+      }
+    },
+    "OrcAxe": {
+      "diffuseColor": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "shadeColor": [
+        0.5,
+        0.5,
+        0.5,
+        1.0
+      ],
+      "shadowThreshold": 0.5,
+      "shadowSmoothness": 0.1,
+      "textures": {
+        "base": "Textures/OrcAxe_Base.png",
+        "normal": "Textures/OrcAxe_Normal.png"
+      }
+    },
+    "OrcEye": {
+      "diffuseColor": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "shadeColor": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "OrcIris": {
+      "diffuseColor": [
+        1.0,
+        1.0,
+        0.0,
+        1.0
+      ],
+      "shadeColor": [
+        1.0,
+        1.0,
+        0.0,
+        1.0
+      ]
+    }
+  }
+}

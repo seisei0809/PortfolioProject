@@ -33,10 +33,6 @@ internal sealed class PlayerActionContext {
     /// </summary>
     public PlayerAirborne Airborne { get; }
     /// <summary>
-    /// AirStateの部品を取得する。
-    /// </summary>
-    public PlayerAirState AirState => States.AirState;
-    /// <summary>
     /// LocomotionStateの部品を取得する。
     /// </summary>
     public PlayerLocomotionState LocomotionState => States.LocomotionState;
@@ -127,40 +123,6 @@ internal sealed class PlayerActionContext {
     private CombatRegistry Registry { get; }
 
     /// <summary>
-    /// コンボ終了処理を挟んで状態を切り替える。
-    /// </summary>
-    /// <param name = "next">次の状態</param>
-    public void ChangeState(IState<PlayerStateLifetime> next) {
-
-        // Timelineから離れる時だけコンボと足場を終える。
-        if (_machine.Current is TimelineActionState && next is not TimelineActionState) {
-
-            Combo.Finish(Profile.ComboCooldownSeconds, Profile.HeavyComboCooldownSeconds);
-            Input.AttackBuffer?.Clear();
-            Input.HeavyBuffer?.Clear();
-            EndAirPlatform();
-
-        }
-
-        _machine.Change(next);
-
-    }
-
-    /// <summary>
-    /// 空中足場を消し、重力を再開する。コンボの使用権は戻さない。
-    /// </summary>
-    internal void EndAirPlatform() {
-
-        Platform?.Hide();
-        Airborne.EndPlatform();
-        if (IsRuntimeReady) {
-
-            Motor.SuspendGravity = false;
-
-        }
-
-    }
-    /// <summary>
     /// 検証済みBuilderの値を、このPlayerActionContextへ固定する。
     /// </summary>
     /// <param name = "builder">必須項目を確認した構築設定</param>
@@ -198,6 +160,41 @@ internal sealed class PlayerActionContext {
         Platform = platform;
         Elements = elements;
         Registry = registry;
+
+    }
+
+    /// <summary>
+    /// コンボ終了処理を挟んで状態を切り替える。
+    /// </summary>
+    /// <param name = "next">次の状態</param>
+    public void ChangeState(IState<PlayerStateLifetime> next) {
+
+        // コンボと足場を次の通常攻撃や回避へ引き継がない行動へ移る時だけ、コンボと足場を終える。
+        if (_machine.Current is PlayerState { CarriesComboState: true } && next is not PlayerState { CarriesComboState: true }) {
+
+            Combo.Finish();
+            Input.AttackBuffer?.Clear();
+            Input.HeavyBuffer?.Clear();
+            EndAirPlatform();
+
+        }
+
+        _machine.Change(next);
+
+    }
+
+    /// <summary>
+    /// 空中足場を消し、重力を再開する。コンボの使用権は戻さない。
+    /// </summary>
+    internal void EndAirPlatform() {
+
+        Platform?.Hide();
+        Airborne.EndPlatform();
+        if (IsRuntimeReady) {
+
+            Motor.SuspendGravity = false;
+
+        }
 
     }
 

@@ -1,4 +1,5 @@
 ﻿using Seisei3DActionGame.Framework;
+using Seisei3DActionGame.Gameplay;
 
 namespace Seisei3DActionGame.Debugging;
 
@@ -24,11 +25,7 @@ public sealed class FpsLogger : Component {
     /// </summary>
     public override void Start() {
 
-        if (!float.IsFinite(intervalSeconds) || intervalSeconds <= 0.0f) {
-
-            throw new InvalidDataException("FpsLogger.IntervalSeconds must be greater than zero.");
-
-        }
+        SettingsValidation.Number(intervalSeconds, "FpsLogger.IntervalSeconds", 0.0f, inclusiveMinimum: false);
 
     }
     /// <summary>

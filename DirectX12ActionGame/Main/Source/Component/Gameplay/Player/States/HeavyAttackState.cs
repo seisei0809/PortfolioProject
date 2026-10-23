@@ -1,4 +1,6 @@
-﻿namespace Seisei3DActionGame.Gameplay;
+﻿using System.Numerics;
+
+namespace Seisei3DActionGame.Gameplay;
 
 /// <summary>
 /// 強攻撃の溜め・解放を通常攻撃の共通手順へ追加する。
@@ -21,46 +23,50 @@ internal sealed class HeavyAttackState : AttackState {
     /// 溜めの状態を保持する。
     /// </summary>
     private readonly PlayerHeavyCharge _charge = new();
-    /// <summary>
-    /// 構えへ到達したFrameかを保持する。
-    /// </summary>
-    private bool _enterHold;
-    /// <summary>
-    /// 最大溜め通知済みかを保持する。
-    /// </summary>
-    private bool _chargeFull;
 
     /// <summary>
-    /// 溜め中と解放中の表情を参照する。
+    /// 溜め中と解放中の表情を参照する。構えと溜めはProfileのvariantsで区別する。
     /// </summary>
-    public override string ExpressionKey => Presentation.For(_charge.Phase.ToString()).Expression;
-    /// <summary>
-    /// 溜めの状態をHUDに表示する。
-    /// </summary>
-    public override string? StatusText => IsCharging ? ChargeFull ? "強溜め 最大!" : "強溜め" : null;
+    public override string ExpressionKey => Presentation.For(ChargeVariant).Expression;
 
     /// <summary>
     /// 強攻撃であることを取得する。
     /// </summary>
     protected override bool IsHeavy => true;
+    /// <summary>
+    /// 溜めの保持中は、Animationの速度を構えの停止に任せて時間倍率へ合わせない。
+    /// </summary>
+    protected override bool AnimationSpeedFrozen => _charge.Phase == HeavyChargePhase.Hold;
 
     /// <summary>
-    /// 溜め中かを取得する。
+    /// 溜めの段階に対応するProfileのvariant名を取得する。ないものは既定の表示を使う。
     /// </summary>
-    internal override bool IsCharging => _charge.Phase == HeavyChargePhase.Hold;
+    private string ChargeVariant => _charge.Phase switch {
+
+        HeavyChargePhase.WindUp => PlayerKeys.Variant.WindUp,
+        HeavyChargePhase.Hold => PlayerKeys.Variant.Hold,
+        _ => string.Empty
+
+    };
     /// <summary>
-    /// 最大溜め通知済みかを取得する。
+    /// 検証済みの依存を、このHeavyAttackStateへ固定する。
     /// </summary>
-    internal override bool ChargeFull => _chargeFull;
+    /// <param name = "builder">必須項目を確認した構築設定</param>
+    private HeavyAttackState(Builder builder) : base(builder.ToAttackDependencies()) {
+
+        _chargeSettings = builder.ChargeSettings;
+        _chargeVisuals = builder.ChargeVisuals;
+        _targeting = builder.Targeting;
+
+    }
 
     /// <summary>
     /// この状態の溜めとTimelineを終了する。
     /// </summary>
-    /// <param name = "owner">行動を所有するCharacterまたはStateのLifecycle</param>
+    /// <param name = "owner">状態が行動を実行するPlayerの共通Lifetime</param>
     public override void Exit(PlayerStateLifetime owner) {
 
         _charge.End();
-        _chargeFull = false;
         _chargeVisuals.EndHeavyChargeVisual();
         base.Exit(owner);
 
@@ -69,7 +75,7 @@ internal sealed class HeavyAttackState : AttackState {
     /// <summary>
     /// 構えから溜める準備をする。
     /// </summary>
-    /// <param name = "owner">行動を所有するCharacterまたはStateのLifecycle</param>
+    /// <param name = "owner">状態が行動を実行するPlayerの共通Lifetime</param>
     protected override void BeginAction(PlayerStateLifetime owner) {
 
         base.BeginAction(owner);
@@ -79,18 +85,17 @@ internal sealed class HeavyAttackState : AttackState {
     /// <summary>
     /// 構え・保持・解放をTimelineの進行前に処理する。
     /// </summary>
-    /// <param name = "owner">行動を所有するCharacterまたはStateのLifecycle</param>
+    /// <param name = "owner">状態が行動を実行するPlayerの共通Lifetime</param>
     /// <param name = "actionDelta">Hit Stopと時間倍率を適用した行動の秒数</param>
     /// <param name = "deltaSeconds">このFrameで進める実時間の秒数</param>
-    /// <returns>進行を停止するか</returns>
-    protected override bool BeforeAdvance(PlayerStateLifetime owner, float actionDelta, ref float deltaSeconds) {
+    /// <returns>このFrameの時間窓の進め方</returns>
+    protected override TimelineFrame BeforeAdvance(PlayerStateLifetime owner, float actionDelta, ref float deltaSeconds) {
 
-        _enterHold = false;
         ActionTimelinePlayer player = _timelinePlayer;
         PlayerHeavyChargeSettings settings = _chargeSettings;
         if (_charge.Phase == HeavyChargePhase.Idle) {
 
-            return false;
+            return TimelineFrame.Advance;
 
         }
 
@@ -98,125 +103,92 @@ internal sealed class HeavyAttackState : AttackState {
         bool held = _input.IsHeavyHeld;
         if (_charge.Phase == HeavyChargePhase.Hold) {
 
-            if (_charge.TryAnnounceFull(Session.HeavyChargeFullSeconds)) {
+            if (_charge.TryAnnounceFull(Bound.Session.HeavyChargeFullSeconds)) {
 
-                _chargeFull = true;
-                _chargeVisuals.PlayHeavyChargeFull(Session.HeavyChargeFullEffect);
+                _chargeVisuals.PlayHeavyChargeFull(Bound.Session.HeavyChargeFullEffect);
 
             }
 
-            if (player.CanCancelInto("dodge") && _input.ConsumeDodge() && _actions.StartDodge()) {
+            if (_actions.TryStartBufferedAction(PlayerActionChoices.DodgeOnly(player))) {
 
-                return true;
+                return TimelineFrame.Stop;
 
             }
 
             if (held) {
 
                 HoldInPlace(owner);
-                return true;
+                return TimelineFrame.Stop;
 
             }
 
             ReleaseCharge(owner, settings);
+            return TimelineFrame.Advance;
 
         }
-        else if (!held) {
+
+        if (!held) {
 
             _charge.End();
-
-        }
-        else {
-
-            float remaining = settings.HoldTime - player.Time;
-            if (deltaSeconds >= remaining) {
-
-                deltaSeconds = MathF.Max(remaining, 0.0f);
-                _enterHold = true;
-
-            }
+            return TimelineFrame.Advance;
 
         }
 
-        return false;
+        // 構えの終わりを今のFrame内に含むなら、その時刻で止めて保持へ入る。
+        float remaining = settings.HoldTime - player.Time;
+        if (deltaSeconds >= remaining) {
+
+            deltaSeconds = MathF.Max(remaining, 0.0f);
+            return TimelineFrame.AdvanceToHold;
+
+        }
+
+        return TimelineFrame.Advance;
 
     }
     /// <summary>
     /// 構えへ到達した時だけAnimationとTimelineを保持する。
     /// </summary>
-    /// <param name = "owner">行動を所有するCharacterまたはStateのLifecycle</param>
+    /// <param name = "owner">状態が行動を実行するPlayerの共通Lifetime</param>
+    /// <param name = "reachedHold">このFrameの進行で構えの保持へ入ったか</param>
     /// <returns>残りの取消処理を止めるか</returns>
-    protected override bool AfterAdvance(PlayerStateLifetime owner) {
+    protected override bool AfterAdvance(PlayerStateLifetime owner, bool reachedHold) {
 
-        if (!_enterHold) {
+        if (!reachedHold) {
 
             return false;
 
         }
 
         _charge.EnterHold();
-        _animation!.SetSpeed(0.0f);
-        _chargeVisuals.BeginHeavyChargeVisual(Session.HeavyChargeEffect);
+        _animation.SetSpeed(0.0f);
+        _chargeVisuals.BeginHeavyChargeVisual(Bound.Session.HeavyChargeEffect);
         return true;
 
     }
 
     /// <summary>
-    /// 検証済みBuilderの値を、このHeavyAttackStateへ固定する。
-    /// </summary>
-    /// <param name = "builder">必須項目を確認した構築設定</param>
-    private HeavyAttackState(Builder builder) : base(new AttackState.Builder().WithTimeline(builder.Timeline).WithComboIndex(builder.ComboIndex).WithTarget(builder.Target).WithAnimation(builder.Animation).WithTimelinePlayer(builder.TimelinePlayer).WithMotion(builder.Motion).WithActions(builder.Actions).WithEvents(builder.Events).WithInput(builder.Input).WithPresentation(builder.Presentation).WithAttack(builder.Attack).Validate()) {
-
-        ActionTimeline timeline = builder.Timeline;
-        int comboIndex = builder.ComboIndex;
-        Character? target = builder.Target;
-        PlayerAnimator animation = builder.Animation;
-        ActionTimelinePlayer timelinePlayer = builder.TimelinePlayer;
-        PlayerMotion motion = builder.Motion;
-        PlayerActionCoordinator actions = builder.Actions;
-        TimelineEventDispatcher events = builder.Events;
-        PlayerInputReader input = builder.Input;
-        PlayerStatePresentation presentation = builder.Presentation;
-        PlayerAttackActions attack = builder.Attack;
-        PlayerHeavyChargeSettings chargeSettings = builder.ChargeSettings;
-        PlayerHeavyChargeVisuals chargeVisuals = builder.ChargeVisuals;
-        PlayerTargeting targeting = builder.Targeting;
-        _chargeSettings = chargeSettings;
-        _chargeVisuals = chargeVisuals;
-        _targeting = targeting;
-
-    }
-    /// <summary>
     /// 溜めている間、その場で止まったままLock-on中の敵（いなければ攻撃の向き先）を向く。
     /// </summary>
-    /// <param name = "owner">行動を所有するCharacterまたはStateのLifecycle</param>
-    private void HoldInPlace(PlayerStateLifetime owner) {
-
-        Character? target = _targeting.LockOnTarget?.Character ?? Target;
-        if (target is not null) {
-
-            _motion.Motor.FaceImmediately(target.Position - _motion.Position);
-
-        }
-
-    }
+    /// <param name = "owner">状態が行動を実行するPlayerの共通Lifetime</param>
+    private void HoldInPlace(PlayerStateLifetime owner) => _motion.FaceToward(_targeting.LockOnTarget?.Character ?? _target);
     /// <summary>
     /// 溜めを終え、止めていたAnimationを再開する。満タンなら強攻撃を大きくする。
     /// </summary>
-    /// <param name = "owner">行動を所有するCharacterまたはStateのLifecycle</param>
+    /// <param name = "owner">状態が行動を実行するPlayerの共通Lifetime</param>
     /// <param name = "settings">読み込み時に検証した行動または描画の設定</param>
     private void ReleaseCharge(PlayerStateLifetime owner, PlayerHeavyChargeSettings settings) {
 
-        Session = Session.WithFullCharge(full: _charge.IsFull(Session.HeavyChargeFullSeconds), charge: settings);
+        _bound = new SessionBound { Session = Bound.Session.WithFullCharge(full: _charge.IsFull(Bound.Session.HeavyChargeFullSeconds), charge: settings) };
         _charge.End();
         _chargeVisuals.EndHeavyChargeVisual();
-        _animation!.SetSpeed(TimelineDefinition.AnimationSpeed * Rate);
+        _animation.SetSpeed(_timelineDefinition.AnimationSpeed * _rate);
         // 満タンの通知とは別に、実際に放つ瞬間にも演出を出す。回避取消や満タン前の解放では出さない。
-        if (Session.IsFull) {
+        if (Bound.Session.IsFull) {
 
             foreach (TimelineEvent releaseEvent in settings.ReleaseEvents) {
 
-                _events!.Dispatch(new TimelineDispatch() { TimelineEvent = releaseEvent, Target = Target });
+                _events.Dispatch(new TimelineDispatch() { TimelineEvent = releaseEvent, Target = _target });
 
             }
 
@@ -237,6 +209,10 @@ internal sealed class HeavyAttackState : AttackState {
         /// ComboIndexを明示的に指定したかを保持する。
         /// </summary>
         private bool _hasComboIndex;
+        /// <summary>
+        /// 今回のコンボ段の0始まりIndexを保持する。
+        /// </summary>
+        private int _comboIndex;
         /// <summary>
         /// 今回の攻撃またはスキルの相手を保持する。
         /// </summary>
@@ -287,61 +263,61 @@ internal sealed class HeavyAttackState : AttackState {
         private PlayerTargeting? _targeting;
 
         /// <summary>
-        /// 行動の時刻とイベントを管理するTimelineを保持する。
+        /// 行動の時刻とイベントを管理するTimelineを取得する。
         /// </summary>
-        internal ActionTimeline Timeline => _timeline!;
+        internal ActionTimeline Timeline => BuilderValidation.Required(_timeline, nameof(Timeline));
         /// <summary>
-        /// 今回のコンボ段の0始まりIndexを保持する。
+        /// 今回のコンボ段の0始まりIndexを取得する。
         /// </summary>
-        internal int ComboIndex { get; private set; }
+        internal int ComboIndex => _comboIndex;
         /// <summary>
-        /// 今回の行動が狙う相手を保持する。
+        /// 今回の行動が狙う相手を取得する。
         /// </summary>
-        internal Character? Target => _target!;
+        internal Character? Target => _target;
         /// <summary>
-        /// Clipを再生するAnimation契約を保持する。
+        /// Clipを再生するAnimation契約を取得する。
         /// </summary>
-        internal PlayerAnimator Animation => _animation!;
+        internal PlayerAnimator Animation => BuilderValidation.Required(_animation, nameof(Animation));
         /// <summary>
-        /// 行動の時刻とイベントを管理するTimelineを保持する。
+        /// 行動の時刻とイベントを管理するTimelineを取得する。
         /// </summary>
-        internal ActionTimelinePlayer TimelinePlayer => _timelinePlayer!;
+        internal ActionTimelinePlayer TimelinePlayer => BuilderValidation.Required(_timelinePlayer, nameof(TimelinePlayer));
         /// <summary>
-        /// 位置・向き・速度を扱う移動契約を保持する。
+        /// 位置・向き・速度を扱う移動契約を取得する。
         /// </summary>
-        internal PlayerMotion Motion => _motion!;
+        internal PlayerMotion Motion => BuilderValidation.Required(_motion, nameof(Motion));
         /// <summary>
-        /// 入力意図を状態遷移へ変換する行動契約を保持する。
+        /// 入力意図を状態遷移へ変換する行動契約を取得する。
         /// </summary>
-        internal PlayerActionCoordinator Actions => _actions!;
+        internal PlayerActionCoordinator Actions => BuilderValidation.Required(_actions, nameof(Actions));
         /// <summary>
-        /// Timelineイベントを登録Handlerへ配信する実行口を保持する。
+        /// Timelineイベントを登録Handlerへ配信する実行口を取得する。
         /// </summary>
-        internal TimelineEventDispatcher Events => _events!;
+        internal TimelineEventDispatcher Events => BuilderValidation.Required(_events, nameof(Events));
         /// <summary>
-        /// 先行入力と移動意図を読み取る入力契約を保持する。
+        /// 先行入力と移動意図を読み取る入力契約を取得する。
         /// </summary>
-        internal PlayerInputReader Input => _input!;
+        internal PlayerInputReader Input => BuilderValidation.Required(_input, nameof(Input));
         /// <summary>
-        /// 表示名・表情または描画部品の所有者を保持する。
+        /// 表示名・表情または描画部品の所有者を取得する。
         /// </summary>
-        internal PlayerStatePresentation Presentation => _presentation!;
+        internal PlayerStatePresentation Presentation => BuilderValidation.Required(_presentation, nameof(Presentation));
         /// <summary>
-        /// 属性と溜めを固定した攻撃条件を作る契約を保持する。
+        /// 属性と溜めを固定した攻撃条件を作る契約を取得する。
         /// </summary>
-        internal PlayerAttackActions Attack => _attack!;
+        internal PlayerAttackActions Attack => BuilderValidation.Required(_attack, nameof(Attack));
         /// <summary>
-        /// 最大溜めの時間・倍率・演出設定を保持する。
+        /// 最大溜めの時間・倍率・演出設定を取得する。
         /// </summary>
-        internal PlayerHeavyChargeSettings ChargeSettings => _chargeSettings!;
+        internal PlayerHeavyChargeSettings ChargeSettings => BuilderValidation.Required(_chargeSettings, nameof(ChargeSettings));
         /// <summary>
-        /// 溜め段階に応じた妖精とParticleの表示契約を保持する。
+        /// 溜め段階に応じた妖精とParticleの表示契約を取得する。
         /// </summary>
-        internal PlayerHeavyChargeVisuals ChargeVisuals => _chargeVisuals!;
+        internal PlayerHeavyChargeVisuals ChargeVisuals => BuilderValidation.Required(_chargeVisuals, nameof(ChargeVisuals));
         /// <summary>
-        /// 射程内の相手とLock-onを解決する照準契約を保持する。
+        /// 射程内の相手とLock-onを解決する照準契約を取得する。
         /// </summary>
-        internal PlayerTargeting Targeting => _targeting!;
+        internal PlayerTargeting Targeting => BuilderValidation.Required(_targeting, nameof(Targeting));
 
         /// <summary>
         /// 行動の時刻とイベントを管理するTimelineを指定する。
@@ -361,7 +337,7 @@ internal sealed class HeavyAttackState : AttackState {
         /// <returns>このBuilder</returns>
         public Builder WithComboIndex(int value) {
 
-            ComboIndex = value;
+            _comboIndex = value;
             _hasComboIndex = true;
             return this;
 
@@ -455,9 +431,9 @@ internal sealed class HeavyAttackState : AttackState {
 
         }
         /// <summary>
-        /// 属性と溜めを固定した攻撃条件を作る契約を指定する。
+        /// 属性と溜めを固定した攻撃条件を指定する。
         /// </summary>
-        /// <param name = "value">属性と溜めを固定した攻撃条件を作る契約</param>
+        /// <param name = "value">属性と溜めを固定した攻撃条件</param>
         /// <returns>このBuilder</returns>
         public Builder WithAttack(PlayerAttackActions value) {
 
@@ -505,93 +481,28 @@ internal sealed class HeavyAttackState : AttackState {
         public HeavyAttackState Build() {
 
             List<string> missing = [];
-            if (_timeline is null) {
-
-                missing.Add(nameof(Timeline));
-
-            }
-
-            if (_animation is null) {
-
-                missing.Add(nameof(Animation));
-
-            }
-
-            if (_timelinePlayer is null) {
-
-                missing.Add(nameof(TimelinePlayer));
-
-            }
-
-            if (_motion is null) {
-
-                missing.Add(nameof(Motion));
-
-            }
-
-            if (_actions is null) {
-
-                missing.Add(nameof(Actions));
-
-            }
-
-            if (_events is null) {
-
-                missing.Add(nameof(Events));
-
-            }
-
-            if (_input is null) {
-
-                missing.Add(nameof(Input));
-
-            }
-
-            if (_presentation is null) {
-
-                missing.Add(nameof(Presentation));
-
-            }
-
-            if (_attack is null) {
-
-                missing.Add(nameof(Attack));
-
-            }
-
-            if (_chargeSettings is null) {
-
-                missing.Add(nameof(ChargeSettings));
-
-            }
-
-            if (_chargeVisuals is null) {
-
-                missing.Add(nameof(ChargeVisuals));
-
-            }
-
-            if (_targeting is null) {
-
-                missing.Add(nameof(Targeting));
-
-            }
-
-            if (!_hasComboIndex) {
-
-                missing.Add(nameof(ComboIndex));
-
-            }
-
-            if (missing.Count > 0) {
-
-                throw new InvalidOperationException("HeavyAttackState.Builder missing: " + string.Join(", ", missing));
-
-            }
-
+            BuilderValidation.RequireValue(missing, nameof(Timeline), _timeline);
+            BuilderValidation.RequireValue(missing, nameof(Animation), _animation);
+            BuilderValidation.RequireValue(missing, nameof(TimelinePlayer), _timelinePlayer);
+            BuilderValidation.RequireValue(missing, nameof(Motion), _motion);
+            BuilderValidation.RequireValue(missing, nameof(Actions), _actions);
+            BuilderValidation.RequireValue(missing, nameof(Events), _events);
+            BuilderValidation.RequireValue(missing, nameof(Input), _input);
+            BuilderValidation.RequireValue(missing, nameof(Presentation), _presentation);
+            BuilderValidation.RequireValue(missing, nameof(Attack), _attack);
+            BuilderValidation.RequireValue(missing, nameof(ChargeSettings), _chargeSettings);
+            BuilderValidation.RequireValue(missing, nameof(ChargeVisuals), _chargeVisuals);
+            BuilderValidation.RequireValue(missing, nameof(Targeting), _targeting);
+            BuilderValidation.RequireFlag(missing, nameof(ComboIndex), _hasComboIndex);
+            BuilderValidation.ThrowIfMissing("HeavyAttackState.Builder", missing);
             return new HeavyAttackState(this);
 
         }
+        /// <summary>
+        /// 段の共通の依存と攻撃条件を、AttackStateへ渡す形に詰め直す。
+        /// </summary>
+        /// <returns>段の依存と攻撃条件</returns>
+        internal AttackDependencies ToAttackDependencies() => new(new TimelineActionDependencies() { Timeline = Timeline, Target = _target, Direction = Vector3.Zero, Animation = Animation, TimelinePlayer = TimelinePlayer, Motion = Motion, Actions = Actions, Events = Events, Input = Input, Presentation = Presentation }, ComboIndex, Attack);
 
         /// <summary>
         /// HeavyAttackStateの生成手順を、型付き開始引数と一緒に登録する。

@@ -1,9 +1,0 @@
-{
-  "shader": {
-    "builtin": "Phong"
-  },
-  "textures": {},
-  "parameters": {
-    "DiffuseColor": [0.5, 0.5, 0.5, 1.0]
-  }
-}

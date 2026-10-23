@@ -42,7 +42,6 @@ internal sealed class FacePoseBlender {
     /// 現在の表情名を取得する。
     /// </summary>
     internal string Expression => _expression;
-
     /// <summary>
     /// 設定を保持しneutralから始める。
     /// </summary>

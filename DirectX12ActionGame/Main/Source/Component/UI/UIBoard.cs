@@ -23,6 +23,14 @@ public enum UIAnchor {
 public sealed class UIBoard {
 
     /// <summary>
+    /// Reference Widthを取得する。
+    /// </summary>
+    public float ReferenceWidth { get; }
+    /// <summary>
+    /// Reference Heightを取得する。
+    /// </summary>
+    public float ReferenceHeight { get; }
+    /// <summary>
     /// UIBoardを初期化する。
     /// </summary>
     /// <param name = "referenceWidth">UI Reference Resolutionの幅（pixel）</param>
@@ -39,16 +47,6 @@ public sealed class UIBoard {
         ReferenceHeight = referenceHeight;
 
     }
-
-    /// <summary>
-    /// Reference Widthを取得する。
-    /// </summary>
-    public float ReferenceWidth { get; }
-    /// <summary>
-    /// Reference Heightを取得する。
-    /// </summary>
-    public float ReferenceHeight { get; }
-
     /// <summary>
     /// Reference ResolutionとAnchorから現在Client SizeのScreen Positionへ変換する。
     /// </summary>
@@ -99,6 +97,8 @@ public sealed class UIBoard {
         UIAnchor.BottomLeft => (0.0f, currentHeight),
         UIAnchor.BottomCenter => (currentWidth * 0.5f, currentHeight),
         UIAnchor.BottomRight => (currentWidth, currentHeight),
-        _ => throw new ArgumentOutOfRangeException(nameof(anchor))};
+        _ => throw new ArgumentOutOfRangeException(nameof(anchor))
+
+    };
 
 }

@@ -13,7 +13,6 @@ public sealed class ScreenEffectTimelineEvent : TimelineEvent {
     /// 実再生尺を取得または設定する。nullならScreen JSONの基準尺。
     /// </summary>
     public float? Duration { get; set; }
-
     /// <summary>
     /// 種類IDを初期化する。
     /// </summary>

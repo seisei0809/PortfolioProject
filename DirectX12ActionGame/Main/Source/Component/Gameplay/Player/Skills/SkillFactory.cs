@@ -17,13 +17,13 @@ internal static class SkillFactory {
     /// <summary>
     /// 登録された設定型を取得する。
     /// </summary>
-    /// <param name = "type">登録表で選択する実装の識別子</param>
+    /// <param name = "type">スキルの種類名（JSONのtype）</param>
     /// <returns>派生設定型</returns>
     internal static Type SettingsType(string type) => s_settings.TryGetValue(type, out Type? result) ? result : throw new InvalidDataException($"Unknown skill type: {type}. Available: {string.Join(", ", s_settings.Keys)}");
     /// <summary>
     /// 登録された生成Strategyでスキルを作る。
     /// </summary>
-    /// <param name = "context">Core・Asset・Input・Sceneの共有サービス</param>
+    /// <param name = "context">スキルが使う実行文脈</param>
     /// <param name = "settings">読み込み時に検証した行動または描画の設定</param>
     /// <returns>独立スキル</returns>
     internal static PlayerSkill Create(PlayerSkillContext context, SkillSettings settings) => s_factories.TryGetValue(settings.Type, out Func<PlayerSkillContext, SkillSettings, PlayerSkill>? factory) ? factory(context, settings) : throw new InvalidDataException($"Unknown skill type: {settings.Type}");

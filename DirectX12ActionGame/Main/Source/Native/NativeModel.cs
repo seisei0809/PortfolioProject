@@ -136,6 +136,11 @@ internal unsafe sealed class NativeModel : IDisposable {
     /// <param name = "enabled">Native Resourceを有効にするか</param>
     internal void SetEnabled(bool enabled) => CoreException.ThrowIfFailed(NativeMethods.Model_SetEnabled(Handle, enabled ? 1 : 0));
     /// <summary>
+    /// このModelが投影デカールを受けるかを設定する。
+    /// </summary>
+    /// <param name="receivesDecals">投影を受けるか</param>
+    internal void SetReceivesDecals(bool receivesDecals) => CoreException.ThrowIfFailed(NativeMethods.Model_SetReceivesDecals(Handle, receivesDecals ? 1 : 0));
+    /// <summary>
     /// Animationを設定する。
     /// </summary>
     /// <param name = "clipName">Model内のAnimation Take名</param>
@@ -161,6 +166,20 @@ internal unsafe sealed class NativeModel : IDisposable {
         }
 
         CoreException.ThrowIfFailed(NativeMethods.Model_SetAnimationPlayback(Handle, loop ? 1 : 0, speed));
+
+    }
+    /// <summary>
+    /// 現在Clipの指定秒へ移り、切替中の補間と揺れ物を再同期する。
+    /// </summary>
+    /// <param name="seconds">0以上の有限秒</param>
+    internal void SetAnimationTime(float seconds) {
+
+        if (!float.IsFinite(seconds) || seconds < 0) {
+
+            throw new ArgumentOutOfRangeException(nameof(seconds));
+
+        }
+        CoreException.ThrowIfFailed(NativeMethods.Model_SetAnimationTime(Handle, seconds));
 
     }
     /// <summary>
@@ -286,7 +305,7 @@ internal unsafe sealed class NativeModel : IDisposable {
         int index = 0;
         try {
 
-            foreach ((string name, float weight)in weights) {
+            foreach ((string name, float weight) in weights) {
 
                 ArgumentException.ThrowIfNullOrWhiteSpace(name);
                 if (!float.IsFinite(weight) || weight < 0 || weight > 1) {

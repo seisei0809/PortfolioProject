@@ -5,11 +5,11 @@
   "referenceWidth": 1280,
   "referenceHeight": 720,
   "windowMode": "Windowed",
-  "vSync": true,
+  "vSync": false,
   "backBufferCount": 2,
-  "shadowMapSize": 4096,
+  "shadowMapSize": 1536,
   "assetPack": "GameAssets.pack",
-  "scene": "Scenes/CombatTraining.scene.json",
+  "scene": "Scenes/BossBattle.scene.json",
   "inputActions": "Input/InputActions.json",
   "physics": {
     "gravity": [
@@ -35,11 +35,14 @@
     "bloomKnee": 0.5,
     "bloomStrength": 0.3,
     "bloomBlurScale": 3.0,
-    "directionalShadowDistance": 30.0,
+    "directionalShadowDistance": 60.0,
+    "directionalShadowViewDistance": 120.0,
+    "directionalShadowNearSplit": 20.0,
+    "directionalShadowMiddleSplit": 50.0,
+    "directionalShadowBlendFraction": 0.1,
     "directionalShadowSize": 30.0,
     "directionalShadowNearZ": 0.1,
-    "directionalShadowFarZ": 70.0,
-    "directionalShadowStrength": 0.9,
+    "directionalShadowFarZ": 240.0,
     "debugUiEnabled": false,
     "physicsDebugDrawEnabled": false
   }

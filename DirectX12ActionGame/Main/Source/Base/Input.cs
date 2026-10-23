@@ -1,4 +1,5 @@
-﻿using System.Numerics;
+﻿using Seisei3DActionGame.Gameplay;
+using System.Numerics;
 using Seisei3DActionGame.Data;
 using Seisei3DActionGame.Native;
 
@@ -43,7 +44,7 @@ public readonly record struct GamepadState(bool Connected, GamepadButton Buttons
 /// <summary>
 /// Coreが収集したDevice入力とJSON Action MapをGameplay Component向けに公開する。
 /// </summary>
-public sealed class Input {
+public sealed class Input : IInputDeviceReader {
 
     /// <summary>
     /// Coreを保持する。
@@ -64,24 +65,6 @@ public sealed class Input {
     public IReadOnlyCollection<InputActionMap> ActionMaps => _actionMaps.Values;
 
     /// <summary>
-    /// Key Downかどうかを確認する。
-    /// </summary>
-    /// <param name = "virtualKey">Win32 Virtual-Key Code</param>
-    /// <returns>条件を満たす場合はtrueを返す。</returns>
-    public bool IsKeyDown(int virtualKey) => _core.IsKeyDown(virtualKey);
-    /// <summary>
-    /// Key Pressedかどうかを確認する。
-    /// </summary>
-    /// <param name = "virtualKey">Win32 Virtual-Key Code</param>
-    /// <returns>条件を満たす場合はtrueを返す。</returns>
-    public bool IsKeyPressed(int virtualKey) => _core.IsKeyPressed(virtualKey);
-    /// <summary>
-    /// Key Releasedかどうかを確認する。
-    /// </summary>
-    /// <param name = "virtualKey">Win32 Virtual-Key Code</param>
-    /// <returns>条件を満たす場合はtrueを返す。</returns>
-    public bool IsKeyReleased(int virtualKey) => _core.IsKeyReleased(virtualKey);
-    /// <summary>
     /// 指定Gamepad Slotの現在状態を取得する。
     /// </summary>
     /// <param name = "gamepadIndex">0始まりのGamepad Slot</param>
@@ -90,6 +73,27 @@ public sealed class Input {
 
         NativeGamepadState state = _core.GetGamepadState(gamepadIndex);
         return new GamepadState(state.Connected, (GamepadButton)state.Buttons, (GamepadButton)state.PressedButtons, (GamepadButton)state.ReleasedButtons, state.LeftStick, state.RightStick, state.LeftTrigger, state.RightTrigger);
+
+    }
+    /// <summary>
+    /// 接続中の全Gamepadを指定の強さで振動させる。強さ0で止まる。
+    /// </summary>
+    /// <param name = "lowFrequency">低周波モーターの強さ（0から1）</param>
+    /// <param name = "highFrequency">高周波モーターの強さ（0から1）</param>
+    /// <param name = "seconds">振動の持続時間（秒、0より大きい有限値）</param>
+    public void SetGamepadRumble(float lowFrequency, float highFrequency, float seconds) {
+
+        ValidateRumbleIntensity(lowFrequency, nameof(lowFrequency));
+        ValidateRumbleIntensity(highFrequency, nameof(highFrequency));
+        if (!float.IsFinite(seconds) || seconds <= 0.0f) {
+
+            throw new ArgumentOutOfRangeException(nameof(seconds), seconds, "Rumble duration must be a finite number greater than 0.");
+
+        }
+
+        // 持続時間をミリ秒へ丸め、Native側のUInt32に収まる範囲に抑える。
+        double milliseconds = Math.Round(Math.Min(seconds * 1000.0, uint.MaxValue));
+        _core.SetGamepadRumble(lowFrequency, highFrequency, (uint)milliseconds);
 
     }
     /// <summary>
@@ -104,15 +108,7 @@ public sealed class Input {
 
     }
     /// <summary>
-    /// Action Map名とAction名からInput Actionを取得する。
-    /// </summary>
-    /// <param name = "actionMapName">Action Map名</param>
-    /// <param name = "actionName">Action名</param>
-    /// <returns>一致したInput Actionを返す。</returns>
-    public InputAction GetAction(string actionMapName, string actionName) => GetActionMap(actionMapName).GetAction(actionName);
-
-    /// <summary>
-    /// Inputを初期化する。
+    /// Inputを初期化し、Action Map定義を解析する。
     /// </summary>
     /// <param name = "core">Native Core Runtime</param>
     /// <param name = "actionMapJson">Action Map定義JSON</param>
@@ -123,102 +119,48 @@ public sealed class Input {
 
     }
     /// <summary>
-    /// 1Bindingの現在値とFrame変化を読み取る。
+    /// Mouse Deltaを取得する。
     /// </summary>
-    /// <param name = "binding">読み取るBinding定義</param>
-    /// <returns>読み取ったControl状態を返す。</returns>
-    internal InputControlSample ReadBinding(InputBindingDefinition binding) {
-
-        ArgumentNullException.ThrowIfNull(binding);
-        string path = binding.Path.Trim();
-        if (path.StartsWith("<Keyboard>/", StringComparison.OrdinalIgnoreCase)) {
-
-            int virtualKey = ResolveKeyboardControl(path["<Keyboard>/".Length..]);
-            bool down = IsKeyDown(virtualKey);
-            return new InputControlSample(down ? 1.0f : 0.0f, Vector2.Zero, down, IsKeyPressed(virtualKey), IsKeyReleased(virtualKey));
-
-        }
-
-        if (path.Equals("<Mouse>/delta", StringComparison.OrdinalIgnoreCase)) {
-
-            return new InputControlSample(0.0f, MouseDelta, false, false, false);
-
-        }
-
-        if (path.StartsWith("<Mouse>/", StringComparison.OrdinalIgnoreCase)) {
-
-            return ReadMouseBinding(path["<Mouse>/".Length..]);
-
-        }
-
-        if (path.StartsWith("<Gamepad>/", StringComparison.OrdinalIgnoreCase)) {
-
-            return ReadGamepadBinding(path["<Gamepad>/".Length..], binding);
-
-        }
-
-        throw new InvalidDataException($"Unsupported input binding path: {binding.Path}");
-
-    }
+    /// <returns>Mouse移動量を返す。</returns>
+    Vector2 IInputDeviceReader.GetMouseDelta() => MouseDelta;
     /// <summary>
-    /// Binding PathとAction Value Typeの組み合わせを起動時に検証する。
+    /// Virtual-Key Codeが押されているかを確認する。
     /// </summary>
-    /// <param name = "binding">検証するBinding定義</param>
-    /// <param name = "actionType">Bindingを所有するAction Value Type</param>
-    internal void ValidateBinding(InputBindingDefinition binding, InputActionValueType actionType) {
+    /// <param name = "virtualKey">Win32 Virtual-Key Code</param>
+    /// <returns>押されている場合はtrueを返す。</returns>
+    bool IInputDeviceReader.IsKeyDown(int virtualKey) => _core.IsKeyDown(virtualKey);
+    /// <summary>
+    /// Virtual-Key CodeがこのFrameで押されたかを確認する。
+    /// </summary>
+    /// <param name = "virtualKey">Win32 Virtual-Key Code</param>
+    /// <returns>このFrameで押された場合はtrueを返す。</returns>
+    bool IInputDeviceReader.IsKeyPressed(int virtualKey) => _core.IsKeyPressed(virtualKey);
+    /// <summary>
+    /// Virtual-Key CodeがこのFrameで離されたかを確認する。
+    /// </summary>
+    /// <param name = "virtualKey">Win32 Virtual-Key Code</param>
+    /// <returns>このFrameで離された場合はtrueを返す。</returns>
+    bool IInputDeviceReader.IsKeyReleased(int virtualKey) => _core.IsKeyReleased(virtualKey);
+    /// <summary>
+    /// 指定Gamepad Slotの現在状態を取得する。
+    /// </summary>
+    /// <param name = "gamepadIndex">0始まりのGamepad Slot</param>
+    /// <returns>Gamepadの現在状態を返す。</returns>
+    GamepadState IInputDeviceReader.GetGamepadState(int gamepadIndex) => GetGamepadState(gamepadIndex);
+    /// <summary>
+    /// 振動の強さが0から1までの有限値か検証する。
+    /// </summary>
+    /// <param name = "value">検証する強さ</param>
+    /// <param name = "paramName">引数名</param>
+    private static void ValidateRumbleIntensity(float value, string paramName) {
 
-        ArgumentNullException.ThrowIfNull(binding);
-        InputControlValueType controlType = ResolveBindingValueType(binding);
-        string part = binding.Part.Trim();
-        switch (actionType) {
+        if (!float.IsFinite(value) || value < 0.0f || value > 1.0f) {
 
-            case InputActionValueType.Button:
-                if (controlType != InputControlValueType.Button || part.Length != 0) {
-
-                    throw new InvalidDataException($"Button action needs a button binding without a composite part: {binding.Path}");
-
-                }
-
-                break;
-            case InputActionValueType.Axis1D:
-                if (controlType == InputControlValueType.Axis2D) {
-
-                    throw new InvalidDataException($"Axis1D action cannot read a 2D control directly: {binding.Path}");
-
-                }
-
-                _ = InputAction.ResolveAxisDirection(part);
-                break;
-            case InputActionValueType.Axis2D:
-                if (part.Length == 0) {
-
-                    if (controlType != InputControlValueType.Axis2D) {
-
-                        throw new InvalidDataException($"Axis2D action needs a 2D control or a named composite part: {binding.Path}");
-
-                    }
-
-                }
-                else {
-
-                    if (controlType == InputControlValueType.Axis2D) {
-
-                        throw new InvalidDataException($"Axis2D vector controls cannot also use a composite part: {binding.Path}");
-
-                    }
-
-                    _ = InputAction.ResolveVectorPart(part);
-
-                }
-
-                break;
-            default:
-                throw new InvalidDataException($"Unsupported input action type: {actionType}");
+            throw new ArgumentOutOfRangeException(paramName, value, "Rumble intensity must be a finite number from 0 to 1.");
 
         }
 
     }
-
     /// <summary>
     /// JSONからAction Map一覧を読み込む。
     /// </summary>
@@ -228,11 +170,8 @@ public sealed class Input {
 
         ArgumentException.ThrowIfNullOrWhiteSpace(json);
         InputActionAssetDefinition asset = DataSerializer.Deserialize<InputActionAssetDefinition>(json);
-        if (asset.ActionMaps is null || asset.ActionMaps.Count == 0) {
-
-            throw new InvalidDataException("Input Action JSON needs at least one action map.");
-
-        }
+        SettingsValidation.NotNull(asset.ActionMaps, "actionMaps", "at least one action map required");
+        SettingsValidation.Require(asset.ActionMaps.Count > 0, "actionMaps", "at least one action map required");
 
         Dictionary<string, InputActionMap> actionMaps = new(StringComparer.OrdinalIgnoreCase);
         foreach (InputActionMapDefinition definition in asset.ActionMaps) {
@@ -247,317 +186,6 @@ public sealed class Input {
         }
 
         return actionMaps;
-
-    }
-    /// <summary>
-    /// Gamepad Bindingを読み取る。
-    /// </summary>
-    /// <param name = "control">Gamepad Control名</param>
-    /// <param name = "binding">Binding設定</param>
-    /// <returns>読み取ったControl状態を返す。</returns>
-    private InputControlSample ReadGamepadBinding(string control, InputBindingDefinition binding) {
-
-        GamepadState state = GetGamepadState(binding.Gamepad);
-        if (control.Equals("leftStick", StringComparison.OrdinalIgnoreCase)) {
-
-            if (!state.Connected) {
-
-                return default;
-
-            }
-
-            return new InputControlSample(0.0f, ApplyRadialDeadzone(state.LeftStick, binding.Deadzone), false, false, false);
-
-        }
-
-        if (control.Equals("leftStick/x", StringComparison.OrdinalIgnoreCase)) {
-
-            if (!state.Connected) {
-
-                return default;
-
-            }
-
-            return CreateSignedAxisSample(ApplyRadialDeadzone(state.LeftStick, binding.Deadzone).X);
-
-        }
-
-        if (control.Equals("leftStick/y", StringComparison.OrdinalIgnoreCase)) {
-
-            if (!state.Connected) {
-
-                return default;
-
-            }
-
-            return CreateSignedAxisSample(ApplyRadialDeadzone(state.LeftStick, binding.Deadzone).Y);
-
-        }
-
-        if (control.Equals("rightStick", StringComparison.OrdinalIgnoreCase)) {
-
-            if (!state.Connected) {
-
-                return default;
-
-            }
-
-            return new InputControlSample(0.0f, ApplyRadialDeadzone(state.RightStick, binding.Deadzone), false, false, false);
-
-        }
-
-        if (control.Equals("rightStick/x", StringComparison.OrdinalIgnoreCase)) {
-
-            if (!state.Connected) {
-
-                return default;
-
-            }
-
-            return CreateSignedAxisSample(ApplyRadialDeadzone(state.RightStick, binding.Deadzone).X);
-
-        }
-
-        if (control.Equals("rightStick/y", StringComparison.OrdinalIgnoreCase)) {
-
-            if (!state.Connected) {
-
-                return default;
-
-            }
-
-            return CreateSignedAxisSample(ApplyRadialDeadzone(state.RightStick, binding.Deadzone).Y);
-
-        }
-
-        if (control.Equals("leftTrigger", StringComparison.OrdinalIgnoreCase)) {
-
-            if (!state.Connected) {
-
-                return default;
-
-            }
-
-            return CreateAxisSample(state.LeftTrigger, binding.Deadzone);
-
-        }
-
-        if (control.Equals("rightTrigger", StringComparison.OrdinalIgnoreCase)) {
-
-            if (!state.Connected) {
-
-                return default;
-
-            }
-
-            return CreateAxisSample(state.RightTrigger, binding.Deadzone);
-
-        }
-
-        GamepadButton button = ResolveGamepadButton(control);
-        return new InputControlSample((state.Buttons & button) != 0 ? 1.0f : 0.0f, Vector2.Zero, (state.Buttons & button) != 0, (state.PressedButtons & button) != 0, (state.ReleasedButtons & button) != 0);
-
-    }
-    /// <summary>
-    /// Binding Pathが返す値の種類を判定し、Control名も検証する。
-    /// </summary>
-    /// <param name = "binding">検証するBinding定義</param>
-    /// <returns>Controlが返す値の種類を返す。</returns>
-    private static InputControlValueType ResolveBindingValueType(InputBindingDefinition binding) {
-
-        string path = binding.Path.Trim();
-        if (path.StartsWith("<Keyboard>/", StringComparison.OrdinalIgnoreCase)) {
-
-            _ = ResolveKeyboardControl(path["<Keyboard>/".Length..]);
-            return InputControlValueType.Button;
-
-        }
-
-        if (path.StartsWith("<Mouse>/", StringComparison.OrdinalIgnoreCase)) {
-
-            string control = path["<Mouse>/".Length..];
-            if (control.Equals("delta", StringComparison.OrdinalIgnoreCase)) {
-
-                return InputControlValueType.Axis2D;
-
-            }
-
-            if (control.Equals("delta/x", StringComparison.OrdinalIgnoreCase) || control.Equals("delta/y", StringComparison.OrdinalIgnoreCase)) {
-
-                return InputControlValueType.Axis1D;
-
-            }
-
-            _ = ResolveMouseButton(control);
-            return InputControlValueType.Button;
-
-        }
-
-        if (path.StartsWith("<Gamepad>/", StringComparison.OrdinalIgnoreCase)) {
-
-            string control = path["<Gamepad>/".Length..];
-            if (control.Equals("leftStick", StringComparison.OrdinalIgnoreCase) || control.Equals("rightStick", StringComparison.OrdinalIgnoreCase)) {
-
-                return InputControlValueType.Axis2D;
-
-            }
-
-            if (control.Equals("leftStick/x", StringComparison.OrdinalIgnoreCase) || control.Equals("leftStick/y", StringComparison.OrdinalIgnoreCase) || control.Equals("rightStick/x", StringComparison.OrdinalIgnoreCase) || control.Equals("rightStick/y", StringComparison.OrdinalIgnoreCase) || control.Equals("leftTrigger", StringComparison.OrdinalIgnoreCase) || control.Equals("rightTrigger", StringComparison.OrdinalIgnoreCase)) {
-
-                return InputControlValueType.Axis1D;
-
-            }
-
-            _ = ResolveGamepadButton(control);
-            return InputControlValueType.Button;
-
-        }
-
-        throw new InvalidDataException($"Unsupported input binding path: {binding.Path}");
-
-    }
-    /// <summary>
-    /// Keyboard Control名をWin32 Virtual-Key Codeへ変換する。
-    /// </summary>
-    /// <param name = "control">Keyboard Control名</param>
-    /// <returns>Win32 Virtual-Key Codeを返す。</returns>
-    private static int ResolveKeyboardControl(string control) {
-
-        if (control.Length == 1) {
-
-            char character = char.ToUpperInvariant(control[0]);
-            if (character is >= 'A' and <= 'Z' or >= '0' and <= '9') {
-
-                return character;
-
-            }
-
-        }
-
-        return control.ToLowerInvariant() switch {
-
-            "escape" => KeyCode.Escape,
-            "space" => KeyCode.Space,
-            "enter" => KeyCode.Enter,
-            "tab" => KeyCode.Tab,
-            "leftarrow" => KeyCode.LeftArrow,
-            "rightarrow" => KeyCode.RightArrow,
-            "uparrow" => KeyCode.UpArrow,
-            "downarrow" => KeyCode.DownArrow,
-            "leftshift" => KeyCode.LeftShift,
-            "rightshift" => KeyCode.RightShift,
-            _ => throw new InvalidDataException($"Unsupported keyboard control: {control}")};
-
-    }
-    /// <summary>
-    /// Gamepad Control名をButtonへ変換する。
-    /// </summary>
-    /// <param name = "control">Gamepad Control名</param>
-    /// <returns>対応するButtonを返す。</returns>
-    private static GamepadButton ResolveGamepadButton(string control) => control.ToLowerInvariant() switch {
-
-        "dpadup" => GamepadButton.DPadUp,
-        "dpaddown" => GamepadButton.DPadDown,
-        "dpadleft" => GamepadButton.DPadLeft,
-        "dpadright" => GamepadButton.DPadRight,
-        "menu" => GamepadButton.Menu,
-        "view" => GamepadButton.View,
-        "leftstickbutton" => GamepadButton.LeftStick,
-        "rightstickbutton" => GamepadButton.RightStick,
-        "leftshoulder" => GamepadButton.LeftShoulder,
-        "rightshoulder" => GamepadButton.RightShoulder,
-        "buttonsouth" => GamepadButton.ButtonSouth,
-        "buttoneast" => GamepadButton.ButtonEast,
-        "buttonwest" => GamepadButton.ButtonWest,
-        "buttonnorth" => GamepadButton.ButtonNorth,
-        _ => throw new InvalidDataException($"Unsupported gamepad control: {control}")};
-    /// <summary>
-    /// Mouse Control名をWin32 Virtual-Key Codeへ変換する。
-    /// </summary>
-    /// <param name = "control">Mouse Control名</param>
-    /// <returns>Win32 Virtual-Key Codeを返す。</returns>
-    private static int ResolveMouseButton(string control) => control.ToLowerInvariant() switch {
-
-        "leftbutton" => KeyCode.MouseLeft,
-        "rightbutton" => KeyCode.MouseRight,
-        "middlebutton" => KeyCode.MouseMiddle,
-        "xbutton1" => KeyCode.MouseX1,
-        "xbutton2" => KeyCode.MouseX2,
-        _ => throw new InvalidDataException($"Unsupported mouse control: {control}")};
-    /// <summary>
-    /// Mouse Bindingを読み取る。
-    /// </summary>
-    /// <param name = "control">Mouse Control名</param>
-    /// <returns>読み取ったControl状態を返す。</returns>
-    private InputControlSample ReadMouseBinding(string control) {
-
-        if (control.Equals("delta/x", StringComparison.OrdinalIgnoreCase)) {
-
-            return new InputControlSample(MouseDelta.X, Vector2.Zero, false, false, false);
-
-        }
-
-        if (control.Equals("delta/y", StringComparison.OrdinalIgnoreCase)) {
-
-            return new InputControlSample(MouseDelta.Y, Vector2.Zero, false, false, false);
-
-        }
-
-        int virtualKey = ResolveMouseButton(control);
-        bool down = IsKeyDown(virtualKey);
-        return new InputControlSample(down ? 1.0f : 0.0f, Vector2.Zero, down, IsKeyPressed(virtualKey), IsKeyReleased(virtualKey));
-
-    }
-    /// <summary>
-    /// StickへRadial Deadzoneを適用する。
-    /// </summary>
-    /// <param name = "value">元のStick値</param>
-    /// <param name = "deadzone">0から1未満のDeadzone</param>
-    /// <returns>Deadzone適用後のStick値を返す。</returns>
-    private static Vector2 ApplyRadialDeadzone(Vector2 value, float deadzone) {
-
-        ValidateDeadzone(deadzone);
-        float length = Math.Min(value.Length(), 1.0f);
-        if (length <= deadzone || length <= float.Epsilon) {
-
-            return Vector2.Zero;
-
-        }
-
-        float normalizedLength = (length - deadzone) / (1.0f - deadzone);
-        return Vector2.Normalize(value) * normalizedLength;
-
-    }
-    /// <summary>
-    /// 1D AxisへDeadzoneを適用してSampleを生成する。
-    /// </summary>
-    /// <param name = "value">元のAxis値</param>
-    /// <param name = "deadzone">0から1未満のDeadzone</param>
-    /// <returns>Deadzone適用後のSampleを返す。</returns>
-    private static InputControlSample CreateAxisSample(float value, float deadzone) {
-
-        ValidateDeadzone(deadzone);
-        float normalizedValue = value <= deadzone ? 0.0f : (value - deadzone) / (1.0f - deadzone);
-        return new InputControlSample(normalizedValue, Vector2.Zero, false, false, false);
-
-    }
-    /// <summary>
-    /// 符号付き1D値からAxis Sampleを生成する。
-    /// </summary>
-    /// <param name = "value">符号付き1D値</param>
-    /// <returns>Axis Sampleを返す。</returns>
-    private static InputControlSample CreateSignedAxisSample(float value) => new(Math.Clamp(value, -1.0f, 1.0f), Vector2.Zero, false, false, false);
-    /// <summary>
-    /// Deadzone設定を検証する。
-    /// </summary>
-    /// <param name = "deadzone">検証するDeadzone</param>
-    private static void ValidateDeadzone(float deadzone) {
-
-        if (!float.IsFinite(deadzone) || deadzone < 0.0f || deadzone >= 1.0f) {
-
-            throw new InvalidDataException("Input binding deadzone must be between 0 and 1.");
-
-        }
 
     }
 
@@ -588,30 +216,6 @@ public static class KeyCode {
     /// Mouse X Button 2のVirtual-Key Codeを保持する。
     /// </summary>
     public const int MouseX2 = 0x06;
-    /// <summary>
-    /// W KeyのVirtual-Key Codeを保持する。
-    /// </summary>
-    public const int W = 0x57;
-    /// <summary>
-    /// A KeyのVirtual-Key Codeを保持する。
-    /// </summary>
-    public const int A = 0x41;
-    /// <summary>
-    /// S KeyのVirtual-Key Codeを保持する。
-    /// </summary>
-    public const int S = 0x53;
-    /// <summary>
-    /// D KeyのVirtual-Key Codeを保持する。
-    /// </summary>
-    public const int D = 0x44;
-    /// <summary>
-    /// Q KeyのVirtual-Key Codeを保持する。
-    /// </summary>
-    public const int Q = 0x51;
-    /// <summary>
-    /// E KeyのVirtual-Key Codeを保持する。
-    /// </summary>
-    public const int E = 0x45;
     /// <summary>
     /// Escape KeyのVirtual-Key Codeを保持する。
     /// </summary>
@@ -652,26 +256,18 @@ public static class KeyCode {
     /// Right Shift KeyのVirtual-Key Codeを保持する。
     /// </summary>
     public const int RightShift = 0xA1;
-
-}
-
-/// <summary>
-/// 1つのDevice Controlから読み取った値とButton変化をまとめる。
-/// </summary>
-/// <param name = "Scalar">1D値</param>
-/// <param name = "Vector">2D値</param>
-/// <param name = "Down">現在押下中の場合はtrue</param>
-/// <param name = "Pressed">このFrameで押された場合はtrue</param>
-/// <param name = "Released">このFrameで離された場合はtrue</param>
-internal readonly record struct InputControlSample(float Scalar, Vector2 Vector, bool Down, bool Pressed, bool Released);
-/// <summary>
-/// 1つのBinding Pathが返す値の種類を表す。
-/// </summary>
-internal enum InputControlValueType {
-
-    Button,
-    Axis1D,
-    Axis2D
+    /// <summary>
+    /// F2 KeyのVirtual-Key Codeを保持する。
+    /// </summary>
+    public const int F2 = 0x71;
+    /// <summary>
+    /// F3 KeyのVirtual-Key Codeを保持する。
+    /// </summary>
+    public const int F3 = 0x72;
+    /// <summary>
+    /// F11 KeyのVirtual-Key Codeを保持する。
+    /// </summary>
+    public const int F11 = 0x7A;
 
 }
 

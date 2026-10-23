@@ -40,6 +40,10 @@ internal readonly record struct ModelCreation {
     /// Native Modelの生成条件のUseSwayを取得する。
     /// </summary>
     public required bool UseSway { get; init; }
+    /// <summary>
+    /// 0ならAsset設定、正値なら元座標を保持してmへ変換する倍率を取得する。
+    /// </summary>
+    public float SourceUnitScale { get; init; }
 
     /// <summary>
     /// 任意の再生・合成値を従来の既定値で初期化する。

@@ -7,7 +7,7 @@ namespace Seisei3D {
 namespace {
 
 // Expected Core Api Versionを保持する。
-constexpr std::uint32_t ExpectedCoreApiVersion = 17;
+constexpr std::uint32_t ExpectedCoreApiVersion = 30;
 
 /// <summary>
 /// Last Errorを読み取る。
@@ -217,6 +217,27 @@ double Core::GetFps() const{
 void Core::SetCamera(const CoreCameraData& camera) {
 
 	CheckResult(Core_SetCamera(m_implementation->handle, &camera));
+
+}
+
+/// <summary>
+/// Skyboxと距離Fogを公開C ABIへ配送する。
+/// </summary>
+/// <param name="environment">環境設定</param>
+void Core::SetEnvironment(const CoreEnvironmentData& environment) {
+
+	CheckResult(Core_SetEnvironment(m_implementation->handle, &environment));
+
+}
+
+/// <summary>
+/// 公開C ABIへ投影箱の一覧を渡す。
+/// </summary>
+/// <param name="decals">Materialと投影設定の配列</param>
+/// <param name="count">配列の要素数</param>
+void Core::SetDecals(const CoreDecalData* decals, std::uint32_t count) {
+
+	CheckResult(Core_SetDecals(m_implementation->handle, decals, count));
 
 }
 

@@ -35,30 +35,23 @@ public sealed class GameContext {
     public bool ExitRequested { get; private set; }
 
     /// <summary>
-    /// Game Loopの終了を要求する。
-    /// </summary>
-    public void RequestExit() => ExitRequested = true;
-
-    /// <summary>
     /// 検証済みBuilderの値を、このGameContextへ固定する。
     /// </summary>
     /// <param name = "builder">必須項目を確認した構築設定</param>
-    private GameContext(Builder builder) {
+    private GameContext(BuildBound bound) {
 
-        CoreRuntime core = builder.Core;
-        AssetManager assets = builder.Assets;
-        SceneManager sceneManager = builder.SceneManager;
-        Input input = builder.Input;
-        float referenceWidth = builder.ReferenceWidth;
-        float referenceHeight = builder.ReferenceHeight;
-        Core = core ?? throw new ArgumentNullException(nameof(core));
-        Assets = assets ?? throw new ArgumentNullException(nameof(assets));
-        SceneManager = sceneManager ?? throw new ArgumentNullException(nameof(sceneManager));
-        Input = input ?? throw new ArgumentNullException(nameof(input));
-        UIBoard = new UIBoard(referenceWidth, referenceHeight);
+        Core = bound.Core;
+        Assets = bound.Assets;
+        SceneManager = bound.SceneManager;
+        Input = bound.Input;
+        UIBoard = new UIBoard(bound.ReferenceWidth, bound.ReferenceHeight);
 
     }
 
+    /// <summary>
+    /// Game Loopの終了を要求する。
+    /// </summary>
+    public void RequestExit() => ExitRequested = true;
     /// <summary>
     /// Core・Scene・入力とUI基準を名前付きで組み立てる。
     /// </summary>
@@ -89,22 +82,6 @@ public sealed class GameContext {
         /// </summary>
         private bool _hasReferenceHeight;
 
-        /// <summary>
-        /// Native Resourceを確定するCore Runtimeを保持する。
-        /// </summary>
-        internal CoreRuntime Core => _core!;
-        /// <summary>
-        /// Pack内のAssetを取得する管理部品を保持する。
-        /// </summary>
-        internal AssetManager Assets => _assets!;
-        /// <summary>
-        /// SceneManagerとして使用する構築値を保持する。
-        /// </summary>
-        internal SceneManager SceneManager => _sceneManager!;
-        /// <summary>
-        /// 先行入力と移動意図を読み取る入力契約を保持する。
-        /// </summary>
-        internal Input Input => _input!;
         /// <summary>
         /// ReferenceWidthとして使用する構築値を保持する。
         /// </summary>
@@ -189,10 +166,33 @@ public sealed class GameContext {
         public GameContext Build() => new(Validate());
 
         /// <summary>
-        /// 互換起動口でも必須項目を同じ規則で検証する。
+        /// 必須項目をすべて確認し、揃った値を構築用の値へまとめる。
         /// </summary>
-        /// <returns>検証済み構築設定</returns>
-        internal Builder Validate() {
+        /// <returns>検証済みの構築値</returns>
+        private BuildBound Validate() {
+
+            // 揃っている場合だけ、パターン一致で各値を非nullとして取り出す。
+            if (_core is { } core && _assets is { } assets && _sceneManager is { } sceneManager && _input is { } input && _hasReferenceWidth && _hasReferenceHeight) {
+
+                return new BuildBound {
+                    Core = core,
+                    Assets = assets,
+                    SceneManager = sceneManager,
+                    Input = input,
+                    ReferenceWidth = ReferenceWidth,
+                    ReferenceHeight = ReferenceHeight
+                };
+
+            }
+
+            throw new InvalidOperationException("GameContext.Builder missing: " + string.Join(", ", MissingItems()));
+
+        }
+        /// <summary>
+        /// 未設定の必須項目名を、例外メッセージ用に列挙する。
+        /// </summary>
+        /// <returns>未設定の項目名</returns>
+        private List<string> MissingItems() {
 
             List<string> missing = [];
             if (_core is null) {
@@ -231,15 +231,41 @@ public sealed class GameContext {
 
             }
 
-            if (missing.Count > 0) {
-
-                throw new InvalidOperationException("GameContext.Builder missing: " + string.Join(", ", missing));
-
-            }
-
-            return this;
+            return missing;
 
         }
+
+    }
+
+    /// <summary>
+    /// 検証を通過したBuilderの値を、GameContextの構築へ渡す。
+    /// </summary>
+    private sealed class BuildBound {
+
+        /// <summary>
+        /// Native機能の呼び出しを管理するCoreRuntimeを取得する。
+        /// </summary>
+        internal required CoreRuntime Core { get; init; }
+        /// <summary>
+        /// Pack内のAssetを取得する管理部品を取得する。
+        /// </summary>
+        internal required AssetManager Assets { get; init; }
+        /// <summary>
+        /// Scene Managerを取得する。
+        /// </summary>
+        internal required SceneManager SceneManager { get; init; }
+        /// <summary>
+        /// 先行入力と移動意図を読み取る入力契約を取得する。
+        /// </summary>
+        internal required Input Input { get; init; }
+        /// <summary>
+        /// UI基準の幅を取得する。
+        /// </summary>
+        internal required float ReferenceWidth { get; init; }
+        /// <summary>
+        /// UI基準の高さを取得する。
+        /// </summary>
+        internal required float ReferenceHeight { get; init; }
 
     }
 

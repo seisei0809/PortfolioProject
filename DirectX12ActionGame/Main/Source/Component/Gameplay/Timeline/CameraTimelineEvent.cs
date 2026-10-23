@@ -8,7 +8,7 @@ public sealed class CameraTimelineEvent : TimelineEvent, ICameraEventData {
     /// <summary>
     /// Camera：効果を戻すまでの秒数を取得または設定する。
     /// </summary>
-    public float Duration { get; set; } = 0.3f;
+    public float Duration { get; set; } = ICameraEventData.DefaultDuration;
     /// <summary>
     /// Camera：Cameraの距離へ加える値を取得または設定する。負の値で寄る。
     /// </summary>
@@ -29,7 +29,6 @@ public sealed class CameraTimelineEvent : TimelineEvent, ICameraEventData {
     /// Camera / Fairy：揺れの振幅をメートルで取得または設定する。Fairyでは各妖精の到達時に揺らす。
     /// </summary>
     public float Shake { get; set; }
-
     /// <summary>
     /// イベントの種類を初期化する。
     /// </summary>

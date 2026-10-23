@@ -47,11 +47,12 @@ public:
 	/// <param name="useSkinning">Skinning機能を有効にする場合はtrue</param>
 	/// <param name="useMorphTargets">MorphTargets機能を有効にする場合はtrue</param>
 	/// <returns>現在状態が条件を満たす場合はtrueを返す。</returns>
+	/// <param name="sourceUnitScale">0は従来の正規化、正値は原点保持の単位変換</param>
 	static MeshData LoadModelFile(
 		const std::filesystem::path& path,
 		const std::unordered_map<std::string, MaterialOverride>& materialOverrides,
 		bool useSkinning,
-		bool useMorphTargets);
+		bool useMorphTargets, float sourceUnitScale = 0.0f);
 	/// <summary>
 	/// Default Modelを読み込む。
 	/// </summary>

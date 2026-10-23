@@ -1,4 +1,6 @@
-﻿namespace Seisei3DActionGame.Framework;
+﻿using System.Numerics;
+
+namespace Seisei3DActionGame.Framework;
 
 /// <summary>
 /// GameObjectのPosition、degree Rotation、Scaleを保持する。
@@ -17,6 +19,15 @@ public sealed class Transform {
     /// Scaleを取得または設定する。
     /// </summary>
     public float[] Scale { get; set; } = [1.0f, 1.0f, 1.0f];
+    /// <summary>
+    /// Positionを Vector3 として取得する。
+    /// </summary>
+    /// <returns>Worldの位置</returns>
+    public Vector3 GetPosition() {
+
+        return new Vector3(Position[0], Position[1], Position[2]);
+
+    }
 
     /// <summary>
     /// 対象の設定値を検証する。

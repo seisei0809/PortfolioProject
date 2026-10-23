@@ -1,4 +1,5 @@
 ﻿using Seisei3DActionGame.Framework;
+using Seisei3DActionGame.Gameplay;
 using Seisei3DActionGame.Native;
 using System.Numerics;
 
@@ -89,6 +90,10 @@ public sealed class Rigidbody : Component {
     /// Game側のCharacter契約検証へ固定Body Typeを返す。
     /// </summary>
     internal PhysicsBodyType BodyType => bodyType;
+    /// <summary>
+    /// Trigger Resourceから同じPhysX Bodyを問い合わせる。
+    /// </summary>
+    internal NativePhysicsBody NativeBody => RequireNativeBody();
 
     /// <summary>
     /// Component開始時の初期化処理を行う。
@@ -98,7 +103,7 @@ public sealed class Rigidbody : Component {
         PhysicsCollider[] colliders = GameObject.GetComponents<PhysicsCollider>().ToArray();
         if (colliders.Length != 1) {
 
-            throw new InvalidOperationException("Rigidbody needs exactly one BoxCollider or CapsuleCollider in Chapter 32.");
+            throw new InvalidOperationException("Rigidbody needs exactly one PhysicsCollider.");
 
         }
 
@@ -327,11 +332,14 @@ public sealed class Rigidbody : Component {
     private void ValidateSettings() {
 
         float[] finiteValues = [density, gravityScale, linearDamping, angularDamping, maximumDepenetrationVelocity];
-        if (finiteValues.Any(value => !float.IsFinite(value)) || gravityScale < 0.0f || linearDamping < 0.0f || angularDamping < 0.0f || maximumDepenetrationVelocity < 0.0f || solverPositionIterations == 0 || solverVelocityIterations == 0 || (bodyType == PhysicsBodyType.Dynamic && density <= 0.0f)) {
-
-            throw new InvalidDataException("Rigidbody settings are invalid.");
-
-        }
+        SettingsValidation.Require(finiteValues.All(value => float.IsFinite(value)), "Rigidbody", "finite values required");
+        SettingsValidation.Number(gravityScale, "Rigidbody.gravityScale", 0.0f);
+        SettingsValidation.Number(linearDamping, "Rigidbody.linearDamping", 0.0f);
+        SettingsValidation.Number(angularDamping, "Rigidbody.angularDamping", 0.0f);
+        SettingsValidation.Number(maximumDepenetrationVelocity, "Rigidbody.maximumDepenetrationVelocity", 0.0f);
+        SettingsValidation.Require(solverPositionIterations != 0, "Rigidbody.solverPositionIterations", "must not be zero");
+        SettingsValidation.Require(solverVelocityIterations != 0, "Rigidbody.solverVelocityIterations", "must not be zero");
+        SettingsValidation.Require(bodyType != PhysicsBodyType.Dynamic || density > 0.0f, "Rigidbody.density", "positive density required for dynamic bodies");
 
     }
 

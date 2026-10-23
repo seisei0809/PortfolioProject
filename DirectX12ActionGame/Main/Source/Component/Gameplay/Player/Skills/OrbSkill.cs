@@ -1,7 +1,7 @@
 ﻿namespace Seisei3DActionGame.Gameplay;
 
 /// <summary>
-/// 属性スキルの独立したStrategy。
+/// 蒼球属性の溜めて投げるスキル。玉の溜めの表示と投射を管理する。
 /// </summary>
 internal sealed class OrbSkill : PlayerSkill {
 
@@ -9,6 +9,11 @@ internal sealed class OrbSkill : PlayerSkill {
     /// 溜まり具合を保持する。
     /// </summary>
     private float _gauge;
+
+    /// <summary>
+    /// 命中で溜まった割合を取得する。長押しの溜めは含めない。
+    /// </summary>
+    protected override float ChargeRatio => _gauge / Settings.GaugeMaximum;
 
     /// <summary>
     /// 型付き設定を取得する。
@@ -19,10 +24,6 @@ internal sealed class OrbSkill : PlayerSkill {
     /// </summary>
     internal OrbProjectile Projectile { get; }
     /// <summary>
-    /// 溜まり具合を取得する。
-    /// </summary>
-    internal float Gauge => _gauge;
-    /// <summary>
     /// 空中で使用できるかを取得する。
     /// </summary>
     internal override bool AllowInAir => Settings.AllowInAir;
@@ -31,19 +32,14 @@ internal sealed class OrbSkill : PlayerSkill {
     /// </summary>
     internal override bool CanUse => _gauge >= Settings.GaugeMaximum && !Projectile.IsFlying;
     /// <summary>
-    /// HUD用の状態を取得する。
-    /// </summary>
-    internal override string StatusText => CanUse ? "準備OK" : $"{_gauge / Settings.GaugeMaximum * 100.0f:0}%";
-
-    /// <summary>
     /// 設定と独立部品を作る。
     /// </summary>
-    /// <param name = "context">Core・Asset・Input・Sceneの共有サービス</param>
+    /// <param name = "context">スキルが使う実行文脈</param>
     /// <param name = "settings">読み込み時に検証した行動または描画の設定</param>
     internal OrbSkill(PlayerSkillContext context, OrbSkillSettings settings) : base(settings.Id, context) {
 
         Settings = settings;
-        Projectile = new OrbProjectile(context, settings, context.Visuals.Get(settings.VisualGroups["main"]));
+        Projectile = new OrbProjectile(context, settings, context.Visuals.Get(settings.VisualGroups[PlayerKeys.VisualGroup.Main]));
 
     }
     /// <summary>

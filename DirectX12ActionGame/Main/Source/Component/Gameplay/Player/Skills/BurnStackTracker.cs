@@ -20,9 +20,9 @@ internal sealed class BurnStackTracker {
     /// </summary>
     private readonly IReadOnlyList<SkillVisual> _burnEmbers;
     /// <summary>
-    /// 敵ごとの炎の数を保持する。
+    /// この付与元が炎を宿した対象を保持する。個数の正本は対象自身のデバフ。
     /// </summary>
-    private readonly Dictionary<Character, int> _burnStacks = [];
+    private readonly HashSet<Character> _targets = [];
     /// <summary>
     /// 炎が回る角度の経過を保持する。
     /// </summary>
@@ -31,7 +31,7 @@ internal sealed class BurnStackTracker {
     /// <summary>
     /// 所有者・設定・解決済みの見た目へ接続する。
     /// </summary>
-    /// <param name = "owner">行動を所有するCharacterまたはStateのLifecycle</param>
+    /// <param name = "owner">スキルが使う実行文脈</param>
     /// <param name = "settings">読み込み時に検証した行動または描画の設定</param>
     /// <param name = "visuals">配置または解除するVisualの一覧</param>
     internal BurnStackTracker(PlayerSkillContext owner, BurnSkillSettings settings, IReadOnlyList<SkillVisual> visuals) {
@@ -47,7 +47,7 @@ internal sealed class BurnStackTracker {
     /// </summary>
     /// <param name = "target">今回の攻撃またはスキルの相手</param>
     /// <returns>炎の数</returns>
-    internal int BurnStacks(Character target) => _burnStacks.TryGetValue(target, out int stacks) ? stacks : 0;
+    internal int BurnStacks(Character target) => target.Debuffs.Find<StackingDebuff>(this, _settings.Debuff.Id)?.Stacks ?? 0;
     /// <summary>
     /// 敵に宿った炎をまとめて爆発させる。炎がなければ何もしない。
     /// </summary>
@@ -61,14 +61,16 @@ internal sealed class BurnStackTracker {
 
         }
 
-        // 炎の数に比例したDamageを与え、最大数ならSuper Armorを無視して怯ませる。
+        // HP Damageだけを炎の数に比例させ、Breakの基準量は指定した攻撃1回ぶんへ固定する。
         BurnSkillSettings burn = _settings;
         int stacks = BurnStacks(target);
         float stagger = stacks >= burn.MaxStacks ? burn.FullStagger : 0.0f;
-        _burnStacks.Remove(target);
+        target.Debuffs.RemoveSource(this);
+        _targets.Remove(target);
         if (target.CanReceiveDamage) {
 
-            DamageApplicator.Apply(source: _owner.DamageSource, target: target, damage: stacks * _owner.Damage.Skill(_settings.Id, BurnDamageKeys.PerStack), knockback: Vector3.Zero, hitStop: burn.HitStop, stagger: stagger);
+            float damage = stacks * _owner.Damage.Skill(_settings.Id, BurnDamageKeys.PerStack);
+            DamageApplicator.Apply(source: _owner.DamageSource, target: target, damage: damage, knockback: Vector3.Zero, hitStop: burn.HitStop, stagger: stagger, breakScale: BreakScaleFor(damage));
 
         }
 
@@ -94,7 +96,7 @@ internal sealed class BurnStackTracker {
 
         }
 
-        return _burnStacks.Where(pair => pair.Value > 0 && pair.Key.IsAlive && pair.Key.IsRuntimeReady).Select(pair => pair.Key).FirstOrDefault();
+        return _targets.FirstOrDefault(target => target.IsCombatActive && BurnStacks(target) > 0);
 
     }
     /// <summary>
@@ -104,13 +106,15 @@ internal sealed class BurnStackTracker {
     /// <param name = "count">取得または生成する個数</param>
     internal void AddBurn(Character target, int count) {
 
-        if (!target.IsAlive || count <= 0) {
+        if (!target.IsCombatActive || count <= 0) {
 
             return;
 
         }
 
-        _burnStacks[target] = Math.Min(_settings.MaxStacks, BurnStacks(target) + count);
+        StackingDebuff effect = target.Debuffs.Find<StackingDebuff>(this, _settings.Debuff.Id) ?? target.Debuffs.Add(new StackingDebuff(this, _settings.Debuff, _settings.MaxStacks));
+        effect.Add(count);
+        _targets.Add(target);
 
     }
     /// <summary>
@@ -128,7 +132,12 @@ internal sealed class BurnStackTracker {
     /// </summary>
     internal void Reset() {
 
-        _burnStacks.Clear();
+        foreach (Character target in _targets) {
+
+            target.Debuffs.RemoveSource(this);
+
+        }
+        _targets.Clear();
         foreach (SkillVisual visual in _burnEmbers) {
 
             visual.Hide();
@@ -138,19 +147,26 @@ internal sealed class BurnStackTracker {
     }
 
     /// <summary>
+    /// 合計HP Damageから独立したBreak基準量へ戻す倍率を求める。威力0なら加算しない。
+    /// </summary>
+    /// <param name="damage">炎の個数を掛けたHP Damage</param>
+    /// <returns>既存の命中情報へ渡すBreak倍率</returns>
+    private float BreakScaleFor(float damage) => damage > 0.0f ? _owner.Damage.Attack(_settings.BreakDamageKey).Total / damage : 0.0f;
+    /// <summary>
     /// 炎の数に合わせて、宿った敵のまわりに炎を表示する。
     /// </summary>
     private void UpdateBurnEmbers() {
 
         // 倒れた敵の炎は消す。
-        foreach (Character dead in _burnStacks.Keys.Where(character => !character.IsAlive).ToArray()) {
+        foreach (Character dead in _targets.Where(character => !character.IsCombatActive || BurnStacks(character) == 0).ToArray()) {
 
-            _burnStacks.Remove(dead);
+            dead.Debuffs.RemoveSource(this);
+            _targets.Remove(dead);
 
         }
 
-        Character? target = _burnStacks.Keys.FirstOrDefault();
-        int stacks = target is null ? 0 : _burnStacks[target];
+        Character? target = _targets.FirstOrDefault();
+        int stacks = target is null ? 0 : BurnStacks(target);
         float orbitRadius = _settings.OrbitRadius;
         for (int index = 0; index < _burnEmbers.Count; ++index) {
 

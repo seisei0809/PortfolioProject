@@ -11,7 +11,6 @@ internal static class PlayerStateRegistry {
     /// Profileが検証する登録済みStateの型を保持する。
     /// </summary>
     internal static IReadOnlyList<Type> StateTypes { get; } = [typeof(AttackState), typeof(DodgeState), typeof(HeavyAttackState), typeof(JustDodgeState), typeof(PlayerAirState), typeof(PlayerBlackHoleState), typeof(PlayerBurnState), typeof(PlayerDeadState), typeof(PlayerHitState), typeof(PlayerLocomotionState), typeof(PlayerOrbState), typeof(PlayerRideState)];
-
     /// <summary>
     /// 各StateのBuilderへ登録を委譲し、生成手順を各State側に置く。
     /// </summary>
@@ -60,3 +59,7 @@ internal readonly record struct HitArguments(DamageInfo Damage, ActionTimeline H
 /// 紅炎発動時に固定するスキルと標的。
 /// </summary>
 internal readonly record struct BurnArguments(BurnSkill Skill, Character? Target);
+/// <summary>
+/// 空中状態の開始時に固定する段階（踏み切り・上昇・二段目・落下・着地）。
+/// </summary>
+internal readonly record struct AirArguments(AirPhase Phase);

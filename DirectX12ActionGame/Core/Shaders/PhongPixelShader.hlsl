@@ -1,11 +1,14 @@
+#include "CascadedShadow.hlsli"
+
 Texture2D baseTexture : register(t0);
 Texture2D shadowTexture : register(t1);
 Texture2D specularTexture : register(t2);
 Texture2D emissionTexture : register(t3);
 Texture2D normalTexture : register(t4);
-Texture2D shadowMapTexture : register(t5);
+Texture2DArray shadowMapTexture : register(t5);
 SamplerState baseSampler : register(s0);
 SamplerState shadowSampler : register(s1);
+SamplerComparisonState cascadeSampler : register(s3);
 
 static const uint SceneLightCount = 9;
 
@@ -45,6 +48,7 @@ cbuffer MaterialConstantBuffer : register(b1){
 	float4 customParameters0;
 	float4 customParameters1;
 	float normalStrength;
+	float alphaCutoff;
 
 };
 
@@ -104,8 +108,9 @@ LightContribution EvaluateLocalLight(GpuSceneLight sceneLight, float3 worldPosit
 
 }
 
-float CalculateShadowFactor(float4 lightClipPosition){
+float SampleCascade(uint cascade, float3 worldPosition){
 
+	float4 lightClipPosition = mul(float4(worldPosition, 1), cascadeProjections[cascade]);
 	float3 projectedPosition = lightClipPosition.xyz / lightClipPosition.w;
 	float2 shadowTexcoord = projectedPosition.xy * float2(0.5f, -0.5f) + 0.5f;
 	float currentDepth = projectedPosition.z;
@@ -118,34 +123,80 @@ float CalculateShadowFactor(float4 lightClipPosition){
 		step(0.0f, currentDepth) *
 		step(currentDepth, 1.0f);
 
-	float shadowMapDepth = shadowMapTexture.Sample(shadowSampler, shadowTexcoord).r;
-	float depthBias = 0.003f;
-	float lit = step(currentDepth - depthBias, shadowMapDepth);
+	// 3×3の線形比較の重みを隣接2点ずつまとめ、同じ範囲を4回の比較で求める。
+	float resolutionScale = cascade == 0 ? 1.0f : cascadeOptions[cascade + 1];
+	float texelWidth = cascadeOptions.y / resolutionScale;
+	float2 texelPosition = shadowTexcoord / texelWidth - 0.5f;
+	float2 fraction = frac(texelPosition);
+	float2 baseUv = (floor(texelPosition) + 0.5f) * texelWidth;
+	float2 firstWeight = 2.0f - fraction;
+	float2 secondWeight = 1.0f + fraction;
+	float2 firstUv = baseUv + (-1.0f + 1.0f / firstWeight) * texelWidth;
+	float2 secondUv = baseUv + (1.0f + fraction / secondWeight) * texelWidth;
+	firstUv *= resolutionScale;
+	secondUv *= resolutionScale;
+	float depth = currentDepth - cascadeBiases[cascade];
+	float lit = shadowMapTexture.SampleCmpLevelZero(cascadeSampler, float3(firstUv, cascade), depth) * firstWeight.x * firstWeight.y;
+	lit += shadowMapTexture.SampleCmpLevelZero(cascadeSampler, float3(secondUv.x, firstUv.y, cascade), depth) * secondWeight.x * firstWeight.y;
+	lit += shadowMapTexture.SampleCmpLevelZero(cascadeSampler, float3(firstUv.x, secondUv.y, cascade), depth) * firstWeight.x * secondWeight.y;
+	lit += shadowMapTexture.SampleCmpLevelZero(cascadeSampler, float3(secondUv, cascade), depth) * secondWeight.x * secondWeight.y;
+	lit /= 9.0f;
 	return lerp(1.0f, lit, insideShadowMap);
+
+}
+
+float CalculateShadowFactor(float3 worldPosition) {
+
+	float depth = dot(float4(worldPosition, 1), cascadeCameraDepth);
+	uint cascade = depth > cascadeSplits.y ? 2 : (depth > cascadeSplits.x ? 1 : 0);
+	float shadow = SampleCascade(cascade, worldPosition);
+	float start = cascade == 0 ? cascadeSplits.w : (cascade == 1 ? cascadeSplits.x : cascadeSplits.y);
+	float end = cascadeSplits[cascade];
+	float blendWidth = (end - start) * cascadeOptions.x;
+	if (blendWidth > 0 && depth > end - blendWidth) {
+
+		float nextShadow = 1;
+		if (cascade < 2) {
+
+			nextShadow = SampleCascade(cascade + 1, worldPosition);
+
+		}
+		shadow = lerp(shadow, nextShadow, smoothstep(end - blendWidth, end, depth));
+
+	}
+	return depth > cascadeSplits.z ? 1 : shadow;
 
 }
 
 float4 PSMain(PSInput input) : SV_TARGET{
 
+	// 切り抜く画素はNormal Mapや照明の計算へ進めない。
+	float4 baseSample = baseTexture.Sample(baseSampler, input.texcoord);
+	clip(baseSample.a * diffuseColor.a - alphaCutoff);
+
 	float3 normal = normalize(input.normal);
+	[branch]
+	if (lightParams.z * normalStrength > 0) {
+
 		float3 tangent = normalize(
 			input.tangent.xyz - normal * dot(input.tangent.xyz, normal));
 		float tangentHandedness = input.tangent.w < 0.0f ? -1.0f : 1.0f;
 		float3 bitangent = normalize(cross(normal, tangent)) * tangentHandedness;
-			float3 normalTextureColor = normalTexture.Sample(baseSampler, input.texcoord).rgb;
-			float3 tangentSpaceNormal = normalize(normalTextureColor * 2.0f - 1.0f);
-			// Unity系AssetのNormal MapはY+形式なので、Assimpで上端原点へFlipしたUVに合わせてYを反転する。
-			tangentSpaceNormal.y = -tangentSpaceNormal.y;
+		float3 normalTextureColor = normalTexture.Sample(baseSampler, input.texcoord).rgb;
+		float3 tangentSpaceNormal = normalize(normalTextureColor * 2.0f - 1.0f);
+		// Unity系AssetのNormal MapはY+形式なので、Assimpで上端原点へFlipしたUVに合わせてYを反転する。
+		tangentSpaceNormal.y = -tangentSpaceNormal.y;
 		float normalTextureStrength = lightParams.z * max(normalStrength, 0.0f);
 		tangentSpaceNormal.xy *= normalTextureStrength;
 		tangentSpaceNormal.z = sqrt(saturate(1.0f - dot(tangentSpaceNormal.xy, tangentSpaceNormal.xy)));
 		float3x3 tangentToWorld = float3x3(tangent, bitangent, normal);
 		normal = normalize(mul(tangentSpaceNormal, tangentToWorld));
 
+	}
+
 	float3 viewVector = normalize(cameraPosition.xyz - input.worldPosition);
 	uint lightCount = min((uint)lightParams.y, SceneLightCount);
 
-	float4 baseSample = baseTexture.Sample(baseSampler, input.texcoord);
 	float4 shadowSample = shadowTexture.Sample(baseSampler, input.texcoord);
 	float4 specularSample = specularTexture.Sample(baseSampler, input.texcoord);
 	float4 emissionSample = emissionTexture.Sample(baseSampler, input.texcoord);
@@ -157,7 +208,8 @@ float4 PSMain(PSInput input) : SV_TARGET{
 	float3 materialDiffuse = diffuseColor.rgb;
 	float3 materialAmbient = max(ambientColor.rgb, ambientLight.rgb);
 
-	float3 ambientTerm = baseColor * materialAmbient * 0.25f;
+	// 拡散色が黒の反射専用面へ、環境光だけの白い膜を加えない。
+	float3 ambientTerm = baseColor * materialDiffuse * materialAmbient * 0.25f;
 
 	float shininess = max(materialOptions.x, 1.0f);
 	float specularStrength = materialOptions.w;
@@ -170,7 +222,7 @@ float4 PSMain(PSInput input) : SV_TARGET{
 
 	LightContribution directionalContribution = EvaluateDirectionalLight();
 	float directionalLambert = saturate(dot(normal, directionalContribution.lightVector));
-	float directionalShadowFactor = CalculateShadowFactor(input.lightClipPosition);
+	float directionalShadowFactor = CalculateShadowFactor(input.worldPosition);
 	float shadowStrength = lightParams.w;
 	directionalShadowFactor = lerp(1.0f, directionalShadowFactor, shadowStrength);
 	float directionalToonFactor = smoothstep(
@@ -182,12 +234,27 @@ float4 PSMain(PSInput input) : SV_TARGET{
 	float directionalDiffuseLight = 0.35f + directionalLambert * 0.65f;
 	diffuseTerm += directionalTextureColor * materialDiffuse * directionalContribution.lightColor * directionalDiffuseLight * directionalContribution.attenuation * directionalShadowFactor;
 
-	float3 directionalHalfVector = normalize(directionalContribution.lightVector + viewVector);
-	float directionalSpecularPower = pow(saturate(dot(normal, directionalHalfVector)), shininess);
-	specularTerm += directionalSpecularPower * specularColor.rgb * specularTextureColor * specularStrength * directionalContribution.attenuation * directionalShadowFactor;
+	[branch]
+	if (specularStrength != 0) {
+
+		float3 directionalHalfVector = normalize(directionalContribution.lightVector + viewVector);
+		float directionalSpecularPower = pow(saturate(dot(normal, directionalHalfVector)), shininess);
+		specularTerm += directionalSpecularPower * specularColor.rgb * specularTextureColor * specularStrength * directionalContribution.attenuation * directionalShadowFactor;
+
+	}
 
 	const float localLightIntensity = 1.4f;
 	for (uint lightIndex = 0; lightIndex < lightCount; ++lightIndex){
+
+		// 範囲外では減衰が厳密に0なので、照明と反射の計算を省く。
+		GpuSceneLight sceneLight = sceneLights[lightIndex];
+		float3 toLight = sceneLight.positionRange.xyz - input.worldPosition;
+		[branch]
+		if (dot(toLight, toLight) >= sceneLight.positionRange.w * sceneLight.positionRange.w) {
+
+			continue;
+
+		}
 
 		LightContribution contribution = EvaluateLocalLight(sceneLights[lightIndex], input.worldPosition);
 
@@ -200,9 +267,14 @@ float4 PSMain(PSInput input) : SV_TARGET{
 		float diffuseLight = 0.35f + lambert * 0.65f;
 		diffuseTerm += textureColor * materialDiffuse * contribution.lightColor * diffuseLight * contribution.attenuation * localLightIntensity;
 
-		float3 halfVector = normalize(contribution.lightVector + viewVector);
-		float specularPower = pow(saturate(dot(normal, halfVector)), shininess);
-		specularTerm += specularPower * specularColor.rgb * specularTextureColor * specularStrength * contribution.attenuation * localLightIntensity;
+		[branch]
+		if (specularStrength != 0) {
+
+			float3 halfVector = normalize(contribution.lightVector + viewVector);
+			float specularPower = pow(saturate(dot(normal, halfVector)), shininess);
+			specularTerm += specularPower * specularColor.rgb * specularTextureColor * specularStrength * contribution.attenuation * localLightIntensity;
+
+		}
 
 	}
 

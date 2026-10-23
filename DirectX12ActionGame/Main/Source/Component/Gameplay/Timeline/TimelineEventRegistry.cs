@@ -26,7 +26,7 @@ internal static class TimelineEventRegistry {
     /// <summary>
     /// 種類に対応するCommandを取得する。
     /// </summary>
-    /// <param name = "type">登録表で選択する実装の識別子</param>
+    /// <param name = "type">イベントの種類名（JSONのtype）</param>
     /// <returns>Handler</returns>
     internal static ITimelineEventHandler Get(string type) => s_handlers.TryGetValue(type, out ITimelineEventHandler? handler) ? handler : throw new InvalidDataException($"Unknown timeline event type: {type}. Available: {string.Join(", ", s_handlers.Keys)}");
 
@@ -37,6 +37,7 @@ internal static class TimelineEventRegistry {
 
         Register(new CameraEventHandler());
         Register(new EffectEventHandler());
+        Register(new EffekseerEventHandler());
         Register(new FaceEventHandler());
         Register(new FairyEventHandler());
         Register(new ScreenEffectEventHandler());

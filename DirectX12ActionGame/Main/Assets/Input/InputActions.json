@@ -230,14 +230,29 @@
           ]
         },
         {
-          "name": "EnemyInvincible",
+          "name": "HideBossAreas",
           "type": "Button",
           "bindings": [
             {
-              "path": "<Keyboard>/i"
-            },
+              "path": "<Keyboard>/f2"
+            }
+          ]
+        },
+        {
+          "name": "ShowAllBossAreas",
+          "type": "Button",
+          "bindings": [
             {
-              "path": "<Gamepad>/view"
+              "path": "<Keyboard>/f3"
+            }
+          ]
+        },
+        {
+          "name": "ToggleFullscreen",
+          "type": "Button",
+          "bindings": [
+            {
+              "path": "<Keyboard>/f11"
             }
           ]
         }

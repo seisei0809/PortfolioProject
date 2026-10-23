@@ -1,0 +1,34 @@
+{
+  "name": "finisher_absorb_flash",
+  "loop": true,
+  "emitter": {
+    "count": 8,
+    "phaseSpread": true
+  },
+  "render": {
+    "texture": "Textures/Fairy.png",
+    "color": [
+      1,
+      1,
+      0,
+      1
+    ],
+    "headSize": 0.075,
+    "headBrightness": 3,
+    "trailEnabled": true,
+    "trailRibbon": true,
+    "trailSampleCount": 24,
+    "trailSize": 0.035,
+    "trailBrightness": 3
+  },
+  "states": [
+    {
+      "name": "absorb",
+      "motion": "sphere",
+      "loop": true,
+      "radius": 0.06,
+      "angularSpeed": 0,
+      "noiseStrength": 0
+    }
+  ]
+}

@@ -17,15 +17,15 @@ internal interface ITimelineEventHandler {
     /// <summary>
     /// データを実行前に検証する。
     /// </summary>
-    /// <param name = "value">この項目に指定する値</param>
+    /// <param name = "value">検証・実行するTimelineイベント</param>
     /// <param name = "duration">行動または演出が継続する秒数</param>
     /// <param name = "path">検証結果に添えるJSONの設定Path</param>
     void Validate(TimelineEvent value, float? duration, string path);
     /// <summary>
     /// 不変の実行Contextからイベントを実行する。
     /// </summary>
-    /// <param name = "context">Core・Asset・Input・Sceneの共有サービス</param>
-    /// <param name = "value">この項目に指定する値</param>
+    /// <param name = "context">Timelineイベントの実行文脈（所有者・演出サービス・発火情報）</param>
+    /// <param name = "value">検証・実行するTimelineイベント</param>
     void Execute(TimelineEventContext context, TimelineEvent value);
 
 }

@@ -14,14 +14,9 @@ internal sealed class CharacterHealth {
     /// </summary>
     internal float Current { get; private set; }
     /// <summary>
-    /// 最大HPに対する現在HPの比率を取得する。
-    /// </summary>
-    internal float Ratio => Current / Maximum;
-    /// <summary>
     /// HPが残っているかを取得する。
     /// </summary>
     internal bool IsAlive => Current > 0.0f;
-
     /// <summary>
     /// CharacterHealthを最大HPで初期化する。
     /// </summary>
@@ -51,6 +46,21 @@ internal sealed class CharacterHealth {
         }
 
         Current = Math.Max(0.0f, Current - damage);
+
+    }
+    /// <summary>
+    /// HPを指定値へ設定する。最大値を超えず、0未満にもしない。
+    /// </summary>
+    /// <param name="value">設定するHP</param>
+    internal void Set(float value) {
+
+        if (!float.IsFinite(value)) {
+
+            throw new ArgumentOutOfRangeException(nameof(value));
+
+        }
+
+        Current = Math.Clamp(value, 0.0f, Maximum);
 
     }
     /// <summary>

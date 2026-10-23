@@ -1,0 +1,9 @@
+{
+  "material": "Materials/PhaseBreakFlashScreen.material.json",
+  "duration": 0.08,
+  "frameParameter": "AmbientColor",
+  "frameWorldOffset": [0.0, 0.5, 0.0],
+  "tracks": {
+    "CustomFloat0": [[0,0],[0.02,0.6],[0.08,0]]
+  }
+}

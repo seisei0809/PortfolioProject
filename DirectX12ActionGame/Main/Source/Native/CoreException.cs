@@ -9,6 +9,10 @@ namespace Seisei3DActionGame.Native;
 public sealed class CoreException : Exception {
 
     /// <summary>
+    /// Resultを取得する。
+    /// </summary>
+    internal CoreResult Result { get; }
+    /// <summary>
     /// CoreExceptionを初期化する。
     /// </summary>
     /// <param name = "result">API呼出しの成功・失敗結果</param>
@@ -18,12 +22,6 @@ public sealed class CoreException : Exception {
         Result = result;
 
     }
-
-    /// <summary>
-    /// Resultを取得する。
-    /// </summary>
-    internal CoreResult Result { get; }
-
     /// <summary>
     /// Failedの場合に例外を送出する。
     /// </summary>
