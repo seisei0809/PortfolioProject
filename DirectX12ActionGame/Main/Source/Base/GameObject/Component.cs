@@ -6,9 +6,9 @@ using Seisei3DActionGame.UI;
 namespace Seisei3DActionGame.Framework;
 
 /// <summary>
-/// Scene JSONへ保存するComponent type名をClassへ関連付けるMetadata。
+/// Scene JSONから読み込むComponent type名をClassへ関連付けるMetadata。
 /// </summary>
-[AttributeUsage(AttributeTargets.Class, AllowMultiple = false)]
+[AttributeUsage(AttributeTargets.Class, AllowMultiple = false, Inherited = false)]
 public sealed class SceneComponentAttribute : Attribute {
 
     /// <summary>
@@ -19,7 +19,7 @@ public sealed class SceneComponentAttribute : Attribute {
     /// <summary>
     /// SceneComponentAttributeを初期化する。
     /// </summary>
-    /// <param name = "typeName">Scene JSONへ保存するComponent Type名</param>
+    /// <param name = "typeName">Scene JSONから読み込むComponent Type名</param>
     public SceneComponentAttribute(string typeName) {
 
         TypeName = typeName;
@@ -121,11 +121,11 @@ public abstract class Component {
     /// <summary>
     /// Game Objectを取得する。
     /// </summary>
-    public GameObject GameObject => _gameObject ?? throw new InvalidOperationException("The Component is not attached to a GameObject.");
+    public GameObject GameObject => _gameObject ?? throw new InvalidOperationException("ComponentはGameObjectへ追加されていません。");
     /// <summary>
     /// Sceneを取得する。
     /// </summary>
-    public Scene Scene => GameObject.Scene ?? throw new InvalidOperationException("The Component is not attached to a Scene.");
+    public Scene Scene => GameObject.Scene ?? throw new InvalidOperationException("ComponentはSceneへ追加されていません。");
     /// <summary>
     /// Enabledを取得または設定する。
     /// </summary>
@@ -150,7 +150,7 @@ public abstract class Component {
     /// <summary>
     /// Contextを取得する。
     /// </summary>
-    protected GameContext Context => _context ?? throw new InvalidOperationException("The Component has not started.");
+    protected GameContext Context => _context ?? throw new InvalidOperationException("Componentは開始されていません。");
     /// <summary>
     /// Coreを取得する。
     /// </summary>
@@ -174,7 +174,7 @@ public abstract class Component {
     /// <summary>
     /// Scene所属・GameObject.Active・Enabledを合わせた現在の実効Active状態を取得する。
     /// </summary>
-    protected bool IsEffectivelyActive => _started && _gameObject?.Scene is not null && _gameObject.Active && enabled;
+    protected bool IsEffectivelyActive => _started && _gameObject?.Scene is not null && _gameObject.ActiveInHierarchy && enabled;
     /// <summary>
     /// Awake / Startが正常完了し、このComponentがRuntime Resourceを保持できる状態ならtrue。
     /// </summary>
@@ -295,10 +295,10 @@ public abstract class Component {
     /// <param name = "gameObject">所属先GameObject</param>
     internal void Attach(GameObject gameObject) {
 
-        ArgumentNullException.ThrowIfNull(gameObject);
+        ArgumentValidation.NotNull(gameObject);
         if (_gameObject is not null) {
 
-            throw new InvalidOperationException("A Component can only belong to one GameObject.");
+            throw new InvalidOperationException("一つのComponentを複数のGameObjectへ追加できません。");
 
         }
 
@@ -313,7 +313,7 @@ public abstract class Component {
 
         if (!ReferenceEquals(_gameObject, gameObject)) {
 
-            throw new InvalidOperationException("The Component is not owned by the specified GameObject.");
+            throw new InvalidOperationException("Componentは指定されたGameObjectに属していません。");
 
         }
 
@@ -451,14 +451,14 @@ public abstract class Component {
     /// <returns>フレーム処理を呼べる場合はtrueを返す。</returns>
     private bool TryPrepareForLifecycle(GameContext context) {
 
-        if (!Enabled) {
+        if (!Enabled || _gameObject?.ActiveInHierarchy != true) {
 
             return false;
 
         }
 
         EnsureStarted(context);
-        return _started && _gameObject is not null && Enabled;
+        return _started && _gameObject?.ActiveInHierarchy == true && Enabled;
 
     }
     /// <summary>
@@ -510,7 +510,7 @@ public abstract class Component {
 
         }
 
-        SetEffectiveActiveState(_gameObject?.Scene is not null && _gameObject.Active && enabled);
+        SetEffectiveActiveState(_gameObject?.Scene is not null && _gameObject.ActiveInHierarchy && enabled);
 
     }
 

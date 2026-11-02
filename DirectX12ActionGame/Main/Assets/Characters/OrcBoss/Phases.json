@@ -1,0 +1,11 @@
+[
+  {
+    "$ref": "Characters/OrcBoss/Phases/Phase1.json"
+  },
+  {
+    "$ref": "Characters/OrcBoss/Phases/Phase2.json"
+  },
+  {
+    "$ref": "Characters/OrcBoss/Phases/Phase3.json"
+  }
+]

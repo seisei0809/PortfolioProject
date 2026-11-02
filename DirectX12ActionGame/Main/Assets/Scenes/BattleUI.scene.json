@@ -1,0 +1,1711 @@
+{
+  "name": "BattleUI",
+  "gameObjects": [
+    // 通常戦闘の体力・スタミナ表示をまとめて切り替えるグループ
+    {
+      "id": "combat-hud-group",
+      "name": "combat-hud-group",
+      "components": [
+        {
+          "type": "GameObjectGroup",
+          "objects": [
+            "hud-reticle",
+            "hud-marks",
+            "player-emblem-disc",
+            "player-emblem-ring-track",
+            "player-emblem-ring-fill",
+            "player-emblem-diamond",
+            "player-health-back",
+            "player-health-trail",
+            "player-health-fill",
+            "player-stamina-back",
+            "player-stamina-fill",
+            "player-stamina-threshold",
+            "boss-name",
+            "boss-backdrop",
+            "boss-health-back",
+            "boss-health-trail",
+            "boss-health-fill",
+            "boss-break-back",
+            "boss-break-fill",
+            "player-emblem-ready-echo",
+            "hud-controller-playerskillhud",
+            "hud-controller-playervitalshud",
+            "hud-controller-bosshealthhud",
+            "hud-controller-bossbreakhud",
+            "hud-controller-combathud"
+          ]
+        }
+      ]
+    },
+    // 演出中の上下の黒帯を切り替えるグループ
+    {
+      "id": "letterbox-group",
+      "name": "letterbox-group",
+      "components": [
+        {
+          "type": "GameObjectGroup",
+          "objects": [
+            "cinematic-top",
+            "cinematic-bottom"
+          ]
+        }
+      ]
+    },
+    // 戦闘中の表示と演出表示を切り替える制御
+    {
+      "id": "battle-hud-group",
+      "name": "BattleHud",
+      "components": [
+        {
+          "type": "BattleHudGroup",
+          "objects": [
+            "hud-controller-bossclashhud",
+            "hud-controller-bosscinematichud",
+            "combat-hud-group",
+            "letterbox-group"
+          ]
+        }
+      ]
+    },
+    // ロックオンした相手に重ねる照準
+    {
+      "id": "hud-reticle",
+      "name": "HudReticle",
+      "components": [
+        {
+          "type": "RectTransform",
+          "anchorMin": [
+            0.5,
+            0.5
+          ],
+          "anchorMax": [
+            0.5,
+            0.5
+          ],
+          "pivot": [
+            0,
+            0
+          ],
+          "position": [
+            0,
+            -24
+          ],
+          "sizeDelta": [
+            0,
+            48
+          ]
+        },
+        {
+          "type": "TextRenderer",
+          "font": "Fonts/Default.font.json",
+          "text": "",
+          "fontSize": 48,
+          "layer": 20,
+          "alignment": "Center"
+        }
+      ]
+    },
+    // 相手に蓄積した熱属性の印の数
+    {
+      "id": "hud-marks",
+      "name": "HudMarks",
+      "components": [
+        {
+          "type": "RectTransform",
+          "anchorMin": [
+            0,
+            0.5
+          ],
+          "anchorMax": [
+            0,
+            0.5
+          ],
+          "pivot": [
+            0,
+            0
+          ],
+          "position": [
+            0.0,
+            0.0
+          ],
+          "sizeDelta": [
+            0.0,
+            28.0
+          ],
+          "parent": "hud-reticle"
+        },
+        {
+          "type": "TextRenderer",
+          "font": "Fonts/Default.font.json",
+          "text": "",
+          "fontSize": 28,
+          "visible": false,
+          "color": [
+            1,
+            0,
+            0,
+            1
+          ],
+          "layer": 20,
+          "alignment": "Center"
+        }
+      ]
+    },
+    // スキルゲージ中央の円形背景
+    {
+      "id": "player-emblem-disc",
+      "name": "PlayerEmblemDisc",
+      "components": [
+        {
+          "type": "RectTransform",
+          "anchorMin": [
+            0.5,
+            0.5
+          ],
+          "anchorMax": [
+            0.5,
+            0.5
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "position": [
+            0.0,
+            0.0
+          ],
+          "sizeDelta": [
+            56.0,
+            56.0
+          ],
+          "parent": "player-emblem"
+        },
+        {
+          "type": "SpriteRenderer",
+          "texture": "Textures/UI/ui_emblem_disc.png",
+          "color": [
+            0,
+            0,
+            0,
+            0.55
+          ],
+          "layer": 200
+        }
+      ]
+    },
+    // スキルゲージ外周の下地
+    {
+      "id": "player-emblem-ring-track",
+      "name": "PlayerEmblemRingTrack",
+      "components": [
+        {
+          "type": "RectTransform",
+          "anchorMin": [
+            0.5,
+            0.5
+          ],
+          "anchorMax": [
+            0.5,
+            0.5
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "position": [
+            0.0,
+            0.0
+          ],
+          "sizeDelta": [
+            68.0,
+            68.0
+          ],
+          "parent": "player-emblem"
+        },
+        {
+          "type": "SpriteRenderer",
+          "texture": "Textures/UI/ui_emblem_ring.png",
+          "color": [
+            1,
+            1,
+            1,
+            0.2
+          ],
+          "layer": 201
+        }
+      ]
+    },
+    // スキルの蓄積量を示す外周
+    {
+      "id": "player-emblem-ring-fill",
+      "name": "PlayerEmblemRingFill",
+      "components": [
+        {
+          "type": "RectTransform",
+          "anchorMin": [
+            0.5,
+            0.5
+          ],
+          "anchorMax": [
+            0.5,
+            0.5
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "position": [
+            0.0,
+            0.0
+          ],
+          "sizeDelta": [
+            68.0,
+            68.0
+          ],
+          "parent": "player-emblem"
+        },
+        {
+          "type": "SpriteRenderer",
+          "texture": "Textures/UI/ui_emblem_ring.png",
+          "color": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "layer": 202
+        }
+      ]
+    },
+    // スキル使用可能時に広がって消える枠
+    {
+      "id": "player-emblem-ready-echo",
+      "name": "PlayerEmblemReadyEcho",
+      "components": [
+        {
+          "type": "RectTransform",
+          "anchorMin": [
+            0.5,
+            0.5
+          ],
+          "anchorMax": [
+            0.5,
+            0.5
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "position": [
+            0.0,
+            0.0
+          ],
+          "sizeDelta": [
+            68.0,
+            68.0
+          ],
+          "parent": "player-emblem"
+        },
+        {
+          "type": "SpriteRenderer",
+          "texture": "Textures/UI/ui_emblem_ring.png",
+          "color": [
+            1,
+            1,
+            1,
+            0
+          ],
+          "layer": 204,
+          "visible": false
+        }
+      ]
+    },
+    // 選択中の属性色を示すひし形
+    {
+      "id": "player-emblem-diamond",
+      "name": "PlayerEmblemDiamond",
+      "components": [
+        {
+          "type": "RectTransform",
+          "anchorMin": [
+            0.5,
+            0.5
+          ],
+          "anchorMax": [
+            0.5,
+            0.5
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "position": [
+            0.0,
+            0.0
+          ],
+          "sizeDelta": [
+            20.0,
+            20.0
+          ],
+          "parent": "player-emblem"
+        },
+        {
+          "type": "SpriteRenderer",
+          "texture": "Textures/UI/ui_diamond.png",
+          "color": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "layer": 203
+        }
+      ]
+    },
+    // プレイヤーの体力ゲージ：背景
+    {
+      "id": "player-health-back",
+      "name": "PlayerHealthBack",
+      "components": [
+        {
+          "type": "RectTransform",
+          "anchorMin": [
+            0,
+            0
+          ],
+          "anchorMax": [
+            0,
+            0
+          ],
+          "pivot": [
+            0,
+            0
+          ],
+          "position": [
+            98,
+            39
+          ],
+          "sizeDelta": [
+            360,
+            12
+          ]
+        },
+        {
+          "type": "SpriteRenderer",
+          "sliced": true,
+          "sliceBorders": [
+            15,
+            0,
+            15,
+            0
+          ],
+          "pixelsPerUnit": 2.4166666666666665,
+          "texture": "Textures/UI/ui_capsule_long_back.png",
+          "color": [
+            0.05,
+            0.05,
+            0.07,
+            0.8
+          ],
+          "layer": 20
+        }
+      ]
+    },
+    // プレイヤーの体力ゲージ：減った量を遅れて追う表示
+    {
+      "id": "player-health-trail",
+      "name": "PlayerHealthTrail",
+      "components": [
+        {
+          "type": "RectTransform",
+          "anchorMin": [
+            0,
+            0
+          ],
+          "anchorMax": [
+            1,
+            1
+          ],
+          "pivot": [
+            0,
+            0
+          ],
+          "position": [
+            0,
+            0
+          ],
+          "sizeDelta": [
+            0,
+            0
+          ],
+          "parent": "player-health-back"
+        },
+        {
+          "type": "SpriteRenderer",
+          "sliced": true,
+          "sliceBorders": [
+            15,
+            0,
+            15,
+            0
+          ],
+          "pixelsPerUnit": 2.4166666666666665,
+          "texture": "Textures/UI/ui_capsule_long.png",
+          "color": [
+            1,
+            0.85,
+            0.4,
+            1
+          ],
+          "layer": 21
+        }
+      ]
+    },
+    // プレイヤーの体力ゲージ：現在値の表示
+    {
+      "id": "player-health-fill",
+      "name": "PlayerHealthFill",
+      "components": [
+        {
+          "type": "RectTransform",
+          "anchorMin": [
+            0,
+            0
+          ],
+          "anchorMax": [
+            1,
+            1
+          ],
+          "pivot": [
+            0,
+            0
+          ],
+          "position": [
+            0,
+            0
+          ],
+          "sizeDelta": [
+            0,
+            0
+          ],
+          "parent": "player-health-back"
+        },
+        {
+          "type": "SpriteRenderer",
+          "sliced": true,
+          "sliceBorders": [
+            15,
+            0,
+            15,
+            0
+          ],
+          "pixelsPerUnit": 2.4166666666666665,
+          "texture": "Textures/UI/ui_capsule_long.png",
+          "color": [
+            0.85,
+            0.15,
+            0.2,
+            1
+          ],
+          "layer": 22
+        }
+      ]
+    },
+    // プレイヤーのスタミナゲージ：背景
+    {
+      "id": "player-stamina-back",
+      "name": "PlayerStaminaBack",
+      "components": [
+        {
+          "type": "RectTransform",
+          "anchorMin": [
+            0,
+            0
+          ],
+          "anchorMax": [
+            0,
+            0
+          ],
+          "pivot": [
+            0,
+            0
+          ],
+          "position": [
+            98,
+            59
+          ],
+          "sizeDelta": [
+            300,
+            6
+          ]
+        },
+        {
+          "type": "SpriteRenderer",
+          "sliced": true,
+          "sliceBorders": [
+            9,
+            0,
+            9,
+            0
+          ],
+          "pixelsPerUnit": 2.8333333333333335,
+          "texture": "Textures/UI/ui_capsule_thin_back.png",
+          "color": [
+            0.05,
+            0.05,
+            0.07,
+            0.8
+          ],
+          "layer": 20
+        }
+      ]
+    },
+    // プレイヤーのスタミナゲージ：現在値の表示
+    {
+      "id": "player-stamina-fill",
+      "name": "PlayerStaminaFill",
+      "components": [
+        {
+          "type": "RectTransform",
+          "anchorMin": [
+            0,
+            0
+          ],
+          "anchorMax": [
+            1,
+            1
+          ],
+          "pivot": [
+            0,
+            0
+          ],
+          "position": [
+            0,
+            0
+          ],
+          "sizeDelta": [
+            0,
+            0
+          ],
+          "parent": "player-stamina-back"
+        },
+        {
+          "type": "SpriteRenderer",
+          "sliced": true,
+          "sliceBorders": [
+            9,
+            0,
+            9,
+            0
+          ],
+          "pixelsPerUnit": 2.8333333333333335,
+          "texture": "Textures/UI/ui_capsule_thin.png",
+          "color": [
+            0.45,
+            0.85,
+            0.4,
+            1
+          ],
+          "layer": 22
+        }
+      ]
+    },
+    // 回避に必要な最低スタミナの目盛り
+    {
+      "id": "player-stamina-threshold",
+      "name": "PlayerStaminaThreshold",
+      "components": [
+        {
+          "type": "RectTransform",
+          "anchorMin": [
+            0,
+            0
+          ],
+          "anchorMax": [
+            0,
+            1
+          ],
+          "pivot": [
+            0.5,
+            0
+          ],
+          "position": [
+            1.0,
+            0
+          ],
+          "sizeDelta": [
+            2,
+            0
+          ],
+          "parent": "player-stamina-back"
+        },
+        {
+          "type": "SpriteRenderer",
+          "texture": "",
+          "color": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "layer": 23,
+          "visible": false
+        }
+      ]
+    },
+    // 属性とスキルゲージの表示を更新する制御
+    {
+      "name": "PlayerSkillHud",
+      "components": [
+        {
+          "type": "PlayerSkillHud",
+          "disc": "player-emblem-disc",
+          "ringTrack": "player-emblem-ring-track",
+          "ringFill": "player-emblem-ring-fill",
+          "diamond": "player-emblem-diamond",
+          "readyEcho": "player-emblem-ready-echo",
+          "pulseSeconds": 1.2,
+          "pulseAmplitude": 0.03,
+          "partialDimming": 0.5
+        }
+      ],
+      "id": "hud-controller-playerskillhud"
+    },
+    // プレイヤーの体力とスタミナの表示制御
+    {
+      "name": "PlayerVitalsHud",
+      "components": [
+        {
+          "type": "PlayerVitalsHud",
+          "healthFill": "player-health-fill",
+          "healthTrail": "player-health-trail",
+          "staminaFill": "player-stamina-fill",
+          "staminaThreshold": "player-stamina-threshold",
+          "trailDelaySeconds": 0.5,
+          "trailSpeedPerSecond": 0.6,
+          "staminaLowDimming": 0.6,
+          "staminaBlinkSeconds": 0.4
+        }
+      ],
+      "id": "hud-controller-playervitalshud"
+    },
+    // ボスの名前とゲージを読みやすくする背景
+    {
+      "id": "boss-backdrop",
+      "name": "BossBackdrop",
+      "components": [
+        {
+          "type": "RectTransform",
+          "anchorMin": [
+            0.5,
+            1
+          ],
+          "anchorMax": [
+            0.5,
+            1
+          ],
+          "pivot": [
+            0.5,
+            1
+          ],
+          "position": [
+            0.0,
+            0
+          ],
+          "sizeDelta": [
+            1400.0,
+            140
+          ]
+        },
+        {
+          "type": "SpriteRenderer",
+          "texture": "Textures/UI/ui_fade_vertical.png",
+          "color": [
+            0,
+            0,
+            0,
+            0.5
+          ],
+          "layer": 9
+        }
+      ]
+    },
+    // オークの名前の表示
+    {
+      "id": "boss-name",
+      "name": "BossName",
+      "components": [
+        {
+          "type": "RectTransform",
+          "anchorMin": [
+            0,
+            0
+          ],
+          "anchorMax": [
+            0,
+            0
+          ],
+          "pivot": [
+            0,
+            0
+          ],
+          "position": [
+            0.0,
+            -26
+          ],
+          "sizeDelta": [
+            0.0,
+            22
+          ],
+          "parent": "boss-health-back"
+        },
+        {
+          "type": "TextRenderer",
+          "font": "Fonts/Default.font.json",
+          "text": "",
+          "fontSize": 22,
+          "color": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "layer": 20,
+          "alignment": "Left"
+        }
+      ]
+    },
+    // ボスの体力ゲージ：背景
+    {
+      "id": "boss-health-back",
+      "name": "BossHealthBack",
+      "components": [
+        {
+          "type": "RectTransform",
+          "anchorMin": [
+            0.5,
+            1
+          ],
+          "anchorMax": [
+            0.5,
+            1
+          ],
+          "pivot": [
+            0.5,
+            0
+          ],
+          "position": [
+            0.0,
+            -100
+          ],
+          "sizeDelta": [
+            720.0,
+            10
+          ],
+          "parent": "boss-backdrop"
+        },
+        {
+          "type": "SpriteRenderer",
+          "sliced": true,
+          "sliceBorders": [
+            8,
+            0,
+            8,
+            0
+          ],
+          "pixelsPerUnit": 1.6,
+          "texture": "Textures/UI/ui_capsule_boss_back.png",
+          "color": [
+            0.05,
+            0.05,
+            0.07,
+            0.8
+          ],
+          "layer": 10,
+          "visible": false
+        }
+      ]
+    },
+    // ボスの体力ゲージ：減った量を遅れて追う表示
+    {
+      "id": "boss-health-trail",
+      "name": "BossHealthTrail",
+      "components": [
+        {
+          "type": "RectTransform",
+          "anchorMin": [
+            0,
+            0
+          ],
+          "anchorMax": [
+            1,
+            1
+          ],
+          "pivot": [
+            0,
+            0
+          ],
+          "position": [
+            0.0,
+            0
+          ],
+          "sizeDelta": [
+            0.0,
+            0
+          ],
+          "parent": "boss-health-back"
+        },
+        {
+          "type": "SpriteRenderer",
+          "sliced": true,
+          "sliceBorders": [
+            8,
+            0,
+            8,
+            0
+          ],
+          "pixelsPerUnit": 1.6,
+          "texture": "Textures/UI/ui_capsule_boss.png",
+          "color": [
+            1,
+            0.85,
+            0.4,
+            1
+          ],
+          "layer": 11,
+          "visible": false
+        }
+      ]
+    },
+    // ボスの体力ゲージ：現在値の表示
+    {
+      "id": "boss-health-fill",
+      "name": "BossHealthFill",
+      "components": [
+        {
+          "type": "RectTransform",
+          "anchorMin": [
+            0,
+            0
+          ],
+          "anchorMax": [
+            1,
+            1
+          ],
+          "pivot": [
+            0,
+            0
+          ],
+          "position": [
+            0.0,
+            0
+          ],
+          "sizeDelta": [
+            0.0,
+            0
+          ],
+          "parent": "boss-health-back"
+        },
+        {
+          "type": "SpriteRenderer",
+          "sliced": true,
+          "sliceBorders": [
+            8,
+            0,
+            8,
+            0
+          ],
+          "pixelsPerUnit": 1.6,
+          "texture": "Textures/UI/ui_capsule_boss.png",
+          "color": [
+            0.85,
+            0.15,
+            0.2,
+            1
+          ],
+          "layer": 12,
+          "visible": false
+        }
+      ]
+    },
+    // ボスの崩しゲージ：背景
+    {
+      "id": "boss-break-back",
+      "name": "BossBreakBack",
+      "components": [
+        {
+          "type": "RectTransform",
+          "anchorMin": [
+            0,
+            1
+          ],
+          "anchorMax": [
+            1,
+            1
+          ],
+          "pivot": [
+            0,
+            0
+          ],
+          "position": [
+            0.0,
+            2
+          ],
+          "sizeDelta": [
+            0.0,
+            3
+          ],
+          "parent": "boss-health-back"
+        },
+        {
+          "type": "SpriteRenderer",
+          "texture": "Textures/UI/ui_rule.png",
+          "color": [
+            1,
+            0.85,
+            0.5,
+            0.25
+          ],
+          "layer": 10,
+          "visible": false
+        }
+      ]
+    },
+    // ボスの崩しゲージ：現在値の表示
+    {
+      "id": "boss-break-fill",
+      "name": "BossBreakFill",
+      "components": [
+        {
+          "type": "RectTransform",
+          "anchorMin": [
+            0,
+            0
+          ],
+          "anchorMax": [
+            1,
+            1
+          ],
+          "pivot": [
+            0,
+            0
+          ],
+          "position": [
+            0.0,
+            0
+          ],
+          "sizeDelta": [
+            0.0,
+            0
+          ],
+          "parent": "boss-break-back"
+        },
+        {
+          "type": "SpriteRenderer",
+          "sliced": true,
+          "sliceBorders": [
+            9,
+            0,
+            9,
+            0
+          ],
+          "pixelsPerUnit": 5.666666666666667,
+          "texture": "Textures/UI/ui_capsule_thin.png",
+          "color": [
+            1,
+            0.75,
+            0.25,
+            1
+          ],
+          "layer": 11,
+          "visible": false
+        }
+      ]
+    },
+    // ボスの体力・形態・状態異常の表示制御
+    {
+      "name": "BossHealthHud",
+      "components": [
+        {
+          "type": "GameObjectGroup",
+          "objects": []
+        },
+        {
+          "type": "BossHealthHud",
+          "nameText": "boss-name",
+          "back": "boss-health-back",
+          "trail": "boss-health-trail",
+          "fill": "boss-health-fill",
+          "trailDelaySeconds": 0.5,
+          "trailSpeedPerSecond": 0.6,
+          "normalColor": [
+            0.85,
+            0.15,
+            0.2,
+            1
+          ],
+          "barrierColor": [
+            0.3,
+            0.8,
+            1.0,
+            1.0
+          ],
+          "formTemplate": "boss-form-template",
+          "formSpacing": 22
+        },
+        {
+          "type": "BossDebuffHud",
+          "spacing": 60,
+          "slotTemplate": "debuff-template"
+        }
+      ],
+      "id": "hud-controller-bosshealthhud"
+    },
+    // ボスの崩しゲージの表示制御
+    {
+      "name": "BossBreakHud",
+      "components": [
+        {
+          "type": "BossBreakHud",
+          "back": "boss-break-back",
+          "fill": "boss-break-fill",
+          "blinkHertz": 4,
+          "color": [
+            1,
+            0.75,
+            0.25,
+            1
+          ],
+          "flashColor": [
+            1,
+            1,
+            0.85,
+            1
+          ],
+          "flashSeconds": 0.3
+        }
+      ],
+      "id": "hud-controller-bossbreakhud"
+    },
+    // ロックオンの照準と蓄積した印の表示制御
+    {
+      "name": "CombatHud",
+      "components": [
+        {
+          "type": "CombatHud",
+          "reticleText": "hud-reticle",
+          "markText": "hud-marks",
+          "markTextOffset": 40
+        }
+      ],
+      "id": "hud-controller-combathud"
+    },
+    // せめぎ合いのボタンと押し合いゲージの表示制御
+    {
+      "name": "BossClashHud",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "components": [
+        {
+          "type": "GameObjectGroup",
+          "objects": [
+            "clash-note",
+            "clash-tug-track",
+            "clash-tug-ring"
+          ]
+        },
+        {
+          "type": "BossClashHud",
+          "noteSize": 136,
+          "buttonY": 80,
+          "ringGap": 4,
+          "burstSeconds": 0.25,
+          "burstScale": 1.7,
+          "pressShrinkScale": 0.82,
+          "pressOvershootScale": 1.08,
+          "pressOvershootSeconds": 0.06,
+          "pressSettleSeconds": 0.12,
+          "note": "clash-note",
+          "tugTrack": "clash-tug-track",
+          "tugArc": "clash-tug-ring",
+          "feedbackTemplate": "clash-burst-template",
+          "feedbackCount": 3
+        }
+      ],
+      "id": "hud-controller-bossclashhud"
+    },
+    // 演出中の上側の黒帯
+    {
+      "id": "cinematic-top",
+      "name": "Cinematictop",
+      "components": [
+        {
+          "type": "RectTransform",
+          "anchorMin": [
+            0,
+            0
+          ],
+          "anchorMax": [
+            0,
+            0
+          ],
+          "pivot": [
+            0,
+            0
+          ],
+          "position": [
+            0,
+            0
+          ],
+          "sizeDelta": [
+            1280,
+            70
+          ]
+        },
+        {
+          "type": "SpriteRenderer",
+          "texture": "",
+          "color": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "layer": 80,
+          "visible": true
+        }
+      ]
+    },
+    // 演出中の下側の黒帯
+    {
+      "id": "cinematic-bottom",
+      "name": "Cinematicbottom",
+      "components": [
+        {
+          "type": "RectTransform",
+          "anchorMin": [
+            0,
+            1
+          ],
+          "anchorMax": [
+            0,
+            1
+          ],
+          "pivot": [
+            0,
+            0
+          ],
+          "position": [
+            0,
+            -70
+          ],
+          "sizeDelta": [
+            1280,
+            70
+          ]
+        },
+        {
+          "type": "SpriteRenderer",
+          "texture": "",
+          "color": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "layer": 80,
+          "visible": true
+        }
+      ]
+    },
+    // 演出中のボタン案内と黒帯の表示制御
+    {
+      "name": "BossCinematicHud",
+      "components": [
+        {
+          "type": "BossCinematicHud",
+          "combatHud": "combat-hud-group",
+          "letterbox": "letterbox-group"
+        }
+      ],
+      "id": "hud-controller-bosscinematichud"
+    },
+    // せめぎ合いで押すボタンの外枠
+    {
+      "id": "clash-note/Ring",
+      "name": "ClashRing",
+      "components": [
+        {
+          "type": "RectTransform",
+          "anchorMin": [
+            0,
+            0
+          ],
+          "anchorMax": [
+            1,
+            1
+          ],
+          "pivot": [
+            0,
+            0
+          ],
+          "position": [
+            0,
+            0
+          ],
+          "sizeDelta": [
+            0,
+            0
+          ],
+          "parent": "clash-note"
+        },
+        {
+          "type": "SpriteRenderer",
+          "texture": "Textures/qte_note_ring.png",
+          "layer": 32,
+          "visible": false
+        }
+      ]
+    },
+    // せめぎ合いで押すボタンの円形背景
+    {
+      "id": "clash-note/Disc",
+      "name": "ClashDisc",
+      "components": [
+        {
+          "type": "RectTransform",
+          "anchorMin": [
+            0,
+            0
+          ],
+          "anchorMax": [
+            1,
+            1
+          ],
+          "pivot": [
+            0,
+            0
+          ],
+          "position": [
+            0,
+            0
+          ],
+          "sizeDelta": [
+            0,
+            0
+          ],
+          "parent": "clash-note"
+        },
+        {
+          "type": "SpriteRenderer",
+          "texture": "Textures/UI/ui_emblem_disc.png",
+          "layer": 30,
+          "visible": false
+        }
+      ]
+    },
+    // せめぎ合いで押すキーやボタンの文字
+    {
+      "id": "clash-note/Label",
+      "name": "ClashLabel",
+      "components": [
+        {
+          "type": "RectTransform",
+          "anchorMin": [
+            0.5,
+            0.5
+          ],
+          "anchorMax": [
+            0.5,
+            0.5
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "position": [
+            0,
+            0
+          ],
+          "sizeDelta": [
+            0.0,
+            44.0
+          ],
+          "parent": "clash-note"
+        },
+        {
+          "type": "TextRenderer",
+          "alignment": "Center",
+          "fontSize": 44,
+          "layer": 31,
+          "visible": false
+        }
+      ]
+    },
+    // せめぎ合いの入力案内を切り替えるグループ
+    {
+      "id": "clash-note",
+      "name": "ClashNote",
+      "components": [
+        {
+          "type": "RectTransform",
+          "anchorMin": [
+            0.5,
+            0.5
+          ],
+          "anchorMax": [
+            0.5,
+            0.5
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "position": [
+            0,
+            0
+          ],
+          "sizeDelta": [
+            100,
+            100
+          ]
+        },
+        {
+          "type": "GameObjectGroup",
+          "objects": [
+            "clash-note/Ring",
+            "clash-note/Disc",
+            "clash-note/Label"
+          ]
+        }
+      ]
+    },
+    // せめぎ合いの押し合いゲージの下地
+    {
+      "id": "clash-tug-track",
+      "name": "ClashTugtrack",
+      "components": [
+        {
+          "type": "RectTransform",
+          "anchorMin": [
+            0.5,
+            0.5
+          ],
+          "anchorMax": [
+            0.5,
+            0.5
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "position": [
+            0,
+            0
+          ],
+          "sizeDelta": [
+            100.0,
+            100.0
+          ],
+          "parent": "clash-note"
+        },
+        {
+          "type": "SpriteRenderer",
+          "texture": "Textures/QteTimer/track.png",
+          "layer": 32,
+          "visible": false
+        }
+      ]
+    },
+    // せめぎ合いの優勢・劣勢を示すゲージ
+    {
+      "id": "clash-tug-ring",
+      "name": "ClashTugring",
+      "components": [
+        {
+          "type": "RectTransform",
+          "anchorMin": [
+            0.5,
+            0.5
+          ],
+          "anchorMax": [
+            0.5,
+            0.5
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "position": [
+            0,
+            0
+          ],
+          "sizeDelta": [
+            100.0,
+            100.0
+          ],
+          "parent": "clash-note"
+        },
+        {
+          "type": "SpriteRenderer",
+          "texture": "Textures/QteTimer/ring.png",
+          "layer": 33,
+          "visible": false
+        }
+      ]
+    },
+    // プレイヤーの属性紋章をまとめる配置枠
+    {
+      "id": "player-emblem",
+      "name": "PlayerEmblemLayout",
+      "components": [
+        {
+          "type": "RectTransform",
+          "position": [
+            52,
+            52
+          ],
+          "sizeDelta": [
+            68,
+            68
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "anchorMin": [
+            0,
+            0
+          ],
+          "anchorMax": [
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    // 敵の段階数に応じて複製する、塗りの印の見本（常時非表示）
+    {
+      "id": "boss-form-template",
+      "name": "BossPhaseTemplate",
+      "components": [
+        {
+          "type": "RectTransform",
+          "anchorMin": [
+            1,
+            0
+          ],
+          "anchorMax": [
+            1,
+            0
+          ],
+          "pivot": [
+            1,
+            1
+          ],
+          "position": [
+            -6.0,
+            -14
+          ],
+          "sizeDelta": [
+            14.0,
+            14
+          ],
+          "parent": "boss-health-back"
+        },
+        {
+          "type": "SpriteRenderer",
+          "texture": "Textures/UI/ui_diamond.png",
+          "color": [
+            1,
+            0.85,
+            0.4,
+            1
+          ],
+          "layer": 13,
+          "visible": false
+        }
+      ],
+      "active": false
+    },
+    // 削った段階を示す輪郭の見本
+    {
+      "id": "boss-form-template/Outline",
+      "name": "Outline",
+      "components": [
+        {
+          "type": "RectTransform",
+          "anchorMin": [
+            0,
+            0
+          ],
+          "anchorMax": [
+            1,
+            1
+          ],
+          "pivot": [
+            0,
+            0
+          ],
+          "position": [
+            0,
+            0
+          ],
+          "sizeDelta": [
+            0,
+            0
+          ],
+          "parent": "boss-form-template"
+        },
+        {
+          "type": "SpriteRenderer",
+          "texture": "Textures/UI/ui_diamond_outline.png",
+          "color": [
+            1,
+            0.85,
+            0.4,
+            1
+          ],
+          "layer": 13,
+          "visible": false
+        }
+      ]
+    },
+    // デバフ定義ごとに複製するアイコンの見本（常時非表示）
+    {
+      "id": "debuff-template",
+      "name": "DebuffTemplate",
+      "components": [
+        {
+          "type": "RectTransform",
+          "anchorMin": [
+            0,
+            0
+          ],
+          "anchorMax": [
+            0,
+            0
+          ],
+          "pivot": [
+            0,
+            0
+          ],
+          "position": [
+            110,
+            -30
+          ],
+          "sizeDelta": [
+            28,
+            28
+          ],
+          "parent": "boss-health-back"
+        },
+        {
+          "type": "SpriteRenderer",
+          "texture": "",
+          "layer": 14,
+          "color": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "visible": false
+        }
+      ],
+      "active": false
+    },
+    // デバフの蓄積数を表示する文字の見本
+    {
+      "id": "debuff-template/Count",
+      "name": "Count",
+      "components": [
+        {
+          "type": "RectTransform",
+          "anchorMin": [
+            1,
+            0.5
+          ],
+          "anchorMax": [
+            1,
+            0.5
+          ],
+          "pivot": [
+            0,
+            0.5
+          ],
+          "position": [
+            2,
+            0
+          ],
+          "sizeDelta": [
+            0,
+            18
+          ],
+          "parent": "debuff-template"
+        },
+        {
+          "type": "TextRenderer",
+          "alignment": "Left",
+          "fontSize": 18,
+          "layer": 15,
+          "visible": false
+        }
+      ]
+    },
+    // QTEの拍に合わせて再利用する波紋の見本（常時非表示）
+    {
+      "id": "clash-burst-template",
+      "name": "ClashBurstTemplate",
+      "components": [
+        {
+          "type": "RectTransform",
+          "anchorMin": [
+            0.5,
+            0.5
+          ],
+          "anchorMax": [
+            0.5,
+            0.5
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "position": [
+            0,
+            0
+          ],
+          "sizeDelta": [
+            100.0,
+            100.0
+          ],
+          "parent": "clash-note"
+        },
+        {
+          "type": "SpriteRenderer",
+          "texture": "Textures/qte_note_ring.png",
+          "layer": 34,
+          "visible": false
+        }
+      ],
+      "active": false
+    }
+  ]
+}

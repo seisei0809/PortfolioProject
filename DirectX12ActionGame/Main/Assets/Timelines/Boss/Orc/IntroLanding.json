@@ -1,0 +1,32 @@
+{
+  "name": "BossIntroLanding",
+  "animation": "LeapSlam",
+  "duration": 2.0,
+  "windows": [],
+  "events": [
+    {
+      "type": "effekseer",
+      "time": 0.3,
+      "effect": "Effekseer/Boss/Orc/boss_leap_landing.efkefc",
+      "offset": [
+        0,
+        0.1,
+        0
+      ],
+      "faceAttack": false,
+      "scale": 1.0
+    },
+    {
+      "type": "camera",
+      "time": 0.3,
+      "duration": 0.8,
+      "shake": 0.5,
+      "distance": -0.4
+    },
+    {
+      "time": 0.3,
+      "type": "sound",
+      "cue": "orc_land"
+    }
+  ]
+}

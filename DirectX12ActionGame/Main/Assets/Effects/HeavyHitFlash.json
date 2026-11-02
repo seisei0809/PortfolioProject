@@ -1,0 +1,73 @@
+{
+  "name": "heavy_hit_flash",
+  "loop": false,
+  "emitter": {
+    "count": 48,
+    "phaseSpread": true
+  },
+  "render": {
+    "color": [
+      1,
+      1,
+      0,
+      1
+    ],
+    "texture": "Textures/fairy.png",
+    "headSize": 0.07,
+    "headBrightness": 8,
+    "trailEnabled": true,
+    "trailSampleCount": 10,
+    "trailSize": 0.05,
+    "trailBrightness": 5
+  },
+  "states": [
+    {
+      "name": "spread",
+      "motion": "sphere",
+      "ease": "linear",
+      "duration": 0.02,
+      "next": "collapse",
+      "localPosition": [
+        0,
+        0,
+        0
+      ],
+      "radius": 1.2,
+      "spread": 0.3,
+      "angularSpeed": 3,
+      "noiseStrength": 0,
+      "noiseSpeed": 1
+    },
+    {
+      "name": "collapse",
+      "motion": "sphere",
+      "ease": "easeOutCubic",
+      "duration": 0.18,
+      "next": "pop",
+      "localPosition": [
+        0,
+        0,
+        0
+      ],
+      "radius": 0.05,
+      "angularSpeed": 10,
+      "noiseStrength": 0,
+      "noiseSpeed": 1
+    },
+    {
+      "name": "pop",
+      "motion": "relative",
+      "ease": "easeOutExpo",
+      "duration": 0.25,
+      "localPosition": [
+        0,
+        0,
+        0
+      ],
+      "spread": 0.8,
+      "noiseStrength": 0.05,
+      "noiseSpeed": 3
+    }
+  ]
+}
+

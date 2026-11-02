@@ -45,12 +45,12 @@ float4 PSMain(float4 position : SV_POSITION, float2 texcoord : TEXCOORD) : SV_TA
     float blurStrength = saturate(customParameters1.y);
     float2 blurSpan = (uv - ambientColor.xy) * saturate(materialOptions.z) * blurStrength * protection;
     float jitter = frac(sin(dot(floor(position.xy), float2(12.9898f, 78.233f))) * 43758.5453f) * saturate(customParameters1.z);
-    float4 original = sceneTexture.Sample(linearSampler, uv);
+    float4 original = sceneTexture.SampleLevel(linearSampler, uv, 0);
     float3 blurred = original.rgb;
     [unroll]
     for (int index = 1; index < 32; ++index) {
 
-        blurred += sceneTexture.Sample(linearSampler, uv - blurSpan * ((index + jitter) / 32.0f)).rgb;
+        blurred += sceneTexture.SampleLevel(linearSampler, uv - blurSpan * ((index + jitter) / 32.0f), 0).rgb;
 
     }
     float3 color = lerp(original.rgb, blurred / 32.0f, blurStrength * protection);

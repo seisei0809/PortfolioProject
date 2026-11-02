@@ -1,0 +1,61 @@
+{
+  "defaultAttacks": [
+    "sweep"
+  ],
+  "floorOffset": 0.05,
+  "normalThreshold": 0.5,
+  "minimumFill": 0.1,
+  "ringSegments": 64,
+  "styles": [
+    {
+      "id": "circle",
+      "type": "circle",
+      "outlineMaterial": "Materials/Decals/CircleOutline.material.json",
+      "fillMaterial": "Materials/Decals/CircleFill.material.json",
+      "impactMaterial": "Materials/Decals/CircleImpact.material.json",
+      "showDuringStrike": false
+    },
+    {
+      "id": "fan",
+      "type": "fan",
+      "outlineMaterial": "Materials/Decals/FanOutline.material.json",
+      "fillMaterial": "Materials/Decals/FanFill.material.json",
+      "impactMaterial": "Materials/Decals/FanImpact.material.json",
+      "showDuringStrike": false
+    },
+    {
+      "id": "line",
+      "type": "line",
+      "outlineMaterial": "Materials/Decals/LineOutline.material.json",
+      "fillMaterial": "Materials/Decals/LineFill.material.json",
+      "impactMaterial": "Materials/Decals/LineImpact.material.json",
+      "showDuringStrike": false
+    },
+    {
+      "id": "rush",
+      "type": "line",
+      "outlineMaterial": "Materials/Decals/LineOutline.material.json",
+      "fillMaterial": "Materials/Decals/LineFill.material.json",
+      "impactMaterial": "Materials/Decals/LineImpact.material.json",
+      "showDuringStrike": false
+    },
+    {
+      "id": "ring",
+      "type": "ring",
+      "outlineEffect": "Effekseer/Boss/Orc/boss_wave_wall.efkefc",
+      "showDuringStrike": true,
+      "fallbackEffect": "Effekseer/Boss/Orc/boss_area_band.efkefc",
+      "previewType": "zone",
+      "previewMaterial": "Materials/Decals/CircleOutline.material.json",
+      "strikeIsAttackEffect": true
+    },
+    {
+      "id": "wave",
+      "type": "line",
+      "outlineMaterial": "Materials/Decals/LineOutline.material.json",
+      "fillMaterial": "Materials/Decals/LineFill.material.json",
+      "impactMaterial": "Materials/Decals/LineImpact.material.json",
+      "showDuringStrike": false
+    }
+  ]
+}

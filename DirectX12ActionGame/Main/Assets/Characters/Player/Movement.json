@@ -1,0 +1,10 @@
+{
+  "walkSpeed": 3,
+  "rotationSpeed": 360,
+  "walkAnimationSpeed": 1,
+  "runSpeed": 6.5,
+  "runThreshold": 0.9,
+  "runAnimationSpeed": 1,
+  "idleThreshold": 0.05,
+  "walkAnimationMinimum": 0.3
+}

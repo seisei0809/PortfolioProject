@@ -25,7 +25,7 @@ internal static class InputControlParser {
     /// <returns>読み取り部品を返す。</returns>
     internal static IInputControl Parse(InputBindingDefinition binding) {
 
-        ArgumentNullException.ThrowIfNull(binding);
+        ArgumentValidation.NotNull(binding);
         string path = binding.Path.Trim();
         if (path.StartsWith(KeyboardPrefix, StringComparison.OrdinalIgnoreCase)) {
 
@@ -51,7 +51,7 @@ internal static class InputControlParser {
 
         }
 
-        throw new InvalidDataException($"Unsupported input binding path: {binding.Path}");
+        throw new InvalidDataException($"対応していない入力の割り当てパスです: {binding.Path}");
 
     }
 
@@ -113,10 +113,10 @@ internal static class InputControlParser {
         "righttrigger" => GamepadAnalogSource.RightTrigger,
         _ => null};
     /// <summary>
-    /// Keyboard Control名をWin32 Virtual-Key Codeへ変換する。
+    /// Keyboard Control名をWin32の仮想キーコードへ変換する。
     /// </summary>
     /// <param name = "control">Keyboard Control名</param>
-    /// <returns>Win32 Virtual-Key Codeを返す。</returns>
+    /// <returns>Win32の仮想キーコードを返す。</returns>
     private static int ResolveKeyboardControl(string control) {
 
         if (control.Length == 1) {
@@ -145,7 +145,7 @@ internal static class InputControlParser {
             "f2" => KeyCode.F2,
             "f3" => KeyCode.F3,
             "f11" => KeyCode.F11,
-            _ => throw new InvalidDataException($"Unsupported keyboard control: {control}")
+            _ => throw new InvalidDataException($"対応していないキーボードの操作です: {control}")
 
         };
 
@@ -171,14 +171,14 @@ internal static class InputControlParser {
         "buttoneast" => GamepadButton.ButtonEast,
         "buttonwest" => GamepadButton.ButtonWest,
         "buttonnorth" => GamepadButton.ButtonNorth,
-        _ => throw new InvalidDataException($"Unsupported gamepad control: {control}")
+        _ => throw new InvalidDataException($"対応していないコントローラーの操作です: {control}")
 
     };
     /// <summary>
-    /// Mouse Control名をWin32 Virtual-Key Codeへ変換する。
+    /// Mouse Control名をWin32の仮想キーコードへ変換する。
     /// </summary>
     /// <param name = "control">Mouse Control名</param>
-    /// <returns>Win32 Virtual-Key Codeを返す。</returns>
+    /// <returns>Win32の仮想キーコードを返す。</returns>
     private static int ResolveMouseButton(string control) => control.ToLowerInvariant() switch {
 
         "leftbutton" => KeyCode.MouseLeft,
@@ -186,7 +186,7 @@ internal static class InputControlParser {
         "middlebutton" => KeyCode.MouseMiddle,
         "xbutton1" => KeyCode.MouseX1,
         "xbutton2" => KeyCode.MouseX2,
-        _ => throw new InvalidDataException($"Unsupported mouse control: {control}")
+        _ => throw new InvalidDataException($"対応していないマウスの操作です: {control}")
 
     };
 

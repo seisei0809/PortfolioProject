@@ -1,5 +1,4 @@
-﻿using Seisei3DActionGame.Gameplay;
-using System.Numerics;
+﻿using System.Numerics;
 using Seisei3DActionGame.Framework;
 using Seisei3DActionGame.Native;
 using Seisei3DActionGame.UI;
@@ -7,21 +6,10 @@ using Seisei3DActionGame.UI;
 namespace Seisei3DActionGame.Rendering;
 
 /// <summary>
-/// TextHorizontalAlignmentで使用する列挙値を定義する。
-/// </summary>
-public enum TextHorizontalAlignment {
-
-    Left,
-    Center,
-    Right
-
-}
-
-/// <summary>
 /// TextRendererの描画状態と対応するNative Resourceを管理する。
 /// </summary>
 [SceneComponent("TextRenderer")]
-public sealed class TextRenderer : Component {
+public sealed class TextRenderer : Component, IScenePreparation {
 
     /// <summary>
     /// Font Asset Pathを保持する。
@@ -33,11 +21,6 @@ public sealed class TextRenderer : Component {
     /// </summary>
     [SerializeField]
     private string text = string.Empty;
-    /// <summary>
-    /// UI Positionを保持する。
-    /// </summary>
-    [SerializeField]
-    private float[] position = [0.0f, 0.0f];
     /// <summary>
     /// Text Colorを保持する。
     /// </summary>
@@ -59,15 +42,15 @@ public sealed class TextRenderer : Component {
     [SerializeField]
     private bool visible = true;
     /// <summary>
-    /// UI Anchorを保持する。
-    /// </summary>
-    [SerializeField]
-    private UIAnchor anchor = UIAnchor.TopLeft;
-    /// <summary>
     /// Horizontal Alignmentを保持する。
     /// </summary>
     [SerializeField]
     private TextHorizontalAlignment alignment = TextHorizontalAlignment.Left;
+
+    /// <summary>
+    /// 同じObjectのUI配置部品を保持する。配置の正本はこの部品に限定する。
+    /// </summary>
+    private RectTransform? rect;
 
     /// <summary>
     /// Native Textを保持する。
@@ -79,13 +62,27 @@ public sealed class TextRenderer : Component {
     private string _lastText = string.Empty;
 
     /// <summary>
+    /// 親子の矩形配置を取得する。空間配置と描画状態を分けて更新する。
+    /// </summary>
+    public RectTransform Layout => rect ??= GameObject.RequireComponent<RectTransform>("UIの描画部品と同じGameObjectへRectTransformを付けてください。");
+    /// <summary>
+    /// Sceneの表示開始に必要な準備が完了したかを取得する。
+    /// </summary>
+    bool IScenePreparation.IsPrepared => IsReady;
+
+    /// <summary>
     /// HUDに表示する文字列を取得または設定する。
     /// </summary>
-    public string Text { get => text; set => text = value ?? throw new ArgumentNullException(nameof(value)); }
+    public string Text { get => text; set => text = value ?? throw new ArgumentNullException(nameof(value), "参照にはnullを指定できません。"); }
+    /// <summary>
+    /// 文字の水平方向の揃えを取得または設定する。
+    /// </summary>
+    public TextHorizontalAlignment Alignment { get => alignment; set => alignment = value; }
     /// <summary>
     /// 文字色（RGBA）を取得または設定する。
     /// </summary>
-    public Vector4 Color { get => new(color[0], color[1], color[2], color[3]); set { color[0] = value.X; color[1] = value.Y; color[2] = value.Z; color[3] = value.W; } }
+    public Vector4 Color { get => new(color[0], color[1], color[2],
+        color[3]); set { color[0] = value.X; color[1] = value.Y; color[2] = value.Z; color[3] = value.W; } }
     /// <summary>
     /// 文字の大きさ（UIの基準解像度でのPixel）を取得または設定する。
     /// </summary>
@@ -95,29 +92,9 @@ public sealed class TextRenderer : Component {
     /// </summary>
     public bool Visible { get => visible; set => visible = value; }
     /// <summary>
-    /// 表示内容の更新・読込を続けたまま、演出中の描画参加を切り替える。
+    /// 親のアンカーから自身のピボットまでの距離を取得または設定する。
     /// </summary>
-    public bool PresentationVisible { get; set; } = true;
-    /// <summary>
-    /// Anchorからの表示位置（UIの基準解像度での座標）を取得または設定する。
-    /// </summary>
-    public Vector2 Position {
-
-        get => new(position[0], position[1]);
-        set {
-
-            if (!float.IsFinite(value.X) || !float.IsFinite(value.Y)) {
-
-                throw new ArgumentOutOfRangeException(nameof(value));
-
-            }
-
-            position[0] = value.X;
-            position[1] = value.Y;
-
-        }
-
-    }
+    public Vector2 Position { get => Layout.Position; set => Layout.Position = value; }
 
     /// <summary>
     /// Readyかどうかを取得する。
@@ -201,19 +178,26 @@ public sealed class TextRenderer : Component {
     }
 
     /// <summary>
-    /// コードから追加するTextの、配置の基準・文字揃え・描画順を設定する。Component追加時のcallbackから、Startより前に呼ぶ。
+    /// 未開始の複製へ字体と描画設定をコピーし、Native Textは個別に準備する。
     /// </summary>
-    /// <param name="uiAnchor">UIの配置基準</param>
-    /// <param name="horizontalAlignment">文字の水平揃え</param>
-    /// <param name="drawLayer">描画順。大きいほど手前</param>
-    internal void Configure(UIAnchor uiAnchor, TextHorizontalAlignment horizontalAlignment, float drawLayer) {
+    /// <param name="source">非表示の見本</param>
+    internal void CopyConfigurationFrom(TextRenderer source) {
 
-        anchor = uiAnchor;
-        alignment = horizontalAlignment;
-        layer = drawLayer;
+        if (IsRuntimeStarted) {
+
+            throw new InvalidOperationException("テキストの設定はStartより前にコピーしてください。");
+
+        }
+        font = source.font;
+        text = source.text;
+        color = (float[])source.color.Clone();
+        fontSize = source.fontSize;
+        layer = source.layer;
+        visible = source.visible;
+        alignment = source.alignment;
+        Enabled = source.Enabled;
 
     }
-
     /// <summary>
     /// Native Dataを生成する。
     /// </summary>
@@ -221,7 +205,9 @@ public sealed class TextRenderer : Component {
 
         // 生成に必要な設定を確定し、Runtime Resourceを組み立てる。
         (uint clientWidth, uint clientHeight) = Core.GetClientSize();
-        (float x, float y) = UIBoard.ScalePosition(position[0], position[1], clientWidth, clientHeight, anchor);
+        UIRect bounds = Layout.Resolve(UIBoard);
+        float horizontal = alignment == TextHorizontalAlignment.Center ? 0.5f : alignment == TextHorizontalAlignment.Right ? 1.0f : 0.0f;
+        (float x, float y) = UIBoard.ScalePosition(bounds.Position.X + bounds.Size.X * horizontal, bounds.Position.Y, clientWidth, clientHeight);
         (_, float scaledFontSize) = UIBoard.ScaleSize(fontSize, fontSize, clientWidth, clientHeight);
         CoreTextData data = new() {
 
@@ -232,8 +218,8 @@ public sealed class TextRenderer : Component {
                 TextHorizontalAlignment.Left => CoreTextHorizontalAlignment.CoreTextHorizontalAlignment_Left,
                 TextHorizontalAlignment.Center => CoreTextHorizontalAlignment.CoreTextHorizontalAlignment_Center,
                 TextHorizontalAlignment.Right => CoreTextHorizontalAlignment.CoreTextHorizontalAlignment_Right,
-                _ => throw new ArgumentOutOfRangeException("Alignment")},
-            visible = visible && PresentationVisible && IsEffectivelyActive ? 1 : 0
+                _ => throw new ArgumentOutOfRangeException("Alignment", "指定された値が許容範囲外です。")},
+            visible = visible && IsEffectivelyActive ? 1 : 0
 
         };
         data.position[0] = x;
@@ -251,13 +237,11 @@ public sealed class TextRenderer : Component {
     private void Validate() {
 
         SettingsValidation.Text(font, "TextRenderer.font");
-        SettingsValidation.Require(position.Length == 2, "TextRenderer.position", "two values required");
-        SettingsValidation.Require(color.Length == 4, "TextRenderer.color", "four values required");
-        SettingsValidation.Require(position.All(value => float.IsFinite(value)), "TextRenderer.position", "finite values required");
-        SettingsValidation.Require(color.All(value => float.IsFinite(value)), "TextRenderer.color", "finite values required");
+        SettingsValidation.Require(color.Length == 4, "TextRenderer.color", "四つの値を指定してください。");
+        SettingsValidation.Require(color.All(value => float.IsFinite(value)), "TextRenderer.color", "各要素に有限値を指定してください。");
         SettingsValidation.Number(fontSize, "TextRenderer.fontSize", 0.0f, inclusiveMinimum: false);
         SettingsValidation.Finite(layer, "TextRenderer.layer");
-        SettingsValidation.Require(Enum.IsDefined(alignment), "TextRenderer.alignment", "defined alignment required");
+        SettingsValidation.Require(Enum.IsDefined(alignment), "TextRenderer.alignment", "定義済みの配置方法を指定してください。");
 
     }
 

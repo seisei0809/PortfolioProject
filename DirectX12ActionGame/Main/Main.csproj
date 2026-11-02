@@ -8,7 +8,10 @@
     <PlatformTarget>x64</PlatformTarget>
     <RuntimeIdentifiers>win-x64</RuntimeIdentifiers>
     <DebugType>embedded</DebugType>
-    <AssemblyName>Main</AssemblyName>
+    <AssemblyName>ECREVIA</AssemblyName>
+    <AssemblyTitle>ECREVIA</AssemblyTitle>
+    <Product>ECREVIA</Product>
+    <ApplicationIcon>Assets\Textures\UI\title_icon.ico</ApplicationIcon>
     <RootNamespace>Seisei3DActionGame</RootNamespace>
     <PostBuildEvent>"$(MSBuildProjectDirectory)\Tools\AssetPacker\AssetPacker.exe" "$(MSBuildProjectDirectory)\Assets" "$(MSBuildProjectDirectory)\..\Core\$(PlatformTarget)\$(Configuration)\Shaders" "$(MSBuildProjectDirectory)\..\MainShaders\$(PlatformTarget)\$(Configuration)\Shaders" "$(TargetDir)GameAssets.pack"</PostBuildEvent>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
@@ -23,6 +26,7 @@
     <Compile Include="..\NativeMethods.cs">
       <Link>Source\Native\NativeMethods.cs</Link>
     </Compile>
+    <ProjectReference Include="..\Tools\SceneComponentGenerator\SceneComponentGenerator.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
     <ProjectReference Include="..\Core\Core.vcxproj" ReferenceOutputAssembly="false" SetPlatform="Platform=x64" />
     <ProjectReference Include="..\MainShaders\MainShaders.vcxproj" ReferenceOutputAssembly="false" SetPlatform="Platform=x64" />
     <None Include="..\Core\$(PlatformTarget)\$(Configuration)\Seisei3DActionCore.dll" Link="Seisei3DActionCore.dll" CopyToOutputDirectory="PreserveNewest" Visible="false" />

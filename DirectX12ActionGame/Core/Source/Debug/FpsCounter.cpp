@@ -27,7 +27,7 @@ void FpsCounter::Update(double deltaSeconds) {
 /// 直近計測区間のFrames Per Secondを返す。
 /// </summary>
 /// <returns>現在のFrames Per Secondを返す。</returns>
-double FpsCounter::Fps() const{
+double FpsCounter::Fps() const {
 
 	return m_currentFps;
 

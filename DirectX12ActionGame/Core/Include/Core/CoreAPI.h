@@ -67,6 +67,18 @@ typedef void* CoreEffekseerEffectHandle;
 // Effekseerで再生したInstanceの操作用HandleをC ABI越しに識別する型。
 typedef void* CoreEffekseerInstanceHandle;
 
+/// <summary>
+/// Nativeで評価中のClip内時刻と全長秒を返す。
+/// </summary>
+typedef struct CoreAnimationClock {
+
+	// 現在のClip内秒を保持する。Loopの終端で先頭へ戻る。
+	double timeSeconds;
+	// 現在Clipの全長秒を保持する。
+	double durationSeconds;
+
+} CoreAnimationClock;
+
 typedef struct CoreTransformData {
 
 	// Positionを保持する。
@@ -162,9 +174,9 @@ typedef struct CoreRenderSettingsData {
 	int32_t bloomEnabled;
 	// Particle Trail Enabledを保持する。
 	int32_t particleTrailEnabled;
-	// Debug UI Enabled flag.
+	// エンジンのデバッグ画面を表示するかを保持する。
 	int32_t debugUiEnabled;
-	// Physics Debug Draw Enabled flag.
+	// 物理の当たり判定などを描画するかを保持する。
 	int32_t physicsDebugDrawEnabled;
 	// Sway Enabledを保持する。
 	int32_t swayEnabled;
@@ -218,6 +230,30 @@ typedef struct CoreModelCreateData {
 
 } CoreModelCreateData;
 
+// 機種ごとのボタン表記を選ぶための配置種別を定義する。
+typedef enum CoreGamepadLayout {
+
+	CoreGamepadLayout_Generic = 0,
+	CoreGamepadLayout_Xbox = 1,
+	CoreGamepadLayout_PlayStation = 2,
+	CoreGamepadLayout_Nintendo = 3
+
+} CoreGamepadLayout;
+
+// 接続順とは独立した機器の名前と識別子を返す。
+typedef struct CoreGamepadInfo {
+
+	// 現在接続されているかを保持する。
+	int32_t connected;
+	// ボタンの刻印を決める機種を保持する。
+	CoreGamepadLayout layout;
+	// シリアル番号またはデバイスパスを含むUTF-8識別子を保持する。
+	char identity[1024];
+	// OS/SDLから取得した表示名をUTF-8で保持する。
+	char name[256];
+
+} CoreGamepadInfo;
+
 typedef struct CoreSpriteData {
 
 	// Positionを保持する。
@@ -234,6 +270,12 @@ typedef struct CoreSpriteData {
 	int32_t radialFillEnabled;
 	// 扇形の切り取りで表示する割合（0から1）を保持する。12時を0として時計回りに測り、この割合の角度の内側だけを表示する。
 	float radialFill;
+	// 9分割描画を有効にするかを保持する。0か1を指定し、扇形とは併用しない。
+	int32_t sliced;
+	// 元画像の左・上・右・下の固定領域をPixel単位で保持する。
+	float sliceBorders[4];
+	// 元画像1 Pixelを画面上の何Pixelで描くかを縦横別に保持する。
+	float sliceScale[2];
 
 } CoreSpriteData;
 
@@ -408,11 +450,11 @@ typedef struct CorePhysicsBodyData {
 
 typedef struct CorePhysicsRaycastData {
 
-	// Ray Originを保持する。
+	// レイの始点を保持する。
 	float origin[3];
 	// Ray Directionを保持する。
 	float direction[3];
-	// Ray Maximum Distanceを保持する。
+	// レイが届く最大距離を保持する。
 	float distance;
 	// Queryで使用するGameplay用下位29bitのCollision Layerを保持する。
 	uint32_t collisionLayer;
@@ -439,7 +481,7 @@ typedef struct CorePhysicsRaycastHit {
 	float position[3];
 	// Hit Surface Normalを保持する。
 	float normal[3];
-	// Ray OriginからHit Pointまでの距離を保持する。
+	// レイの始点からHit Pointまでの距離を保持する。
 	float distance;
 	// Hit ShapeのCollision Idを保持する。
 	uint32_t collisionId;
@@ -561,6 +603,45 @@ CORE_API uint32_t CORE_CALL Core_GetVersionPatch(void);
 /// </summary>
 /// <returns>取得したApi Versionを返す。</returns>
 CORE_API uint32_t CORE_CALL Core_GetApiVersion(void);
+
+/// <summary>
+/// 接続順のSlotから、現在の機器名と持続する識別子を取得する。
+/// </summary>
+/// <param name="coreHandle">操作対象Core</param>
+/// <param name="gamepadIndex">0から3の物理Slot</param>
+/// <param name="outInfo">未接続時も初期化して返す機器情報</param>
+/// <returns>処理結果</returns>
+CORE_API CoreResult CORE_CALL Core_InputGetGamepadInfo(CoreHandle coreHandle, int32_t gamepadIndex, CoreGamepadInfo* outInfo);
+/// <summary>
+/// 使用する機器を識別子で指定し、未接続の間も選択を保持する。
+/// </summary>
+/// <param name="coreHandle">操作対象Core</param>
+/// <param name="identityUtf8">UTF-8識別子。空文字ならKeyboard/Mouse</param>
+/// <returns>処理結果</returns>
+CORE_API CoreResult CORE_CALL Core_InputSelectGamepad(CoreHandle coreHandle, const char* identityUtf8);
+/// <summary>
+/// 選択中の同一機器が接続されているSlotを取得する。
+/// </summary>
+/// <param name="coreHandle">操作対象Core</param>
+/// <param name="outIndex">接続時は物理Slot、それ以外は-1</param>
+/// <returns>処理結果</returns>
+CORE_API CoreResult CORE_CALL Core_InputGetSelectedGamepadIndex(CoreHandle coreHandle, int32_t* outIndex);
+/// <summary>
+/// 実行中の垂直同期を切り替える。
+/// </summary>
+/// <param name="coreHandle">操作対象Core</param>
+/// <param name="enabled">0か1</param>
+/// <returns>処理結果</returns>
+CORE_API CoreResult CORE_CALL Core_SetVSync(CoreHandle coreHandle, int32_t enabled);
+/// <summary>
+/// 実行中の垂直同期の設定を取得する。
+/// </summary>
+/// <param name="coreHandle">操作対象Core</param>
+/// <param name="outEnabled">有効なら1</param>
+/// <returns>処理結果</returns>
+CORE_API CoreResult CORE_CALL Core_GetVSync(CoreHandle coreHandle, int32_t* outEnabled);
+
+
 /// <summary>
 /// CoreのApi Compatibleかどうかを確認する。
 /// </summary>
@@ -593,6 +674,15 @@ CORE_API CoreResult CORE_CALL CoreBuilder_Create(
 CORE_API CoreResult CORE_CALL CoreBuilder_SetWindowTitle(
 	CoreBuilderHandle builderHandle,
 	const char* titleUtf8);
+/// <summary>
+/// Window Iconに使うPack内PNGを指定する。空文字なら既定表示を使う。
+/// </summary>
+/// <param name="builderHandle">設定対象CoreBuilderのOpaque Handle</param>
+/// <param name="logicalPathUtf8">Pack内のPNG Path。nullptrは不可</param>
+/// <returns>成功時はSuccess、不正Handle/Pathなら対応するError</returns>
+CORE_API CoreResult CORE_CALL CoreBuilder_SetWindowIcon(
+	CoreBuilderHandle builderHandle,
+	const char* logicalPathUtf8);
 /// <summary>
 /// Core BuilderのWindow Sizeを設定する。
 /// </summary>
@@ -732,6 +822,18 @@ CORE_API CoreResult CORE_CALL Core_SetWindowMode(
 	CoreHandle coreHandle,
 	CoreWindowMode windowMode);
 /// <summary>
+/// Windowedの描画領域の大きさを変更し、SwapChainを同期する。
+/// </summary>
+/// <param name="coreHandle">操作するCore</param>
+/// <param name="width">Client領域の横幅</param>
+/// <param name="height">Client領域の縦幅</param>
+/// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
+CORE_API CoreResult CORE_CALL Core_SetWindowSize(
+	CoreHandle coreHandle,
+	uint32_t width,
+	uint32_t height);
+
+/// <summary>
 /// CoreのClient Sizeを取得する。
 /// </summary>
 /// <param name="coreHandle">操作対象CoreのOpaque Handle</param>
@@ -823,6 +925,21 @@ CORE_API CoreResult CORE_CALL Core_AssetExists(
 	const char* assetPathUtf8,
 	int32_t* outExists);
 /// <summary>
+/// 指定フォルダ以下のPath一覧をUTF-8のNUL区切りで返す。空Buffer指定で必要Byte数を問い合わせる。
+/// </summary>
+/// <param name="coreHandle">操作対象CoreのOpaque Handle</param>
+/// <param name="directoryUtf8">UTF-8の基準フォルダ。空ならPack全体</param>
+/// <param name="destination">Path一覧の書込先。Size問い合わせ時はnull</param>
+/// <param name="capacity">書込先のByte数。Size問い合わせ時は0</param>
+/// <param name="outSize">末尾のNULを含む必要Byte数</param>
+/// <returns>成功時はSuccess、引数・Buffer不足時はInvalidArgument</returns>
+CORE_API CoreResult CORE_CALL Core_AssetList(
+	CoreHandle coreHandle,
+	const char* directoryUtf8,
+	uint8_t* destination,
+	uint64_t capacity,
+	uint64_t* outSize);
+/// <summary>
 /// C ABIからPack内AssetのByte数を問い合わせ、呼出側Buffer確保に使えるSizeを返す。
 /// </summary>
 /// <param name="coreHandle">操作対象CoreのOpaque Handle</param>
@@ -892,7 +1009,7 @@ CORE_API CoreResult CORE_CALL Core_AssetPrepareFont(
 /// C ABIから現在のKeyboard押下状態をInputManagerへ問い合わせる。
 /// </summary>
 /// <param name="coreHandle">操作対象CoreのOpaque Handle</param>
-/// <param name="virtualKey">Win32 Virtual-Key Code</param>
+/// <param name="virtualKey">Win32の仮想キーコード</param>
 /// <param name="outIsDown">IsDownの取得結果を書き込む出力先</param>
 /// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
 CORE_API CoreResult CORE_CALL Core_InputIsKeyDown(
@@ -903,7 +1020,7 @@ CORE_API CoreResult CORE_CALL Core_InputIsKeyDown(
 /// C ABIからこのFrameのKeyboard押下開始をInputManagerへ問い合わせる。
 /// </summary>
 /// <param name="coreHandle">操作対象CoreのOpaque Handle</param>
-/// <param name="virtualKey">Win32 Virtual-Key Code</param>
+/// <param name="virtualKey">Win32の仮想キーコード</param>
 /// <param name="outIsPressed">IsPressedの取得結果を書き込む出力先</param>
 /// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
 CORE_API CoreResult CORE_CALL Core_InputIsKeyPressed(
@@ -914,7 +1031,7 @@ CORE_API CoreResult CORE_CALL Core_InputIsKeyPressed(
 /// C ABIからこのFrameのKeyboard押下終了をInputManagerへ問い合わせる。
 /// </summary>
 /// <param name="coreHandle">操作対象CoreのOpaque Handle</param>
-/// <param name="virtualKey">Win32 Virtual-Key Code</param>
+/// <param name="virtualKey">Win32の仮想キーコード</param>
 /// <param name="outIsReleased">IsReleasedの取得結果を書き込む出力先</param>
 /// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
 CORE_API CoreResult CORE_CALL Core_InputIsKeyReleased(
@@ -1035,6 +1152,14 @@ CORE_API CoreResult CORE_CALL Model_SetAnimationPlayback(
 /// <param name="seconds">0以上の有限秒。Clip終端を超える値は終端へ収める</param>
 /// <returns>成功またはHandle・入力の検証結果</returns>
 CORE_API CoreResult CORE_CALL Model_SetAnimationTime(ModelHandle modelHandle, float seconds);
+/// <summary>
+/// 再生中Clipの現在秒と全長を取得する。
+/// </summary>
+/// <param name="modelHandle">対象ModelのOpaque Handle</param>
+/// <param name="outClock">時刻と尺を書き込む出力先</param>
+/// <returns>Handleと出力先の検証結果</returns>
+CORE_API CoreResult CORE_CALL Model_GetAnimationClock(ModelHandle modelHandle, CoreAnimationClock* outClock);
+
 /// <summary>
 /// ModelのAnimation Finishedかどうかを確認する。
 /// </summary>
@@ -1838,6 +1963,41 @@ CORE_API CoreResult CORE_CALL Effekseer_SetAllPaused(CoreHandle coreHandle, int3
 /// </summary>
 /// <param name="coreHandle">操作対象CoreのOpaque Handle</param>
 CORE_API void CORE_CALL Core_Destroy(CoreHandle coreHandle);
+/// <summary>
+/// Client領域の左上を基準にしたマウス位置を取得する。
+/// </summary>
+/// <param name="coreHandle">操作対象CoreのOpaque Handle</param>
+/// <param name="outX">X座標の書込先</param>
+/// <param name="outY">Y座標の書込先</param>
+/// <returns>成功時はSuccess、null出力時はInvalidArgument</returns>
+CORE_API CoreResult CORE_CALL Core_InputGetMousePosition(CoreHandle coreHandle, float* outX, float* outY);
+
+/// <summary>
+/// 接続中の出力名一覧をNUL区切りUTF-8で取得する。
+/// </summary>
+/// <param name="coreHandle">操作対象Core</param>
+/// <param name="destination">書込先。必要Sizeの問い合わせではnull</param>
+/// <param name="capacity">書込先のByte数。問い合わせでは0</param>
+/// <param name="outSize">終端NULを含む必要Byte数。空の一覧なら0</param>
+/// <returns>成功時はSuccess、引数やBuffer不足はInvalidArgument</returns>
+CORE_API CoreResult CORE_CALL Core_AudioGetOutputDevices(CoreHandle coreHandle, uint8_t* destination, uint64_t capacity, uint64_t* outSize);
+/// <summary>
+/// 使用中の出力名をNUL終端UTF-8で取得する。
+/// </summary>
+/// <param name="coreHandle">操作対象Core</param>
+/// <param name="destination">書込先。必要Sizeの問い合わせではnull</param>
+/// <param name="capacity">書込先のByte数。問い合わせでは0</param>
+/// <param name="outSize">終端NULを含む必要Byte数。空の一覧なら0</param>
+/// <returns>成功時はSuccess、引数やBuffer不足はInvalidArgument</returns>
+CORE_API CoreResult CORE_CALL Core_AudioGetCurrentOutputDevice(CoreHandle coreHandle, uint8_t* destination, uint64_t capacity, uint64_t* outSize);
+/// <summary>
+/// 既存のSourceを保って出力先を切り替える。失敗時は旧出力を保つ。
+/// </summary>
+/// <param name="coreHandle">操作対象Core</param>
+/// <param name="deviceNameUtf8">列挙されたUTF-8名。空ならシステム既定</param>
+/// <returns>成功時はSuccess、未接続名はInvalidArgument、切替失敗は対応するエラー</returns>
+CORE_API CoreResult CORE_CALL Core_AudioSetOutputDevice(CoreHandle coreHandle, const char* deviceNameUtf8);
+
 #ifdef __cplusplus
 }
 #endif

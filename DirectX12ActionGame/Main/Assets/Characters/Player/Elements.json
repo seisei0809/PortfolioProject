@@ -1,0 +1,14 @@
+[
+  {
+    "$ref": "Characters/Player/Elements/Flash.json"
+  },
+  {
+    "$ref": "Characters/Player/Elements/Orb.json"
+  },
+  {
+    "$ref": "Characters/Player/Elements/Burn.json"
+  },
+  {
+    "$ref": "Characters/Player/Elements/Void.json"
+  }
+]

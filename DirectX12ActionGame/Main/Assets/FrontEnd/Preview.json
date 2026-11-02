@@ -1,0 +1,189 @@
+[
+  {
+    "id": "title",
+    "showPlayer": true,
+    "shots": [
+      {
+        "seconds": 30,
+        "eyeStart": [
+          1.0,
+          1.0,
+          -6.75
+        ],
+        "eyeEnd": [
+          1.0,
+          1.0,
+          -6.75
+        ],
+        "lookStart": [
+          -0.25,
+          1.25,
+          -6.4
+        ],
+        "lookEnd": [
+          -0.25,
+          1.25,
+          -6.4
+        ],
+        "fov": 20
+      }
+    ]
+  },
+  {
+    "id": "forest",
+    "showPlayer": false,
+    "shots": [
+      {
+        "seconds": 12,
+        "eyeStart": [
+          -14,
+          2,
+          -18
+        ],
+        "eyeEnd": [
+          -12,
+          2.2,
+          -17
+        ],
+        "lookStart": [
+          -4,
+          3,
+          4
+        ],
+        "lookEnd": [
+          -2,
+          3,
+          5
+        ],
+        "fov": 45
+      },
+      {
+        "seconds": 12,
+        "eyeStart": [
+          12,
+          2,
+          -13
+        ],
+        "eyeEnd": [
+          14,
+          2.4,
+          -11
+        ],
+        "lookStart": [
+          -4,
+          7,
+          12
+        ],
+        "lookEnd": [
+          -6,
+          7,
+          14
+        ],
+        "fov": 45
+      },
+      {
+        "seconds": 12,
+        "eyeStart": [
+          18,
+          3,
+          14
+        ],
+        "eyeEnd": [
+          16,
+          3,
+          16
+        ],
+        "lookStart": [
+          0,
+          6,
+          -4
+        ],
+        "lookEnd": [
+          -2,
+          6,
+          -2
+        ],
+        "fov": 45
+      }
+    ]
+  },
+  {
+    "id": "tutorial",
+    "variant": "tutorial",
+    "showPlayer": false,
+    "shots": [
+      {
+        "seconds": 12,
+        "eyeStart": [
+          12,
+          8,
+          -12
+        ],
+        "eyeEnd": [
+          8,
+          7,
+          -10
+        ],
+        "lookStart": [
+          0,
+          0,
+          0
+        ],
+        "lookEnd": [
+          0,
+          0,
+          1
+        ],
+        "fov": 50
+      },
+      {
+        "seconds": 12,
+        "eyeStart": [
+          -12,
+          6,
+          8
+        ],
+        "eyeEnd": [
+          -9,
+          6,
+          10
+        ],
+        "lookStart": [
+          0,
+          0,
+          0
+        ],
+        "lookEnd": [
+          0,
+          0,
+          2
+        ],
+        "fov": 50
+      },
+      {
+        "seconds": 12,
+        "eyeStart": [
+          0,
+          5,
+          -16
+        ],
+        "eyeEnd": [
+          3,
+          5,
+          -14
+        ],
+        "lookStart": [
+          0,
+          0,
+          3
+        ],
+        "lookEnd": [
+          1,
+          0,
+          3
+        ],
+        "fov": 50
+      }
+    ]
+  }
+]

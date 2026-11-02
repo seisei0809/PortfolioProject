@@ -1,0 +1,22 @@
+{
+  "name": "fairy_counter",
+  "loop": true,
+  "emitter": { "count": 1, "phaseSpread": true },
+  "render": {
+    "color": [1, 1, 0, 1],
+    "texture": "Textures/fairy.png",
+    "headSize": 0.5,
+    "headBrightness": 4,
+    "trailEnabled": true,
+    "trailSampleCount": 24,
+    "trailSize": 0.1,
+    "trailBrightness": 4
+  },
+  "states": [
+    {
+      "name": "fly", "motion": "stationary", "ease": "linear",
+      "loop": true, "duration": 0,
+      "noiseStrength": 0, "noiseSpeed": 0
+    }
+  ]
+}

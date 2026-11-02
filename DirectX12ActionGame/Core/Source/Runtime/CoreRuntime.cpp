@@ -8,8 +8,7 @@
 /// Core Runtimeを初期化する。
 /// </summary>
 /// <param name="settings">moveへ適用する設定Data</param>
-CoreRuntime::CoreRuntime(CoreBuildSettings settings)
-	: m_settings(std::move(settings)) {
+CoreRuntime::CoreRuntime(CoreBuildSettings settings) : m_settings(std::move(settings)) {
 
 }
 
@@ -27,8 +26,7 @@ CoreRuntime::~CoreRuntime() {
 
 		}
 
-	}
-	catch (...) {
+	} catch (...) {
 
 	}
 	AssetStore::Detach(m_assetPack);
@@ -42,7 +40,7 @@ void CoreRuntime::Initialize() {
 
 	if (m_initialized) {
 
-		throw std::runtime_error("Core is already initialized.");
+		throw std::runtime_error("Coreはすでに初期化されています。");
 
 	}
 
@@ -52,8 +50,7 @@ void CoreRuntime::Initialize() {
 
 		m_nativeRuntimeBackend.Initialize(m_settings);
 
-	}
-	catch (...) {
+	} catch (...) {
 
 		AssetStore::Detach(m_assetPack);
 		throw;
@@ -71,7 +68,7 @@ bool CoreRuntime::PumpEvents() {
 
 	if (!m_initialized) {
 
-		throw std::runtime_error("Core is not initialized.");
+		throw std::runtime_error("Coreは初期化されていません。");
 
 	}
 
@@ -87,12 +84,12 @@ void CoreRuntime::Update(float deltaSeconds) {
 
 	if (!m_initialized) {
 
-		throw std::runtime_error("Core is not initialized.");
+		throw std::runtime_error("Coreは初期化されていません。");
 
 	}
 	if (!std::isfinite(deltaSeconds) || deltaSeconds < 0.0f) {
 
-		throw std::invalid_argument("deltaSeconds must be finite and non-negative.");
+		throw std::invalid_argument("deltaSecondsには0以上の有限値を指定してください。");
 
 	}
 
@@ -107,12 +104,12 @@ void CoreRuntime::BeginFrame() {
 
 	if (!m_initialized) {
 
-		throw std::runtime_error("Core is not initialized.");
+		throw std::runtime_error("Coreは初期化されていません。");
 
 	}
 	if (m_frameStarted) {
 
-		throw std::runtime_error("BeginFrame was called twice without EndFrame.");
+		throw std::runtime_error("EndFrameを呼ぶ前にBeginFrameが再び呼び出されました。");
 
 	}
 
@@ -128,12 +125,12 @@ void CoreRuntime::EndFrame() {
 
 	if (!m_initialized) {
 
-		throw std::runtime_error("Core is not initialized.");
+		throw std::runtime_error("Coreは初期化されていません。");
 
 	}
 	if (!m_frameStarted) {
 
-		throw std::runtime_error("EndFrame was called before BeginFrame.");
+		throw std::runtime_error("BeginFrameより前にEndFrameが呼び出されました。");
 
 	}
 
@@ -150,7 +147,7 @@ void CoreRuntime::SetWindowMode(CoreWindowMode windowMode) {
 
 	if (!m_initialized) {
 
-		throw std::runtime_error("Core is not initialized.");
+		throw std::runtime_error("Coreは初期化されていません。");
 
 	}
 
@@ -159,17 +156,31 @@ void CoreRuntime::SetWindowMode(CoreWindowMode windowMode) {
 }
 
 /// <summary>
+/// Windowedの描画領域の大きさを変更し、SwapChainを同期する。
+/// </summary>
+/// <param name="width">Client領域の横幅</param>
+/// <param name="height">Client領域の縦幅</param>
+void CoreRuntime::SetWindowSize(std::uint32_t width, std::uint32_t height) {
+
+	if (!m_initialized) {
+
+		throw std::runtime_error("Coreは初期化されていません。");
+
+	}
+	m_nativeRuntimeBackend.SetWindowSize(width, height);
+
+}
+
+/// <summary>
 /// Client Sizeを取得する。
 /// </summary>
 /// <param name="width">対象の横幅</param>
 /// <param name="height">対象の縦幅</param>
-void CoreRuntime::GetClientSize(
-	std::uint32_t& width,
-	std::uint32_t& height) const{
+void CoreRuntime::GetClientSize(std::uint32_t &width, std::uint32_t &height) const {
 
 	if (!m_initialized) {
 
-		throw std::runtime_error("Core is not initialized.");
+		throw std::runtime_error("Coreは初期化されていません。");
 
 	}
 
@@ -185,7 +196,7 @@ void CoreRuntime::SetCursorLocked(bool locked) {
 
 	if (!m_initialized) {
 
-		throw std::runtime_error("Core is not initialized.");
+		throw std::runtime_error("Coreは初期化されていません。");
 
 	}
 	m_nativeRuntimeBackend.SetCursorLocked(locked);
@@ -196,7 +207,7 @@ void CoreRuntime::SetCursorLocked(bool locked) {
 /// Cursor Lock要求中か返す。
 /// </summary>
 /// <returns>Cursor Lock要求中ならtrue</returns>
-bool CoreRuntime::IsCursorLocked() const{
+bool CoreRuntime::IsCursorLocked() const {
 
 	return m_initialized && m_nativeRuntimeBackend.IsCursorLocked();
 
@@ -206,7 +217,7 @@ bool CoreRuntime::IsCursorLocked() const{
 /// Debug UIが表示中か返す。
 /// </summary>
 /// <returns>表示中ならtrue</returns>
-bool CoreRuntime::IsDebugUiVisible() const{
+bool CoreRuntime::IsDebugUiVisible() const {
 
 	return m_initialized && m_nativeRuntimeBackend.IsDebugUiVisible();
 
@@ -216,11 +227,11 @@ bool CoreRuntime::IsDebugUiVisible() const{
 /// 直近計測区間のFrames Per Secondを取得する。
 /// </summary>
 /// <returns>現在のFrames Per Secondを返す。</returns>
-double CoreRuntime::GetFps() const{
+double CoreRuntime::GetFps() const {
 
 	if (!m_initialized) {
 
-		throw std::runtime_error("Core is not initialized.");
+		throw std::runtime_error("Coreは初期化されていません。");
 
 	}
 	return m_nativeRuntimeBackend.GetFps();
@@ -231,11 +242,11 @@ double CoreRuntime::GetFps() const{
 /// Cameraを設定する。
 /// </summary>
 /// <param name="camera">描画とAudio Listenerへ反映するCamera Data</param>
-void CoreRuntime::SetCamera(const CoreCameraData& camera) {
+void CoreRuntime::SetCamera(const CoreCameraData &camera) {
 
 	if (!m_initialized) {
 
-		throw std::runtime_error("Core is not initialized.");
+		throw std::runtime_error("Coreは初期化されていません。");
 
 	}
 	m_nativeRuntimeBackend.SetCamera(camera);
@@ -246,7 +257,7 @@ void CoreRuntime::SetCamera(const CoreCameraData& camera) {
 /// Skyboxと距離Fogを描画担当へ配送する。
 /// </summary>
 /// <param name="environment">描画する環境設定</param>
-void CoreRuntime::SetEnvironment(const CoreEnvironmentData& environment) {
+void CoreRuntime::SetEnvironment(const CoreEnvironmentData &environment) {
 
 	m_nativeRuntimeBackend.SetEnvironment(environment);
 
@@ -256,7 +267,7 @@ void CoreRuntime::SetEnvironment(const CoreEnvironmentData& environment) {
 /// デカール一覧を描画担当へ配送する。
 /// </summary>
 /// <param name="decals">投影箱の一覧</param>
-void CoreRuntime::SetDecals(const std::vector<DecalDrawData>& decals) {
+void CoreRuntime::SetDecals(const std::vector<DecalDrawData> &decals) {
 
 	m_nativeRuntimeBackend.SetDecals(decals);
 
@@ -266,11 +277,11 @@ void CoreRuntime::SetDecals(const std::vector<DecalDrawData>& decals) {
 /// Render Settingsを設定する。
 /// </summary>
 /// <param name="renderSettings">描画へ反映する設定Data</param>
-void CoreRuntime::SetRenderSettings(const CoreRenderSettingsData& renderSettings) {
+void CoreRuntime::SetRenderSettings(const CoreRenderSettingsData &renderSettings) {
 
 	if (!m_initialized) {
 
-		throw std::runtime_error("Core is not initialized.");
+		throw std::runtime_error("Coreは初期化されていません。");
 
 	}
 	m_nativeRuntimeBackend.SetRenderSettings(renderSettings);
@@ -282,9 +293,20 @@ void CoreRuntime::SetRenderSettings(const CoreRenderSettingsData& renderSettings
 /// </summary>
 /// <param name="logicalPath">AssetPack内で参照する正規化対象Logical Path</param>
 /// <returns>条件を満たす場合はtrueを返す。</returns>
-bool CoreRuntime::AssetExists(std::string_view logicalPath) const{
+bool CoreRuntime::AssetExists(std::string_view logicalPath) const {
 
 	return m_assetPack.Contains(logicalPath);
+
+}
+
+/// <summary>
+/// 指定フォルダ以下のPack内Pathを、名前順で取得する。
+/// </summary>
+/// <param name="directory">基準フォルダ。空ならPack全体</param>
+/// <returns>下位フォルダを含む正規化Path一覧</returns>
+std::vector<std::string> CoreRuntime::ListAssets(std::string_view directory) const {
+
+	return m_assetPack.ListFiles(directory);
 
 }
 
@@ -293,7 +315,7 @@ bool CoreRuntime::AssetExists(std::string_view logicalPath) const{
 /// </summary>
 /// <param name="logicalPath">AssetPack内で参照する正規化対象Logical Path</param>
 /// <returns>読み取ったAssetを返す。</returns>
-AssetView CoreRuntime::ReadAsset(std::string_view logicalPath) const{
+AssetView CoreRuntime::ReadAsset(std::string_view logicalPath) const {
 
 	return m_assetPack.Read(logicalPath);
 
@@ -305,14 +327,11 @@ AssetView CoreRuntime::ReadAsset(std::string_view logicalPath) const{
 /// <param name="configPath">Model設定AssetのPath</param>
 /// <param name="useSkinning">Skinning機能を有効にする場合はtrue</param>
 /// <param name="useMorphTargets">MorphTargets機能を有効にする場合はtrue</param>
-void CoreRuntime::PrepareModelAsset(
-	const std::filesystem::path& configPath,
-	bool useSkinning,
-	bool useMorphTargets) {
+void CoreRuntime::PrepareModelAsset(const std::filesystem::path &configPath, bool useSkinning, bool useMorphTargets) {
 
 	if (!m_initialized) {
 
-		throw std::runtime_error("Core is not initialized.");
+		throw std::runtime_error("Coreは初期化されていません。");
 
 	}
 	m_nativeRuntimeBackend.PrepareModelAsset(configPath, useSkinning, useMorphTargets);
@@ -323,11 +342,11 @@ void CoreRuntime::PrepareModelAsset(
 /// Texture Assetを事前準備する。
 /// </summary>
 /// <param name="texturePath">Texture AssetのPath</param>
-void CoreRuntime::PrepareTextureAsset(const std::filesystem::path& texturePath) {
+void CoreRuntime::PrepareTextureAsset(const std::filesystem::path &texturePath) {
 
 	if (!m_initialized) {
 
-		throw std::runtime_error("Core is not initialized.");
+		throw std::runtime_error("Coreは初期化されていません。");
 
 	}
 	m_nativeRuntimeBackend.PrepareTextureAsset(texturePath);
@@ -339,13 +358,11 @@ void CoreRuntime::PrepareTextureAsset(const std::filesystem::path& texturePath) 
 /// </summary>
 /// <param name="audioPath">Audio AssetのPath</param>
 /// <param name="spatial">3D距離減衰を有効にする場合はtrue</param>
-void CoreRuntime::PrepareAudioAsset(
-	const std::filesystem::path& audioPath,
-	bool spatial) {
+void CoreRuntime::PrepareAudioAsset(const std::filesystem::path &audioPath, bool spatial) {
 
 	if (!m_initialized) {
 
-		throw std::runtime_error("Core is not initialized.");
+		throw std::runtime_error("Coreは初期化されていません。");
 
 	}
 	m_nativeRuntimeBackend.PrepareAudioAsset(audioPath, spatial);
@@ -356,11 +373,11 @@ void CoreRuntime::PrepareAudioAsset(
 /// Font Assetを事前準備する。
 /// </summary>
 /// <param name="fontData">Font生成に使用する設定Data</param>
-void CoreRuntime::PrepareFontAsset(const CoreFontCreateData& fontData) {
+void CoreRuntime::PrepareFontAsset(const CoreFontCreateData &fontData) {
 
 	if (!m_initialized) {
 
-		throw std::runtime_error("Core is not initialized.");
+		throw std::runtime_error("Coreは初期化されていません。");
 
 	}
 	m_nativeRuntimeBackend.PrepareFontAsset(fontData);
@@ -370,9 +387,9 @@ void CoreRuntime::PrepareFontAsset(const CoreFontCreateData& fontData) {
 /// <summary>
 /// Key Downかどうかを確認する。
 /// </summary>
-/// <param name="virtualKey">Win32 Virtual-Key Code</param>
+/// <param name="virtualKey">Win32の仮想キーコード</param>
 /// <returns>条件を満たす場合はtrueを返す。</returns>
-bool CoreRuntime::IsKeyDown(int virtualKey) const{
+bool CoreRuntime::IsKeyDown(int virtualKey) const {
 
 	return m_nativeRuntimeBackend.IsKeyDown(virtualKey);
 
@@ -381,9 +398,9 @@ bool CoreRuntime::IsKeyDown(int virtualKey) const{
 /// <summary>
 /// Key Pressedかどうかを確認する。
 /// </summary>
-/// <param name="virtualKey">Win32 Virtual-Key Code</param>
+/// <param name="virtualKey">Win32の仮想キーコード</param>
 /// <returns>条件を満たす場合はtrueを返す。</returns>
-bool CoreRuntime::IsKeyPressed(int virtualKey) const{
+bool CoreRuntime::IsKeyPressed(int virtualKey) const {
 
 	return m_nativeRuntimeBackend.IsKeyPressed(virtualKey);
 
@@ -392,9 +409,9 @@ bool CoreRuntime::IsKeyPressed(int virtualKey) const{
 /// <summary>
 /// Key Releasedかどうかを確認する。
 /// </summary>
-/// <param name="virtualKey">Win32 Virtual-Key Code</param>
+/// <param name="virtualKey">Win32の仮想キーコード</param>
 /// <returns>このFrameで離された場合はtrue</returns>
-bool CoreRuntime::IsKeyReleased(int virtualKey) const{
+bool CoreRuntime::IsKeyReleased(int virtualKey) const {
 
 	return m_nativeRuntimeBackend.IsKeyReleased(virtualKey);
 
@@ -404,7 +421,7 @@ bool CoreRuntime::IsKeyReleased(int virtualKey) const{
 /// Mouse Deltaを取得する。
 /// </summary>
 /// <returns>現在状態から求めたベクトル値を返す。</returns>
-DirectX::XMFLOAT2 CoreRuntime::GetMouseDelta() const{
+DirectX::XMFLOAT2 CoreRuntime::GetMouseDelta() const {
 
 	return m_nativeRuntimeBackend.GetMouseDelta();
 
@@ -415,7 +432,7 @@ DirectX::XMFLOAT2 CoreRuntime::GetMouseDelta() const{
 /// </summary>
 /// <param name="gamepadIndex">0始まりのGamepad Slot</param>
 /// <returns>指定SlotのGamepad状態を返す。</returns>
-CoreGamepadState CoreRuntime::GetGamepadState(int gamepadIndex) const{
+CoreGamepadState CoreRuntime::GetGamepadState(int gamepadIndex) const {
 
 	return m_nativeRuntimeBackend.GetGamepadState(gamepadIndex);
 
@@ -439,9 +456,7 @@ void CoreRuntime::SetGamepadRumble(float lowFrequency, float highFrequency, std:
 /// <param name="createData">createへ適用するData</param>
 /// <param name="transform">対象Objectへ適用するTransform</param>
 /// <returns>生成したModelを返す。</returns>
-std::uint64_t CoreRuntime::CreateModel(
-	const CoreModelCreateData& createData,
-	const Transform& transform) {
+std::uint64_t CoreRuntime::CreateModel(const CoreModelCreateData &createData, const Transform &transform) {
 
 	return m_nativeRuntimeBackend.CreateModel(createData, transform);
 
@@ -462,19 +477,16 @@ void CoreRuntime::DestroyModel(std::uint64_t modelId) {
 /// </summary>
 /// <param name="modelId">対象ModelのRuntime ID</param>
 /// <param name="transform">対象Objectへ適用するTransform</param>
-void CoreRuntime::SetModelTransform(
-	std::uint64_t modelId,
-	const Transform& transform) {
+void CoreRuntime::SetModelTransform(std::uint64_t modelId, const Transform &transform) {
 
 	if (!m_initialized) {
 
-		throw std::runtime_error("Core is not initialized.");
+		throw std::runtime_error("Coreは初期化されていません。");
 
 	}
 	m_nativeRuntimeBackend.SetModelTransform(modelId, transform);
 
 }
-
 
 /// <summary>
 /// Model Materialを設定する。
@@ -482,10 +494,7 @@ void CoreRuntime::SetModelTransform(
 /// <param name="modelId">対象ModelのRuntime ID</param>
 /// <param name="materialSlot">0始まりのModel Material Slot</param>
 /// <param name="materialId">対象MaterialのRuntime ID</param>
-void CoreRuntime::SetModelMaterial(
-	std::uint64_t modelId,
-	std::uint32_t materialSlot,
-	std::uint64_t materialId) {
+void CoreRuntime::SetModelMaterial(std::uint64_t modelId, std::uint32_t materialSlot, std::uint64_t materialId) {
 
 	m_nativeRuntimeBackend.SetModelMaterial(modelId, materialSlot, materialId);
 
@@ -496,9 +505,7 @@ void CoreRuntime::SetModelMaterial(
 /// </summary>
 /// <param name="modelId">対象ModelのRuntime ID</param>
 /// <param name="materialSlot">0始まりのModel Material Slot</param>
-void CoreRuntime::ResetModelMaterial(
-	std::uint64_t modelId,
-	std::uint32_t materialSlot) {
+void CoreRuntime::ResetModelMaterial(std::uint64_t modelId, std::uint32_t materialSlot) {
 
 	m_nativeRuntimeBackend.ResetModelMaterial(modelId, materialSlot);
 
@@ -521,10 +528,7 @@ void CoreRuntime::SetModelEnabled(std::uint64_t modelId, bool enabled) {
 /// <param name="modelId">対象ModelのRuntime ID</param>
 /// <param name="clipName">再生するAnimation Clip名</param>
 /// <param name="restart">先頭から再開する場合はtrue</param>
-void CoreRuntime::SetModelAnimation(
-	std::uint64_t modelId,
-	std::string_view clipName,
-	bool restart) {
+void CoreRuntime::SetModelAnimation(std::uint64_t modelId, std::string_view clipName, bool restart) {
 
 	m_nativeRuntimeBackend.SetModelAnimation(modelId, clipName, restart);
 
@@ -536,10 +540,7 @@ void CoreRuntime::SetModelAnimation(
 /// <param name="modelId">対象ModelのRuntime ID</param>
 /// <param name="loop">Loop再生する場合はtrue</param>
 /// <param name="speed">再生または移動に使用するSpeed</param>
-void CoreRuntime::SetModelAnimationPlayback(
-	std::uint64_t modelId,
-	bool loop,
-	float speed) {
+void CoreRuntime::SetModelAnimationPlayback(std::uint64_t modelId, bool loop, float speed) {
 
 	m_nativeRuntimeBackend.SetModelAnimationPlayback(modelId, loop, speed);
 
@@ -557,11 +558,22 @@ void CoreRuntime::SetModelAnimationTime(std::uint64_t modelId, float seconds) {
 }
 
 /// <summary>
+/// 再生中Clipの現在秒と全長を取得する。
+/// </summary>
+/// <param name="modelId">対象ModelのRuntime ID</param>
+/// <returns>現在秒と全長秒の組。繰返し時の現在秒はClip内へ戻る</returns>
+std::pair<double, double> CoreRuntime::GetModelAnimationClock(std::uint64_t modelId) const {
+
+	return m_nativeRuntimeBackend.GetModelAnimationClock(modelId);
+
+}
+
+/// <summary>
 /// Model Animation Finishedかどうかを確認する。
 /// </summary>
 /// <param name="modelId">対象ModelのRuntime ID</param>
 /// <returns>条件を満たす場合はtrueを返す。</returns>
-bool CoreRuntime::IsModelAnimationFinished(std::uint64_t modelId) const{
+bool CoreRuntime::IsModelAnimationFinished(std::uint64_t modelId) const {
 
 	return m_nativeRuntimeBackend.IsModelAnimationFinished(modelId);
 
@@ -574,10 +586,8 @@ bool CoreRuntime::IsModelAnimationFinished(std::uint64_t modelId) const{
 /// <param name="nodeName">Skeleton Node名</param>
 /// <param name="outPosition">見つかった場合のModel空間位置</param>
 /// <returns>Model Instanceが生成済みでNodeが見つかった場合はtrueを返す。</returns>
-bool CoreRuntime::TryGetModelNodePosition(
-	std::uint64_t modelId,
-	std::string_view nodeName,
-	DirectX::XMFLOAT3& outPosition) const{
+bool CoreRuntime::TryGetModelNodePosition(std::uint64_t modelId, std::string_view nodeName,
+                                          DirectX::XMFLOAT3 &outPosition) const {
 
 	return m_nativeRuntimeBackend.TryGetModelNodePosition(modelId, nodeName, outPosition);
 
@@ -590,10 +600,8 @@ bool CoreRuntime::TryGetModelNodePosition(
 /// <param name="nodeName">Skeleton Node名</param>
 /// <param name="rotation">重ねる回転（Quaternion）</param>
 /// <returns>Model Instanceが生成済みでNodeが見つかった場合はtrueを返す。</returns>
-bool CoreRuntime::SetModelNodeRotationOffset(
-	std::uint64_t modelId,
-	std::string_view nodeName,
-	const DirectX::XMFLOAT4& rotation) {
+bool CoreRuntime::SetModelNodeRotationOffset(std::uint64_t modelId, std::string_view nodeName,
+                                             const DirectX::XMFLOAT4 &rotation) {
 
 	return m_nativeRuntimeBackend.SetModelNodeRotationOffset(modelId, nodeName, rotation);
 
@@ -637,7 +645,7 @@ void CoreRuntime::CopyModelPoseFrom(std::uint64_t destinationId, std::uint64_t s
 /// <param name="modelId">対象ModelのRuntime ID</param>
 /// <param name="tint">RGB倍率とAlpha倍率</param>
 /// <param name="blendMode">Instance固有の合成方法</param>
-void CoreRuntime::SetModelTintOverride(std::uint64_t modelId, const DirectX::XMFLOAT4& tint, CoreBlendMode blendMode) {
+void CoreRuntime::SetModelTintOverride(std::uint64_t modelId, const DirectX::XMFLOAT4 &tint, CoreBlendMode blendMode) {
 
 	m_nativeRuntimeBackend.SetModelTintOverride(modelId, tint, blendMode);
 
@@ -670,7 +678,7 @@ void CoreRuntime::SetModelReceivesDecals(std::uint64_t modelId, bool receivesDec
 /// </summary>
 /// <param name="modelId">対象Model ID</param>
 /// <param name="slots">非表示にする元Slot名</param>
-void CoreRuntime::SetModelHiddenSourceSlots(std::uint64_t modelId, const std::vector<std::string>& slots) {
+void CoreRuntime::SetModelHiddenSourceSlots(std::uint64_t modelId, const std::vector<std::string> &slots) {
 
 	m_nativeRuntimeBackend.SetModelHiddenSourceSlots(modelId, slots);
 
@@ -692,7 +700,8 @@ void CoreRuntime::SetModelMaterialForAllSlots(std::uint64_t modelId, std::uint64
 /// </summary>
 /// <param name="modelId">対象Model ID</param>
 /// <param name="requests">名前とWeight</param>
-void CoreRuntime::SetModelMorphWeights(std::uint64_t modelId, const std::vector<std::pair<std::string, float>>& requests) {
+void CoreRuntime::SetModelMorphWeights(std::uint64_t modelId,
+                                       const std::vector<std::pair<std::string, float>> &requests) {
 
 	m_nativeRuntimeBackend.SetModelMorphWeights(modelId, requests);
 
@@ -715,10 +724,7 @@ std::string CoreRuntime::GetModelMorphNames(std::uint64_t modelId) {
 /// <param name="modelId">対象ModelのRuntime ID</param>
 /// <param name="targetName">AnimationまたはMorphの対象名</param>
 /// <param name="weight">Morph Targetへ適用するWeight</param>
-void CoreRuntime::SetModelMorph(
-	std::uint64_t modelId,
-	std::string_view targetName,
-	float weight) {
+void CoreRuntime::SetModelMorph(std::uint64_t modelId, std::string_view targetName, float weight) {
 
 	m_nativeRuntimeBackend.SetModelMorph(modelId, targetName, weight);
 
@@ -759,9 +765,7 @@ void CoreRuntime::DestroyMaterial(std::uint64_t materialId) {
 /// </summary>
 /// <param name="materialId">対象MaterialのRuntime ID</param>
 /// <param name="shaderName">BuiltinまたはCustom Shader名</param>
-void CoreRuntime::SetMaterialBuiltinShader(
-	std::uint64_t materialId,
-	std::string_view shaderName) {
+void CoreRuntime::SetMaterialBuiltinShader(std::uint64_t materialId, std::string_view shaderName) {
 
 	m_nativeRuntimeBackend.SetMaterialBuiltinShader(materialId, shaderName);
 
@@ -772,9 +776,7 @@ void CoreRuntime::SetMaterialBuiltinShader(
 /// </summary>
 /// <param name="materialId">対象MaterialのRuntime ID</param>
 /// <param name="shaderAssetPath">shaderAssetのLogical PathまたはFile Path</param>
-void CoreRuntime::SetMaterialCustomShader(
-	std::uint64_t materialId,
-	std::string_view shaderAssetPath) {
+void CoreRuntime::SetMaterialCustomShader(std::uint64_t materialId, std::string_view shaderAssetPath) {
 
 	m_nativeRuntimeBackend.SetMaterialCustomShader(materialId, shaderAssetPath);
 
@@ -786,10 +788,7 @@ void CoreRuntime::SetMaterialCustomShader(
 /// <param name="materialId">対象MaterialのRuntime ID</param>
 /// <param name="parameterName">Material Parameter名</param>
 /// <param name="value">Material float Parameterへ設定する値</param>
-void CoreRuntime::SetMaterialFloat(
-	std::uint64_t materialId,
-	std::string_view parameterName,
-	float value) {
+void CoreRuntime::SetMaterialFloat(std::uint64_t materialId, std::string_view parameterName, float value) {
 
 	m_nativeRuntimeBackend.SetMaterialFloat(materialId, parameterName, value);
 
@@ -801,10 +800,8 @@ void CoreRuntime::SetMaterialFloat(
 /// <param name="materialId">対象MaterialのRuntime ID</param>
 /// <param name="parameterName">Material Parameter名</param>
 /// <param name="value">SetMaterialVector4へ適用する値</param>
-void CoreRuntime::SetMaterialVector4(
-	std::uint64_t materialId,
-	std::string_view parameterName,
-	const std::array<float, 4>& value) {
+void CoreRuntime::SetMaterialVector4(std::uint64_t materialId, std::string_view parameterName,
+                                     const std::array<float, 4> &value) {
 
 	m_nativeRuntimeBackend.SetMaterialVector4(materialId, parameterName, value);
 
@@ -816,15 +813,12 @@ void CoreRuntime::SetMaterialVector4(
 /// <param name="materialId">対象MaterialのRuntime ID</param>
 /// <param name="textureName">MaterialまたはModelが参照するTexture名</param>
 /// <param name="texturePath">Texture AssetのPath</param>
-void CoreRuntime::SetMaterialTexture(
-	std::uint64_t materialId,
-	std::string_view textureName,
-	const std::filesystem::path& texturePath) {
+void CoreRuntime::SetMaterialTexture(std::uint64_t materialId, std::string_view textureName,
+                                     const std::filesystem::path &texturePath) {
 
 	m_nativeRuntimeBackend.SetMaterialTexture(materialId, textureName, texturePath);
 
 }
-
 
 /// <summary>
 /// Material Visibleを設定する。
@@ -837,14 +831,14 @@ void CoreRuntime::SetMaterialVisible(std::uint64_t materialId, bool visible) {
 
 }
 
-
 /// <summary>
 /// 元の合成方法とSlot名で演出の描画対象を制限する。
 /// </summary>
 /// <param name="materialId">対象MaterialのID</param>
 /// <param name="opaqueOnly">元SlotがOpaqueの時だけ表示するか</param>
 /// <param name="excludedSlots">除外する元Slot名</param>
-void CoreRuntime::SetMaterialSurfaceSelection(std::uint64_t materialId, bool opaqueOnly, const std::vector<std::string>& excludedSlots) {
+void CoreRuntime::SetMaterialSurfaceSelection(std::uint64_t materialId, bool opaqueOnly,
+                                              const std::vector<std::string> &excludedSlots) {
 
 	m_nativeRuntimeBackend.SetMaterialSurfaceSelection(materialId, opaqueOnly, excludedSlots);
 
@@ -878,9 +872,7 @@ void CoreRuntime::PrepareMaterial(std::uint64_t materialId, bool useSkinning, Co
 /// </summary>
 /// <param name="materialId">対象MaterialのRuntime ID</param>
 /// <param name="blendMode">合成方法</param>
-void CoreRuntime::SetMaterialBlendMode(
-	std::uint64_t materialId,
-	CoreBlendMode blendMode) {
+void CoreRuntime::SetMaterialBlendMode(std::uint64_t materialId, CoreBlendMode blendMode) {
 
 	m_nativeRuntimeBackend.SetMaterialBlendMode(materialId, blendMode);
 
@@ -911,9 +903,7 @@ void CoreRuntime::AddPostProcess(std::uint64_t materialId) {
 /// <param name="texturePath">Texture AssetのPath</param>
 /// <param name="spriteData">Spriteへ適用する描画Data</param>
 /// <returns>生成したSpriteを返す。</returns>
-std::uint64_t CoreRuntime::CreateSprite(
-	const std::filesystem::path& texturePath,
-	const CoreSpriteData& spriteData) {
+std::uint64_t CoreRuntime::CreateSprite(const std::filesystem::path &texturePath, const CoreSpriteData &spriteData) {
 
 	return m_nativeRuntimeBackend.CreateSprite(texturePath, spriteData);
 
@@ -924,9 +914,7 @@ std::uint64_t CoreRuntime::CreateSprite(
 /// </summary>
 /// <param name="spriteId">対象SpriteのRuntime ID</param>
 /// <param name="spriteData">Spriteへ適用する描画Data</param>
-void CoreRuntime::SetSpriteData(
-	std::uint64_t spriteId,
-	const CoreSpriteData& spriteData) {
+void CoreRuntime::SetSpriteData(std::uint64_t spriteId, const CoreSpriteData &spriteData) {
 
 	m_nativeRuntimeBackend.SetSpriteData(spriteId, spriteData);
 
@@ -947,7 +935,7 @@ void CoreRuntime::DestroySprite(std::uint64_t spriteId) {
 /// </summary>
 /// <param name="fontData">Font生成に使用する設定Data</param>
 /// <returns>生成したFont Resourceを返す。</returns>
-std::uint64_t CoreRuntime::CreateFontResource(const CoreFontCreateData& fontData) {
+std::uint64_t CoreRuntime::CreateFontResource(const CoreFontCreateData &fontData) {
 
 	return m_nativeRuntimeBackend.CreateFontResource(fontData);
 
@@ -970,10 +958,7 @@ void CoreRuntime::DestroyFont(std::uint64_t fontId) {
 /// <param name="text">設定または変換する文字列</param>
 /// <param name="textData">Textへ適用する描画Data</param>
 /// <returns>生成したTextを返す。</returns>
-std::uint64_t CoreRuntime::CreateText(
-	std::uint64_t fontId,
-	std::string_view text,
-	const CoreTextData& textData) {
+std::uint64_t CoreRuntime::CreateText(std::uint64_t fontId, std::string_view text, const CoreTextData &textData) {
 
 	return m_nativeRuntimeBackend.CreateText(fontId, text, textData);
 
@@ -995,9 +980,7 @@ void CoreRuntime::SetTextContent(std::uint64_t textId, std::string_view text) {
 /// </summary>
 /// <param name="textId">対象TextのRuntime ID</param>
 /// <param name="textData">Textへ適用する描画Data</param>
-void CoreRuntime::SetTextData(
-	std::uint64_t textId,
-	const CoreTextData& textData) {
+void CoreRuntime::SetTextData(std::uint64_t textId, const CoreTextData &textData) {
 
 	m_nativeRuntimeBackend.SetTextData(textId, textData);
 
@@ -1019,9 +1002,8 @@ void CoreRuntime::DestroyText(std::uint64_t textId) {
 /// <param name="audioPath">Audio AssetのPath</param>
 /// <param name="sourceData">Audio Sourceへ適用する再生Data</param>
 /// <returns>生成したAudio Sourceを返す。</returns>
-std::uint64_t CoreRuntime::CreateAudioSource(
-	const std::filesystem::path& audioPath,
-	const CoreAudioSourceData& sourceData) {
+std::uint64_t CoreRuntime::CreateAudioSource(const std::filesystem::path &audioPath,
+                                             const CoreAudioSourceData &sourceData) {
 
 	return m_nativeRuntimeBackend.CreateAudioSource(audioPath, sourceData);
 
@@ -1032,9 +1014,7 @@ std::uint64_t CoreRuntime::CreateAudioSource(
 /// </summary>
 /// <param name="audioSourceId">操作対象audioSourceのRuntime ID</param>
 /// <param name="sourceData">Audio Sourceへ適用する再生Data</param>
-void CoreRuntime::SetAudioSourceData(
-	std::uint64_t audioSourceId,
-	const CoreAudioSourceData& sourceData) {
+void CoreRuntime::SetAudioSourceData(std::uint64_t audioSourceId, const CoreAudioSourceData &sourceData) {
 
 	m_nativeRuntimeBackend.SetAudioSourceData(audioSourceId, sourceData);
 
@@ -1085,7 +1065,7 @@ void CoreRuntime::DestroyAudioSource(std::uint64_t audioSourceId) {
 /// </summary>
 /// <param name="lightData">Lightへ適用する描画Data</param>
 /// <returns>生成したLightを返す。</returns>
-std::uint64_t CoreRuntime::CreateLight(const CoreLightData& lightData) {
+std::uint64_t CoreRuntime::CreateLight(const CoreLightData &lightData) {
 
 	return m_nativeRuntimeBackend.CreateLight(lightData);
 
@@ -1096,9 +1076,7 @@ std::uint64_t CoreRuntime::CreateLight(const CoreLightData& lightData) {
 /// </summary>
 /// <param name="lightId">対象LightのRuntime ID</param>
 /// <param name="lightData">Lightへ適用する描画Data</param>
-void CoreRuntime::SetLightData(
-	std::uint64_t lightId,
-	const CoreLightData& lightData) {
+void CoreRuntime::SetLightData(std::uint64_t lightId, const CoreLightData &lightData) {
 
 	m_nativeRuntimeBackend.SetLightData(lightId, lightData);
 
@@ -1131,9 +1109,7 @@ void CoreRuntime::DestroyLight(std::uint64_t lightId) {
 /// <param name="transform">対象Objectへ適用するTransform</param>
 /// <param name="bodyData">Physics Bodyへ適用する設定Data</param>
 /// <returns>生成したPhysics Bodyを返す。</returns>
-std::uint64_t CoreRuntime::CreatePhysicsBody(
-	const Transform& transform,
-	const CorePhysicsBodyData& bodyData) {
+std::uint64_t CoreRuntime::CreatePhysicsBody(const Transform &transform, const CorePhysicsBodyData &bodyData) {
 
 	return m_nativeRuntimeBackend.CreatePhysicsBody(transform, bodyData);
 
@@ -1144,9 +1120,7 @@ std::uint64_t CoreRuntime::CreatePhysicsBody(
 /// </summary>
 /// <param name="bodyId">対象Physics BodyのRuntime ID</param>
 /// <param name="transform">対象Objectへ適用するTransform</param>
-void CoreRuntime::SetPhysicsBodyTransform(
-	std::uint64_t bodyId,
-	const Transform& transform) {
+void CoreRuntime::SetPhysicsBodyTransform(std::uint64_t bodyId, const Transform &transform) {
 
 	m_nativeRuntimeBackend.SetPhysicsBodyTransform(bodyId, transform);
 
@@ -1157,9 +1131,7 @@ void CoreRuntime::SetPhysicsBodyTransform(
 /// </summary>
 /// <param name="bodyId">対象Physics BodyのRuntime ID</param>
 /// <param name="bodyData">Physics Bodyへ適用する設定Data</param>
-void CoreRuntime::SetPhysicsBodyData(
-	std::uint64_t bodyId,
-	const CorePhysicsBodyData& bodyData) {
+void CoreRuntime::SetPhysicsBodyData(std::uint64_t bodyId, const CorePhysicsBodyData &bodyData) {
 
 	m_nativeRuntimeBackend.SetPhysicsBodyData(bodyId, bodyData);
 
@@ -1181,9 +1153,7 @@ void CoreRuntime::SetPhysicsBodyEnabled(std::uint64_t bodyId, bool enabled) {
 /// </summary>
 /// <param name="bodyId">対象Physics BodyのRuntime ID</param>
 /// <param name="transform">対象Objectへ適用するTransform</param>
-void CoreRuntime::SetPhysicsBodyKinematicTarget(
-	std::uint64_t bodyId,
-	const Transform& transform) {
+void CoreRuntime::SetPhysicsBodyKinematicTarget(std::uint64_t bodyId, const Transform &transform) {
 
 	m_nativeRuntimeBackend.SetPhysicsBodyKinematicTarget(bodyId, transform);
 
@@ -1194,9 +1164,7 @@ void CoreRuntime::SetPhysicsBodyKinematicTarget(
 /// </summary>
 /// <param name="bodyId">対象Physics BodyのRuntime ID</param>
 /// <param name="transform">対象Objectへ適用するTransform</param>
-void CoreRuntime::ResetDynamicPhysicsBody(
-	std::uint64_t bodyId,
-	const Transform& transform) {
+void CoreRuntime::ResetDynamicPhysicsBody(std::uint64_t bodyId, const Transform &transform) {
 
 	m_nativeRuntimeBackend.ResetDynamicPhysicsBody(bodyId, transform);
 
@@ -1207,9 +1175,7 @@ void CoreRuntime::ResetDynamicPhysicsBody(
 /// </summary>
 /// <param name="bodyId">対象Physics BodyのRuntime ID</param>
 /// <param name="velocity">PhysicsまたはAudioへ適用する速度</param>
-void CoreRuntime::SetPhysicsBodyLinearVelocity(
-	std::uint64_t bodyId,
-	const DirectX::XMFLOAT3& velocity) {
+void CoreRuntime::SetPhysicsBodyLinearVelocity(std::uint64_t bodyId, const DirectX::XMFLOAT3 &velocity) {
 
 	m_nativeRuntimeBackend.SetPhysicsBodyLinearVelocity(bodyId, velocity);
 
@@ -1220,7 +1186,7 @@ void CoreRuntime::SetPhysicsBodyLinearVelocity(
 /// </summary>
 /// <param name="bodyId">対象Physics BodyのRuntime ID</param>
 /// <returns>取得したPhysics Body Linear Velocityを返す。</returns>
-DirectX::XMFLOAT3 CoreRuntime::GetPhysicsBodyLinearVelocity(std::uint64_t bodyId) const{
+DirectX::XMFLOAT3 CoreRuntime::GetPhysicsBodyLinearVelocity(std::uint64_t bodyId) const {
 
 	return m_nativeRuntimeBackend.GetPhysicsBodyLinearVelocity(bodyId);
 
@@ -1231,9 +1197,7 @@ DirectX::XMFLOAT3 CoreRuntime::GetPhysicsBodyLinearVelocity(std::uint64_t bodyId
 /// </summary>
 /// <param name="bodyId">対象Physics BodyのRuntime ID</param>
 /// <param name="impulse">Dynamic Bodyへ加えるImpulse</param>
-void CoreRuntime::AddPhysicsBodyImpulse(
-	std::uint64_t bodyId,
-	const DirectX::XMFLOAT3& impulse) {
+void CoreRuntime::AddPhysicsBodyImpulse(std::uint64_t bodyId, const DirectX::XMFLOAT3 &impulse) {
 
 	m_nativeRuntimeBackend.AddPhysicsBodyImpulse(bodyId, impulse);
 
@@ -1244,7 +1208,7 @@ void CoreRuntime::AddPhysicsBodyImpulse(
 /// </summary>
 /// <param name="bodyId">対象Physics BodyのRuntime ID</param>
 /// <returns>取得したPhysics Body Transformを返す。</returns>
-Transform CoreRuntime::GetPhysicsBodyTransform(std::uint64_t bodyId) const{
+Transform CoreRuntime::GetPhysicsBodyTransform(std::uint64_t bodyId) const {
 
 	return m_nativeRuntimeBackend.GetPhysicsBodyTransform(bodyId);
 
@@ -1255,7 +1219,7 @@ Transform CoreRuntime::GetPhysicsBodyTransform(std::uint64_t bodyId) const{
 /// </summary>
 /// <param name="bodyId">更新するBody</param>
 /// <param name="size">正の有限な全寸法</param>
-void CoreRuntime::ResizePhysicsBody(std::uint64_t bodyId, const DirectX::XMFLOAT3& size) {
+void CoreRuntime::ResizePhysicsBody(std::uint64_t bodyId, const DirectX::XMFLOAT3 &size) {
 
 	m_nativeRuntimeBackend.ResizePhysicsBody(bodyId, size);
 
@@ -1269,12 +1233,12 @@ void CoreRuntime::ResizePhysicsBody(std::uint64_t bodyId, const DirectX::XMFLOAT
 /// <param name="previousPosition">移動前の中心</param>
 /// <param name="fraction">最初の接触割合</param>
 /// <returns>接触した場合はtrue</returns>
-bool CoreRuntime::SweepPhysicsBody(std::uint64_t triggerBodyId, std::uint64_t otherBodyId, const DirectX::XMFLOAT3& previousPosition, float& fraction) const {
+bool CoreRuntime::SweepPhysicsBody(std::uint64_t triggerBodyId, std::uint64_t otherBodyId,
+                                   const DirectX::XMFLOAT3 &previousPosition, float &fraction) const {
 
 	return m_nativeRuntimeBackend.SweepPhysicsBody(triggerBodyId, otherBodyId, previousPosition, fraction);
 
 }
-
 
 /// <summary>
 /// Physics Body Trigger Overlappingかどうかを確認する。
@@ -1282,13 +1246,9 @@ bool CoreRuntime::SweepPhysicsBody(std::uint64_t triggerBodyId, std::uint64_t ot
 /// <param name="triggerBodyId">操作対象triggerBodyのRuntime ID</param>
 /// <param name="otherBodyId">操作対象otherBodyのRuntime ID</param>
 /// <returns>条件を満たす場合はtrueを返す。</returns>
-bool CoreRuntime::IsPhysicsBodyTriggerOverlapping(
-	std::uint64_t triggerBodyId,
-	std::uint64_t otherBodyId) const{
+bool CoreRuntime::IsPhysicsBodyTriggerOverlapping(std::uint64_t triggerBodyId, std::uint64_t otherBodyId) const {
 
-	return m_nativeRuntimeBackend.IsPhysicsBodyTriggerOverlapping(
-		triggerBodyId,
-		otherBodyId);
+	return m_nativeRuntimeBackend.IsPhysicsBodyTriggerOverlapping(triggerBodyId, otherBodyId);
 
 }
 
@@ -1298,9 +1258,7 @@ bool CoreRuntime::IsPhysicsBodyTriggerOverlapping(
 /// <param name="raycastData">RayとCollision Filter設定</param>
 /// <param name="outHit">Hit結果を書き込む出力先</param>
 /// <returns>Hitした場合はtrueを返す。</returns>
-bool CoreRuntime::RaycastPhysics(
-	const CorePhysicsRaycastData& raycastData,
-	CorePhysicsRaycastHit& outHit) const {
+bool CoreRuntime::RaycastPhysics(const CorePhysicsRaycastData &raycastData, CorePhysicsRaycastHit &outHit) const {
 
 	return m_nativeRuntimeBackend.RaycastPhysics(raycastData, outHit);
 
@@ -1322,9 +1280,7 @@ void CoreRuntime::DestroyPhysicsBody(std::uint64_t bodyId) {
 /// <param name="effectAssetPath">Particle Effect AssetのPath</param>
 /// <param name="position">対象のPosition</param>
 /// <returns>再生したParticle Effect InstanceのIDを返す。</returns>
-int CoreRuntime::PlayParticleEffect(
-	const std::filesystem::path& effectAssetPath,
-	const DirectX::XMFLOAT3& position) {
+int CoreRuntime::PlayParticleEffect(const std::filesystem::path &effectAssetPath, const DirectX::XMFLOAT3 &position) {
 
 	return m_nativeRuntimeBackend.PlayParticleEffect(effectAssetPath, position);
 
@@ -1335,9 +1291,7 @@ int CoreRuntime::PlayParticleEffect(
 /// </summary>
 /// <param name="effectHandle">対象Particle EffectのHandle</param>
 /// <param name="position">対象のPosition</param>
-void CoreRuntime::SetParticleEffectPosition(
-	int effectHandle,
-	const DirectX::XMFLOAT3& position) {
+void CoreRuntime::SetParticleEffectPosition(int effectHandle, const DirectX::XMFLOAT3 &position) {
 
 	m_nativeRuntimeBackend.SetParticleEffectPosition(effectHandle, position);
 
@@ -1359,7 +1313,7 @@ void CoreRuntime::SetParticleEffectScale(int effectHandle, float scale) {
 /// </summary>
 /// <param name="effectHandle">対象Particle EffectのHandle</param>
 /// <param name="rotation">X・Y・ZのEuler角、度</param>
-void CoreRuntime::SetParticleEffectRotation(int effectHandle, const DirectX::XMFLOAT3& rotation) {
+void CoreRuntime::SetParticleEffectRotation(int effectHandle, const DirectX::XMFLOAT3 &rotation) {
 
 	m_nativeRuntimeBackend.SetParticleEffectRotation(effectHandle, rotation);
 
@@ -1382,10 +1336,7 @@ void CoreRuntime::SetParticleEffectTimeScale(int effectHandle, float timeScale) 
 /// <param name="effectHandle">対象Particle EffectのHandle</param>
 /// <param name="flagName">Particle State Machineへ渡すFlag名</param>
 /// <param name="value">Particle Flagへ設定するbool値</param>
-void CoreRuntime::SetParticleEffectFlag(
-	int effectHandle,
-	std::string_view flagName,
-	bool value) {
+void CoreRuntime::SetParticleEffectFlag(int effectHandle, std::string_view flagName, bool value) {
 
 	m_nativeRuntimeBackend.SetParticleEffectFlag(effectHandle, flagName, value);
 
@@ -1396,7 +1347,7 @@ void CoreRuntime::SetParticleEffectFlag(
 /// </summary>
 /// <param name="effectHandle">対象Particle EffectのHandle</param>
 /// <returns>条件を満たす場合はtrueを返す。</returns>
-bool CoreRuntime::IsParticleEffectPlaying(int effectHandle) const{
+bool CoreRuntime::IsParticleEffectPlaying(int effectHandle) const {
 
 	return m_nativeRuntimeBackend.IsParticleEffectPlaying(effectHandle);
 
@@ -1416,8 +1367,99 @@ void CoreRuntime::StopParticleEffect(int effectHandle) {
 /// Effekseer Systemを参照する。所有権はRenderingSystemに残る。
 /// </summary>
 /// <returns>Effekseer Systemへの参照</returns>
-EffekseerSystem& CoreRuntime::Effekseer() {
+EffekseerSystem &CoreRuntime::Effekseer() {
 
 	return m_nativeRuntimeBackend.Effekseer();
+
+}
+
+/// <summary>
+/// Client領域を基準にしたマウス位置を取得する。
+/// </summary>
+/// <returns>左上基準のPixel位置。非Focus時は負値</returns>
+DirectX::XMFLOAT2 CoreRuntime::GetMousePosition() const {
+
+	return m_nativeRuntimeBackend.GetMousePosition();
+
+}
+
+/// <summary>
+/// 物理Slotの機器情報を取得する。
+/// </summary>
+/// <param name="gamepadIndex">物理Slot</param>
+/// <returns>機器情報</returns>
+CoreGamepadInfo CoreRuntime::GetGamepadInfo(int gamepadIndex) const {
+
+	return m_nativeRuntimeBackend.GetGamepadInfo(gamepadIndex);
+
+}
+
+/// <summary>
+/// 使用機器の識別子を保存する。
+/// </summary>
+/// <param name="identity">UTF-8識別子。空ならKeyboard/Mouse</param>
+void CoreRuntime::SelectGamepad(const std::string &identity) {
+
+	m_nativeRuntimeBackend.SelectGamepad(identity);
+
+}
+
+/// <summary>
+/// 選択した機器の現在のSlotを取得する。
+/// </summary>
+/// <returns>未接続なら-1</returns>
+int CoreRuntime::GetSelectedGamepadIndex() const {
+
+	return m_nativeRuntimeBackend.GetSelectedGamepadIndex();
+
+}
+
+/// <summary>
+/// 垂直同期を描画のPresent設定へ反映する。
+/// </summary>
+/// <param name="enabled">有効ならtrue</param>
+void CoreRuntime::SetVSync(bool enabled) {
+
+	m_nativeRuntimeBackend.SetVSync(enabled);
+
+}
+
+/// <summary>
+/// 現在の垂直同期の設定を取得する。
+/// </summary>
+/// <returns>有効ならtrue</returns>
+bool CoreRuntime::GetVSync() const {
+
+	return m_nativeRuntimeBackend.GetVSync();
+
+}
+
+/// <summary>
+/// 現在接続中の音声出力先を列挙する。
+/// </summary>
+/// <returns>切替先として受け付けるUTF-8名の一覧</returns>
+std::vector<std::string> CoreRuntime::GetAudioOutputDevices() {
+
+	return m_nativeRuntimeBackend.GetAudioOutputDevices();
+
+}
+
+/// <summary>
+/// 実際に使用中の音声出力先を取得する。
+/// </summary>
+/// <returns>使用中のUTF-8名</returns>
+std::string CoreRuntime::GetCurrentAudioOutputDevice() const {
+
+	return m_nativeRuntimeBackend.GetCurrentAudioOutputDevice();
+
+}
+
+/// <summary>
+/// 既存の音源と再生状態を保って音声出力先を切り替える。
+/// </summary>
+/// <param name="deviceName">列挙された名前。空ならシステム既定</param>
+void CoreRuntime::SetAudioOutputDevice(const std::string &deviceName) {
+
+	m_nativeRuntimeBackend.SetAudioOutputDevice(deviceName);
 
 }

@@ -1,0 +1,18 @@
+{
+  "flash": {
+    "effect": "Effects/HeavyHitFlash.json",
+    "scale": 1.0
+  },
+  "orb": {
+    "effect": "Effects/HeavyHitOrb.json",
+    "scale": 1.0
+  },
+  "burn": {
+    "effect": "Effects/HeavyHitBurn.json",
+    "scale": 1.0
+  },
+  "void": {
+    "effect": "Effects/HitVoidImplode.json",
+    "scale": 1.0
+  }
+}

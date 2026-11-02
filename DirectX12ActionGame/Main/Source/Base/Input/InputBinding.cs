@@ -1,4 +1,3 @@
-﻿using Seisei3DActionGame.Gameplay;
 using System.Numerics;
 
 namespace Seisei3DActionGame.Framework;
@@ -34,27 +33,33 @@ internal sealed class InputBinding {
     /// </summary>
     internal InputDevice Device => _control.Device;
     /// <summary>
+    /// 操作表示へ渡す検証済みBindingを取得する。
+    /// </summary>
+    internal InputBindingInfo Info { get; }
+    /// <summary>
     /// Bindingを解析し、Action Value Typeとの組み合わせを検証する。
     /// </summary>
     /// <param name = "definition">Binding定義</param>
     /// <param name = "actionType">Bindingを所有するAction Value Type</param>
     internal InputBinding(InputBindingDefinition definition, InputActionValueType actionType) {
 
-        ArgumentNullException.ThrowIfNull(definition);
+        ArgumentValidation.NotNull(definition);
         _control = InputControlParser.Parse(definition);
+        Info = new InputBindingInfo(Device, definition.Path.Trim(), definition.Part ?? string.Empty);
         _scale = definition.Scale;
         string part = definition.Part ?? string.Empty;
         switch (actionType) {
 
             case InputActionValueType.Button:
-                SettingsValidation.Require(_control.ValueType == InputControlValueType.Button, definition.Path, "button binding required for a button action");
-                SettingsValidation.Require(part.Trim().Length == 0, definition.Path, "composite part is not allowed for a button action");
+                SettingsValidation.Require(_control.ValueType == InputControlValueType.Button, definition.Path,
+                    "ボタン形式のアクションにはボタンの割り当てが必要です。");
+                SettingsValidation.Require(part.Trim().Length == 0, definition.Path, "ボタン形式のアクションには複合入力の要素を指定できません。");
 
                 break;
             case InputActionValueType.Axis1D:
                 if (_control.ValueType == InputControlValueType.Axis2D) {
 
-                    throw new InvalidDataException($"Axis1D action cannot read a 2D control directly: {definition.Path}");
+                    throw new InvalidDataException($"Axis1Dのアクションから2次元の入力を直接読み取ることはできません: {definition.Path}");
 
                 }
 
@@ -66,7 +71,7 @@ internal sealed class InputBinding {
 
                     if (_control.ValueType != InputControlValueType.Axis2D) {
 
-                        throw new InvalidDataException($"Axis2D action needs a 2D control or a named composite part: {definition.Path}");
+                        throw new InvalidDataException($"Axis2Dには2次元の入力か名前付きの複合入力要素が必要です: {definition.Path}");
 
                     }
 
@@ -75,7 +80,7 @@ internal sealed class InputBinding {
 
                     if (_control.ValueType == InputControlValueType.Axis2D) {
 
-                        throw new InvalidDataException($"Axis2D vector controls cannot also use a composite part: {definition.Path}");
+                        throw new InvalidDataException($"Axis2Dのベクトル入力には複合入力の要素を併用できません: {definition.Path}");
 
                     }
 
@@ -85,7 +90,7 @@ internal sealed class InputBinding {
 
                 break;
             default:
-                throw new InvalidDataException($"Unsupported input action type: {actionType}");
+                throw new InvalidDataException($"対応していない入力アクションの型です: {actionType}");
 
         }
 
@@ -125,7 +130,7 @@ internal sealed class InputBinding {
         "down" => -Vector2.UnitY,
         "left" => -Vector2.UnitX,
         "right" => Vector2.UnitX,
-        _ => throw new InvalidDataException($"Unsupported Axis2D binding part: {part}")
+        _ => throw new InvalidDataException($"Axis2Dの割り当て要素に対応していません: {part}")
 
     };
     /// <summary>
@@ -138,7 +143,7 @@ internal sealed class InputBinding {
         "" => 1.0f,
         "positive" => 1.0f,
         "negative" => -1.0f,
-        _ => throw new InvalidDataException($"Unsupported Axis1D binding part: {part}")
+        _ => throw new InvalidDataException($"Axis1Dの割り当て要素に対応していません: {part}")
 
     };
 

@@ -1,0 +1,38 @@
+{
+  "team": 1,
+  "maximumHealth": 9000,
+  "modelForwardOffset": 180,
+  "arenaRadius": 0,
+  "gravity": 20,
+  "footOffset": 0,
+  "aimHeight": 3,
+  "bodyRadius": 1.7,
+  "hurtboxHeight": 2.75,
+  "hitboxHeight": 1,
+  "hitboxForward": 1,
+  "timeGroup": "enemy",
+  "groundSnapDistance": 0.5,
+  "probeStartHeight": 1,
+  "bodyPushRatio": 0.5,
+  "kinematic": true,
+  "combatColliders": {
+    "trigger": {
+      "collisionLayer": 8,
+      "collisionMask": 2,
+      "debugDraw": true
+    },
+    "pools": [
+      {
+        "shape": "box",
+        "capacity": 8
+      },
+      {
+        "shape": "cylinder",
+        "capacity": 24
+      }
+    ]
+  },
+  "footsteps": {
+    "$ref": "Characters/OrcBoss/Footsteps.json"
+  }
+}

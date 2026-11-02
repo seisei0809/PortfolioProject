@@ -1,0 +1,71 @@
+{
+  "focusBone": "CH_UpperChest",
+  "revealClip": "VictoryReveal",
+  "loopClip": "VictoryPeace",
+  "waitingClip": "Idle",
+  "expression": "joy",
+  "peaceAt": 1.4667,
+  "revealSeconds": 1.8667,
+  "revealSpeed": 1.6,
+  "punchShakeSeconds": 0.15,
+  "punchShakeAmplitude": 0.08,
+  "approachShot": {
+    "playerFront": true,
+    "orbitBlend": true,
+    "start": {
+      "distance": 3.9,
+      "side": 0.5,
+      "height": 0.1,
+      "fieldOfView": 36
+    },
+    "end": {
+      "distance": 4.4,
+      "side": 0.3,
+      "height": 0.6,
+      "fieldOfView": 34
+    },
+    "blendSeconds": 1.0,
+    "travelSeconds": 1.0,
+    "lookHeight": 0.1,
+    "ease": "smooth"
+  },
+  "revealShot": {
+    "playerFront": true,
+    "start": {
+      "distance": 4.4,
+      "side": 0.3,
+      "height": 0.6,
+      "fieldOfView": 34
+    },
+    "end": {
+      "distance": 3.8,
+      "side": 0.25,
+      "height": 0.45,
+      "fieldOfView": 33
+    },
+    "blendSeconds": 0.3,
+    "travelSeconds": 0.9,
+    "lookHeight": 0.1,
+    "ease": "smooth"
+  },
+  "peaceShot": {
+    "playerFront": true,
+    "start": {
+      "distance": 2.6,
+      "side": 0.12,
+      "height": 0.2,
+      "fieldOfView": 36
+    },
+    "end": {
+      "distance": 1.65,
+      "side": 0.1,
+      "height": 0.15,
+      "fieldOfView": 30
+    },
+    "blendSeconds": 0.12,
+    "travelSeconds": 0.14,
+    "lookHeight": 0.3,
+    "frameY": 0.54,
+    "ease": "out"
+  }
+}

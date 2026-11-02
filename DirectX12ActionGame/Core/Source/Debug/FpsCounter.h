@@ -15,6 +15,7 @@ public:
 	/// </summary>
 	/// <returns>現在のFrames Per Secondを返す。</returns>
 	double Fps() const;
+
 private:
 	// elapsed Secondsを保持する。
 	double m_elapsedSeconds = 0.0;
@@ -22,4 +23,5 @@ private:
 	double m_currentFps = 0.0;
 	// frame Countを保持する。
 	uint32_t m_frameCount = 0;
+
 };

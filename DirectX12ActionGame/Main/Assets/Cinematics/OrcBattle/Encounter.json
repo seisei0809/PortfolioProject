@@ -1,0 +1,20 @@
+{
+  "qte": {
+    "$ref": "Cinematics/OrcBattle/Qte.json"
+  },
+  "phaseBreak": {
+    "$ref": "Cinematics/OrcBattle/PhaseBreak.json"
+  },
+  "finish": {
+    "$ref": "Cinematics/OrcBattle/Finish.json"
+  },
+  "clashCamera": {
+    "$ref": "Cinematics/OrcBattle/ClashCamera.json"
+  },
+  "effects": {
+    "$ref": "Cinematics/OrcBattle/Effects.json"
+  },
+  "stage": {
+    "$ref": "Environments/ForestArena/BossPositions.json"
+  }
+}

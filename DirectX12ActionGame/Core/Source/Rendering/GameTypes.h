@@ -104,11 +104,9 @@ enum class SwayColliderGroup {
 };
 
 // 通常Gameplay Physicsへ割り当てるCollision Layer。
-constexpr std::uint32_t PhysicsCollisionLayerDefault =
-	CorePhysicsCollisionLayers_Default;
+constexpr std::uint32_t PhysicsCollisionLayerDefault = CorePhysicsCollisionLayers_Default;
 // Gameplay Physicsで使用可能な下位29bitのCollision Layer Mask。
-constexpr std::uint32_t PhysicsCollisionLayerGameplayMask =
-	CorePhysicsCollisionLayers_All;
+constexpr std::uint32_t PhysicsCollisionLayerGameplayMask = CorePhysicsCollisionLayers_All;
 // 内部Sway Physicsへ割り当てる非公開Collision Layer。
 constexpr std::uint32_t PhysicsCollisionLayerSway = 1u << 29;
 // 内部Sway Head Colliderへ割り当てる非公開Collision Layer。
@@ -128,13 +126,13 @@ struct Light {
 	// Typeを保持する。
 	LightType type = LightType::Directional;
 	// Directionを保持する。
-	DirectX::XMFLOAT3 direction = { 0.0f, -1.0f, 0.0f };
+	DirectX::XMFLOAT3 direction = {0.0f, -1.0f, 0.0f};
 	// Positionを保持する。
-	DirectX::XMFLOAT3 position = { 0.0f, 4.0f, 0.0f };
+	DirectX::XMFLOAT3 position = {0.0f, 4.0f, 0.0f};
 	// Colorを保持する。
-	DirectX::XMFLOAT4 color = { 1.0f, 1.0f, 1.0f, 1.0f };
+	DirectX::XMFLOAT4 color = {1.0f, 1.0f, 1.0f, 1.0f};
 	// Ambient Colorを保持する。
-	DirectX::XMFLOAT4 ambientColor = { 0.3f, 0.3f, 0.3f, 1.0f };
+	DirectX::XMFLOAT4 ambientColor = {0.3f, 0.3f, 0.3f, 1.0f};
 	// Rangeを保持する。
 	float range = 10.0f;
 	// Inner Cone Angle Degreesを保持する。
@@ -208,17 +206,17 @@ struct TextureResource {
 struct MaterialConstants {
 
 	// Diffuse Colorを保持する。
-	float diffuseColor[4] = { 1.0f, 1.0f, 1.0f, 1.0f };
+	float diffuseColor[4] = {1.0f, 1.0f, 1.0f, 1.0f};
 	// Ambient Colorを保持する。
-	float ambientColor[4] = { 0.25f, 0.25f, 0.25f, 1.0f };
+	float ambientColor[4] = {0.25f, 0.25f, 0.25f, 1.0f};
 	// Specular Colorを保持する。
-	float specularColor[4] = { 0.0f, 0.0f, 0.0f, 1.0f };
+	float specularColor[4] = {0.0f, 0.0f, 0.0f, 1.0f};
 	// Emissive Colorを保持する。
-	float emissiveColor[4] = { 0.0f, 0.0f, 0.0f, 1.0f };
+	float emissiveColor[4] = {0.0f, 0.0f, 0.0f, 1.0f};
 	// Shade Colorを保持する。
-	float shadeColor[4] = { 1.0f, 1.0f, 1.0f, 1.0f };
+	float shadeColor[4] = {1.0f, 1.0f, 1.0f, 1.0f};
 	// Optionsを保持する。
-	float options[4] = { DefaultShininess, DefaultShadowThreshold, DefaultShadowSmoothness, DefaultSpecularStrength };
+	float options[4] = {DefaultShininess, DefaultShadowThreshold, DefaultShadowSmoothness, DefaultSpecularStrength};
 	// Custom Shader向けにFloat4を2組まで保持する。描画時はFrame別CBVへ転送する。
 	float customParameters[8] = {};
 	// Normal MapのMaterial固有Strengthを保持する。
@@ -372,7 +370,7 @@ struct AnimationVectorKey {
 	// Timeを保持する。
 	double time = 0.0;
 	// Valueを保持する。
-	DirectX::XMFLOAT3 value = { 0.0f, 0.0f, 0.0f };
+	DirectX::XMFLOAT3 value = {0.0f, 0.0f, 0.0f};
 
 };
 
@@ -384,7 +382,7 @@ struct AnimationQuaternionKey {
 	// Timeを保持する。
 	double time = 0.0;
 	// Valueを保持する。
-	DirectX::XMFLOAT4 value = { 0.0f, 0.0f, 0.0f, 1.0f };
+	DirectX::XMFLOAT4 value = {0.0f, 0.0f, 0.0f, 1.0f};
 
 };
 
@@ -464,8 +462,7 @@ enum class MorphTargetCategory : UINT {
 };
 
 // Morph Target Categoryの有効な総数。
-inline constexpr UINT MorphTargetCategoryCount =
-	static_cast<UINT>(MorphTargetCategory::Count);
+inline constexpr UINT MorphTargetCategoryCount = static_cast<UINT>(MorphTargetCategory::Count);
 
 /// <summary>
 /// MorphCategoryPlaybackStateで受け渡すDataをまとめる構造体。
@@ -475,10 +472,7 @@ struct MorphCategoryPlaybackState {
 	// Active Variant Indexを保持する。
 	size_t activeVariantIndex = InvalidMorphTargetIndex;
 	// Target Indicesを保持する。
-	std::array<size_t, MaxMorphTargetsPerCategory> targetIndices = {
-		InvalidMorphTargetIndex,
-		InvalidMorphTargetIndex
-	};
+	std::array<size_t, MaxMorphTargetsPerCategory> targetIndices = {InvalidMorphTargetIndex, InvalidMorphTargetIndex};
 
 	// Target Countを保持する。
 	UINT targetCount = 0;
@@ -534,20 +528,12 @@ struct MeshData {
 	// Morph Target Namesを保持する。
 	std::vector<std::string> morphTargetNames;
 	// Root Inverse Transformを保持する。
-	DirectX::XMFLOAT4X4 rootInverseTransform = {
-		1.0f, 0.0f, 0.0f, 0.0f,
-		0.0f, 1.0f, 0.0f, 0.0f,
-		0.0f, 0.0f, 1.0f, 0.0f,
-		0.0f, 0.0f, 0.0f, 1.0f
-	};
+	DirectX::XMFLOAT4X4 rootInverseTransform = {1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f,
+	                                            0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f};
 
 	// Normalization Transformを保持する。
-	DirectX::XMFLOAT4X4 normalizationTransform = {
-		1.0f, 0.0f, 0.0f, 0.0f,
-		0.0f, 1.0f, 0.0f, 0.0f,
-		0.0f, 0.0f, 1.0f, 0.0f,
-		0.0f, 0.0f, 0.0f, 1.0f
-	};
+	DirectX::XMFLOAT4X4 normalizationTransform = {1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f,
+	                                              0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f};
 
 	// Bounds Min Yを保持する。
 	float boundsMinY = 0.0f;
@@ -574,15 +560,15 @@ struct ImageData {
 struct SceneLightSetup {
 
 	// Positionを保持する。
-	DirectX::XMFLOAT3 position = { 0.0f, 6.0f, 0.0f };
+	DirectX::XMFLOAT3 position = {0.0f, 6.0f, 0.0f};
 	// Rangeを保持する。
 	float range = 10.0f;
 	// Directionを保持する。
-	DirectX::XMFLOAT3 direction = { 0.0f, -1.0f, 0.0f };
+	DirectX::XMFLOAT3 direction = {0.0f, -1.0f, 0.0f};
 	// Inner Cone Angle Degreesを保持する。
 	float innerConeAngleDegrees = 20.0f;
 	// Colorを保持する。
-	DirectX::XMFLOAT4 color = { 1.0f, 1.0f, 1.0f, 1.0f };
+	DirectX::XMFLOAT4 color = {1.0f, 1.0f, 1.0f, 1.0f};
 	// Outer Cone Angle Degreesを保持する。
 	float outerConeAngleDegrees = 35.0f;
 
@@ -607,13 +593,13 @@ struct GpuSceneLight {
 /// </summary>
 struct SceneConstantBuffer {
 
-	// World View Projectionを保持する。
+	// World 視点と投影を合成した行列を保持する。
 	DirectX::XMFLOAT4X4 worldViewProjection;
-	// Light World View Projectionを保持する。
+	// Light World 視点と投影を合成した行列を保持する。
 	DirectX::XMFLOAT4X4 lightWorldViewProjection;
-	// View Projectionを保持する。
+	// 視点と投影を合成した行列を保持する。
 	DirectX::XMFLOAT4X4 viewProjection;
-	// Light View Projectionを保持する。
+	// Light 視点と投影を合成した行列を保持する。
 	DirectX::XMFLOAT4X4 lightViewProjection;
 	// Worldを保持する。
 	DirectX::XMFLOAT4X4 world;
@@ -670,13 +656,13 @@ struct MorphConstants {
 struct Transform {
 
 	// Positionを保持する。
-	DirectX::XMFLOAT3 position = { 0.0f, 0.0f, 0.0f };
+	DirectX::XMFLOAT3 position = {0.0f, 0.0f, 0.0f};
 	// Rotationを保持する。
-	DirectX::XMFLOAT3 rotation = { 0.0f, 0.0f, 0.0f };
+	DirectX::XMFLOAT3 rotation = {0.0f, 0.0f, 0.0f};
 	// Rotation Quaternionを保持する。
-	DirectX::XMFLOAT4 rotationQuaternion = { 0.0f, 0.0f, 0.0f, 1.0f };
+	DirectX::XMFLOAT4 rotationQuaternion = {0.0f, 0.0f, 0.0f, 1.0f};
 	// Scaleを保持する。
-	DirectX::XMFLOAT3 scale = { 1.0f, 1.0f, 1.0f };
+	DirectX::XMFLOAT3 scale = {1.0f, 1.0f, 1.0f};
 	// Use Quaternionかどうかを保持する。
 	bool useQuaternion = false;
 
@@ -716,7 +702,7 @@ struct PhysicsSettings {
 	// Shape Typeを保持する。
 	PhysicsShapeType shapeType = PhysicsShapeType::Box;
 	// Sizeを保持する。
-	DirectX::XMFLOAT3 size = { 1.0f, 1.0f, 1.0f };
+	DirectX::XMFLOAT3 size = {1.0f, 1.0f, 1.0f};
 	// Densityを保持する。
 	float density = 1.0f;
 	// Gravity Scaleを保持する。
@@ -778,7 +764,7 @@ struct SwayChainSettings {
 	// Shape Typeを保持する。
 	PhysicsShapeType shapeType = PhysicsShapeType::Capsule;
 	// Sizeを保持する。
-	DirectX::XMFLOAT3 size = { 0.04f, 0.1f, 0.04f };
+	DirectX::XMFLOAT3 size = {0.04f, 0.1f, 0.04f};
 	// Densityを保持する。
 	float density = 1.0f;
 	// Drive Stiffnessを保持する。
@@ -832,9 +818,9 @@ struct SwayColliderSettings {
 	// Shape Typeを保持する。
 	PhysicsShapeType shapeType = PhysicsShapeType::Capsule;
 	// Local Positionを保持する。
-	DirectX::XMFLOAT3 localPosition = { 0.0f, 0.0f, 0.0f };
+	DirectX::XMFLOAT3 localPosition = {0.0f, 0.0f, 0.0f};
 	// Sizeを保持する。
-	DirectX::XMFLOAT3 size = { 0.16f, 0.1f, 0.16f };
+	DirectX::XMFLOAT3 size = {0.16f, 0.1f, 0.16f};
 	// Debug Drawかどうかを保持する。
 	bool debugDraw = true;
 
@@ -850,7 +836,7 @@ struct SwayColliderRuntime {
 	// Physics Body Handleを保持する。
 	int physicsBodyHandle = -1;
 	// Local Positionを保持する。
-	DirectX::XMFLOAT3 localPosition = { 0.0f, 0.0f, 0.0f };
+	DirectX::XMFLOAT3 localPosition = {0.0f, 0.0f, 0.0f};
 	// Body Transformを保持する。
 	Transform bodyTransform;
 
@@ -870,7 +856,7 @@ struct SwayBoneRuntime {
 	// Body Transformを保持する。
 	Transform bodyTransform;
 	// 前Frameに描画へ使ったBone Local回転(Quaternion)を保持する。平滑化の基準になる。
-	DirectX::XMFLOAT4 displayRotation = { 0.0f, 0.0f, 0.0f, 1.0f };
+	DirectX::XMFLOAT4 displayRotation = {0.0f, 0.0f, 0.0f, 1.0f};
 	// displayRotationが有効かを保持する。
 	bool hasDisplayRotation = false;
 
@@ -906,7 +892,7 @@ struct PhysicsDebugShape {
 	// Shape Typeを保持する。
 	PhysicsShapeType shapeType = PhysicsShapeType::Box;
 	// Box Half Extentsを保持する。
-	DirectX::XMFLOAT3 boxHalfExtents = { 0.5f, 0.5f, 0.5f };
+	DirectX::XMFLOAT3 boxHalfExtents = {0.5f, 0.5f, 0.5f};
 	// Capsule / Sphere / Cylinderの半径を保持する。
 	float capsuleRadius = 0.5f;
 	// Capsuleの円柱部分またはCylinderの半高を保持する。Sphereでは使用しない。
@@ -922,11 +908,11 @@ struct PhysicsDebugShape {
 struct Camera {
 
 	// Eyeを保持する。
-	DirectX::XMFLOAT3 eye = { 0.0f, 1.4f, -2.5f };
+	DirectX::XMFLOAT3 eye = {0.0f, 1.4f, -2.5f};
 	// Targetを保持する。
-	DirectX::XMFLOAT3 target = { 0.0f, 0.9f, 0.0f };
+	DirectX::XMFLOAT3 target = {0.0f, 0.9f, 0.0f};
 	// Upを保持する。
-	DirectX::XMFLOAT3 up = { 0.0f, 1.0f, 0.0f };
+	DirectX::XMFLOAT3 up = {0.0f, 1.0f, 0.0f};
 	// Fov Yを保持する。
 	float fovY = 50.0f;
 	// Near Zを保持する。
@@ -1064,7 +1050,7 @@ struct ModelVisualState {
 	// このInstanceで描かない元Slotの小文字名を保持する。
 	std::unordered_set<std::string> hiddenSourceSlots;
 	// RGB倍率と不透明度倍率を保持する。
-	DirectX::XMFLOAT4 tint = { 1.0f, 1.0f, 1.0f, 1.0f };
+	DirectX::XMFLOAT4 tint = {1.0f, 1.0f, 1.0f, 1.0f};
 	// Instanceだけの合成方法を保持する。
 	BlendMode blendMode = BlendMode::Opaque;
 
@@ -1138,36 +1124,28 @@ struct ModelInstance {
 	// 前FrameのCharacter Root Transformを保持する。
 	Transform previousSwayRootTransform;
 	// 前FrameのCharacter Root速度を保持する。
-	DirectX::XMFLOAT3 previousSwayRootVelocity = { 0.0f, 0.0f, 0.0f };
+	DirectX::XMFLOAT3 previousSwayRootVelocity = {0.0f, 0.0f, 0.0f};
 	// 前FrameのCharacter Root角速度を保持する。
-	DirectX::XMFLOAT3 previousSwayRootAngularVelocity = { 0.0f, 0.0f, 0.0f };
+	DirectX::XMFLOAT3 previousSwayRootAngularVelocity = {0.0f, 0.0f, 0.0f};
 	// Character Root慣性状態を初期化済みかどうかを保持する。
 	bool swayRootMotionInitialized = false;
 	// Animation Poseの不連続切替後にSway Bodyを再同期する必要があるか保持する。
 	bool swayPoseResetPending = false;
 	// Root Inverse Transformを保持する。
-	DirectX::XMFLOAT4X4 rootInverseTransform = {
-		1.0f, 0.0f, 0.0f, 0.0f,
-		0.0f, 1.0f, 0.0f, 0.0f,
-		0.0f, 0.0f, 1.0f, 0.0f,
-		0.0f, 0.0f, 0.0f, 1.0f
-	};
+	DirectX::XMFLOAT4X4 rootInverseTransform = {1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f,
+	                                            0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f};
 
 	// Normalization Transformを保持する。
-	DirectX::XMFLOAT4X4 normalizationTransform = {
-		1.0f, 0.0f, 0.0f, 0.0f,
-		0.0f, 1.0f, 0.0f, 0.0f,
-		0.0f, 0.0f, 1.0f, 0.0f,
-		0.0f, 0.0f, 0.0f, 1.0f
-	};
+	DirectX::XMFLOAT4X4 normalizationTransform = {1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f,
+	                                              0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f};
 
 	// Constant Buffersを保持する。
 	std::vector<ComPtr<ID3D12Resource>> constantBuffers;
 	// Constant Buffer Mapped Dataを保持する。
-	std::vector<uint8_t*> constantBufferMappedData;
+	std::vector<uint8_t *> constantBufferMappedData;
 	// Skinning Constant Buffersを保持する。
 	std::vector<ComPtr<ID3D12Resource>> skinningConstantBuffers;
 	// Skinning Constant Buffer Mapped Dataを保持する。
-	std::vector<uint8_t*> skinningConstantBufferMappedData;
+	std::vector<uint8_t *> skinningConstantBufferMappedData;
 
 };

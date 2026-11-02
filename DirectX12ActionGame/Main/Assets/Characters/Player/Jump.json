@@ -1,0 +1,17 @@
+{
+  "jumpVelocity": 8,
+  "doubleJumpVelocity": 7,
+  "fallGravityScale": 1.5,
+  "coyoteSeconds": 0.1,
+  "takeoffTime": 0.1,
+  "startSeconds": 0.2,
+  "doubleSeconds": 0.5,
+  "landSeconds": 0.3,
+  "platformDepth": 0.1,
+  "airDodgesPerJump": 1,
+  "startAnimation": "JumpStart",
+  "airAnimation": "JumpAir",
+  "fallAnimation": "JumpFall",
+  "doubleAnimation": "DoubleJump",
+  "landAnimation": "JumpLand"
+}

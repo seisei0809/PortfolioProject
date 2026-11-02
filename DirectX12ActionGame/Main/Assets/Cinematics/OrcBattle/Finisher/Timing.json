@@ -1,0 +1,18 @@
+{
+  "pass": 0.4,
+  "jump": 0.85,
+  "gather": 0.9,
+  "intro": 1.2,
+  "launchAt": 0.3333333333333333,
+  "flight": 0.65,
+  "hitStop": 0.3,
+  "land": 0.8,
+  "arrivalHold": 0.5,
+  "takeoff": 0.1,
+  "faceHold": 0.4,
+  "deathSlowSeconds": 0.8,
+  "deathSlowScale": 0.35,
+  "deathSlowEaseSeconds": 0.2,
+  "kneelHoldTime": 0.9333,
+  "kneelMinSeconds": 0.8
+}

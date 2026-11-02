@@ -1,0 +1,18 @@
+[
+  {
+    "effect": "Effects/Boss/Orc/PhaseBreak/PhaseBreakCrackRays.json",
+    "scale": 1.0
+  },
+  {
+    "effect": "Effects/Boss/Orc/PhaseBreak/PhaseBreakCrackDebris.json",
+    "scale": 1.0
+  },
+  {
+    "effect": "Effects/Boss/Orc/PhaseBreak/PhaseBreakCrackFlash.json",
+    "scale": 1.0
+  },
+  {
+    "effect": "Effects/Boss/Orc/PhaseBreak/PhaseBreakCrackRing.json",
+    "scale": 1.0
+  }
+]

@@ -24,7 +24,7 @@ public sealed class BossBannerHud : BossHudPart {
     /// <summary>
     /// OnStart時に解決した表示部品をまとめて保持する。
     /// </summary>
-    private BannerBound? _bound;
+    private BossBannerHudBindings? _bound;
 
     /// <summary>
     /// 表示部品を解決する。
@@ -32,13 +32,9 @@ public sealed class BossBannerHud : BossHudPart {
     internal override void OnStart() {
 
         TextRenderer label = Require<TextRenderer>(text, nameof(text));
-        if (fadeSeconds <= 0.0f) {
+        SettingsValidation.Number(fadeSeconds, "BossBannerHud.fadeSeconds", inclusiveMinimum: false);
 
-            throw new InvalidDataException("BossBannerHud.fadeSeconds must be positive.");
-
-        }
-
-        _bound = new BannerBound { Text = label };
+        _bound = new BossBannerHudBindings { Text = label };
 
     }
     /// <summary>
@@ -56,18 +52,6 @@ public sealed class BossBannerHud : BossHudPart {
 
         bound.Text.Text = status.BannerRemaining > 0.0f ? status.Name : string.Empty;
         bound.Text.Color = new Vector4(1.0f, 0.9f, 0.6f, Math.Clamp(status.BannerRemaining / fadeSeconds, 0.0f, 1.0f));
-
-    }
-
-    /// <summary>
-    /// OnStart時に解決した表示部品をまとめる。
-    /// </summary>
-    private sealed class BannerBound {
-
-        /// <summary>
-        /// 名前を表示する文字の部品を取得する。
-        /// </summary>
-        internal required TextRenderer Text { get; init; }
 
     }
 

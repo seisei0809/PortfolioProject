@@ -1,4 +1,4 @@
-﻿using System.Numerics;
+using System.Numerics;
 
 namespace Seisei3DActionGame.Native;
 
@@ -33,7 +33,7 @@ internal unsafe sealed class NativeEffekseerInstance : IDisposable {
 
         get {
 
-            ObjectDisposedException.ThrowIf(_handle == null, this);
+            ArgumentValidation.NotDisposed(_handle == null, this);
             return _handle;
 
         }
@@ -46,7 +46,7 @@ internal unsafe sealed class NativeEffekseerInstance : IDisposable {
     /// <param name = "handle">対象Native ResourceのHandle</param>
     internal NativeEffekseerInstance(void* handle) {
 
-        _handle = handle != null ? handle : throw new ArgumentException("Effekseer instance handle must not be null.", nameof(handle));
+        _handle = handle != null ? handle : throw new ArgumentException("Effekseerの再生ハンドルにはnullを指定できません。", nameof(handle));
 
     }
 
@@ -70,17 +70,20 @@ internal unsafe sealed class NativeEffekseerInstance : IDisposable {
     /// 位置を設定する。
     /// </summary>
     /// <param name = "position">World空間の位置</param>
-    internal void SetPosition(Vector3 position) => CoreException.ThrowIfFailed(NativeMethods.EffekseerInstance_SetPosition(Handle, position.X, position.Y, position.Z));
+    internal void SetPosition(Vector3 position) => CoreException.ThrowIfFailed(NativeMethods.EffekseerInstance_SetPosition(Handle,
+        position.X, position.Y, position.Z));
     /// <summary>
     /// Euler角を設定する。
     /// </summary>
     /// <param name = "rotationDegrees">X・Y・Z軸のEuler角、度</param>
-    internal void SetRotation(Vector3 rotationDegrees) => CoreException.ThrowIfFailed(NativeMethods.EffekseerInstance_SetRotation(Handle, rotationDegrees.X, rotationDegrees.Y, rotationDegrees.Z));
+    internal void SetRotation(Vector3 rotationDegrees) => CoreException.ThrowIfFailed(NativeMethods.EffekseerInstance_SetRotation(Handle,
+        rotationDegrees.X, rotationDegrees.Y, rotationDegrees.Z));
     /// <summary>
     /// 拡大率を設定する。
     /// </summary>
     /// <param name = "scale">X・Y・Zの拡大率（0より大きい値）</param>
-    internal void SetScale(Vector3 scale) => CoreException.ThrowIfFailed(NativeMethods.EffekseerInstance_SetScale(Handle, scale.X, scale.Y, scale.Z));
+    internal void SetScale(Vector3 scale) => CoreException.ThrowIfFailed(NativeMethods.EffekseerInstance_SetScale(Handle,
+        scale.X, scale.Y, scale.Z));
     /// <summary>
     /// このInstanceだけの再生速度を設定する。
     /// </summary>

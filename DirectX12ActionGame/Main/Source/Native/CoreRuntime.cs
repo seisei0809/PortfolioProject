@@ -1,5 +1,6 @@
-﻿using System.Numerics;
+using System.Numerics;
 using System.Text;
+using System.Runtime.InteropServices;
 using Seisei3DActionGame.Framework;
 using Seisei3DActionGame.Rendering;
 
@@ -23,6 +24,64 @@ public unsafe sealed class CoreRuntime : IDisposable {
     /// 現在Fullscreenかを取得する。起動時の設定とSetFullscreenの呼出しから保持する。
     /// </summary>
     public bool IsFullscreen { get; private set; }
+    /// <summary>
+    /// 次回Presentから使用する垂直同期を取得または設定する。
+    /// </summary>
+    public bool VSync {
+
+        get {
+
+            int value = 0;
+            CoreException.ThrowIfFailed(NativeMethods.Core_GetVSync(Handle, &value));
+            return value != 0;
+
+        }
+        set => CoreException.ThrowIfFailed(NativeMethods.Core_SetVSync(Handle, value ? 1 : 0));
+
+    }
+    /// <summary>
+    /// 接続中の機器の現在のSlot、または未接続を表す-1を取得する。
+    /// </summary>
+    public int SelectedGamepadIndex {
+
+        get {
+
+            int value = -1;
+            CoreException.ThrowIfFailed(NativeMethods.Core_InputGetSelectedGamepadIndex(Handle, &value));
+            return value;
+
+        }
+
+    }
+    /// <summary>
+    /// 接続中の機器情報を取得する。未接続のSlotはConnected=falseになる。
+    /// </summary>
+    /// <param name="slot">0から3の物理Slot</param>
+    /// <returns>名前と持続する識別子</returns>
+    public GamepadDeviceInfo GetGamepadInfo(int slot) {
+
+        CoreGamepadInfo info = default;
+        CoreException.ThrowIfFailed(NativeMethods.Core_InputGetGamepadInfo(Handle, slot, &info));
+        return new(slot, Marshal.PtrToStringUTF8((nint)(&info.identity.e0)) ?? string.Empty,
+            Marshal.PtrToStringUTF8((nint)(&info.name.e0)) ?? string.Empty, (GamepadLayout)info.layout, info.connected != 0);
+
+    }
+    /// <summary>
+    /// 選択する機器を接続順と独立した識別子で指定する。
+    /// </summary>
+    /// <param name="identity">未接続でも保持する識別子。空ならKeyboard/Mouse</param>
+    public void SelectGamepad(string identity) {
+
+        ArgumentValidation.NotNull(identity);
+        if (identity.Contains('\0') || Encoding.UTF8.GetByteCount(identity) >= 1024) {
+
+            throw new ArgumentException("コントローラーの識別子が終端NULを含むUTF-8バッファに収まりません。", nameof(identity));
+
+        }
+        using NativeUtf8String text = new(identity);
+        CoreException.ThrowIfFailed(NativeMethods.Core_InputSelectGamepad(Handle, text.Pointer));
+
+    }
     /// <summary>
     /// Coreが直近の計測区間で保持しているFrames Per Secondを取得する。
     /// </summary>
@@ -75,7 +134,7 @@ public unsafe sealed class CoreRuntime : IDisposable {
 
         get {
 
-            ObjectDisposedException.ThrowIf(_handle == null, this);
+            ArgumentValidation.NotDisposed(_handle == null, this);
             return _handle;
 
         }
@@ -112,13 +171,29 @@ public unsafe sealed class CoreRuntime : IDisposable {
     /// </summary>
     public void EndFrame() => CoreException.ThrowIfFailed(NativeMethods.Core_EndFrame(Handle));
     /// <summary>
+    /// Windowedの描画領域の大きさを変更し、SwapChainを同期する。
+    /// </summary>
+    /// <param name="width">Client領域の横幅</param>
+    /// <param name="height">Client領域の縦幅</param>
+    public void SetWindowSize(uint width, uint height) {
+
+        if (width < 640 || height < 360 || width > 7680 || height > 4320 || IsFullscreen) {
+
+            throw new ArgumentOutOfRangeException(nameof(width), "ウィンドウの大きさは640×360から7680×4320の範囲で指定してください。");
+
+        }
+        CoreException.ThrowIfFailed(NativeMethods.Core_SetWindowSize(Handle, width, height));
+
+    }
+    /// <summary>
     /// Fullscreenを設定する。
     /// </summary>
-    /// <param name = "enabled">有効にする場合はtrue</param>
+    /// <param name="enabled">Fullscreenへ移るならtrue</param>
     public void SetFullscreen(bool enabled) {
 
         // Coreが切替とSwapChainのSize合わせに成功した時だけ、保持する状態を更新する。
-        CoreException.ThrowIfFailed(NativeMethods.Core_SetWindowMode(Handle, enabled ? CoreWindowMode.CoreWindowMode_Fullscreen : CoreWindowMode.CoreWindowMode_Windowed));
+        CoreException.ThrowIfFailed(NativeMethods.Core_SetWindowMode(Handle,
+            enabled ? CoreWindowMode.CoreWindowMode_Fullscreen : CoreWindowMode.CoreWindowMode_Windowed));
         IsFullscreen = enabled;
 
     }
@@ -167,7 +242,7 @@ public unsafe sealed class CoreRuntime : IDisposable {
     /// <param name = "settings">適用する設定Data</param>
     public void SetRenderSettings(RenderSettings settings) {
 
-        ArgumentNullException.ThrowIfNull(settings);
+        ArgumentValidation.NotNull(settings);
         CoreRenderSettingsData nativeSettings = ToNativeRenderSettings(settings);
         CoreException.ThrowIfFailed(NativeMethods.Core_SetRenderSettings(Handle, &nativeSettings));
 
@@ -178,7 +253,7 @@ public unsafe sealed class CoreRuntime : IDisposable {
     /// <param name="settings">ゲーム側で検証する環境設定</param>
     public void SetEnvironment(EnvironmentSettings settings) {
 
-        ArgumentNullException.ThrowIfNull(settings);
+        ArgumentValidation.NotNull(settings);
         settings.Validate();
         byte[] path = Encoding.UTF8.GetBytes(settings.SkyboxTexture + "\0");
         fixed (byte* pathPointer = path) {
@@ -216,6 +291,78 @@ public unsafe sealed class CoreRuntime : IDisposable {
 
     }
     /// <summary>
+    /// 指定フォルダ以下のPack内Pathを名前順で取得する。
+    /// </summary>
+    /// <param name="directory">基準フォルダ。空ならPack全体</param>
+    /// <returns>下位フォルダを含むPath一覧</returns>
+    public IReadOnlyList<string> GetAssetPaths(string directory = "") {
+
+        ArgumentValidation.NotNull(directory);
+        if (directory.Contains('\0')) {
+
+            throw new ArgumentException("アセットのディレクトリにNUL文字を含めることはできません。", nameof(directory));
+
+        }
+        using NativeUtf8String nativeDirectory = new(directory);
+        ulong size = 0;
+        CoreException.ThrowIfFailed(NativeMethods.Core_AssetList(Handle, nativeDirectory.Pointer, null, 0, &size));
+        if (size > int.MaxValue) {
+
+            throw new InvalidDataException("アセットのパス一覧が大きすぎます。");
+
+        }
+        if (size == 0) {
+
+            return Array.Empty<string>();
+
+        }
+        byte[] data = new byte[(int)size];
+        fixed (byte* destination = data) {
+
+            CoreException.ThrowIfFailed(NativeMethods.Core_AssetList(Handle, nativeDirectory.Pointer, destination, size, &size));
+
+        }
+        return Encoding.UTF8.GetString(data).Split('\0', StringSplitOptions.RemoveEmptyEntries);
+
+    }
+    /// <summary>
+    /// 接続中の音声出力先を取得する。空文字列で選ぶシステム既定は一覧へ含めない。
+    /// </summary>
+    /// <returns>SetAudioOutputDeviceへそのまま渡せる機器名</returns>
+    public IReadOnlyList<string> GetAudioOutputDevices() => ReadAudioOutputText(true);
+    /// <summary>
+    /// 実際に再生に使われている音声出力先を取得する。
+    /// </summary>
+    /// <returns>現在の機器名</returns>
+    public string GetCurrentAudioOutputDevice() => ReadAudioOutputText(false).FirstOrDefault() ?? string.Empty;
+    /// <summary>
+    /// 準備済みのSourceを維持して音声出力を切り替える。失敗時は旧出力を保つ。
+    /// </summary>
+    /// <param name="deviceName">列挙された機器名。空ならシステム既定へ追従</param>
+    public void SetAudioOutputDevice(string deviceName) {
+
+        ArgumentValidation.NotNull(deviceName);
+        if (deviceName.Contains('\0') || Encoding.UTF8.GetByteCount(deviceName) >= 4096) {
+
+            throw new ArgumentException("音声出力名が終端NULを含むUTF-8バッファに収まりません。", nameof(deviceName));
+
+        }
+        using NativeUtf8String name = new(deviceName);
+        CoreException.ThrowIfFailed(NativeMethods.Core_AudioSetOutputDevice(Handle, name.Pointer));
+
+    }
+    /// <summary>
+    /// Client領域の左上を基準にしたマウス位置を取得する。
+    /// </summary>
+    /// <returns>Pixel位置。非Focus時は負値</returns>
+    public Vector2 GetMousePosition() {
+
+        float x = 0, y = 0;
+        CoreException.ThrowIfFailed(NativeMethods.Core_InputGetMousePosition(Handle, &x, &y));
+        return new Vector2(x, y);
+
+    }
+    /// <summary>
     /// Assetを読み取る。
     /// </summary>
     /// <param name = "logicalPath">対象AssetのPath</param>
@@ -227,7 +374,7 @@ public unsafe sealed class CoreRuntime : IDisposable {
         CoreException.ThrowIfFailed(NativeMethods.Core_AssetGetSize(Handle, nativePath.Pointer, &size));
         if (size > int.MaxValue) {
 
-            throw new InvalidDataException($"Asset is too large for a managed array: {logicalPath}");
+            throw new InvalidDataException($"アセットがManagedの配列に収まる大きさを超えています: {logicalPath}");
 
         }
 
@@ -280,7 +427,7 @@ public unsafe sealed class CoreRuntime : IDisposable {
     /// <param name = "fullscreen">起動時のWindow ModeがFullscreenか</param>
     internal CoreRuntime(void* handle, bool fullscreen) {
 
-        _handle = handle != null ? handle : throw new ArgumentException("Core handle must not be null.", nameof(handle));
+        _handle = handle != null ? handle : throw new ArgumentException("Coreのハンドルにはnullを指定できません。", nameof(handle));
         IsFullscreen = fullscreen;
 
     }
@@ -290,10 +437,10 @@ public unsafe sealed class CoreRuntime : IDisposable {
     /// <param name="decal">Coreが描画状態を読む表示</param>
     internal void RegisterDecal(Decal decal) {
 
-        ObjectDisposedException.ThrowIf(_handle == null, this);
+        ArgumentValidation.NotDisposed(_handle == null, this);
         if (_decals.Count >= 128) {
 
-            throw new InvalidOperationException("At most 128 decals can be registered.");
+            throw new InvalidOperationException("登録できるデカールは128個までです。");
 
         }
         _decals.Add(decal);
@@ -315,7 +462,8 @@ public unsafe sealed class CoreRuntime : IDisposable {
     internal void PrepareModelAsset(string configAssetPath, bool useSkinning, bool useMorphTargets) {
 
         using NativeUtf8String nativePath = new(configAssetPath);
-        CoreException.ThrowIfFailed(NativeMethods.Core_AssetPrepareModel(Handle, nativePath.Pointer, useSkinning ? 1 : 0, useMorphTargets ? 1 : 0));
+        CoreException.ThrowIfFailed(NativeMethods.Core_AssetPrepareModel(Handle, nativePath.Pointer,
+            useSkinning ? 1 : 0, useMorphTargets ? 1 : 0));
 
     }
     /// <summary>
@@ -348,7 +496,8 @@ public unsafe sealed class CoreRuntime : IDisposable {
     /// <param name = "atlasWidth">文字Atlasの横Pixel数</param>
     /// <param name = "atlasHeight">文字Atlasの縦Pixel数</param>
     /// <param name = "glyphPadding">Glyphの間に置くPixel余白</param>
-    internal void PrepareFontAsset(string fontAssetPath, string registeredCharacters, float sourcePixelHeight, uint atlasWidth, uint atlasHeight, uint glyphPadding) {
+    internal void PrepareFontAsset(string fontAssetPath, string registeredCharacters, float sourcePixelHeight,
+        uint atlasWidth, uint atlasHeight, uint glyphPadding) {
 
         using NativeUtf8String nativeFontPath = new(fontAssetPath);
         using NativeUtf8String nativeCharacters = new(registeredCharacters);
@@ -368,7 +517,7 @@ public unsafe sealed class CoreRuntime : IDisposable {
     /// <summary>
     /// Key Downかどうかを確認する。
     /// </summary>
-    /// <param name = "virtualKey">Win32 Virtual-Key Code</param>
+    /// <param name = "virtualKey">Win32の仮想キーコード</param>
     /// <returns>条件を満たす場合はtrueを返す。</returns>
     internal bool IsKeyDown(int virtualKey) {
 
@@ -380,7 +529,7 @@ public unsafe sealed class CoreRuntime : IDisposable {
     /// <summary>
     /// Key Pressedかどうかを確認する。
     /// </summary>
-    /// <param name = "virtualKey">Win32 Virtual-Key Code</param>
+    /// <param name = "virtualKey">Win32の仮想キーコード</param>
     /// <returns>条件を満たす場合はtrueを返す。</returns>
     internal bool IsKeyPressed(int virtualKey) {
 
@@ -392,7 +541,7 @@ public unsafe sealed class CoreRuntime : IDisposable {
     /// <summary>
     /// Key Releasedかどうかを確認する。
     /// </summary>
-    /// <param name = "virtualKey">Win32 Virtual-Key Code</param>
+    /// <param name = "virtualKey">Win32の仮想キーコード</param>
     /// <returns>条件を満たす場合はtrueを返す。</returns>
     internal bool IsKeyReleased(int virtualKey) {
 
@@ -435,7 +584,9 @@ public unsafe sealed class CoreRuntime : IDisposable {
 
         };
         CoreException.ThrowIfFailed(NativeMethods.Core_InputGetGamepadState(Handle, gamepadIndex, &native));
-        return new NativeGamepadState(native.connected != 0, native.buttons, native.pressedButtons, native.releasedButtons, new Vector2(native.leftStickX, native.leftStickY), new Vector2(native.rightStickX, native.rightStickY), native.leftTrigger, native.rightTrigger);
+        return new NativeGamepadState(native.connected != 0, native.buttons, native.pressedButtons,
+            native.releasedButtons, new Vector2(native.leftStickX, native.leftStickY), new Vector2(native.rightStickX,
+            native.rightStickY), native.leftTrigger, native.rightTrigger);
 
     }
     /// <summary>
@@ -444,7 +595,9 @@ public unsafe sealed class CoreRuntime : IDisposable {
     /// <param name = "lowFrequency">低周波モーターの強さ（0から1）</param>
     /// <param name = "highFrequency">高周波モーターの強さ（0から1）</param>
     /// <param name = "durationMilliseconds">Rumbleの持続時間（ミリ秒）</param>
-    internal void SetGamepadRumble(float lowFrequency, float highFrequency, uint durationMilliseconds) => CoreException.ThrowIfFailed(NativeMethods.Core_InputSetGamepadRumble(Handle, lowFrequency, highFrequency, durationMilliseconds));
+    internal void SetGamepadRumble(float lowFrequency, float highFrequency,
+        uint durationMilliseconds) => CoreException.ThrowIfFailed(NativeMethods.Core_InputSetGamepadRumble(Handle,
+        lowFrequency, highFrequency, durationMilliseconds));
     /// <summary>
     /// 読み込み済みMeshから描画用Modelを生成する。
     /// </summary>
@@ -503,7 +656,7 @@ public unsafe sealed class CoreRuntime : IDisposable {
     /// <param name = "material">割り当てまたは更新するMaterial Resource</param>
     internal void AddPostProcess(NativeMaterial material) {
 
-        ArgumentNullException.ThrowIfNull(material);
+        ArgumentValidation.NotNull(material);
         CoreException.ThrowIfFailed(NativeMethods.Core_PostProcessAdd(Handle, material.DangerousHandle));
 
     }
@@ -531,7 +684,8 @@ public unsafe sealed class CoreRuntime : IDisposable {
     /// <param name = "atlasHeight">文字Atlasの縦Pixel数</param>
     /// <param name = "glyphPadding">Glyphの間に置くPixel余白</param>
     /// <returns>CreateFontの処理結果</returns>
-    internal NativeFont CreateFont(string fontAssetPath, string registeredCharacters, float sourcePixelHeight, uint atlasWidth, uint atlasHeight, uint glyphPadding) {
+    internal NativeFont CreateFont(string fontAssetPath, string registeredCharacters, float sourcePixelHeight,
+        uint atlasWidth, uint atlasHeight, uint glyphPadding) {
 
         // 生成に必要な設定を確定し、Runtime Resourceを組み立てる。
         using NativeUtf8String nativeFontPath = new(fontAssetPath);
@@ -560,8 +714,8 @@ public unsafe sealed class CoreRuntime : IDisposable {
     internal NativeText CreateText(NativeFont font, string text, CoreTextData textData) {
 
         // 生成に必要な設定を確定し、Runtime Resourceを組み立てる。
-        ArgumentNullException.ThrowIfNull(font);
-        ArgumentNullException.ThrowIfNull(text);
+        ArgumentValidation.NotNull(font);
+        ArgumentValidation.NotNull(text);
         using NativeUtf8String nativeText = new(text);
         void* textHandle = null;
         CoreException.ThrowIfFailed(NativeMethods.Text_Create(Handle, font.DangerousHandle, nativeText.Pointer, &textData, &textHandle));
@@ -643,7 +797,8 @@ public unsafe sealed class CoreRuntime : IDisposable {
         data.hitDynamic = hitDynamic ? 1 : 0;
         CorePhysicsRaycastHit hit = default;
         CoreException.ThrowIfFailed(NativeMethods.Core_PhysicsRaycast(Handle, &data, &hit));
-        return (hit.hit != 0, new Vector3(hit.position[0], hit.position[1], hit.position[2]), new Vector3(hit.normal[0], hit.normal[1], hit.normal[2]), hit.distance, hit.collisionId);
+        return (hit.hit != 0, new Vector3(hit.position[0], hit.position[1], hit.position[2]), new Vector3(hit.normal[0],
+            hit.normal[1], hit.normal[2]), hit.distance, hit.collisionId);
 
     }
     /// <summary>
@@ -686,7 +841,8 @@ public unsafe sealed class CoreRuntime : IDisposable {
     /// Effekseerで再生中のすべてのInstanceを一時停止または再開する（ヒットストップ用）。
     /// </summary>
     /// <param name = "paused">一時停止する場合はtrue</param>
-    internal void SetEffekseerPaused(bool paused) => CoreException.ThrowIfFailed(NativeMethods.Effekseer_SetAllPaused(Handle, paused ? 1 : 0));
+    internal void SetEffekseerPaused(bool paused) => CoreException.ThrowIfFailed(NativeMethods.Effekseer_SetAllPaused(Handle,
+        paused ? 1 : 0));
     /// <summary>
     /// Native Render Settings形式へ値を変換する。
     /// </summary>
@@ -694,7 +850,7 @@ public unsafe sealed class CoreRuntime : IDisposable {
     /// <returns>Native境界へ渡す描画設定の値Snapshot</returns>
     internal static CoreRenderSettingsData ToNativeRenderSettings(RenderSettings settings) {
 
-        ArgumentNullException.ThrowIfNull(settings);
+        ArgumentValidation.NotNull(settings);
         settings.Validate();
         CoreRenderSettingsData native = default;
         native.clearColor[0] = settings.ClearColor[0];
@@ -724,6 +880,51 @@ public unsafe sealed class CoreRuntime : IDisposable {
 
     }
 
+    /// <summary>
+    /// UTF-8 Bufferを確保し、問い合わせの間の機器追加で拡大した場合だけ取り直す。
+    /// </summary>
+    /// <param name="list">接続一覧ならtrue、現在名ならfalse</param>
+    /// <returns>複写済みの機器名</returns>
+    private string[] ReadAudioOutputText(bool list) {
+
+        ulong size = 0;
+        CoreException.ThrowIfFailed(list
+            ? NativeMethods.Core_AudioGetOutputDevices(Handle, null, 0, &size)
+            : NativeMethods.Core_AudioGetCurrentOutputDevice(Handle, null, 0, &size));
+        for (int attempt = 0; attempt < 3; ++attempt) {
+
+            if (size > int.MaxValue) {
+
+                throw new InvalidDataException("音声出力の一覧が大きすぎます。");
+
+            }
+            if (size == 0) {
+
+                return [];
+
+            }
+            byte[] data = new byte[(int)size];
+            ulong written = 0;
+            fixed (byte* destination = data) {
+
+                CoreResult result = list
+                    ? NativeMethods.Core_AudioGetOutputDevices(Handle, destination, size, &written)
+                    : NativeMethods.Core_AudioGetCurrentOutputDevice(Handle, destination, size, &written);
+                if (written > size && result == CoreResult.CoreResult_InvalidArgument) {
+
+                    size = written;
+                    continue;
+
+                }
+                CoreException.ThrowIfFailed(result);
+
+            }
+            return Encoding.UTF8.GetString(data, 0, checked((int)written)).Split('\0', StringSplitOptions.RemoveEmptyEntries);
+
+        }
+        throw new IOException("音声出力の列挙中にデバイスの構成が繰り返し変わりました。");
+
+    }
     /// <summary>
     /// 全表示を1回のC ABI呼出しで複写し、前Frameの残りも確実に消す。
     /// </summary>

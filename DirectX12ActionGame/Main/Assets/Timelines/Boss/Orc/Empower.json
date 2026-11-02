@@ -1,0 +1,13 @@
+{
+  "name": "BossEmpower",
+  "animation": "Roar",
+  "duration": 2.6667,
+  "windows": [],
+  "events": [
+    {
+      "time": 0.7333,
+      "type": "sound",
+      "cue": "orc_roar"
+    }
+  ]
+}

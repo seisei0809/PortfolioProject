@@ -1,15 +1,14 @@
-﻿using Seisei3DActionGame.Data;
-using System.Text.Json;
+using Seisei3DActionGame.Data;
 using Seisei3DActionGame.Framework;
 using Seisei3DActionGame.Assets;
 
 namespace Seisei3DActionGame.Rendering;
 
 /// <summary>
-/// Sceneが使う環境Assetを準備し、CoreのSkyboxとFogへ適用する。
+/// Sceneが使う空と霧のAssetを準備し、SceneManagerが選択する環境設定を保持する。
 /// </summary>
 [SceneComponent("SceneEnvironment")]
-public sealed class SceneEnvironment : Component, IAssetPreparation {
+public sealed class SceneEnvironment : Component, IAssetPreparation, IScenePreparation {
 
     /// <summary>
     /// 環境設定JSONのPathを保持する。
@@ -22,16 +21,30 @@ public sealed class SceneEnvironment : Component, IAssetPreparation {
     /// </summary>
     private EnvironmentSettings? _settings;
     /// <summary>
-    /// TextureのGPU準備を含め設定済みかを保持する。
+    /// 空のTextureが読み込まれ、環境の反映を要求できるかを保持する。
     /// </summary>
-    private bool _applied;
+    private bool _prepared;
+
+    /// <summary>
+    /// Sceneの表示開始に必要な準備が完了したかを取得する。
+    /// </summary>
+    bool IScenePreparation.IsPrepared => _prepared;
+
+    /// <summary>
+    /// 開始済みで、ObjectとComponentの両方が有効な環境かを取得する。
+    /// </summary>
+    internal bool IsActive => IsEffectivelyActive;
+    /// <summary>
+    /// 描画直前にSceneManagerが選択できる、準備済みの環境設定を取得する。
+    /// </summary>
+    internal EnvironmentSettings? PreparedSettings => _prepared ? _settings : null;
 
     /// <summary>
     /// 設定を検証し、空の画像を既存Loaderへ非同期要求する。
     /// </summary>
     public override void Start() {
 
-        _settings = DataValidation.Required(JsonSerializer.Deserialize<EnvironmentSettings>(Assets.ReadText(settings), new JsonSerializerOptions { PropertyNameCaseInsensitive = true }), "Scene environment is empty.");
+        _settings = DataSerializer.Load<EnvironmentSettings>(Assets, settings);
         _settings.Validate();
         if (_settings.SkyboxTexture.Length > 0) {
 
@@ -42,7 +55,7 @@ public sealed class SceneEnvironment : Component, IAssetPreparation {
 
     }
     /// <summary>
-    /// CPU Decode完了後だけMain Threadで環境を反映する。
+    /// CPU Decodeの完了を確認し、SceneManagerが反映する環境を準備する。
     /// </summary>
     /// <param name="deltaSeconds">経過秒数</param>
     public override void Update(float deltaSeconds) {
@@ -51,9 +64,9 @@ public sealed class SceneEnvironment : Component, IAssetPreparation {
 
     }
     /// <summary>
-    /// GPU TextureとPSOの準備まで既存Loaderの完了条件へ含める。
+    /// 空のTextureの準備を待ち、Coreへの反映をSceneManagerへ任せる。
     /// </summary>
-    /// <returns>環境を適用済みならtrue</returns>
+    /// <returns>有効な環境の準備が完了していればtrue</returns>
     public bool TryPrepare() {
 
         if (!IsEffectivelyActive) {
@@ -61,9 +74,9 @@ public sealed class SceneEnvironment : Component, IAssetPreparation {
             return true;
 
         }
-        if (_applied || _settings is null) {
+        if (_prepared || _settings is null) {
 
-            return _applied;
+            return _prepared;
 
         }
         if (_settings.SkyboxTexture.Length > 0) {
@@ -76,32 +89,8 @@ public sealed class SceneEnvironment : Component, IAssetPreparation {
             }
 
         }
-        Core.SetEnvironment(_settings);
-        _applied = true;
+        _prepared = true;
         return true;
-
-    }
-    /// <summary>
-    /// Scene破棄時に次Sceneへ環境を残さない。
-    /// </summary>
-    public override void OnDestroy() {
-
-        OnActiveStateChanged(false);
-
-    }
-
-    /// <summary>
-    /// Sceneが非表示になると環境も解除する。
-    /// </summary>
-    /// <param name="active">Scene ObjectとComponentの有効状態</param>
-    protected override void OnActiveStateChanged(bool active) {
-
-        if (!active && _applied) {
-
-            Core.SetEnvironment(new EnvironmentSettings { FogEnabled = false });
-            _applied = false;
-
-        }
 
     }
 

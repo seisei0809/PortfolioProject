@@ -1,0 +1,32 @@
+{
+  "name": "BossRoar",
+  "animation": "Roar",
+  "duration": 2.6667,
+  "windows": [],
+  "events": [
+    {
+      "type": "effekseer",
+      "time": 0.7333,
+      "effect": "Effekseer/Boss/Orc/boss_roar_wave.efkefc",
+      "offset": [
+        0,
+        1.0,
+        0
+      ],
+      "faceAttack": false,
+      "scale": 1.5
+    },
+    {
+      "type": "camera",
+      "time": 0.7333,
+      "duration": 1.0,
+      "shake": 0.3,
+      "fov": -4.0
+    },
+    {
+      "time": 0.7333,
+      "type": "sound",
+      "cue": "orc_roar"
+    }
+  ]
+}

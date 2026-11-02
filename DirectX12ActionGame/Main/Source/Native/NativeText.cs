@@ -28,7 +28,7 @@ internal unsafe sealed class NativeText : IDisposable {
     /// <param name = "handle">対象Native ResourceのHandle</param>
     internal NativeText(void* handle) {
 
-        _handle = handle != null ? handle : throw new ArgumentException("Text handle must not be null.", nameof(handle));
+        _handle = handle != null ? handle : throw new ArgumentException("テキストのハンドルにはnullを指定できません。", nameof(handle));
 
     }
     /// <summary>
@@ -37,7 +37,7 @@ internal unsafe sealed class NativeText : IDisposable {
     /// <param name = "text">設定または変換する文字列</param>
     internal void SetText(string text) {
 
-        ArgumentNullException.ThrowIfNull(text);
+        ArgumentValidation.NotNull(text);
         using NativeUtf8String nativeText = new(text);
         CoreException.ThrowIfFailed(NativeMethods.Text_SetText(Handle, nativeText.Pointer));
 
@@ -60,7 +60,7 @@ internal unsafe sealed class NativeText : IDisposable {
 
         get {
 
-            ObjectDisposedException.ThrowIf(_handle == null, this);
+            ArgumentValidation.NotDisposed(_handle == null, this);
             return _handle;
 
         }

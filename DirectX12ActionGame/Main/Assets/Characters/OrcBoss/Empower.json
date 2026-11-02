@@ -1,0 +1,17 @@
+{
+  "timeline": "Timelines/Boss/Orc/Empower.json",
+  "holdSeconds": 0.15,
+  "releaseSeconds": 1.2,
+  "camera": {
+    "closeDistance": 2,
+    "wideDistance": 14,
+    "faceHeightOffset": 0,
+    "wideHeight": 7,
+    "wideLookHeight": 3.5,
+    "closeFieldOfView": 32,
+    "wideFieldOfView": 55,
+    "pullBackSeconds": 0.65,
+    "shake": 0.1,
+    "shakeFrequency": 18
+  }
+}

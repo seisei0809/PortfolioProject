@@ -1,4 +1,4 @@
-﻿using Seisei3DActionGame.Framework;
+using Seisei3DActionGame.Framework;
 using System.Numerics;
 
 namespace Seisei3DActionGame.Native;
@@ -31,7 +31,7 @@ internal unsafe sealed class NativePhysicsBody : IDisposable {
     /// <param name = "handle">対象Native ResourceのHandle</param>
     internal NativePhysicsBody(void* handle) {
 
-        _handle = handle != null ? handle : throw new ArgumentException("PhysicsBody handle must not be null.", nameof(handle));
+        _handle = handle != null ? handle : throw new ArgumentException("PhysicsBodyのハンドルにはnullを指定できません。", nameof(handle));
 
     }
 
@@ -71,7 +71,8 @@ internal unsafe sealed class NativePhysicsBody : IDisposable {
 
         float nativeFraction = 1.0f;
         int hit = 0;
-        CoreException.ThrowIfFailed(NativeMethods.PhysicsBody_Sweep(Handle, other.Handle, previous.X, previous.Y, previous.Z, &nativeFraction, &hit));
+        CoreException.ThrowIfFailed(NativeMethods.PhysicsBody_Sweep(Handle, other.Handle, previous.X, previous.Y,
+            previous.Z, &nativeFraction, &hit));
         fraction = nativeFraction;
         return hit != 0;
 
@@ -108,7 +109,7 @@ internal unsafe sealed class NativePhysicsBody : IDisposable {
 
         if (!float.IsFinite(velocity.X) || !float.IsFinite(velocity.Y) || !float.IsFinite(velocity.Z)) {
 
-            throw new ArgumentOutOfRangeException(nameof(velocity));
+            throw new ArgumentOutOfRangeException(nameof(velocity), "指定された値が許容範囲外です。");
 
         }
 
@@ -136,7 +137,7 @@ internal unsafe sealed class NativePhysicsBody : IDisposable {
 
         if (!float.IsFinite(impulse.X) || !float.IsFinite(impulse.Y) || !float.IsFinite(impulse.Z)) {
 
-            throw new ArgumentOutOfRangeException(nameof(impulse));
+            throw new ArgumentOutOfRangeException(nameof(impulse), "指定された値が許容範囲外です。");
 
         }
 
@@ -149,7 +150,7 @@ internal unsafe sealed class NativePhysicsBody : IDisposable {
     /// <param name = "transform">対象Objectへ適用するTransform</param>
     internal void CopyTransformTo(Transform transform) {
 
-        ArgumentNullException.ThrowIfNull(transform);
+        ArgumentValidation.NotNull(transform);
         CoreTransformData native = default;
         CoreException.ThrowIfFailed(NativeMethods.PhysicsBody_GetTransform(Handle, &native));
         transform.Position[0] = native.position[0];
@@ -170,7 +171,7 @@ internal unsafe sealed class NativePhysicsBody : IDisposable {
     /// <returns>条件を満たす場合はtrueを返す。</returns>
     internal bool IsTriggerOverlapping(NativePhysicsBody other) {
 
-        ArgumentNullException.ThrowIfNull(other);
+        ArgumentValidation.NotNull(other);
         int overlapping = 0;
         CoreException.ThrowIfFailed(NativeMethods.PhysicsBody_IsTriggerOverlapping(Handle, other.DangerousHandle, &overlapping));
         return overlapping != 0;
@@ -189,7 +190,7 @@ internal unsafe sealed class NativePhysicsBody : IDisposable {
 
         get {
 
-            ObjectDisposedException.ThrowIf(_handle == null, this);
+            ArgumentValidation.NotDisposed(_handle == null, this);
             return _handle;
 
         }

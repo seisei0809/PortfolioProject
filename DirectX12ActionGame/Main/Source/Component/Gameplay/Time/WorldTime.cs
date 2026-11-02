@@ -14,7 +14,7 @@ public sealed class WorldTime : Component {
     /// <summary>
     /// 時間を区切って重ねる減速Layerを名前ごとに保持する。
     /// </summary>
-    private readonly Dictionary<string, SlowLayer> _layers = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, WorldTimeLayer> _layers = new(StringComparer.Ordinal);
 
     /// <summary>
     /// 減速Layerを実時間で進め、終わったLayerを取り除く。
@@ -29,7 +29,7 @@ public sealed class WorldTime : Component {
         }
 
         List<string>? finished = null;
-        foreach ((string name, SlowLayer layer) in _layers) {
+        foreach ((string name, WorldTimeLayer layer) in _layers) {
 
             layer.Elapsed += deltaSeconds;
             if (layer.Elapsed >= layer.HoldSeconds + layer.EaseSeconds) {
@@ -60,7 +60,7 @@ public sealed class WorldTime : Component {
 
         // 複数のLayerが重なった時は、一番遅いものに合わせる。
         float layerScale = 1.0f;
-        foreach (SlowLayer layer in _layers.Values) {
+        foreach (WorldTimeLayer layer in _layers.Values) {
 
             if (!layer.ExemptGroups.Contains(group)) {
 
@@ -87,17 +87,17 @@ public sealed class WorldTime : Component {
         ValidateScale(scale);
         if (!float.IsFinite(holdSeconds) || holdSeconds < 0.0f) {
 
-            throw new ArgumentOutOfRangeException(nameof(holdSeconds), "Hold seconds must be finite and not negative.");
+            throw new ArgumentOutOfRangeException(nameof(holdSeconds), "保持時間には0以上の有限値を指定してください。");
 
         }
 
         if (!float.IsFinite(easeSeconds) || easeSeconds < 0.0f) {
 
-            throw new ArgumentOutOfRangeException(nameof(easeSeconds), "Ease seconds must be finite and not negative.");
+            throw new ArgumentOutOfRangeException(nameof(easeSeconds), "補間時間には0以上の有限値を指定してください。");
 
         }
 
-        _layers[layer] = new SlowLayer(scale, holdSeconds, easeSeconds, new HashSet<string>(exemptGroups ?? [], StringComparer.Ordinal));
+        _layers[layer] = new WorldTimeLayer(scale, holdSeconds, easeSeconds, new HashSet<string>(exemptGroups ?? [], StringComparer.Ordinal));
 
     }
     /// <summary>
@@ -132,70 +132,7 @@ public sealed class WorldTime : Component {
 
         if (!float.IsFinite(scale) || scale < 0.0f) {
 
-            throw new ArgumentOutOfRangeException(nameof(scale), "Time scale must be finite and not negative.");
-
-        }
-
-    }
-    /// <summary>
-    /// 時間を区切って重ねる減速の状態。
-    /// </summary>
-    private sealed class SlowLayer {
-
-        /// <summary>
-        /// 減速中の倍率を保持する。
-        /// </summary>
-        private readonly float _scale;
-
-        /// <summary>
-        /// 倍率を保つ秒数を保持する。
-        /// </summary>
-        public float HoldSeconds { get; }
-        /// <summary>
-        /// 保った後に1へ戻る秒数を保持する。
-        /// </summary>
-        public float EaseSeconds { get; }
-        /// <summary>
-        /// 減速しないGroup名を保持する。
-        /// </summary>
-        public HashSet<string> ExemptGroups { get; }
-        /// <summary>
-        /// 始まってからの経過秒数を取得または設定する。
-        /// </summary>
-        public float Elapsed { get; set; }
-        /// <summary>
-        /// 今の倍率を取得する。保持中は減速中の倍率、戻る間はSmoothstepで1へ近づく。
-        /// </summary>
-        public float CurrentScale {
-
-            get {
-
-                if (Elapsed <= HoldSeconds || EaseSeconds <= 0.0f) {
-
-                    return _scale;
-
-                }
-
-                float k = Math.Clamp((Elapsed - HoldSeconds) / EaseSeconds, 0.0f, 1.0f);
-                return _scale + (1.0f - _scale) * (GameMath.SmoothStep(k));
-
-            }
-
-        }
-
-        /// <summary>
-        /// 減速Layerの設定を固定する。値の検証は呼び出し側のSlowで済ませる。
-        /// </summary>
-        /// <param name = "scale">減速中の倍率</param>
-        /// <param name = "holdSeconds">倍率を保つ実時間の秒数</param>
-        /// <param name = "easeSeconds">通常の倍率へ戻す実時間の秒数</param>
-        /// <param name = "exemptGroups">減速から除外する時間Groupの集合</param>
-        public SlowLayer(float scale, float holdSeconds, float easeSeconds, HashSet<string> exemptGroups) {
-
-            _scale = scale;
-            HoldSeconds = holdSeconds;
-            EaseSeconds = easeSeconds;
-            ExemptGroups = exemptGroups;
+            throw new ArgumentOutOfRangeException(nameof(scale), "時間の倍率には0以上の有限値を指定してください。");
 
         }
 

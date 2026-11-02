@@ -1,0 +1,7 @@
+{
+  "idle": "Idle",
+  "walk": "Walk",
+  "run": "Sprint",
+  "death": "Death",
+  "crossfade": 0.12
+}

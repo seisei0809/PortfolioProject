@@ -1,4 +1,4 @@
-﻿using System.Numerics;
+using System.Numerics;
 
 namespace Seisei3DActionGame.Framework;
 
@@ -46,7 +46,8 @@ internal sealed class GamepadButtonInputControl : IInputControl {
 
         GamepadState state = reader.GetGamepadState(_gamepadSlot);
         bool down = (state.Buttons & _button) != 0;
-        return new InputControlSample(down ? 1.0f : 0.0f, Vector2.Zero, down, (state.PressedButtons & _button) != 0, (state.ReleasedButtons & _button) != 0);
+        return new InputControlSample(down ? 1.0f : 0.0f, Vector2.Zero, down, (state.PressedButtons & _button) != 0,
+            (state.ReleasedButtons & _button) != 0);
 
     }
 

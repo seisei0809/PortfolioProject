@@ -15,6 +15,14 @@ public sealed class GameObject {
     /// GameObject自身のActive状態を保持する。
     /// </summary>
     private bool _active = true;
+    /// <summary>
+    /// 有効状態を継承する親を保持する。空間配置は各Transformの責務とする。
+    /// </summary>
+    private GameObject? _parent;
+    /// <summary>
+    /// 有効状態の変化を通知する子を保持する。
+    /// </summary>
+    private readonly List<GameObject> _children = [];
 
     /// <summary>
     /// Scene内参照へ使用するIDを取得する。
@@ -25,7 +33,7 @@ public sealed class GameObject {
     /// </summary>
     public string Name { get; set; }
     /// <summary>
-    /// Activeを取得または設定する。
+    /// 自身の有効状態を取得または設定する。親の状態を含める場合はActiveInHierarchyを読む。
     /// </summary>
     public bool Active {
 
@@ -39,15 +47,23 @@ public sealed class GameObject {
             }
 
             _active = value;
-            for (int index = 0; index < _components.Count; ++index) {
-
-                _components[index].RefreshEffectiveActiveState();
-
-            }
+            RefreshHierarchyActiveState();
 
         }
 
     }
+    /// <summary>
+    /// 自身とすべての親が有効かを取得する。自身のActiveは変更しない。
+    /// </summary>
+    public bool ActiveInHierarchy => _active && (_parent?.ActiveInHierarchy ?? true);
+    /// <summary>
+    /// 有効状態を継承する親を取得する。
+    /// </summary>
+    public GameObject? Parent => _parent;
+    /// <summary>
+    /// Sceneがまとめて破棄する子Objectを取得する。
+    /// </summary>
+    public IReadOnlyList<GameObject> Children => _children;
     /// <summary>
     /// Transformを取得する。
     /// </summary>
@@ -69,7 +85,7 @@ public sealed class GameObject {
 
         Transform? transform = builder.Transform;
         string? id = builder.Id;
-        Name = string.IsNullOrWhiteSpace(name) ? throw new ArgumentException("GameObject name must not be empty.", nameof(name)) : name;
+        Name = string.IsNullOrWhiteSpace(name) ? throw new ArgumentException("GameObjectの名前は空にできません。", nameof(name)) : name;
         Id = string.IsNullOrWhiteSpace(id) ? Guid.NewGuid().ToString("N") : id;
         Transform = transform ?? new Transform();
         Transform.Validate();
@@ -96,7 +112,7 @@ public sealed class GameObject {
     public T AddComponent<T>(Action<T> configure)
         where T : Component, new() {
 
-        ArgumentNullException.ThrowIfNull(configure);
+        ArgumentValidation.NotNull(configure);
         T component = new();
         configure(component);
         AddComponent(component);
@@ -121,7 +137,7 @@ public sealed class GameObject {
     /// <param name = "component">操作対象Component</param>
     public void AddComponent(Component component) {
 
-        ArgumentNullException.ThrowIfNull(component);
+        ArgumentValidation.NotNull(component);
         component.Attach(this);
         try {
 
@@ -145,7 +161,7 @@ public sealed class GameObject {
     /// <returns>条件を満たす場合はtrueを返す。</returns>
     public bool RemoveComponent(Component component) {
 
-        ArgumentNullException.ThrowIfNull(component);
+        ArgumentValidation.NotNull(component);
         int index = _components.IndexOf(component);
         if (index < 0) {
 
@@ -205,6 +221,54 @@ public sealed class GameObject {
     }
 
     /// <summary>
+    /// 同じSceneの親へ接続し、循環を拒否して実効Activeを子孫まで更新する。
+    /// </summary>
+    /// <param name="parent">新しい親。nullなら階層の最上位</param>
+    internal void SetHierarchyParent(GameObject? parent) {
+
+        if (parent == _parent) {
+
+            return;
+
+        }
+        if (parent is not null && (Scene is null || parent.Scene != Scene)) {
+
+            throw new InvalidDataException("階層の親には同じSceneのオブジェクトを指定してください。");
+
+        }
+        for (GameObject? ancestor = parent; ancestor is not null; ancestor = ancestor._parent) {
+
+            if (ancestor == this) {
+
+                throw new InvalidDataException("GameObjectの親子関係を循環させることはできません。");
+
+            }
+
+        }
+        _parent?._children.Remove(this);
+        _parent = parent;
+        _parent?._children.Add(this);
+        RefreshHierarchyActiveState();
+
+    }
+    /// <summary>
+    /// 有効状態の変化を、開始済みの部品と子孫へ即時に通知する。
+    /// </summary>
+    private void RefreshHierarchyActiveState() {
+
+        foreach (Component component in _components.ToArray()) {
+
+            component.RefreshEffectiveActiveState();
+
+        }
+        foreach (GameObject child in _children.ToArray()) {
+
+            child.RefreshHierarchyActiveState();
+
+        }
+
+    }
+    /// <summary>
     /// GameObjectを指定Sceneへ所属させ、開始済みComponentの実効Active状態を同期する。
     /// </summary>
     /// <param name = "scene">操作対象Scene</param>
@@ -212,7 +276,7 @@ public sealed class GameObject {
 
         if (Scene is not null && !ReferenceEquals(Scene, scene)) {
 
-            throw new InvalidOperationException("A GameObject can only belong to one Scene.");
+            throw new InvalidOperationException("一つのGameObjectを複数のSceneへ追加できません。");
 
         }
 
@@ -229,6 +293,7 @@ public sealed class GameObject {
     /// </summary>
     internal void DetachFromScene() {
 
+        SetHierarchyParent(null);
         Scene = null;
         for (int index = 0; index < _components.Count; ++index) {
 
@@ -327,7 +392,7 @@ public sealed class GameObject {
             // 識別名が揃っている場合だけ、非nullの名前としてGameObjectへ渡す。
             if (_name is not { } name) {
 
-                throw new InvalidOperationException("GameObject.Builder missing: " + nameof(Name));
+                throw new InvalidOperationException("GameObject.Builderの必須設定が不足しています: " + nameof(Name));
 
             }
 

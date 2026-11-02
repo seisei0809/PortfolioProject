@@ -1,0 +1,72 @@
+{
+  "name": "orb_implode",
+  "loop": false,
+  "emitter": {
+    "count": 128,
+    "phaseSpread": true
+  },
+  "render": {
+    "color": [
+      0.0,
+      1.0,
+      1.0,
+      1.0
+    ],
+    "texture": "Textures/fairy.png",
+    "headSize": 0.12,
+    "headBrightness": 8.0,
+    "trailEnabled": true,
+    "trailSampleCount": 10,
+    "trailSize": 0.08,
+    "trailBrightness": 5.0
+  },
+  "states": [
+    {
+      "name": "spread",
+      "motion": "sphere",
+      "ease": "linear",
+      "duration": 0.02,
+      "next": "collapse",
+      "localPosition": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "radius": 3.0,
+      "spread": 0.6,
+      "angularSpeed": 2.0,
+      "noiseStrength": 0.0,
+      "noiseSpeed": 1.0
+    },
+    {
+      "name": "collapse",
+      "motion": "sphere",
+      "ease": "linear",
+      "duration": 0.25,
+      "next": "release",
+      "localPosition": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "radius": 0.1,
+      "angularSpeed": 6.0,
+      "noiseStrength": 0.0,
+      "noiseSpeed": 1.0
+    },
+    {
+      "name": "release",
+      "motion": "relative",
+      "ease": "easeOutExpo",
+      "duration": 0.9,
+      "localPosition": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "spread": 5.0,
+      "noiseStrength": 0.15,
+      "noiseSpeed": 4.0
+    }
+  ]
+}

@@ -12,7 +12,7 @@ public:
 	/// </summary>
 	/// <param name="device">Resourceを作るDevice</param>
 	/// <param name="frameCount">同時に進行できるFrame数</param>
-	void Initialize(ID3D12Device* device, UINT frameCount);
+	void Initialize(ID3D12Device *device, UINT frameCount);
 	/// <summary>
 	/// Fence完了済みFrameの書き込み位置を先頭へ戻す。
 	/// </summary>
@@ -23,7 +23,7 @@ public:
 	/// </summary>
 	/// <param name="commands">現在の描画Command List</param>
 	/// <param name="constants">この描画で固定するMaterial値</param>
-	void Bind(ID3D12GraphicsCommandList* commands, const MaterialConstants& constants);
+	void Bind(ID3D12GraphicsCommandList *commands, const MaterialConstants &constants);
 	/// <summary>
 	/// 256 Byte以内の描画定数を専用の未使用領域へ固定する。
 	/// </summary>
@@ -31,7 +31,7 @@ public:
 	/// <param name="data">複写元</param>
 	/// <param name="size">複写するByte数</param>
 	/// <param name="rootParameter">定数を設定するRoot Parameter番号</param>
-	void BindData(ID3D12GraphicsCommandList* commands, const void* data, size_t size, UINT rootParameter = 7);
+	void BindData(ID3D12GraphicsCommandList *commands, const void *data, size_t size, UINT rootParameter = 7);
 
 private:
 	// Upload Buffer内の1定数のByte間隔を保持する。
@@ -41,7 +41,7 @@ private:
 	// 最大3 Frameの独立したUpload Resourceを保持する。
 	std::array<Microsoft::WRL::ComPtr<ID3D12Resource>, 3> m_buffers;
 	// Resourceの生存期間中Mapした書き込み先を保持する。
-	std::array<std::uint8_t*, 3> m_mapped{};
+	std::array<std::uint8_t *, 3> m_mapped{};
 	// 現在使用するBack Buffer番号を保持する。
 	UINT m_frameIndex = 0;
 	// このFrameですでに使用した定数の数を保持する。

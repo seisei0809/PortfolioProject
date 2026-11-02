@@ -1,0 +1,39 @@
+{
+  "name": "phase_break_crack_rays",
+  "loop": false,
+  "emitter": {
+    "count": 28,
+    "phaseSpread": true
+  },
+  "render": {
+    "color": [
+      1.0,
+      0.8,
+      0.4,
+      1.0
+    ],
+    "texture": "Textures/fairy.png",
+    "headSize": 0.05,
+    "headBrightness": 3.0,
+    "trailEnabled": true,
+    "trailSampleCount": 12,
+    "trailSize": 0.035,
+    "trailBrightness": 4.0
+  },
+  "states": [
+    {
+      "name": "crack",
+      "motion": "relative",
+      "ease": "easeOutCubic",
+      "duration": 0.3,
+      "localPosition": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "spread": 2.2,
+      "noiseStrength": 0.15,
+      "noiseSpeed": 6.0
+    }
+  ]
+}

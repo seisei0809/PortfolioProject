@@ -18,19 +18,19 @@ public:
 	/// </summary>
 	/// <param name="lightId">対象LightのRuntime ID</param>
 	/// <param name="lightData">Lightへ適用する描画Data</param>
-	void CreateLight(std::uint64_t lightId, const CoreLightData& lightData);
-		/// <summary>
-		/// Light Dataを設定する。
-		/// </summary>
-		/// <param name="lightId">対象LightのRuntime ID</param>
-		/// <param name="lightData">Lightへ適用する描画Data</param>
-		void SetLightData(std::uint64_t lightId, const CoreLightData& lightData);
-		/// <summary>
-		/// Light Enabledを設定する。
-		/// </summary>
-		/// <param name="lightId">対象LightのRuntime ID</param>
-		/// <param name="enabled">有効にする場合はtrue</param>
-		void SetLightEnabled(std::uint64_t lightId, bool enabled);
+	void CreateLight(std::uint64_t lightId, const CoreLightData &lightData);
+	/// <summary>
+	/// Light Dataを設定する。
+	/// </summary>
+	/// <param name="lightId">対象LightのRuntime ID</param>
+	/// <param name="lightData">Lightへ適用する描画Data</param>
+	void SetLightData(std::uint64_t lightId, const CoreLightData &lightData);
+	/// <summary>
+	/// Light Enabledを設定する。
+	/// </summary>
+	/// <param name="lightId">対象LightのRuntime ID</param>
+	/// <param name="enabled">有効にする場合はtrue</param>
+	void SetLightEnabled(std::uint64_t lightId, bool enabled);
 	/// <summary>
 	/// Lightを破棄する。
 	/// </summary>
@@ -41,9 +41,7 @@ public:
 	/// </summary>
 	/// <param name="constantBuffer">GPUへBindするConstant Buffer Resource</param>
 	/// <param name="cameraPosition">World SpaceのCamera Position</param>
-	void FillSceneConstants(
-		SceneConstantBuffer& constantBuffer,
-		const DirectX::XMFLOAT3& cameraPosition) const;
+	void FillSceneConstants(SceneConstantBuffer &constantBuffer, const DirectX::XMFLOAT3 &cameraPosition) const;
 	/// <summary>
 	/// Directional Light Directionを取得する。
 	/// </summary>
@@ -59,9 +57,9 @@ private:
 		// Idを保持する。
 		std::uint64_t id = 0;
 		// Lightを保持する。
-			Light light;
-			// Scene照明へ反映する場合はtrue。
-			bool enabled = true;
+		Light light;
+		// Scene照明へ反映する場合はtrue。
+		bool enabled = true;
 
 	};
 	/// <summary>
@@ -69,7 +67,7 @@ private:
 	/// </summary>
 	/// <param name="lightData">Lightへ適用する描画Data</param>
 	/// <returns>変換したLight Dataを返す。</returns>
-	static Light ConvertLightData(const CoreLightData& lightData);
+	static Light ConvertLightData(const CoreLightData &lightData);
 	/// <summary>
 	/// Light Countを検証する。
 	/// </summary>
@@ -81,12 +79,12 @@ private:
 	/// </summary>
 	/// <param name="lightId">対象LightのRuntime ID</param>
 	/// <returns>検索したLightを返す。</returns>
-	RuntimeLight& FindLight(std::uint64_t lightId);
+	RuntimeLight &FindLight(std::uint64_t lightId);
 	/// <summary>
 	/// Directional Lightを検索する。
 	/// </summary>
 	/// <returns>検索したDirectional Lightを返す。</returns>
-	const RuntimeLight* FindDirectionalLight() const;
+	const RuntimeLight *FindDirectionalLight() const;
 
 	// Lightsを保持する。
 	std::vector<RuntimeLight> m_lights;

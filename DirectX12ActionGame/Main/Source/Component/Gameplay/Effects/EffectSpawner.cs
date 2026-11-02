@@ -27,19 +27,36 @@ public sealed class EffectSpawner : Component {
     /// <summary>
     /// 再生中のEffectを古い順に保持する。上限・追い出し・解放の共通処理を使う。
     /// </summary>
-    private readonly ActiveEffectBook<ActiveEffect> _active = new();
+    private readonly ActiveEffectBook<ActiveParticleEffect> _active = new();
     /// <summary>
     /// Effect JSONごとに必要なTextureのPack内Pathを保持する。Textureを使わない場合はnull。
     /// </summary>
     private readonly Dictionary<string, string?> _textures = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>
+    /// 所有者が必要とする先読みと再生数を開始前に指定する。
+    /// </summary>
+    /// <param name="paths">先読みするParticle定義</param>
+    /// <param name="capacity">同時再生上限</param>
+    internal void Configure(string[] paths, int capacity) {
+
+        if (IsRuntimeStarted) {
+
+            throw new InvalidOperationException("EffectSpawnerの設定はStartより前に行ってください。");
+
+        }
+        preload = (string[])paths.Clone();
+        maximumActive = capacity;
+
+    }
+
+    /// <summary>
     /// 事前読み込みするEffectのTextureを要求する。
     /// </summary>
     public override void Start() {
 
-        SettingsValidation.NotNull(preload, "effectSpawner.preload", "preload settings required");
-        SettingsValidation.Require(maximumActive > 0, "effectSpawner.maximumActive", "positive maximumActive required");
+        SettingsValidation.NotNull(preload, "effectSpawner.preload", "先読みの設定を指定してください。");
+        SettingsValidation.Require(maximumActive > 0, "effectSpawner.maximumActive", "maximumActiveには正の値を指定してください。");
 
         foreach (string effect in preload) {
 
@@ -54,7 +71,7 @@ public sealed class EffectSpawner : Component {
     /// <param name = "deltaSeconds">経過秒数</param>
     public override void Update(float deltaSeconds) {
 
-        foreach (ActiveEffect active in _active.Entries) {
+        foreach (ActiveParticleEffect active in _active.Entries) {
 
             if (active.Owner is null || !active.Owner.IsRuntimeReady || !active.Effect.IsPlaying) {
 
@@ -90,6 +107,19 @@ public sealed class EffectSpawner : Component {
         _active.Clear(active => active.Effect.Dispose());
 
     }
+    /// <summary>
+    /// 所有元の無効化で単発Particleが取り残されないようにする。
+    /// </summary>
+    /// <param name="active">生成先が実効有効か</param>
+    protected override void OnActiveStateChanged(bool active) {
+
+        if (!active) {
+
+            _active.Clear(item => item.Effect.Dispose());
+
+        }
+
+    }
 
     /// <summary>
     /// 空きParticle枠へ指定Effectを配置し、所有者の時間倍率と合成設定を適用する。
@@ -101,11 +131,12 @@ public sealed class EffectSpawner : Component {
     /// <param name = "owner">効果を出す所有者のCharacter</param>
     /// <param name = "rotation">発射時に固定するWorld回転</param>
     /// <returns>Spawnの処理結果</returns>
-    internal NativeParticleEffect? Spawn(string effect, Vector3 position, float scale = 1.0f, float timeScale = 1.0f, Character? owner = null, Vector3 rotation = default) {
+    internal NativeParticleEffect? Spawn(string effect, Vector3 position, float scale = 1.0f, float timeScale = 1.0f,
+        Character? owner = null, Vector3 rotation = default) {
 
         if (!float.IsFinite(rotation.X) || !float.IsFinite(rotation.Y) || !float.IsFinite(rotation.Z)) {
 
-            throw new ArgumentOutOfRangeException(nameof(rotation));
+            throw new ArgumentOutOfRangeException(nameof(rotation), "指定された値が許容範囲外です。");
 
         }
 
@@ -144,7 +175,7 @@ public sealed class EffectSpawner : Component {
 
         }
 
-        _active.Add(new ActiveEffect { Effect = played, Owner = owner, TimeScale = effectiveTimeScale });
+        _active.Add(new ActiveParticleEffect { Effect = played, Owner = owner, TimeScale = effectiveTimeScale });
         return played;
 
     }
@@ -178,13 +209,14 @@ public sealed class EffectSpawner : Component {
 
         if (string.IsNullOrWhiteSpace(effect) || !Assets.Exists(effect)) {
 
-            throw new FileNotFoundException($"Particle Effect was not found in GameAssets.pack: {effect}");
+            throw new FileNotFoundException($"GameAssets.packにパーティクルエフェクトが見つかりません: {effect}");
 
         }
 
         string? texture = null;
         DataNode document = DataSerializer.LoadNode(Assets, effect);
-        if (document.TryGet("render", out DataNode render) && render.TryGet("texture", out DataNode textureNode) && textureNode.Kind == DataKind.String && !string.IsNullOrWhiteSpace(textureNode.AsString())) {
+        if (document.TryGet("render", out DataNode render) && render.TryGet("texture",
+            out DataNode textureNode) && textureNode.Kind == DataKind.String && !string.IsNullOrWhiteSpace(textureNode.AsString())) {
 
             texture = AssetPath.Normalize(textureNode.AsString());
             Assets.LoadTextureAsync(texture);
@@ -193,25 +225,6 @@ public sealed class EffectSpawner : Component {
 
         _textures.Add(effect, texture);
         return texture;
-
-    }
-    /// <summary>
-    /// 再生中のEffectと、その持ち主・今の時間倍率。
-    /// </summary>
-    private sealed class ActiveEffect {
-
-        /// <summary>
-        /// 再生中のNative Effectを保持する。
-        /// </summary>
-        public required NativeParticleEffect Effect { get; init; }
-        /// <summary>
-        /// Effectを出したCharacterを保持する。持ち主がいなければnull。
-        /// </summary>
-        public Character? Owner { get; init; }
-        /// <summary>
-        /// Effectへ設定済みの時間倍率を取得または設定する。
-        /// </summary>
-        public float TimeScale { get; set; }
 
     }
 

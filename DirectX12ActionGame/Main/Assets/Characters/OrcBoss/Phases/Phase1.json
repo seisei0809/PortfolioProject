@@ -1,0 +1,30 @@
+{
+  "id": "phase1",
+  "speedScale": 0.7,
+  "walkSpeed": 3.6,
+  "recoverySeconds": 1,
+  "leapFollowUp": "sweep",
+  "leapChainChance": 0,
+  "table": {
+    "near": {
+      "sweep": 3,
+      "overhead": 3,
+      "combo": 2,
+      "spin": 1.5,
+      "stomp": 1,
+      "leap": 2.5,
+      "charge": 1.5
+    },
+    "mid": {
+      "overhead": 2,
+      "combo": 2,
+      "spin": 1.5,
+      "charge": 3,
+      "leap": 3
+    },
+    "far": {
+      "leap": 4,
+      "charge": 3
+    }
+  }
+}

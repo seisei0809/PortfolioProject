@@ -4,12 +4,47 @@
   "animationSpeed": 1.0,
   "duration": 0.7,
   "windows": [
-    {"type": "invincible", "start": 0.0, "end": 0.7},
-    {"type": "move", "start": 0.0, "end": 0.45, "distance": 3.5},
-    {"type": "cancel", "start": 0.45, "end": 0.7, "into": ["attack"]},
-    {"type": "cancel", "start": 0.55, "end": 0.7, "into": ["dodge", "move"]}
+    {
+      "type": "invincible",
+      "start": 0.0,
+      "end": 0.7
+    },
+    {
+      "type": "move",
+      "start": 0.0,
+      "end": 0.45,
+      "distance": 3.5
+    },
+    {
+      "type": "cancel",
+      "start": 0.45,
+      "end": 0.7,
+      "into": [
+        "attack"
+      ]
+    },
+    {
+      "type": "cancel",
+      "start": 0.55,
+      "end": 0.7,
+      "into": [
+        "dodge",
+        "move"
+      ]
+    }
   ],
   "events": [
-    {"time": 0.0, "type": "camera", "duration": 0.6, "distance": -0.5, "fov": 4.0}
+    {
+      "time": 0.0,
+      "type": "camera",
+      "duration": 0.6,
+      "distance": -0.5,
+      "fov": 4.0
+    },
+    {
+      "time": 0,
+      "type": "sound",
+      "cue": "player_dodge"
+    }
   ]
 }

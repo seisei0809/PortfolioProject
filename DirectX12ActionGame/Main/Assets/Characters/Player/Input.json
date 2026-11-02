@@ -1,0 +1,11 @@
+{
+  "actionMap": "Player",
+  "move": "Move",
+  "attack": "Attack",
+  "heavyAttack": "HeavyAttack",
+  "jump": "Jump",
+  "dodge": "Dodge",
+  "lockOn": "LockOn",
+  "bufferSeconds": 0.25,
+  "skill": "Skill"
+}

@@ -1,0 +1,8 @@
+{
+  "id": "spin",
+  "type": "timeline",
+  "timeline": "Timelines/Boss/Orc/Spin.json",
+  "startRange": 16,
+  "recoveryScale": 1.2,
+  "showAreaIndicators": false
+}

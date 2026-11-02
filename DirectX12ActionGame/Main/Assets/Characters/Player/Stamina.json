@@ -1,0 +1,5 @@
+{
+  "dodgeCost": 35,
+  "regenRatioPerSecond": 0.4,
+  "regenDelay": 0.6
+}

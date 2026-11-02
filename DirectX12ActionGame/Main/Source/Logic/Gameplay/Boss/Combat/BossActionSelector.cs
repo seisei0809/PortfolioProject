@@ -1,0 +1,336 @@
+namespace Seisei3DActionGame.Gameplay;
+
+/// <summary>
+/// 次の攻撃を選ぶ。距離の帯と段階ごとの重み表から重み付きランダムで選び、同じ攻撃の連続を禁じ、
+/// 遠い・長く当てられない時は跳躍を、背後や足元に張り付かれた時は踏みつけを優先する。
+/// </summary>
+internal sealed class BossActionSelector {
+
+    /// <summary>
+    /// Profileを保持する。
+    /// </summary>
+    private readonly BossProfile _profile;
+    /// <summary>
+    /// 乱数を保持する。
+    /// </summary>
+    private readonly Random _random;
+    /// <summary>
+    /// 直近に選んだ攻撃のIDを新しい順に保持する。
+    /// </summary>
+    private readonly List<string> _history = [];
+    /// <summary>
+    /// 抽選履歴と独立した、完了回数による指定技を保持する。
+    /// </summary>
+    private readonly BossAttackCycle _cycle = new();
+    /// <summary>
+    /// 背後・足元に張り付かれ続けている秒数を保持する。
+    /// </summary>
+    private float _clingSeconds;
+    /// <summary>
+    /// 最後にPlayerへ攻撃を当ててからの秒数を保持する。
+    /// </summary>
+    private float _sinceHit;
+    /// <summary>
+    /// Playerが遠距離に居続けている秒数を保持する。
+    /// </summary>
+    private float _farSeconds;
+
+    /// <summary>
+    /// Playerが遠距離に居続けて、構えの残りを待たずに間合いを詰めるべきかを取得する。
+    /// </summary>
+    internal bool FarStayExceeded => _farSeconds >= _profile.Selection.FarStaySeconds;
+    /// <summary>
+    /// 選択に必要なProfileと乱数で初期化する。
+    /// </summary>
+    /// <param name="profile">ボスのProfile</param>
+    /// <param name="random">乱数</param>
+    internal BossActionSelector(BossProfile profile, Random random) {
+
+        _profile = profile;
+        _random = random;
+
+    }
+    /// <summary>
+    /// Playerとの位置関係を観測し、張り付きと当てられていない時間を数える。
+    /// </summary>
+    /// <param name="deltaSeconds">このFrameで進める秒数</param>
+    /// <param name="distance">Playerとの水平距離</param>
+    /// <param name="angleDegrees">ボスの正面とPlayer方向の角度（0から180度）</param>
+    internal void Observe(float deltaSeconds, float distance, float angleDegrees) {
+
+        BossSelectionRules rules = _profile.Selection;
+        _sinceHit += deltaSeconds;
+        bool clinging = distance <= rules.StompDistance && angleDegrees >= rules.StompBehindDegrees;
+        _clingSeconds = clinging ? _clingSeconds + deltaSeconds : 0.0f;
+        _farSeconds = distance >= rules.FarDistance ? _farSeconds + deltaSeconds : 0.0f;
+
+    }
+    /// <summary>
+    /// 攻撃がPlayerに当たったことを記録する。
+    /// </summary>
+    internal void NotifyHit() => _sinceHit = 0.0f;
+    /// <summary>
+    /// 攻撃を最後まで完了したことを周期担当へ通知する。
+    /// </summary>
+    /// <param name="stage">現在の段階</param>
+    /// <param name="attackId">完了した技</param>
+    internal void NotifyCompleted(int stage, string attackId) => _cycle.Complete(stage, _profile.Phases[stage].Cycle, attackId);
+    /// <summary>
+    /// 抽選や追撃より先に行う指定技を取得する。
+    /// </summary>
+    /// <param name="stage">現在の段階</param>
+    /// <returns>指定技。予約がなければnull</returns>
+    internal BossAttackSettings? RequiredAttack(int stage) => _cycle.Pending(stage,
+        _profile.Phases[stage].Cycle) is string id ? _profile.GetAttack(id) : null;
+    /// <summary>
+    /// 次の攻撃を選び、履歴に残す。
+    /// </summary>
+    /// <param name="stageIndex">現在の段階</param>
+    /// <param name="distance">Playerとの水平距離</param>
+    /// <param name="movementRestricted">位置を拘束されていて、自由に移動できないか。trueなら移動が前提の攻撃を選ばない</param>
+    /// <returns>選んだ攻撃</returns>
+    internal BossAttackSettings Choose(int stageIndex, float distance, bool movementRestricted) {
+
+        if (RequiredAttack(stageIndex) is BossAttackSettings required) {
+
+            return required;
+
+        }
+
+        BossSelectionRules rules = _profile.Selection;
+        BossPhaseSettings phase = _profile.Phases[stageIndex];
+        BossDistanceBand band = distance < rules.NearDistance ? BossDistanceBand.Near : distance >= rules.FarDistance ? BossDistanceBand.Far : BossDistanceBand.Mid;
+        Dictionary<string, float> table = phase.Table.ForBand(band);
+        if (movementRestricted) {
+
+            table = WithoutFreeMovementAttacks(table, phase);
+
+        }
+
+        string? picked = null;
+        // 張り付かれたら踏みつけ、遠い・当てられない時は跳躍を、その段階の表に載っていて連続していなければ優先する。
+        if (_clingSeconds >= rules.StompHoldSeconds && CanPrefer(phase, rules.StompAttack)) {
+
+            picked = rules.StompAttack;
+            _clingSeconds = 0.0f;
+
+        }
+        else if (!movementRestricted && (band == BossDistanceBand.Far || distance >= rules.NearDistance && _sinceHit >= rules.LeapNoHitSeconds)) {
+
+            // 遠い時と、当てられない時間が長い時は、歩かずに間合いを詰める攻撃だけを選ぶ。拘束中は間合いを詰められないため選ばない。
+            _sinceHit = 0.0f;
+            return ChooseGapCloser(stageIndex, distance, false);
+
+        }
+
+        picked ??= PickWeighted(table, distance);
+        Record(picked);
+        return _profile.GetAttack(picked);
+
+    }
+    /// <summary>
+    /// 間合いを詰める攻撃（跳躍・突進など）の中から、今の距離で選べるものを重み付きで選び、履歴に残す。
+    /// </summary>
+    /// <param name="stageIndex">現在の段階</param>
+    /// <param name="distance">Playerとの水平距離</param>
+    /// <param name="movementRestricted">位置を拘束されていて、自由に移動できないか。trueなら間合いを詰められないため、移動が前提でない攻撃から選ぶ</param>
+    /// <returns>選んだ攻撃</returns>
+    internal BossAttackSettings ChooseGapCloser(int stageIndex, float distance, bool movementRestricted) {
+
+        BossSelectionRules rules = _profile.Selection;
+        BossPhaseSettings phase = _profile.Phases[stageIndex];
+        if (movementRestricted) {
+
+            string restrictedPick = PickWeighted(WithoutFreeMovementAttacks([], phase), distance);
+            Record(restrictedPick);
+            return _profile.GetAttack(restrictedPick);
+
+        }
+
+        // 段階の表に載っている間合い詰めだけを、表の中で一番大きい重みで候補にする。
+        Dictionary<string, float> table = [];
+        foreach (string id in rules.GapClosers) {
+
+            float weight = new[] { phase.Table.Near, phase.Table.Mid, phase.Table.Far }.Select(t => t.GetValueOrDefault(id)).Max();
+            if (weight > 0.0f) {
+
+                table[id] = weight;
+
+            }
+
+        }
+
+        if (table.Count == 0) {
+
+            table[rules.GapClosers[0]] = 1.0f;
+
+        }
+
+        string picked = PickWeighted(table, distance);
+        Record(picked);
+        return _profile.GetAttack(picked);
+
+    }
+    /// <summary>
+    /// 跳躍の直後に続ける攻撃を選ぶ。連鎖の確率に当たれば再び跳躍、そうでなければ追撃の攻撃を距離が届く時だけ選ぶ。
+    /// </summary>
+    /// <param name="stageIndex">現在の段階</param>
+    /// <param name="distance">Playerとの水平距離</param>
+    /// <param name="movementRestricted">位置を拘束されていて、自由に移動できないか。trueなら連続の跳躍をしない</param>
+    /// <returns>続ける攻撃。続けない場合はnull</returns>
+    internal BossAttackSettings? ChooseAfterLeap(int stageIndex, float distance, bool movementRestricted) {
+
+        BossPhaseSettings phase = _profile.Phases[stageIndex];
+        if (_random.NextDouble() < phase.LeapChainChance && !movementRestricted) {
+
+            return _profile.GetAttack(_profile.Selection.LeapAttack);
+
+        }
+
+        if (phase.LeapFollowUp.Length == 0) {
+
+            return null;
+
+        }
+
+        BossAttackSettings followUp = _profile.GetAttack(phase.LeapFollowUp);
+        return distance <= followUp.StartRange ? followUp : null;
+
+    }
+    /// <summary>
+    /// 履歴と観測を初期状態へ戻す。
+    /// </summary>
+    internal void Reset() {
+
+        _cycle.Reset();
+        _history.Clear();
+        _clingSeconds = 0.0f;
+        _sinceHit = 0.0f;
+        _farSeconds = 0.0f;
+
+    }
+    /// <summary>
+    /// 選んだ攻撃を履歴の先頭に残す。予約した初手も実行時に同じ履歴へ記録する。
+    /// </summary>
+    /// <param name="id">選んだ攻撃のID</param>
+    internal void Record(string id) {
+
+        _history.Insert(0, id);
+        if (_history.Count > 8) {
+
+            _history.RemoveAt(_history.Count - 1);
+
+        }
+
+    }
+
+    /// <summary>
+    /// 重み表から、移動が前提の攻撃を除く。残らない場合は、段階の全距離の表から移動が前提でない攻撃を集めて代わりにする。
+    /// </summary>
+    /// <param name="table">攻撃IDと重みの表</param>
+    /// <param name="phase">現在の段階</param>
+    /// <returns>拘束中でも選べる攻撃の表</returns>
+    private Dictionary<string, float> WithoutFreeMovementAttacks(Dictionary<string, float> table, BossPhaseSettings phase) {
+
+        Dictionary<string, float> allowed = table.Where(pair => !_profile.GetAttack(pair.Key).RequiresFreeMovement).ToDictionary(pair => pair.Key,
+            pair => pair.Value);
+        if (allowed.Count > 0) {
+
+            return allowed;
+
+        }
+
+        foreach (Dictionary<string, float> band in new[] { phase.Table.Near, phase.Table.Mid, phase.Table.Far }) {
+
+            foreach ((string id, float weight) in band) {
+
+                if (!_profile.GetAttack(id).RequiresFreeMovement) {
+
+                    allowed[id] = Math.Max(allowed.GetValueOrDefault(id), weight);
+
+                }
+
+            }
+
+        }
+
+        return allowed.Count > 0 ? allowed : table;
+
+    }
+    /// <summary>
+    /// 優先したい攻撃が、その段階で使えて、連続の上限に達していないかを調べる。
+    /// </summary>
+    /// <param name="phase">現在の段階</param>
+    /// <param name="id">優先したい攻撃のID</param>
+    /// <returns>優先できる場合はtrue</returns>
+    private bool CanPrefer(BossPhaseSettings phase,
+        string id) => (phase.Table.Near.ContainsKey(id) || phase.Table.Mid.ContainsKey(id) || phase.Table.Far.ContainsKey(id)) && !IsRepeatLimited(id);
+    /// <summary>
+    /// 同じ攻撃が上限まで連続しているかを調べる。
+    /// </summary>
+    /// <param name="id">調べる攻撃のID</param>
+    /// <returns>連続の上限に達している場合はtrue</returns>
+    private bool IsRepeatLimited(string id) {
+
+        int repeat = 0;
+        foreach (string past in _history) {
+
+            if (past != id) {
+
+                break;
+
+            }
+
+            ++repeat;
+
+        }
+
+        return repeat >= _profile.Selection.MaxRepeat;
+
+    }
+    /// <summary>
+    /// 今の距離で選べる（MinRange以上）攻撃のうち、連続の上限に達していないものを、重みに比例した確率で選ぶ。
+    /// </summary>
+    /// <param name="table">攻撃IDと重みの表</param>
+    /// <param name="distance">Playerとの水平距離</param>
+    /// <returns>選んだ攻撃のID</returns>
+    private string PickWeighted(Dictionary<string, float> table, float distance) {
+
+        List<KeyValuePair<string, float>> reachable = table.Where(pair => pair.Value > 0.0f && _profile.GetAttack(pair.Key).MinRange <= distance).ToList();
+        if (reachable.Count == 0) {
+
+            reachable = table.Where(pair => pair.Value > 0.0f).ToList();
+
+        }
+
+        // 向きでは絞らない。前方を狙う攻撃は、待機側が素早く旋回してから始める。
+        List<KeyValuePair<string, float>> candidates = reachable.Where(pair => !IsRepeatLimited(pair.Key)).ToList();
+        if (candidates.Count == 0) {
+
+            candidates = reachable;
+
+        }
+
+        // 直前に選んだ攻撃は重みを下げて、同じ攻撃が続きにくくする。
+        string? last = _history.Count > 0 ? _history[0] : null;
+        candidates = candidates.Select(pair => new KeyValuePair<string, float>(pair.Key,
+            pair.Key == last ? pair.Value * _profile.Selection.RepeatWeightScale : pair.Value)).ToList();
+
+        float total = candidates.Sum(pair => pair.Value);
+        float roll = (float)_random.NextDouble() * total;
+        foreach (KeyValuePair<string, float> pair in candidates) {
+
+            roll -= pair.Value;
+            if (roll <= 0.0f) {
+
+                return pair.Key;
+
+            }
+
+        }
+
+        return candidates[^1].Key;
+
+    }
+
+}

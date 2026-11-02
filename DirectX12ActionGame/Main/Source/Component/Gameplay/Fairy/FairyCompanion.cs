@@ -73,7 +73,7 @@ public sealed class FairyCompanion : Component, ICombatRestartable, IFairyFlight
     /// <summary>
     /// Start時に接続した所有者（Character）をまとめて保持する。接続前はnull。
     /// </summary>
-    private OwnerBound? _bound;
+    private FairyOwnerBindings? _bound;
     /// <summary>
     /// 見た目を描くParticleEmitterを保持する。
     /// </summary>
@@ -90,6 +90,10 @@ public sealed class FairyCompanion : Component, ICombatRestartable, IFairyFlight
     /// 現在の飛行区間を保持する。区間が自分の状態を持つ。
     /// </summary>
     private IFairyFlightPhase _phase = HoverFairyFlightPhase.Instance;
+    /// <summary>
+    /// 飛行中に成立した次の発射を順番に保持する。現在の命中を取り消さない。
+    /// </summary>
+    private readonly Queue<FairyStrike> _pendingStrikes = [];
     /// <summary>
     /// 現在の飛行区間の経過秒数を保持する。
     /// </summary>
@@ -140,20 +144,52 @@ public sealed class FairyCompanion : Component, ICombatRestartable, IFairyFlight
     /// </summary>
     public bool IsAvailable => _cinematic is null && _phase.IsAvailable && IsEffectivelyActive;
     /// <summary>
+    /// 通常攻撃の次の発射を予約できるかを取得する。演出の所有中や無効化中は受けない。
+    /// </summary>
+    internal bool CanAcceptStrike => _bound is not null && _cinematic is null && IsEffectivelyActive && Bound.Owner.IsCombatActive;
+    /// <summary>
+    /// 複製元の共通設定と番号別の配置を開始前に接続する。
+    /// </summary>
+    /// <param name="actor">所有するプレイヤー</param>
+    /// <param name="index">妖精の番号</param>
+    /// <param name="settings">検証済みの飛行設定</param>
+    internal void Configure(GameObject actor, int index, PlayerCompanionSettings settings) {
+
+        if (IsRuntimeStarted) {
+
+            throw new InvalidOperationException("FairyCompanionの設定はStartより前に行ってください。");
+
+        }
+        PlayerCompanionSlot layout = settings.Slots[index];
+        owner = actor;
+        slot = index;
+        followOffset = (float[])layout.Offset.Clone();
+        orbitRadius = settings.Radius;
+        orbitFrequency = layout.Frequency;
+        orbitPhase = layout.Phase;
+        followSharpness = settings.Sharpness;
+        passDistance = settings.PassDistance;
+        returnSeconds = settings.ReturnSeconds;
+        strikeFlag = settings.StrikeFlag;
+        arriveFlag = settings.ArriveFlag;
+
+    }
+    /// <summary>
     /// 参照を解決する。
     /// </summary>
     public override void Start() {
 
-        SettingsValidation.NotNull(owner, "FairyCompanion.owner", "owner required");
-        SettingsValidation.Require(slot >= 0, "FairyCompanion.slot", "must be 0 or more");
-        SettingsValidation.NotNull(followOffset, "FairyCompanion.followOffset", "three finite values required");
-        SettingsValidation.Require(followOffset.Length == 3 && followOffset.All(float.IsFinite), "FairyCompanion.followOffset", "three finite values required");
-        SettingsValidation.Require(!(orbitRadius < 0.0f), "FairyCompanion.orbitRadius", "must be 0 or more");
-        SettingsValidation.Require(!(followSharpness <= 0.0f), "FairyCompanion.followSharpness", "must be greater than 0");
-        SettingsValidation.Require(!(passDistance < 0.0f), "FairyCompanion.passDistance", "must be 0 or more");
-        SettingsValidation.Require(!(returnSeconds <= 0.0f), "FairyCompanion.returnSeconds", "must be greater than 0");
+        SettingsValidation.NotNull(owner, "FairyCompanion.owner", "所有者を指定してください。");
+        SettingsValidation.Require(slot >= 0, "FairyCompanion.slot", "0以上を指定してください。");
+        SettingsValidation.NotNull(followOffset, "FairyCompanion.followOffset", "三つの有限値を指定してください。");
+        SettingsValidation.Require(followOffset.Length == 3 && followOffset.All(float.IsFinite),
+            "FairyCompanion.followOffset", "三つの有限値を指定してください。");
+        SettingsValidation.Require(!(orbitRadius < 0.0f), "FairyCompanion.orbitRadius", "0以上を指定してください。");
+        SettingsValidation.Require(!(followSharpness <= 0.0f), "FairyCompanion.followSharpness", "0より大きい値を指定してください。");
+        SettingsValidation.Require(!(passDistance < 0.0f), "FairyCompanion.passDistance", "0以上を指定してください。");
+        SettingsValidation.Require(!(returnSeconds <= 0.0f), "FairyCompanion.returnSeconds", "0より大きい値を指定してください。");
 
-        _bound = new OwnerBound { Owner = owner.RequireComponent<Character>("FairyCompanion.owner must have a Character.") };
+        _bound = new FairyOwnerBindings { Owner = owner.RequireComponent<Character>("FairyCompanion.ownerにはCharacterが必要です。") };
         _emitter = GameObject.GetComponent<ParticleEmitter>();
         if (_pendingEffect is not null) {
 
@@ -202,7 +238,18 @@ public sealed class FairyCompanion : Component, ICombatRestartable, IFairyFlight
         }
 
         _phaseElapsed += deltaSeconds;
+        if (!bound.Owner.IsAlive) {
+
+            ResetPosition();
+            return;
+
+        }
         _phase.Tick(this, home, deltaSeconds);
+        if (_phase.IsAvailable && _pendingStrikes.TryDequeue(out FairyStrike next)) {
+
+            BeginStrike(next);
+
+        }
         float[] position = GameObject.Transform.Position;
         position[0] = _position.X;
         position[1] = _position.Y;
@@ -231,6 +278,11 @@ public sealed class FairyCompanion : Component, ICombatRestartable, IFairyFlight
     public void ResetPosition() {
 
         _cinematic = null;
+        while (_pendingStrikes.TryDequeue(out FairyStrike pending)) {
+
+            pending.Flight.Release();
+
+        }
         _phase.Cancel();
         _phase = HoverFairyFlightPhase.Instance;
         _home = FairyOrbitHome.Instance;
@@ -264,29 +316,26 @@ public sealed class FairyCompanion : Component, ICombatRestartable, IFairyFlight
     }
 
     /// <summary>
-    /// 飛行の軌跡を受け取り、待ちの後に発射する。進行中の発射は取り消して置き換える。
+    /// 飛行の軌跡を受け取り、現在の攻撃中なら次の発射として保持する。
     /// </summary>
     /// <param name = "strike">この妖精の発射指示</param>
     internal void Strike(FairyStrike strike) {
 
-        IFairyFlight flight = strike.Flight;
-        if (_bound is null || flight.ArriveSeconds <= 0.0f || strike.DelaySeconds < 0.0f) {
+        if (!CanAcceptStrike || strike.Flight.ArriveSeconds <= 0.0f || strike.DelaySeconds < 0.0f) {
 
+            strike.Flight.Release();
             return;
 
         }
+        // 指示時の狙いと向きを先に固定し、現在の攻撃が終わるまで保持する。
+        strike.Flight.Prepare(this);
+        if (!_phase.IsAvailable || _pendingStrikes.Count > 0) {
 
-        // 前の発射が残っていれば、その払いの判定を解放してから新しい発射へ移る。
-        _phase.Cancel();
-        flight.Prepare(this);
-        if (strike.DelaySeconds <= 0.0f) {
-
-            LaunchFlight(flight);
+            _pendingStrikes.Enqueue(strike);
             return;
 
         }
-
-        SwitchPhase(new WaitFairyFlightPhase(flight, strike.DelaySeconds));
+        BeginStrike(strike);
 
     }
     /// <summary>
@@ -297,7 +346,7 @@ public sealed class FairyCompanion : Component, ICombatRestartable, IFairyFlight
 
         if (_cinematic is not null) {
 
-            throw new InvalidOperationException("Fairy flight already has a cinematic owner.");
+            throw new InvalidOperationException("妖精の飛行はすでに別の演出が制御しています。");
 
         }
 
@@ -383,6 +432,25 @@ public sealed class FairyCompanion : Component, ICombatRestartable, IFairyFlight
 
     }
     /// <summary>
+    /// 前の飛行が命中を終えた位置から、保存した次の指示を開始する。
+    /// </summary>
+    /// <param name="strike">開始する発射指示</param>
+    private void BeginStrike(FairyStrike strike) {
+
+        IFairyFlight flight = strike.Flight;
+        // 帰還の区間を片付け、位置を飛ばさず現在位置から次の発射を始める。
+        _phase.Cancel();
+        if (strike.DelaySeconds <= 0.0f) {
+
+            LaunchFlight(flight);
+            return;
+
+        }
+
+        SwitchPhase(new WaitFairyFlightPhase(flight, strike.DelaySeconds));
+
+    }
+    /// <summary>
     /// 軌跡の飛び出しを作り、その区間へ移る。Effectの発射Flagも送る。
     /// </summary>
     /// <param name = "flight">飛び出す1体分の軌跡</param>
@@ -429,7 +497,7 @@ public sealed class FairyCompanion : Component, ICombatRestartable, IFairyFlight
     /// <summary>
     /// Start時に固定した所有者を取得する。接続前に触れた場合は原因の分かる例外にする。
     /// </summary>
-    private OwnerBound Bound => _bound ?? throw new InvalidOperationException("FairyCompanion is not started.");
+    private FairyOwnerBindings Bound => _bound ?? throw new InvalidOperationException("FairyCompanionは開始されていません。");
     /// <summary>
     /// 現在の飛行区間の経過秒数を取得する。
     /// </summary>
@@ -499,17 +567,5 @@ public sealed class FairyCompanion : Component, ICombatRestartable, IFairyFlight
     /// 到着時のEffect Flagを送る。
     /// </summary>
     void IFairyFlightBody.SendArriveFlag() => SendFlag(arriveFlag);
-
-    /// <summary>
-    /// 接続した所有者をまとめる。
-    /// </summary>
-    private sealed class OwnerBound {
-
-        /// <summary>
-        /// 妖精が追従する所有者を取得する。
-        /// </summary>
-        internal required Character Owner { get; init; }
-
-    }
 
 }

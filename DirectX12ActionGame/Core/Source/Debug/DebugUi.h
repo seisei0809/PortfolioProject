@@ -24,13 +24,13 @@ struct DebugUiFrameData {
 	// startup Time Millisecondsを保持する。
 	float startupTimeMilliseconds = 0.0f;
 	// startup Timingsを保持する。
-	const std::vector<StartupTiming>* startupTimings = nullptr;
+	const std::vector<StartupTiming> *startupTimings = nullptr;
 	// audio Output Device Namesを保持する。
-	const std::vector<std::string>* audioOutputDeviceNames = nullptr;
+	const std::vector<std::string> *audioOutputDeviceNames = nullptr;
 	// default Audio Output Device Nameを保持する。
-	const std::string* defaultAudioOutputDeviceName = nullptr;
+	const std::string *defaultAudioOutputDeviceName = nullptr;
 	// current Audio Output Device Nameを保持する。
-	const std::string* currentAudioOutputDeviceName = nullptr;
+	const std::string *currentAudioOutputDeviceName = nullptr;
 
 };
 
@@ -69,27 +69,23 @@ public:
 	/// <param name="commandQueue">GPU CommandをSubmitするDirect Command Queue</param>
 	/// <param name="frameBufferCount">frameBufferの要素数</param>
 	/// <param name="renderTargetFormat">Render TargetのDXGI_FORMAT</param>
-	void Initialize(
-		HWND hwnd,
-		ID3D12Device* device,
-		ID3D12CommandQueue* commandQueue,
-		UINT frameBufferCount,
-		DXGI_FORMAT renderTargetFormat);
+	void Initialize(HWND hwnd, ID3D12Device *device, ID3D12CommandQueue *commandQueue, UINT frameBufferCount,
+	                DXGI_FORMAT renderTargetFormat);
 	/// <summary>
 	/// Frameを開始する。
 	/// </summary>
-		void BeginFrame();
-		/// <summary>
-		/// Performance Debug UIの表示内容を構築する。
-		/// </summary>
+	void BeginFrame();
+	/// <summary>
+	/// Performance Debug UIの表示内容を構築する。
+	/// </summary>
 	/// <param name="frameData">frameへ適用するData</param>
 	/// <param name="controls">Dear ImGuiへ表示・更新するDebug Control集合</param>
-	void Build(const DebugUiFrameData& frameData, DebugUiControls& controls);
+	void Build(const DebugUiFrameData &frameData, DebugUiControls &controls);
 	/// <summary>
 	/// 現在の描画状態をCommandへ反映する。
 	/// </summary>
 	/// <param name="commandList">Commandを記録するID3D12GraphicsCommandList</param>
-	void Render(ID3D12GraphicsCommandList* commandList);
+	void Render(ID3D12GraphicsCommandList *commandList);
 	/// <summary>
 	/// 所有するResourceを終了処理して解放する。
 	/// </summary>
@@ -112,7 +108,7 @@ public:
 	/// Win32 MessageをInput / Close処理へ振り分け、処理済みか返す。
 	/// </summary>
 	/// <param name="hwnd">描画対象Win32 WindowのHWND</param>
-	/// <param name="message">Win32 Message ID</param>
+	/// <param name="message">Win32のメッセージ識別子</param>
 	/// <param name="wparam">Win32 MessageのWPARAM</param>
 	/// <param name="lparam">Win32 MessageのLPARAM</param>
 	/// <returns>条件を満たす場合はtrueを返す。</returns>
@@ -123,27 +119,22 @@ private:
 	static constexpr UINT DescriptorCount = 16;
 	// Frame Time Graphへ保持する履歴数。
 	static constexpr size_t FrameTimeHistoryCount = 120;
-
 	/// <summary>
 	/// Srv Descriptorを未使用Poolから確保する。
 	/// </summary>
 	/// <param name="initInfo">Dear ImGui DirectX12初期化情報</param>
 	/// <param name="cpuHandle">操作対象cpuのOpaque Handle</param>
 	/// <param name="gpuHandle">操作対象gpuのOpaque Handle</param>
-	static void AllocateSrvDescriptor(
-		struct ImGui_ImplDX12_InitInfo* initInfo,
-		D3D12_CPU_DESCRIPTOR_HANDLE* cpuHandle,
-		D3D12_GPU_DESCRIPTOR_HANDLE* gpuHandle);
+	static void AllocateSrvDescriptor(struct ImGui_ImplDX12_InitInfo *initInfo, D3D12_CPU_DESCRIPTOR_HANDLE *cpuHandle,
+	                                  D3D12_GPU_DESCRIPTOR_HANDLE *gpuHandle);
 	/// <summary>
 	/// Srv Descriptorを解放して再利用Poolへ戻す。
 	/// </summary>
 	/// <param name="initInfo">Dear ImGui DirectX12初期化情報</param>
 	/// <param name="cpuHandle">操作対象cpuのOpaque Handle</param>
 	/// <param name="gpuHandle">操作対象gpuのOpaque Handle</param>
-	static void FreeSrvDescriptor(
-		struct ImGui_ImplDX12_InitInfo* initInfo,
-		D3D12_CPU_DESCRIPTOR_HANDLE cpuHandle,
-		D3D12_GPU_DESCRIPTOR_HANDLE gpuHandle);
+	static void FreeSrvDescriptor(struct ImGui_ImplDX12_InitInfo *initInfo, D3D12_CPU_DESCRIPTOR_HANDLE cpuHandle,
+	                              D3D12_GPU_DESCRIPTOR_HANDLE gpuHandle);
 
 	// srv Heapを保持する。
 	Microsoft::WRL::ComPtr<ID3D12DescriptorHeap> m_srvHeap;

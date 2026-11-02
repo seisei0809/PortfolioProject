@@ -47,20 +47,20 @@ struct SdfFont {
 	float ascent = 0.0f;
 	// line Heightを保持する。
 	float lineHeight = 0.0f;
-
 	/// <summary>
 	/// Glyphを検索する。
 	/// </summary>
-	/// <param name="codePoint">Unicode Code Point</param>
+	/// <param name="codePoint">Unicodeのコードポイント</param>
 	/// <returns>検索したGlyphを返す。</returns>
-	const SdfGlyph* FindGlyph(std::uint32_t codePoint) const;
+	const SdfGlyph *FindGlyph(std::uint32_t codePoint) const;
 	/// <summary>
 	/// Kerningを取得する。
 	/// </summary>
-	/// <param name="leftCodePoint">Kerning Pair左側のUnicode Code Point</param>
-	/// <param name="rightCodePoint">Kerning Pair右側のUnicode Code Point</param>
+	/// <param name="leftCodePoint">Kerning Pair左側のUnicodeのコードポイント</param>
+	/// <param name="rightCodePoint">Kerning Pair右側のUnicodeのコードポイント</param>
 	/// <returns>Kerningの現在値を返す。</returns>
 	float GetKerning(std::uint32_t leftCodePoint, std::uint32_t rightCodePoint) const;
+
 };
 
 /// <summary>
@@ -68,7 +68,7 @@ struct SdfFont {
 /// </summary>
 /// <param name="text">設定または変換する文字列</param>
 /// <returns>DecodeしたUtf8 Stringを返す。</returns>
-std::u32string DecodeUtf8String(const std::string& text);
+std::u32string DecodeUtf8String(const std::string &text);
 /// <summary>
 /// Sdf Fontを生成する。
 /// </summary>
@@ -79,10 +79,5 @@ std::u32string DecodeUtf8String(const std::string& text);
 /// <param name="atlasHeight">SDF Font Atlasの高さ（pixel）</param>
 /// <param name="glyphPadding">SDF Glyph間のPadding（pixel）</param>
 /// <returns>生成したSdf Fontを返す。</returns>
-SdfFont CreateSdfFont(
-	const std::filesystem::path& fontPath,
-	float sourcePixelHeight,
-	const std::string& registeredCharacters,
-	UINT atlasWidth,
-	UINT atlasHeight,
-	UINT glyphPadding);
+SdfFont CreateSdfFont(const std::filesystem::path &fontPath, float sourcePixelHeight,
+                      const std::string &registeredCharacters, UINT atlasWidth, UINT atlasHeight, UINT glyphPadding);

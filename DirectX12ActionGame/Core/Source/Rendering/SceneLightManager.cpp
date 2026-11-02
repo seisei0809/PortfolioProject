@@ -11,9 +11,7 @@ namespace {
 /// <returns>条件を満たす場合はtrueを返す。</returns>
 bool IsFinite3(const float values[3]) {
 
-	return std::isfinite(values[0]) &&
-		std::isfinite(values[1]) &&
-		std::isfinite(values[2]);
+	return std::isfinite(values[0]) && std::isfinite(values[1]) && std::isfinite(values[2]);
 
 }
 
@@ -24,14 +22,11 @@ bool IsFinite3(const float values[3]) {
 /// <returns>条件を満たす場合はtrueを返す。</returns>
 bool IsFinite4(const float values[4]) {
 
-	return std::isfinite(values[0]) &&
-		std::isfinite(values[1]) &&
-		std::isfinite(values[2]) &&
-		std::isfinite(values[3]);
+	return std::isfinite(values[0]) && std::isfinite(values[1]) && std::isfinite(values[2]) && std::isfinite(values[3]);
 
 }
 
-}
+} // namespace
 
 /// <summary>
 /// 使用するResourceと初期状態を構築する。
@@ -47,26 +42,22 @@ void SceneLightManager::Initialize() {
 /// </summary>
 /// <param name="lightId">対象LightのRuntime ID</param>
 /// <param name="lightData">Lightへ適用する描画Data</param>
-void SceneLightManager::CreateLight(
-	std::uint64_t lightId,
-	const CoreLightData& lightData) {
+void SceneLightManager::CreateLight(std::uint64_t lightId, const CoreLightData &lightData) {
 
 	if (lightId == 0) {
 
-		throw std::invalid_argument("Light id must not be zero.");
+		throw std::invalid_argument("ライトのIDは0以外にしてください。");
 
 	}
 	const Light light = ConvertLightData(lightData);
 	ValidateLightCount(0, light.type);
-	if (std::any_of(
-		m_lights.begin(),
-		m_lights.end(),
-		[lightId](const RuntimeLight& runtimeLight) { return runtimeLight.id == lightId; })) {
+	if (std::any_of(m_lights.begin(), m_lights.end(),
+	                [lightId](const RuntimeLight &runtimeLight) { return runtimeLight.id == lightId; })) {
 
-		throw std::invalid_argument("Light id is already registered.");
+		throw std::invalid_argument("ライトのIDはすでに登録されています。");
 
 	}
-	m_lights.push_back({ lightId, light, true });
+	m_lights.push_back({lightId, light, true});
 
 }
 
@@ -77,7 +68,7 @@ void SceneLightManager::CreateLight(
 /// <param name="enabled">有効にする場合はtrue</param>
 void SceneLightManager::SetLightEnabled(std::uint64_t lightId, bool enabled) {
 
-	RuntimeLight& runtimeLight = FindLight(lightId);
+	RuntimeLight &runtimeLight = FindLight(lightId);
 	if (runtimeLight.enabled == enabled) {
 
 		return;
@@ -97,9 +88,7 @@ void SceneLightManager::SetLightEnabled(std::uint64_t lightId, bool enabled) {
 /// </summary>
 /// <param name="lightId">対象LightのRuntime ID</param>
 /// <param name="lightData">Lightへ適用する描画Data</param>
-void SceneLightManager::SetLightData(
-	std::uint64_t lightId,
-	const CoreLightData& lightData) {
+void SceneLightManager::SetLightData(std::uint64_t lightId, const CoreLightData &lightData) {
 
 	const Light light = ConvertLightData(lightData);
 	ValidateLightCount(lightId, light.type);
@@ -113,13 +102,11 @@ void SceneLightManager::SetLightData(
 /// <param name="lightId">対象LightのRuntime ID</param>
 void SceneLightManager::DestroyLight(std::uint64_t lightId) {
 
-	const auto iterator = std::find_if(
-		m_lights.begin(),
-		m_lights.end(),
-		[lightId](const RuntimeLight& light) { return light.id == lightId; });
+	const auto iterator = std::find_if(m_lights.begin(), m_lights.end(),
+	                                   [lightId](const RuntimeLight &light) { return light.id == lightId; });
 	if (iterator == m_lights.end()) {
 
-		throw std::runtime_error("Light resource was not found.");
+		throw std::runtime_error("ライトのリソースが見つかりません。");
 
 	}
 	m_lights.erase(iterator);
@@ -131,58 +118,41 @@ void SceneLightManager::DestroyLight(std::uint64_t lightId) {
 /// </summary>
 /// <param name="constantBuffer">GPUへBindするConstant Buffer Resource</param>
 /// <param name="cameraPosition">World SpaceのCamera Position</param>
-void SceneLightManager::FillSceneConstants(
-	SceneConstantBuffer& constantBuffer,
-	const DirectX::XMFLOAT3& cameraPosition) const{
+void SceneLightManager::FillSceneConstants(SceneConstantBuffer &constantBuffer,
+                                           const DirectX::XMFLOAT3 &cameraPosition) const {
 
-	constantBuffer.cameraPosition = {
-		cameraPosition.x,
-		cameraPosition.y,
-		cameraPosition.z,
-		1.0f
-	};
-	constantBuffer.lightPosition = { 0.0f, 0.0f, 0.0f, 1.0f };
-	constantBuffer.lightDirection = { 0.0f, -1.0f, 0.0f, 0.0f };
-	constantBuffer.lightColor = { 0.0f, 0.0f, 0.0f, 1.0f };
-	constantBuffer.ambientLight = { 0.0f, 0.0f, 0.0f, 1.0f };
-	for (GpuSceneLight& gpuLight : constantBuffer.sceneLights) {
+	constantBuffer.cameraPosition = {cameraPosition.x, cameraPosition.y, cameraPosition.z, 1.0f};
+	constantBuffer.lightPosition = {0.0f, 0.0f, 0.0f, 1.0f};
+	constantBuffer.lightDirection = {0.0f, -1.0f, 0.0f, 0.0f};
+	constantBuffer.lightColor = {0.0f, 0.0f, 0.0f, 1.0f};
+	constantBuffer.ambientLight = {0.0f, 0.0f, 0.0f, 1.0f};
+	for (GpuSceneLight &gpuLight : constantBuffer.sceneLights) {
 
 		gpuLight = {};
 
 	}
 
-	const RuntimeLight* directional = FindDirectionalLight();
+	const RuntimeLight *directional = FindDirectionalLight();
 	if (directional != nullptr) {
 
-		const Light& light = directional->light;
-		constantBuffer.lightPosition = {
-			light.position.x,
-			light.position.y,
-			light.position.z,
-			1.0f
-		};
-		constantBuffer.lightDirection = {
-			light.direction.x,
-			light.direction.y,
-			light.direction.z,
-			0.0f
-		};
+		const Light &light = directional->light;
+		constantBuffer.lightPosition = {light.position.x, light.position.y, light.position.z, 1.0f};
+		constantBuffer.lightDirection = {light.direction.x, light.direction.y, light.direction.z, 0.0f};
 		constantBuffer.lightColor = light.color;
 		constantBuffer.ambientLight = light.ambientColor;
 
 	}
 
 	UINT localLightCount = 0;
-	for (const RuntimeLight& runtimeLight : m_lights) {
+	for (const RuntimeLight &runtimeLight : m_lights) {
 
-			if (!runtimeLight.enabled) {
+		if (!runtimeLight.enabled) {
 
-				continue;
+			continue;
 
-			}
-			const Light& light = runtimeLight.light;
-		if (light.type == LightType::Directional ||
-			light.type == LightType::None) {
+		}
+		const Light &light = runtimeLight.light;
+		if (light.type == LightType::Directional || light.type == LightType::None) {
 
 			continue;
 
@@ -193,41 +163,19 @@ void SceneLightManager::FillSceneConstants(
 
 		}
 
-		GpuSceneLight& gpuLight = constantBuffer.sceneLights[localLightCount++];
-		gpuLight.positionRange = {
-			light.position.x,
-			light.position.y,
-			light.position.z,
-			light.range
-		};
+		GpuSceneLight &gpuLight = constantBuffer.sceneLights[localLightCount++];
+		gpuLight.positionRange = {light.position.x, light.position.y, light.position.z, light.range};
 		const bool isSpot = light.type == LightType::Spot;
-		gpuLight.directionInner = {
-			light.direction.x,
-			light.direction.y,
-			light.direction.z,
-			isSpot
-				? std::cos(DirectX::XMConvertToRadians(light.innerConeAngleDegrees))
-				: 0.0f
-		};
-		gpuLight.colorOuter = {
-			light.color.x,
-			light.color.y,
-			light.color.z,
-			isSpot
-				? std::cos(DirectX::XMConvertToRadians(light.outerConeAngleDegrees))
-				: 0.0f
-		};
+		gpuLight.directionInner = {light.direction.x, light.direction.y, light.direction.z,
+		                           isSpot ? std::cos(DirectX::XMConvertToRadians(light.innerConeAngleDegrees)) : 0.0f};
+		gpuLight.colorOuter = {light.color.x, light.color.y, light.color.z,
+		                       isSpot ? std::cos(DirectX::XMConvertToRadians(light.outerConeAngleDegrees)) : 0.0f};
 
 	}
 
-	constantBuffer.lightParams = {
-		directional != nullptr
-			? static_cast<float>(static_cast<UINT>(LightType::Directional))
-			: static_cast<float>(static_cast<UINT>(LightType::None)),
-		static_cast<float>(localLightCount),
-		0.0f,
-		0.0f
-	};
+	constantBuffer.lightParams = {directional != nullptr ? static_cast<float>(static_cast<UINT>(LightType::Directional))
+	                                                     : static_cast<float>(static_cast<UINT>(LightType::None)),
+	                              static_cast<float>(localLightCount), 0.0f, 0.0f};
 
 }
 
@@ -235,12 +183,10 @@ void SceneLightManager::FillSceneConstants(
 /// Directional Light Directionを取得する。
 /// </summary>
 /// <returns>現在状態から求めたベクトル値を返す。</returns>
-DirectX::XMFLOAT3 SceneLightManager::GetDirectionalLightDirection() const{
+DirectX::XMFLOAT3 SceneLightManager::GetDirectionalLightDirection() const {
 
-	const RuntimeLight* directional = FindDirectionalLight();
-	return directional != nullptr
-		? directional->light.direction
-		: DirectX::XMFLOAT3{ 0.0f, -1.0f, 0.0f };
+	const RuntimeLight *directional = FindDirectionalLight();
+	return directional != nullptr ? directional->light.direction : DirectX::XMFLOAT3{0.0f, -1.0f, 0.0f};
 
 }
 
@@ -249,22 +195,19 @@ DirectX::XMFLOAT3 SceneLightManager::GetDirectionalLightDirection() const{
 /// </summary>
 /// <param name="lightData">Lightへ適用する描画Data</param>
 /// <returns>変換したLight Dataを返す。</returns>
-Light SceneLightManager::ConvertLightData(const CoreLightData& lightData) {
+Light SceneLightManager::ConvertLightData(const CoreLightData &lightData) {
 
-	if (!IsFinite3(lightData.position) ||
-		!IsFinite3(lightData.direction) ||
-		!IsFinite4(lightData.color) ||
-		!IsFinite4(lightData.ambientColor) ||
-		!std::isfinite(lightData.range) ||
-		!std::isfinite(lightData.innerConeAngleDegrees) ||
-		!std::isfinite(lightData.outerConeAngleDegrees)) {
+	if (!IsFinite3(lightData.position) || !IsFinite3(lightData.direction) || !IsFinite4(lightData.color) ||
+	    !IsFinite4(lightData.ambientColor) || !std::isfinite(lightData.range) ||
+	    !std::isfinite(lightData.innerConeAngleDegrees) || !std::isfinite(lightData.outerConeAngleDegrees)) {
 
-		throw std::invalid_argument("Light data must contain finite values.");
+		throw std::invalid_argument("ライトのデータには有限値を指定してください。");
 
 	}
 
 	Light light;
 	switch (lightData.type) {
+
 	case CoreLightType_Directional:
 		light.type = LightType::Directional;
 		break;
@@ -275,45 +218,28 @@ Light SceneLightManager::ConvertLightData(const CoreLightData& lightData) {
 		light.type = LightType::Spot;
 		break;
 	default:
-		throw std::invalid_argument("Light type is invalid.");
+		throw std::invalid_argument("ライトの種類が不正です。");
+
 	}
 	if (light.type != LightType::Directional && lightData.range <= 0.0f) {
 
-		throw std::invalid_argument("Point and Spot Light range must be greater than zero.");
+		throw std::invalid_argument("点光源とスポットライトの範囲には正の値を指定してください。");
 
 	}
 	if (light.type == LightType::Spot &&
-		(lightData.innerConeAngleDegrees < 0.0f ||
-			lightData.outerConeAngleDegrees <= 0.0f ||
-			lightData.innerConeAngleDegrees > lightData.outerConeAngleDegrees ||
-			lightData.outerConeAngleDegrees >= 90.0f)) {
+	    (lightData.innerConeAngleDegrees < 0.0f || lightData.outerConeAngleDegrees <= 0.0f ||
+	     lightData.innerConeAngleDegrees > lightData.outerConeAngleDegrees ||
+	     lightData.outerConeAngleDegrees >= 90.0f)) {
 
-		throw std::invalid_argument("Spot Light cone angles are invalid.");
+		throw std::invalid_argument("スポットライトの円錐角が不正です。");
 
 	}
 
-	light.position = {
-		lightData.position[0],
-		lightData.position[1],
-		lightData.position[2]
-	};
-	light.direction = {
-		lightData.direction[0],
-		lightData.direction[1],
-		lightData.direction[2]
-	};
-	light.color = {
-		lightData.color[0],
-		lightData.color[1],
-		lightData.color[2],
-		lightData.color[3]
-	};
-	light.ambientColor = {
-		lightData.ambientColor[0],
-		lightData.ambientColor[1],
-		lightData.ambientColor[2],
-		lightData.ambientColor[3]
-	};
+	light.position = {lightData.position[0], lightData.position[1], lightData.position[2]};
+	light.direction = {lightData.direction[0], lightData.direction[1], lightData.direction[2]};
+	light.color = {lightData.color[0], lightData.color[1], lightData.color[2], lightData.color[3]};
+	light.ambientColor = {lightData.ambientColor[0], lightData.ambientColor[1], lightData.ambientColor[2],
+	                      lightData.ambientColor[3]};
 	light.range = lightData.range;
 	light.innerConeAngleDegrees = lightData.innerConeAngleDegrees;
 	light.outerConeAngleDegrees = lightData.outerConeAngleDegrees;
@@ -326,15 +252,13 @@ Light SceneLightManager::ConvertLightData(const CoreLightData& lightData) {
 /// </summary>
 /// <param name="replacingLightId">操作対象replacingLightのRuntime ID</param>
 /// <param name="type">生成または変換対象の種別</param>
-void SceneLightManager::ValidateLightCount(
-	std::uint64_t replacingLightId,
-	LightType type) const{
+void SceneLightManager::ValidateLightCount(std::uint64_t replacingLightId, LightType type) const {
 
 	UINT directionalCount = 0;
 	UINT localCount = 0;
-	for (const RuntimeLight& runtimeLight : m_lights) {
+	for (const RuntimeLight &runtimeLight : m_lights) {
 
-			if (runtimeLight.id == replacingLightId || !runtimeLight.enabled) {
+		if (runtimeLight.id == replacingLightId || !runtimeLight.enabled) {
 
 			continue;
 
@@ -343,9 +267,7 @@ void SceneLightManager::ValidateLightCount(
 
 			++directionalCount;
 
-		}
-		else if (runtimeLight.light.type == LightType::Point ||
-			runtimeLight.light.type == LightType::Spot) {
+		} else if (runtimeLight.light.type == LightType::Point || runtimeLight.light.type == LightType::Spot) {
 
 			++localCount;
 
@@ -355,13 +277,12 @@ void SceneLightManager::ValidateLightCount(
 
 	if (type == LightType::Directional && directionalCount >= 1) {
 
-		throw std::invalid_argument("Only one Directional Light is supported by the current shadow pipeline.");
+		throw std::invalid_argument("現在の影描画では平行光源を一つだけ使えます。");
 
 	}
-	if ((type == LightType::Point || type == LightType::Spot) &&
-		localCount >= SceneLightCount) {
+	if ((type == LightType::Point || type == LightType::Spot) && localCount >= SceneLightCount) {
 
-		throw std::invalid_argument("The current shader supports up to nine Point/Spot Lights.");
+		throw std::invalid_argument("現在のシェーダーで使える点光源とスポットライトは合計9個までです。");
 
 	}
 
@@ -372,15 +293,13 @@ void SceneLightManager::ValidateLightCount(
 /// </summary>
 /// <param name="lightId">対象LightのRuntime ID</param>
 /// <returns>検索したLightを返す。</returns>
-SceneLightManager::RuntimeLight& SceneLightManager::FindLight(std::uint64_t lightId) {
+SceneLightManager::RuntimeLight &SceneLightManager::FindLight(std::uint64_t lightId) {
 
-	const auto iterator = std::find_if(
-		m_lights.begin(),
-		m_lights.end(),
-		[lightId](const RuntimeLight& light) { return light.id == lightId; });
+	const auto iterator = std::find_if(m_lights.begin(), m_lights.end(),
+	                                   [lightId](const RuntimeLight &light) { return light.id == lightId; });
 	if (iterator == m_lights.end()) {
 
-		throw std::runtime_error("Light resource was not found.");
+		throw std::runtime_error("ライトのリソースが見つかりません。");
 
 	}
 	return *iterator;
@@ -391,16 +310,13 @@ SceneLightManager::RuntimeLight& SceneLightManager::FindLight(std::uint64_t ligh
 /// Directional Lightを検索する。
 /// </summary>
 /// <returns>検索したDirectional Lightを返す。</returns>
-const SceneLightManager::RuntimeLight* SceneLightManager::FindDirectionalLight() const{
+const SceneLightManager::RuntimeLight *SceneLightManager::FindDirectionalLight() const {
 
-	const auto iterator = std::find_if(
-		m_lights.begin(),
-		m_lights.end(),
-		[](const RuntimeLight& light) {
+	const auto iterator = std::find_if(m_lights.begin(), m_lights.end(), [](const RuntimeLight &light) {
 
-				return light.enabled && light.light.type == LightType::Directional;
+		return light.enabled && light.light.type == LightType::Directional;
 
-		});
+	});
 	return iterator != m_lights.end() ? &*iterator : nullptr;
 
 }

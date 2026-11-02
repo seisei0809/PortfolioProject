@@ -1,0 +1,86 @@
+{
+  "name": "orb_shell",
+  "loop": true,
+  "emitter": {
+    "count": 128,
+    "phaseSpread": true
+  },
+  "render": {
+    "color": [
+      0.0,
+      1.0,
+      1.0,
+      1.0
+    ],
+    "texture": "Textures/fairy.png",
+    "headSize": 0.14,
+    "headBrightness": 5.0,
+    "trailEnabled": true,
+    "trailSampleCount": 4,
+    "trailSize": 0.1,
+    "trailBrightness": 3.0
+  },
+  "states": [
+    {
+      "name": "grow",
+      "motion": "sphere",
+      "ease": "easeOutCubic",
+      "duration": 0.3,
+      "next": "full",
+      "localPosition": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "radius": 0.9,
+      "spread": 0.45,
+      "angularSpeed": 4.0,
+      "noiseStrength": 0.05,
+      "noiseSpeed": 2.0,
+      "transitions": [
+        {
+          "flag": "throw",
+          "next": "fly"
+        }
+      ]
+    },
+    {
+      "name": "full",
+      "motion": "sphere",
+      "ease": "linear",
+      "loop": true,
+      "localPosition": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "radius": 0.9,
+      "spread": 0.45,
+      "angularSpeed": 4.0,
+      "noiseStrength": 0.08,
+      "noiseSpeed": 2.0,
+      "transitions": [
+        {
+          "flag": "throw",
+          "next": "fly"
+        }
+      ]
+    },
+    {
+      "name": "fly",
+      "motion": "sphere",
+      "ease": "linear",
+      "loop": true,
+      "localPosition": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "radius": 0.75,
+      "spread": 0.36000000000000004,
+      "angularSpeed": 8.0,
+      "noiseStrength": 0.05,
+      "noiseSpeed": 4.0
+    }
+  ]
+}

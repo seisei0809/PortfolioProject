@@ -1,0 +1,11 @@
+{
+  "slashAttack": "flyingSlash",
+  "leapSeconds": 1.1,
+  "leapApexHeight": 6,
+  "slashDistance": 14,
+  "hiddenMargin": 5,
+  "releaseHoldSeconds": 0.2,
+  "followLookAhead": 6,
+  "dodgeLead": 1.5,
+  "waveSpeedScale": 0.4
+}

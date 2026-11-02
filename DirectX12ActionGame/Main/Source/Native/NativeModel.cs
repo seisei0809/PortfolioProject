@@ -1,4 +1,4 @@
-﻿using System.Numerics;
+using System.Numerics;
 using Seisei3DActionGame.Rendering;
 using Seisei3DActionGame.Framework;
 
@@ -21,7 +21,7 @@ internal unsafe sealed class NativeModel : IDisposable {
 
         get {
 
-            ObjectDisposedException.ThrowIf(_handle == null, this);
+            ArgumentValidation.NotDisposed(_handle == null, this);
             return _handle;
 
         }
@@ -51,7 +51,7 @@ internal unsafe sealed class NativeModel : IDisposable {
     /// <param name = "handle">Native Resourceを識別するハンドル</param>
     internal NativeModel(void* handle) {
 
-        _handle = handle != null ? handle : throw new ArgumentException("Model handle must not be null.", nameof(handle));
+        _handle = handle != null ? handle : throw new ArgumentException("モデルのハンドルにはnullを指定できません。", nameof(handle));
 
     }
     /// <summary>
@@ -60,7 +60,7 @@ internal unsafe sealed class NativeModel : IDisposable {
     /// <param name = "source">命中情報または描画Poseの取得元</param>
     internal void CopyPoseFrom(NativeModel source) {
 
-        ArgumentNullException.ThrowIfNull(source);
+        ArgumentValidation.NotNull(source);
         CoreException.ThrowIfFailed(NativeMethods.Model_CopyPoseFrom(Handle, source.Handle));
 
     }
@@ -68,14 +68,15 @@ internal unsafe sealed class NativeModel : IDisposable {
     /// 全Material Slotを共有Resourceで上書きする。
     /// </summary>
     /// <param name = "material">描画に適用するMaterial</param>
-    internal void SetMaterialForAllSlots(NativeMaterial? material) => CoreException.ThrowIfFailed(NativeMethods.Model_SetMaterialForAllSlots(Handle, material is null ? null : material.DangerousHandle));
+    internal void SetMaterialForAllSlots(NativeMaterial? material) => CoreException.ThrowIfFailed(NativeMethods.Model_SetMaterialForAllSlots(Handle,
+        material is null ? null : material.DangerousHandle));
     /// <summary>
     /// このInstanceだけ指定Slotを非表示にする。
     /// </summary>
     /// <param name = "slots">非表示にする元Slot名</param>
     internal void SetHiddenSourceSlots(IReadOnlyList<string> slots) {
 
-        using NativeUtf8String names = new(System.Text.Json.JsonSerializer.Serialize(slots));
+        using NativeUtf8String names = new(Seisei3DActionGame.Data.DataSerializer.Serialize(slots));
         CoreException.ThrowIfFailed(NativeMethods.Model_SetHiddenSourceSlots(Handle, names.Pointer));
 
     }
@@ -115,8 +116,8 @@ internal unsafe sealed class NativeModel : IDisposable {
     /// <param name = "material">描画に適用するMaterial</param>
     internal void SetMaterial(int materialSlot, NativeMaterial material) {
 
-        ArgumentOutOfRangeException.ThrowIfNegative(materialSlot);
-        ArgumentNullException.ThrowIfNull(material);
+        ArgumentValidation.Nonnegative(materialSlot);
+        ArgumentValidation.NotNull(material);
         CoreException.ThrowIfFailed(NativeMethods.Model_SetMaterial(Handle, checked((uint)materialSlot), material.DangerousHandle));
 
     }
@@ -126,7 +127,7 @@ internal unsafe sealed class NativeModel : IDisposable {
     /// <param name = "materialSlot">差し替えるModelのMaterial Slot</param>
     internal void ResetMaterial(int materialSlot) {
 
-        ArgumentOutOfRangeException.ThrowIfNegative(materialSlot);
+        ArgumentValidation.Nonnegative(materialSlot);
         CoreException.ThrowIfFailed(NativeMethods.Model_ResetMaterial(Handle, checked((uint)materialSlot)));
 
     }
@@ -139,7 +140,8 @@ internal unsafe sealed class NativeModel : IDisposable {
     /// このModelが投影デカールを受けるかを設定する。
     /// </summary>
     /// <param name="receivesDecals">投影を受けるか</param>
-    internal void SetReceivesDecals(bool receivesDecals) => CoreException.ThrowIfFailed(NativeMethods.Model_SetReceivesDecals(Handle, receivesDecals ? 1 : 0));
+    internal void SetReceivesDecals(bool receivesDecals) => CoreException.ThrowIfFailed(NativeMethods.Model_SetReceivesDecals(Handle,
+        receivesDecals ? 1 : 0));
     /// <summary>
     /// Animationを設定する。
     /// </summary>
@@ -161,7 +163,7 @@ internal unsafe sealed class NativeModel : IDisposable {
 
         if (!float.IsFinite(speed) || speed < 0.0f) {
 
-            throw new ArgumentOutOfRangeException(nameof(speed));
+            throw new ArgumentOutOfRangeException(nameof(speed), "指定された値が許容範囲外です。");
 
         }
 
@@ -176,10 +178,21 @@ internal unsafe sealed class NativeModel : IDisposable {
 
         if (!float.IsFinite(seconds) || seconds < 0) {
 
-            throw new ArgumentOutOfRangeException(nameof(seconds));
+            throw new ArgumentOutOfRangeException(nameof(seconds), "指定された値が許容範囲外です。");
 
         }
         CoreException.ThrowIfFailed(NativeMethods.Model_SetAnimationTime(Handle, seconds));
+
+    }
+    /// <summary>
+    /// Nativeの再生中Clipの時刻と尺を取得する。
+    /// </summary>
+    /// <returns>Clip内の秒と全長</returns>
+    internal AnimationClock GetAnimationClock() {
+
+        CoreAnimationClock clock;
+        CoreException.ThrowIfFailed(NativeMethods.Model_GetAnimationClock(Handle, &clock));
+        return new AnimationClock(clock.timeSeconds, clock.durationSeconds);
 
     }
     /// <summary>
@@ -221,7 +234,8 @@ internal unsafe sealed class NativeModel : IDisposable {
         ArgumentException.ThrowIfNullOrWhiteSpace(nodeName);
         using NativeUtf8String nativeNodeName = new(nodeName);
         int found = 0;
-        CoreException.ThrowIfFailed(NativeMethods.Model_SetNodeRotationOffset(Handle, nativeNodeName.Pointer, rotation.X, rotation.Y, rotation.Z, rotation.W, &found));
+        CoreException.ThrowIfFailed(NativeMethods.Model_SetNodeRotationOffset(Handle, nativeNodeName.Pointer,
+            rotation.X, rotation.Y, rotation.Z, rotation.W, &found));
         return found != 0;
 
     }
@@ -237,7 +251,7 @@ internal unsafe sealed class NativeModel : IDisposable {
 
         if (!float.IsFinite(seconds) || seconds < 0.0f) {
 
-            throw new ArgumentOutOfRangeException(nameof(seconds));
+            throw new ArgumentOutOfRangeException(nameof(seconds), "指定された値が許容範囲外です。");
 
         }
 
@@ -254,7 +268,7 @@ internal unsafe sealed class NativeModel : IDisposable {
         ArgumentException.ThrowIfNullOrWhiteSpace(targetName);
         if (!float.IsFinite(weight)) {
 
-            throw new ArgumentOutOfRangeException(nameof(weight));
+            throw new ArgumentOutOfRangeException(nameof(weight), "指定された値が許容範囲外です。");
 
         }
 
@@ -293,10 +307,10 @@ internal unsafe sealed class NativeModel : IDisposable {
     /// <param name = "weights">Morph名と適用Weightの対応表</param>
     internal void SetMorphWeights(IReadOnlyDictionary<string, float> weights) {
 
-        ArgumentNullException.ThrowIfNull(weights);
+        ArgumentValidation.NotNull(weights);
         if (weights.Count > 8) {
 
-            throw new ArgumentException("Morph target count must be at most 8.", nameof(weights));
+            throw new ArgumentException("モーフの対象数は8個以下にしてください。", nameof(weights));
 
         }
 
@@ -310,7 +324,7 @@ internal unsafe sealed class NativeModel : IDisposable {
                 ArgumentException.ThrowIfNullOrWhiteSpace(name);
                 if (!float.IsFinite(weight) || weight < 0 || weight > 1) {
 
-                    throw new ArgumentOutOfRangeException(nameof(weights));
+                    throw new ArgumentOutOfRangeException(nameof(weights), "指定された値が許容範囲外です。");
 
                 }
 

@@ -4,7 +4,7 @@ using Seisei3DActionGame.Framework;
 namespace Seisei3DActionGame.Gameplay;
 
 /// <summary>
-/// 戦闘の決着と再戦を管理する。Playerか敵が全滅したら結果を出し、Restart入力で全員を初期状態へ戻す。
+/// 戦闘の勝敗と時間を記録する。再戦の操作と画面遷移はアウトゲーム側が扱う。
 /// </summary>
 [SceneComponent("CombatSession")]
 public sealed class CombatSession : Component {
@@ -14,38 +14,32 @@ public sealed class CombatSession : Component {
     /// </summary>
     [SerializeField]
     private GameObject? player = null;
-    /// <summary>
-    /// Restart Actionを含むAction Map名を保持する。
-    /// </summary>
-    [SerializeField]
-    private string actionMap = "System";
-    /// <summary>
-    /// 再戦のAction名を保持する。
-    /// </summary>
-    [SerializeField]
-    private string restartAction = "Restart";
 
     /// <summary>
-    /// Start時に解決した戦闘者と再戦の入力をまとめて保持する。
+    /// Start時に解決した戦闘者を保持する。
     /// </summary>
-    private SessionBound? _bound;
+    private CombatSessionBindings? _bound;
 
     /// <summary>
     /// 現在の戦闘結果を取得する。
     /// </summary>
     public CombatResult Result { get; private set; }
     /// <summary>
-    /// 参照と入力を解決する。
+    /// 通常戦闘とQTE入力中の時間を取得する。演出の入力待ち・鑑賞区間とポーズは含めない。
+    /// </summary>
+    public float ElapsedSeconds { get; private set; }
+    /// <summary>
+    /// 勝敗の判定対象を解決する。
     /// </summary>
     public override void Start() {
 
-        ICombatant combatant = DataValidation.Required(player?.GetComponents<Component>().OfType<ICombatant>().SingleOrDefault(), "CombatSession.player must implement ICombatant.");
-        InputActionMap map = Input.GetActionMap(actionMap);
-        _bound = new SessionBound { Player = combatant, Restart = map.GetAction(restartAction) };
+        ICombatant combatant = DataValidation.Required(player?.GetComponents<Component>().OfType<ICombatant>().SingleOrDefault(),
+            "CombatSession.playerはICombatantを実装している必要があります。");
+        _bound = new CombatSessionBindings { Player = combatant, Bosses = Scene.GetComponents<BossController>().ToArray() };
 
     }
     /// <summary>
-    /// 決着を判定し、Restart入力で再戦する。
+    /// 各状態の計測可否を読み、通常戦闘とQTE入力中の時間・勝敗を確定する。
     /// </summary>
     /// <param name = "deltaSeconds">このFrameで進める実時間の秒数</param>
     public override void Update(float deltaSeconds) {
@@ -56,12 +50,6 @@ public sealed class CombatSession : Component {
 
         }
 
-        if (bound.Restart.WasPressedThisFrame()) {
-
-            Restart();
-            return;
-
-        }
 
         if (Result != CombatResult.Fighting || !bound.Player.IsRuntimeReady) {
 
@@ -69,6 +57,14 @@ public sealed class CombatSession : Component {
 
         }
 
+        // 演出中の計測可否は各状態が答える。操作できる入力待ちも除き、QTEの入力時間は含める。
+        if (bound.Player.IsAlive && (bound.Bosses.Length > 0
+            ? bound.Bosses.All(boss => boss.CountsBattleTime)
+            : bound.Player is not PlayerController { ControlLocked: true })) {
+
+            ElapsedSeconds += deltaSeconds;
+
+        }
         // Playerの撃破を先に見て、同じFrameに相打ちになった場合は敗北にする。
         if (!bound.Player.IsAlive) {
 
@@ -123,22 +119,7 @@ public sealed class CombatSession : Component {
         }
 
         Result = CombatResult.Fighting;
-
-    }
-
-    /// <summary>
-    /// Start時に解決した戦闘者と再戦の入力をまとめる。
-    /// </summary>
-    private sealed class SessionBound {
-
-        /// <summary>
-        /// プレイヤーの戦闘者を取得する。
-        /// </summary>
-        internal required ICombatant Player { get; init; }
-        /// <summary>
-        /// 再戦の入力を取得する。
-        /// </summary>
-        internal required InputAction Restart { get; init; }
+        ElapsedSeconds = 0;
 
     }
 

@@ -1,0 +1,14 @@
+{
+  "playOnStart": true,
+  "playOnRestart": false,
+  "startOffset": [
+    0,
+    10,
+    45
+  ],
+  "flightSeconds": 1.6,
+  "apexHeight": 40,
+  "landingTimeline": "Timelines/Boss/Orc/IntroLanding.json",
+  "landingLeadSeconds": 0.3,
+  "nameSeconds": 4
+}

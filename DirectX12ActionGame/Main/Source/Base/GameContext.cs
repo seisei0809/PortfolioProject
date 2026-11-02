@@ -1,6 +1,8 @@
 ﻿using Seisei3DActionGame.Assets;
 using Seisei3DActionGame.Native;
 using Seisei3DActionGame.UI;
+using Seisei3DActionGame.Audio;
+using Seisei3DActionGame.Rendering;
 
 namespace Seisei3DActionGame.Framework;
 
@@ -8,6 +10,11 @@ namespace Seisei3DActionGame.Framework;
 /// Core Runtime、AssetManager、SceneManager、Input、UIBoardをComponent間で共有する。
 /// </summary>
 public sealed class GameContext {
+
+    /// <summary>
+    /// 共通Sceneが所有する音の再生先を保持する。
+    /// </summary>
+    private SoundPlayer? sounds;
 
     /// <summary>
     /// Coreを取得する。
@@ -30,6 +37,48 @@ public sealed class GameContext {
     /// </summary>
     public UIBoard UIBoard { get; }
     /// <summary>
+    /// 画面を問わず短い通知を出すための共有先を取得する。
+    /// </summary>
+    public NotificationCenter Notifications { get; } = new();
+    /// <summary>
+    /// 全Sceneで共有する音量グループを取得する。
+    /// </summary>
+    public AudioMixer Audio { get; } = new();
+    /// <summary>
+    /// 共通Sceneが所有する全画面効果の再生先を取得する。
+    /// </summary>
+    public ScreenEffectController? ScreenEffects { get; internal set; }
+    /// <summary>
+    /// 共通Sceneが所有する音の再生先を取得する。
+    /// </summary>
+    public SoundPlayer? Sounds {
+
+        get => sounds;
+        internal set {
+
+            sounds = value;
+            sounds?.PauseLoops(SimulationPaused);
+
+        }
+
+    }
+    /// <summary>
+    /// UIの実時間更新を続けたまま、Nativeの戦闘シミュレーションを停止するかを取得または設定する。
+    /// </summary>
+    public bool SimulationPaused => SimulationPause.IsPaused;
+    /// <summary>
+    /// Nativeの進行を止める所有者ごとの要求を取得する。
+    /// </summary>
+    public PauseRequests SimulationPause { get; } = new();
+    /// <summary>
+    /// 起動に必要な最小表示が準備でき、Presentしてよいかを取得または設定する。
+    /// </summary>
+    public bool PresentationReady { get; set; } = true;
+    /// <summary>
+    /// 一度でもFrameをPresentしたかを取得する。最初の表示後に重い読込を始めるために使う。
+    /// </summary>
+    public bool HasPresented { get; internal set; }
+    /// <summary>
     /// Game Loop終了要求が出ているかを取得する。
     /// </summary>
     public bool ExitRequested { get; private set; }
@@ -37,9 +86,10 @@ public sealed class GameContext {
     /// <summary>
     /// 検証済みBuilderの値を、このGameContextへ固定する。
     /// </summary>
-    /// <param name = "builder">必須項目を確認した構築設定</param>
+    /// <param name = "bound">必須項目を確認した構築設定</param>
     private GameContext(BuildBound bound) {
 
+        SimulationPause.Changed += paused => Sounds?.PauseLoops(paused);
         Core = bound.Core;
         Assets = bound.Assets;
         SceneManager = bound.SceneManager;
@@ -185,7 +235,7 @@ public sealed class GameContext {
 
             }
 
-            throw new InvalidOperationException("GameContext.Builder missing: " + string.Join(", ", MissingItems()));
+            throw new InvalidOperationException("GameContext.Builderの必須設定が不足しています: " + string.Join(", ", MissingItems()));
 
         }
         /// <summary>

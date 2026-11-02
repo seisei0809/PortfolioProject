@@ -24,19 +24,19 @@ public sealed class PlayerElementLight : Component {
     /// <summary>
     /// Start時に解決したプレイヤーと照明をまとめて保持する。
     /// </summary>
-    private ElementLightBound? _bound;
+    private PlayerElementLightBindings? _bound;
 
     /// <summary>
     /// 追従先と照明を検証し、読み込み中の照明を止める。
     /// </summary>
     public override void Start() {
 
-        PlayerController playerController = player.RequireComponent<PlayerController>("PlayerElementLight.player requires PlayerController.");
-        PointLight light = GameObject.RequireComponent<PointLight>("PlayerElementLight requires PointLight.");
+        PlayerController playerController = player.RequireComponent<PlayerController>("PlayerElementLight.playerにはPlayerControllerが必要です。");
+        PointLight light = GameObject.RequireComponent<PointLight>("PlayerElementLightにはPointLightが必要です。");
         SettingsValidation.Number(height, "PlayerElementLight.height", 0.0f, inclusiveMinimum: false);
 
         light.Enabled = false;
-        _bound = new ElementLightBound { Player = playerController, Light = light };
+        _bound = new PlayerElementLightBindings { Player = playerController, Light = light };
 
     }
     /// <summary>
@@ -77,22 +77,6 @@ public sealed class PlayerElementLight : Component {
             bound.Light.Enabled = false;
 
         }
-
-    }
-
-    /// <summary>
-    /// Start時に解決したプレイヤーと照明をまとめる。
-    /// </summary>
-    private sealed class ElementLightBound {
-
-        /// <summary>
-        /// 属性色と位置を読むプレイヤーを取得する。
-        /// </summary>
-        internal required PlayerController Player { get; init; }
-        /// <summary>
-        /// プレイヤーの足元に置く照明を取得する。
-        /// </summary>
-        internal required PointLight Light { get; init; }
 
     }
 

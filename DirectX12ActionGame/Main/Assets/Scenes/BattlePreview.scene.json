@@ -1,0 +1,362 @@
+{
+  "name": "BattlePreview",
+  "gameObjects": [
+    // 森林の背景を表示・非表示に切り替えるグループ
+    {
+      "name": "ForestPreviewVariant",
+      "components": [
+        {
+          "type": "PreviewVariant",
+          "id": "forest",
+          "objects": [
+            "forest-stage",
+            "forest-ground"
+          ]
+        }
+      ]
+    },
+    // 練習場の背景を表示・非表示に切り替えるグループ
+    {
+      "name": "TutorialPreviewVariant",
+      "components": [
+        {
+          "type": "PreviewVariant",
+          "id": "tutorial",
+          "objects": [
+            "preview-training-ground",
+            "preview-training-wall-north",
+            "preview-training-wall-south",
+            "preview-training-wall-east",
+            "preview-training-wall-west",
+            "preview-tutorial-sky"
+          ]
+        }
+      ]
+    },
+    // 太陽に相当する平行光
+    {
+      "name": "DirectionalLight",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          49.39,
+          -90.17,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "components": [
+        {
+          "type": "DirectionalLight",
+          "color": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "intensity": 1.5,
+          "ambient": [
+            1,
+            1,
+            1,
+            1
+          ]
+        }
+      ]
+    },
+    // 森林の空・霧と草木の配置
+    {
+      "id": "forest-stage",
+      "name": "ForestStage",
+      "components": [
+        {
+          "type": "SceneEnvironment",
+          "settings": "Environments/ForestArena.environment.json"
+        },
+        {
+          "type": "StaticModelInstances",
+          "layout": "Environments/ForestArena.instances.json",
+          "staticTransform": true,
+          "positionOffset": [
+            0,
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    // 森林の地面の見た目
+    {
+      "id": "forest-ground",
+      "name": "ForestGround",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "components": [
+        {
+          "type": "StaticModelRenderer",
+          "model": "Models/Forest/ForestArena.json",
+          "staticTransform": true
+        }
+      ]
+    },
+    // タイトル背景に映すUnityChan
+    {
+      "id": "preview-player",
+      "name": "PreviewPlayer",
+      "transform": {
+        "position": [
+          0,
+          0.711577,
+          -6
+        ],
+        "rotation": [
+          0,
+          270,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "components": [
+        {
+          "type": "RiggedModelRenderer",
+          "model": "Models/UnityChanSSU/Model.json",
+          "animation": "Idle",
+          "morphTargets": true,
+          "sway": true,
+          "receivesDecals": false
+        }
+      ]
+    },
+    // 背景演出に使うオーク
+    {
+      "id": "preview-boss",
+      "name": "PreviewBoss",
+      "transform": {
+        "position": [
+          0,
+          2.54936,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          4.4,
+          4.4,
+          4.4
+        ]
+      },
+      "components": [
+        {
+          "type": "RiggedModelRenderer",
+          "model": "Models/OrcBoss/Model.json",
+          "animation": "Idle",
+          "morphTargets": false,
+          "receivesDecals": false
+        }
+      ]
+    },
+    // メニュー背景を映すカメラ
+    {
+      "id": "preview-camera",
+      "name": "PreviewCamera",
+      "transform": {
+        "position": [
+          -12,
+          5,
+          -14
+        ],
+        "rotation": [
+          10,
+          30,
+          0
+        ]
+      },
+      "components": [
+        {
+          "type": "Camera",
+          "fovY": 48,
+          "near": 0.1,
+          "far": 220
+        }
+      ]
+    },
+    // タイトルの人物とステージ風景のカメラ演出
+    {
+      "name": "PreviewDirector",
+      "components": [
+        {
+          "type": "BattlePreviewDirector",
+          "player": "preview-player",
+          "boss": "preview-boss",
+          "camera": "preview-camera"
+        }
+      ]
+    },
+    // 背景用の練習場の白い床
+    {
+      "id": "preview-training-ground",
+      "name": "preview-training-ground",
+      "transform": {
+        "position": [
+          0,
+          -0.5,
+          0
+        ],
+        "scale": [
+          50,
+          1,
+          50
+        ]
+      },
+      "components": [
+        {
+          "type": "StaticModelRenderer",
+          "model": "Models/Ground.json",
+          "material": "Materials/TrainingWhite.material.json",
+          "staticTransform": true
+        }
+      ]
+    },
+    // 背景用の練習場の北側の白い壁
+    {
+      "id": "preview-training-wall-north",
+      "name": "preview-training-wall-north",
+      "transform": {
+        "position": [
+          0,
+          2,
+          24
+        ],
+        "scale": [
+          50,
+          4,
+          1
+        ]
+      },
+      "components": [
+        {
+          "type": "StaticModelRenderer",
+          "model": "Models/Ground.json",
+          "material": "Materials/TrainingWhite.material.json",
+          "staticTransform": true
+        }
+      ]
+    },
+    // 背景用の練習場の南側の白い壁
+    {
+      "id": "preview-training-wall-south",
+      "name": "preview-training-wall-south",
+      "transform": {
+        "position": [
+          0,
+          2,
+          -24
+        ],
+        "scale": [
+          50,
+          4,
+          1
+        ]
+      },
+      "components": [
+        {
+          "type": "StaticModelRenderer",
+          "model": "Models/Ground.json",
+          "material": "Materials/TrainingWhite.material.json",
+          "staticTransform": true
+        }
+      ]
+    },
+    // 背景用の練習場の東側の白い壁
+    {
+      "id": "preview-training-wall-east",
+      "name": "preview-training-wall-east",
+      "transform": {
+        "position": [
+          24,
+          2,
+          0
+        ],
+        "scale": [
+          1,
+          4,
+          50
+        ]
+      },
+      "components": [
+        {
+          "type": "StaticModelRenderer",
+          "model": "Models/Ground.json",
+          "material": "Materials/TrainingWhite.material.json",
+          "staticTransform": true
+        }
+      ]
+    },
+    // 背景用の練習場の西側の白い壁
+    {
+      "id": "preview-training-wall-west",
+      "name": "preview-training-wall-west",
+      "transform": {
+        "position": [
+          -24,
+          2,
+          0
+        ],
+        "scale": [
+          1,
+          4,
+          50
+        ]
+      },
+      "components": [
+        {
+          "type": "StaticModelRenderer",
+          "model": "Models/Ground.json",
+          "material": "Materials/TrainingWhite.material.json",
+          "staticTransform": true
+        }
+      ]
+    },
+    // ステージ選択に映す練習場の青空
+    {
+      "id": "preview-tutorial-sky",
+      "name": "TutorialPreviewSky",
+      "components": [
+        {
+          "type": "SceneEnvironment",
+          "settings": "Environments/Tutorial.environment.json"
+        }
+      ]
+    }
+  ]
+}

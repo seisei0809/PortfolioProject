@@ -1,0 +1,13 @@
+{
+  "sweep": 15,
+  "overhead": 22,
+  "spin": 9,
+  "stomp": 14,
+  "leapSlam": 24,
+  "leapRing": 12,
+  "chargeRush": 14,
+  "chargeScoop": 14,
+  "burst": 16,
+  "clashFail": 18,
+  "flyingSlash": 35
+}

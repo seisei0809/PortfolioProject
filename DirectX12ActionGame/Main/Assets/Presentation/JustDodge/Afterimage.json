@@ -1,0 +1,17 @@
+{
+  "intervalSeconds": 0.1,
+  "maximumCount": 8,
+  "fadeSeconds": 0.8,
+  "material": "Materials/JustDodgeAfterimage.material.json",
+  "neonColor": [
+    0,
+    1,
+    1
+  ],
+  "bodyOpacity": 0.35,
+  "rimStrength": 3,
+  "rimPower": 3,
+  "stripeSpacingPixels": 12,
+  "stripeSpeedPixelsPerSecond": 240,
+  "blendMode": "Transparent"
+}

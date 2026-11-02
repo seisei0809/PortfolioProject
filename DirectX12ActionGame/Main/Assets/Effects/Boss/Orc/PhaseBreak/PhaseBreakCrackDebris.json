@@ -1,0 +1,54 @@
+{
+  "name": "phase_break_crack_debris",
+  "loop": false,
+  "emitter": {
+    "count": 30,
+    "phaseSpread": true
+  },
+  "render": {
+    "color": [
+      1.0,
+      0.9,
+      0.6,
+      1.0
+    ],
+    "texture": "Textures/fairy.png",
+    "headSize": 0.08,
+    "headBrightness": 2.0,
+    "trailEnabled": true,
+    "trailSampleCount": 6,
+    "trailSize": 0.025,
+    "trailBrightness": 1.5
+  },
+  "states": [
+    {
+      "name": "fling",
+      "motion": "relative",
+      "ease": "easeOutCubic",
+      "duration": 0.3,
+      "next": "fall",
+      "localPosition": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "spread": 1.8,
+      "noiseStrength": 0.05,
+      "noiseSpeed": 4.0
+    },
+    {
+      "name": "fall",
+      "motion": "relative",
+      "ease": "easeInOutSine",
+      "duration": 0.5,
+      "localPosition": [
+        0.0,
+        -0.9,
+        0.0
+      ],
+      "spread": 1.8,
+      "noiseStrength": 0.05,
+      "noiseSpeed": 4.0
+    }
+  ]
+}

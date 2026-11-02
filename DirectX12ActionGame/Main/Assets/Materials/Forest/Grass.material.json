@@ -3,7 +3,7 @@
     "builtin": "Phong"
   },
   "textures": {
-    "base": "Models/Forest/Textures/Grass.png"
+    "base": "Models/Forest/Textures/grass.png"
   },
   "parameters": {
     "DiffuseColor": [

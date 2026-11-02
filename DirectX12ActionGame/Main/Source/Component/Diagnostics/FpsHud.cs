@@ -1,5 +1,4 @@
-﻿using Seisei3DActionGame.Gameplay;
-using System.Diagnostics;
+﻿using System.Diagnostics;
 using Seisei3DActionGame.Framework;
 using Seisei3DActionGame.Rendering;
 
@@ -18,7 +17,17 @@ public sealed class FpsHud : Component {
     private float intervalSeconds = 1.0f;
 
     /// <summary>
-    /// 同じObjectの文字表示を保持する。
+    /// パネル中央へ配置した文字Objectを保持する。
+    /// </summary>
+    [SerializeField]
+    private GameObject? label = null;
+
+    /// <summary>
+    /// 同じObjectの黒い背景を保持する。
+    /// </summary>
+    private SpriteRenderer? _background;
+    /// <summary>
+    /// 子Objectの文字表示を保持する。
     /// </summary>
     private TextRenderer? _text;
     /// <summary>
@@ -31,13 +40,33 @@ public sealed class FpsHud : Component {
     private int _frameCount;
 
     /// <summary>
-    /// 表示先と更新間隔を検証し、最初の計測を開始する。
+    /// 外部の設定画面から渡された表示許可を保持する。
+    /// </summary>
+    private bool displayEnabled;
+
+    /// <summary>
+    /// FPSの表示を有効にするかを取得または設定する。画面側が保存済み設定を渡す。
+    /// </summary>
+    public bool DisplayEnabled {
+
+        get => displayEnabled;
+        set {
+
+            displayEnabled = value;
+            GameObject.Active = value;
+
+        }
+
+    }
+    /// <summary>
+    /// 表示が初めて有効になった時、表示先と更新間隔を検証して計測を開始する。
     /// </summary>
     public override void Start() {
 
         SettingsValidation.Number(intervalSeconds, "FpsHud.intervalSeconds", 0.0f, inclusiveMinimum: false);
 
-        _text = GameObject.RequireComponent<TextRenderer>("FpsHud requires TextRenderer on the same GameObject.");
+        _background = GameObject.RequireComponent<SpriteRenderer>("FpsHudと同じGameObjectへSpriteRendererを付けてください。");
+        _text = label.RequireComponent<TextRenderer>("FpsHud.labelにはTextRendererが必要です。");
         ResetSample();
 
     }
@@ -47,6 +76,24 @@ public sealed class FpsHud : Component {
     /// <param name="deltaSeconds">ゲーム更新時間。上限補正や減速を含むためFPS計算には使用しない。</param>
     public override void LateUpdate(float deltaSeconds) {
 
+        // 設定から表示を切り替え、非表示中は古い数値を残さない。
+        bool show = DisplayEnabled && _text?.IsReady == true;
+        if (_background is not null) {
+
+            _background.Visible = show;
+
+        }
+        if (_text is not null) {
+
+            _text.Visible = show;
+
+        }
+        if (!show) {
+
+            ResetSample();
+            return;
+
+        }
         long now = Stopwatch.GetTimestamp();
         ++_frameCount;
         double elapsed = Stopwatch.GetElapsedTime(_sampleStarted, now).TotalSeconds;
@@ -70,6 +117,20 @@ public sealed class FpsHud : Component {
     protected override void OnActiveStateChanged(bool active) {
 
         base.OnActiveStateChanged(active);
+        if (!active) {
+
+            if (_background is not null) {
+
+                _background.Visible = false;
+
+            }
+            if (_text is not null) {
+
+                _text.Visible = false;
+
+            }
+
+        }
         ResetSample();
 
     }

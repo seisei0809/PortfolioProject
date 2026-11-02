@@ -21,12 +21,12 @@ public:
 	/// <summary>
 	/// Effekseer SystemのCopyを禁止する。
 	/// </summary>
-	EffekseerSystem(const EffekseerSystem&) = delete;
+	EffekseerSystem(const EffekseerSystem &) = delete;
 	/// <summary>
 	/// Effekseer SystemのCopy代入を禁止する。
 	/// </summary>
 	/// <returns>この関数はdeleteされており呼び出せない。</returns>
-	EffekseerSystem& operator=(const EffekseerSystem&) = delete;
+	EffekseerSystem &operator=(const EffekseerSystem &) = delete;
 	/// <summary>
 	/// RendererのDeviceとCommand Queueを使ってManagerとRendererを構築する。
 	/// </summary>
@@ -35,12 +35,8 @@ public:
 	/// <param name="frameBufferCount">同時に飛ぶFrame数（Swap Chainのバッファ数）</param>
 	/// <param name="colorFormat">描画先HDR Scene Colorの形式</param>
 	/// <param name="depthFormat">Depth Testに使うDepth Bufferの形式</param>
-	void Initialize(
-		ID3D12Device* device,
-		ID3D12CommandQueue* commandQueue,
-		std::uint32_t frameBufferCount,
-		DXGI_FORMAT colorFormat,
-		DXGI_FORMAT depthFormat);
+	void Initialize(ID3D12Device *device, ID3D12CommandQueue *commandQueue, std::uint32_t frameBufferCount,
+	                DXGI_FORMAT colorFormat, DXGI_FORMAT depthFormat);
 	/// <summary>
 	/// 再生中のEffectとLoad済みAssetをすべて解放する。GPUが使い終わった後に呼ぶ。
 	/// </summary>
@@ -55,46 +51,42 @@ public:
 	/// </summary>
 	/// <param name="assetPath">Pack内のEffect File Path（.efkefcまたは.efk）</param>
 	/// <param name="magnification">Effect全体へ掛ける読込時の拡大率</param>
-	/// <returns>Effect Asset ID</returns>
-	std::uint32_t LoadEffect(const std::filesystem::path& assetPath, float magnification);
+	/// <returns>エフェクト素材の識別子</returns>
+	std::uint32_t LoadEffect(const std::filesystem::path &assetPath, float magnification);
 	/// <summary>
 	/// Effect Assetの参照を1つ手放す。参照が無くなればCacheから外す。再生中のInstanceは終わるまで残る。
 	/// </summary>
-	/// <param name="effectId">LoadEffectで得たEffect Asset ID</param>
+	/// <param name="effectId">LoadEffectで得たエフェクト素材の識別子</param>
 	void ReleaseEffect(std::uint32_t effectId);
 	/// <summary>
 	/// Effectを再生する。
 	/// </summary>
-	/// <param name="effectId">LoadEffectで得たEffect Asset ID</param>
+	/// <param name="effectId">LoadEffectで得たエフェクト素材の識別子</param>
 	/// <param name="position">World空間の再生位置</param>
 	/// <param name="rotationDegrees">X・Y・Z軸のEuler角（度）</param>
 	/// <param name="scale">X・Y・Zの拡大率</param>
 	/// <param name="speed">再生速度（1で通常）</param>
 	/// <returns>再生Instance ID</returns>
-	std::int32_t Play(
-		std::uint32_t effectId,
-		const DirectX::XMFLOAT3& position,
-		const DirectX::XMFLOAT3& rotationDegrees,
-		const DirectX::XMFLOAT3& scale,
-		float speed);
+	std::int32_t Play(std::uint32_t effectId, const DirectX::XMFLOAT3 &position,
+	                  const DirectX::XMFLOAT3 &rotationDegrees, const DirectX::XMFLOAT3 &scale, float speed);
 	/// <summary>
 	/// 再生Instanceの位置を設定する。
 	/// </summary>
 	/// <param name="instanceId">Play で得た再生Instance ID</param>
 	/// <param name="position">World空間の位置</param>
-	void SetLocation(std::int32_t instanceId, const DirectX::XMFLOAT3& position);
+	void SetLocation(std::int32_t instanceId, const DirectX::XMFLOAT3 &position);
 	/// <summary>
 	/// 再生InstanceのEuler角を設定する。
 	/// </summary>
 	/// <param name="instanceId">Play で得た再生Instance ID</param>
 	/// <param name="rotationDegrees">X・Y・Z軸のEuler角（度）</param>
-	void SetRotation(std::int32_t instanceId, const DirectX::XMFLOAT3& rotationDegrees);
+	void SetRotation(std::int32_t instanceId, const DirectX::XMFLOAT3 &rotationDegrees);
 	/// <summary>
 	/// 再生Instanceの拡大率を設定する。
 	/// </summary>
 	/// <param name="instanceId">Play で得た再生Instance ID</param>
 	/// <param name="scale">X・Y・Zの拡大率</param>
-	void SetScale(std::int32_t instanceId, const DirectX::XMFLOAT3& scale);
+	void SetScale(std::int32_t instanceId, const DirectX::XMFLOAT3 &scale);
 	/// <summary>
 	/// 再生Instanceの再生速度を設定する。
 	/// </summary>
@@ -135,12 +127,8 @@ public:
 	/// <param name="viewportHeight">Viewportの縦幅</param>
 	/// <param name="frameIndex">GPU完了待ち済みのBack Buffer番号。対応する頂点・定数・Descriptorを再利用する</param>
 	/// <returns>Effectを描画しCommand List状態を書き換えた場合はtrue</returns>
-	bool Draw(
-		ID3D12GraphicsCommandList* commandList,
-		const CoreCameraData& camera,
-		std::uint32_t viewportWidth,
-		std::uint32_t viewportHeight,
-		std::uint32_t frameIndex);
+	bool Draw(ID3D12GraphicsCommandList *commandList, const CoreCameraData &camera, std::uint32_t viewportWidth,
+	          std::uint32_t viewportHeight, std::uint32_t frameIndex);
 
 private:
 	struct Implementation;

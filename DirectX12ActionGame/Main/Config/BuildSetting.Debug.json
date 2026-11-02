@@ -1,5 +1,6 @@
 {
-  "windowTitle": "Seisei 3D Action Game",
+  "windowTitle": "ECREVIA",
+  "windowIcon": "Textures/UI/title_icon.png",
   "windowWidth": 1280,
   "windowHeight": 720,
   "referenceWidth": 1280,
@@ -9,7 +10,7 @@
   "backBufferCount": 2,
   "shadowMapSize": 1536,
   "assetPack": "GameAssets.pack",
-  "scene": "Scenes/BossBattle.scene.json",
+  "scene": "Scenes/DefaultScene.scene.json",
   "inputActions": "Input/InputActions.json",
   "physics": {
     "gravity": [
@@ -21,10 +22,10 @@
   },
   "rendering": {
     "clearColor": [
-      0.0,
-      0.0,
-      0.1,
-      1.0
+      0,
+      0,
+      0,
+      1
     ],
     "normalMappingEnabled": true,
     "gpuInstancingEnabled": true,
@@ -44,6 +45,6 @@
     "directionalShadowNearZ": 0.1,
     "directionalShadowFarZ": 240.0,
     "debugUiEnabled": true,
-    "physicsDebugDrawEnabled": true
+    "physicsDebugDrawEnabled": false
   }
 }

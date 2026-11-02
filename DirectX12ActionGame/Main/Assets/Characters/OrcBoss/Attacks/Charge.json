@@ -1,0 +1,11 @@
+{
+  "id": "charge",
+  "type": "timeline",
+  "timeline": "Timelines/Boss/Orc/ChargeRush.json",
+  "startRange": 40,
+  "maxStartAngle": 60,
+  "minRange": 5,
+  "requiresFreeMovement": true,
+  "recoveryScale": 1,
+  "showAreaIndicators": false
+}

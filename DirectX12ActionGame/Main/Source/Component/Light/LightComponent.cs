@@ -1,5 +1,4 @@
-﻿using Seisei3DActionGame.Gameplay;
-using System.Numerics;
+﻿using System.Numerics;
 using Seisei3DActionGame.Framework;
 using Seisei3DActionGame.Native;
 
@@ -36,7 +35,7 @@ public abstract class LightComponent : Component {
 
             if (!float.IsFinite(value.X) || !float.IsFinite(value.Y) || !float.IsFinite(value.Z) || value.X < 0 || value.Y < 0 || value.Z < 0) {
 
-                throw new ArgumentOutOfRangeException(nameof(value));
+                throw new ArgumentOutOfRangeException(nameof(value), "指定された値が許容範囲外です。");
 
             }
 
@@ -57,7 +56,7 @@ public abstract class LightComponent : Component {
 
             if (!float.IsFinite(value) || value < 0) {
 
-                throw new ArgumentOutOfRangeException(nameof(value));
+                throw new ArgumentOutOfRangeException(nameof(value), "指定された値が許容範囲外です。");
 
             }
             intensity = value;
@@ -136,7 +135,7 @@ public abstract class LightComponent : Component {
         ValidateColor(ambient, nameof(AmbientColor));
         SettingsValidation.Number(intensity, "light.intensity", 0.0f);
 
-        Vector3 direction = Camera.CalculateForward(GameObject.Transform.Rotation);
+        Vector3 direction = GameMath.DirectionFromEuler(GameObject.Transform.Rotation);
         float[] position = GameObject.Transform.Position;
         CoreLightData data = new() {
 
@@ -170,8 +169,8 @@ public abstract class LightComponent : Component {
     /// <param name = "name">ValidateColorで検索・設定する名前</param>
     private static void ValidateColor(float[] color, string name) {
 
-        SettingsValidation.Require(color.Length == 4, name, "four values required");
-        SettingsValidation.Require(color.All(value => float.IsFinite(value)), name, "four finite values required");
+        SettingsValidation.Require(color.Length == 4, name, "四つの値を指定してください。");
+        SettingsValidation.Require(color.All(value => float.IsFinite(value)), name, "四つの有限値を指定してください。");
 
     }
 

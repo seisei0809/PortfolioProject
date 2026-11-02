@@ -26,15 +26,15 @@ public sealed class EffekseerSpawner : Component {
     /// <summary>
     /// 再生中のEffectを古い順に保持する。上限・追い出し・解放の共通処理を使う。
     /// </summary>
-    private readonly ActiveEffectBook<ActiveEffect> _active = new();
+    private readonly ActiveEffectBook<ActiveEffekseerEffect> _active = new();
 
     /// <summary>
     /// 事前読み込み対象のEffectを読み込む。
     /// </summary>
     public override void Start() {
 
-        SettingsValidation.NotNull(preload, "effekseerSpawner.preload", "preload settings required");
-        SettingsValidation.Require(maximumActive > 0, "effekseerSpawner.maximumActive", "positive maximumActive required");
+        SettingsValidation.NotNull(preload, "effekseerSpawner.preload", "先読みの設定を指定してください。");
+        SettingsValidation.Require(maximumActive > 0, "effekseerSpawner.maximumActive", "maximumActiveには正の値を指定してください。");
 
         foreach (string effect in preload) {
 
@@ -49,7 +49,7 @@ public sealed class EffekseerSpawner : Component {
     /// <param name = "deltaSeconds">経過秒数</param>
     public override void Update(float deltaSeconds) {
 
-        foreach (ActiveEffect active in _active.Entries) {
+        foreach (ActiveEffekseerEffect active in _active.Entries) {
 
             // 行動に付くEffectは所有者と同じ時計で止め、減速中に演出だけ先に消えないようにする。
             if (active.LifetimeRemaining > 0.0f) {
@@ -87,10 +87,10 @@ public sealed class EffekseerSpawner : Component {
     /// <param name = "deltaSeconds">経過秒数</param>
     public override void LateUpdate(float deltaSeconds) {
 
-        IReadOnlyList<ActiveEffect> entries = _active.Entries;
+        IReadOnlyList<ActiveEffekseerEffect> entries = _active.Entries;
         for (int index = entries.Count - 1; index >= 0; --index) {
 
-            ActiveEffect active = entries[index];
+            ActiveEffekseerEffect active = entries[index];
             // 所有者の移動とNative Animationが確定した後で、今回描画する位置へ一度だけ合わせる。
             if (active.Owner is { IsRuntimeReady: true } owner && active.Instance.IsPlaying) {
 
@@ -109,7 +109,8 @@ public sealed class EffekseerSpawner : Component {
 
                 if (active.Bone.Length > 0 || active.Attach) {
 
-                    active.Instance.SetRotation(new Vector3(active.Rotation.X, active.Rotation.Y + GameMath.YawDegreesOf(forward) - active.SpawnYaw, active.Rotation.Z));
+                    active.Instance.SetRotation(new Vector3(active.Rotation.X,
+                        active.Rotation.Y + GameMath.YawDegreesOf(forward) - active.SpawnYaw, active.Rotation.Z));
 
                 }
 
@@ -199,13 +200,13 @@ public sealed class EffekseerSpawner : Component {
         float speed = request.Speed;
         if (!float.IsFinite(scale) || scale <= 0.0f) {
 
-            throw new ArgumentOutOfRangeException(nameof(request), "request.Scale must be finite and positive.");
+            throw new ArgumentOutOfRangeException(nameof(request), "request.Scaleには正の有限値を指定してください。");
 
         }
 
         if (!float.IsFinite(speed) || speed < 0.0f) {
 
-            throw new ArgumentOutOfRangeException(nameof(request), "request.Speed must be finite and not negative.");
+            throw new ArgumentOutOfRangeException(nameof(request), "request.Speedには0以上の有限値を指定してください。");
 
         }
 
@@ -244,8 +245,9 @@ public sealed class EffekseerSpawner : Component {
 
         }
 
-        EffekseerInstance instance = asset.Play(position, request.RotationDegrees, new Vector3(scale) * (request.Stretch ?? Vector3.One), appliedSpeed);
-        _active.Add(new ActiveEffect {
+        EffekseerInstance instance = asset.Play(position, request.RotationDegrees,
+            new Vector3(scale) * (request.Stretch ?? Vector3.One), appliedSpeed);
+        _active.Add(new ActiveEffekseerEffect {
             Instance = instance,
             Owner = owner,
             Attach = request.Attach,
@@ -279,56 +281,9 @@ public sealed class EffekseerSpawner : Component {
 
         Transform transform = owner.GameObject.Transform;
         Vector3 scaled = new(local.X * transform.Scale[0], local.Y * transform.Scale[1], local.Z * transform.Scale[2]);
-        position = transform.GetPosition() + Vector3.Transform(scaled, Matrix4x4.CreateRotationY(GameMath.DegreesToRadians(transform.Rotation[1])));
+        position = transform.GetPosition() + Vector3.Transform(scaled,
+            Matrix4x4.CreateRotationY(GameMath.DegreesToRadians(transform.Rotation[1])));
         return true;
-
-    }
-
-    /// <summary>
-    /// 再生中のEffectと、追従・時間倍率の状態。
-    /// </summary>
-    private sealed class ActiveEffect {
-
-        /// <summary>
-        /// 再生中のInstanceを取得する。
-        /// </summary>
-        public required EffekseerInstance Instance { get; init; }
-        /// <summary>
-        /// Effectを出したCharacterを取得する。いなければnull。
-        /// </summary>
-        public Character? Owner { get; init; }
-        /// <summary>
-        /// 所有者へ追従するかを取得する。
-        /// </summary>
-        public bool Attach { get; init; }
-        /// <summary>
-        /// 追従時の所有者基準Offset（右・上・前）を取得する。
-        /// </summary>
-        public Vector3 LocalOffset { get; init; }
-        /// <summary>
-        /// 生成時に指定されたEuler角、度を取得する。
-        /// </summary>
-        public Vector3 Rotation { get; init; }
-        /// <summary>
-        /// 生成時の所有者のY軸角、度を取得する。
-        /// </summary>
-        public float SpawnYaw { get; init; }
-        /// <summary>
-        /// 時間倍率を掛ける前の再生速度を取得する。
-        /// </summary>
-        public float BaseSpeed { get; init; }
-        /// <summary>
-        /// Effectへ設定済みの再生速度を取得または設定する。
-        /// </summary>
-        public float AppliedSpeed { get; set; }
-        /// <summary>
-        /// 追従する骨の名前を取得または設定する。空なら骨には追従しない。
-        /// </summary>
-        public string Bone { get; set; } = string.Empty;
-        /// <summary>
-        /// 止めるまでの所有者の残り行動秒数を取得または設定する。0以下なら寿命を設けない。
-        /// </summary>
-        public float LifetimeRemaining { get; set; }
 
     }
 

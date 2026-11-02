@@ -1,0 +1,10 @@
+{
+  "shader": {
+    "custom": "Shaders/DeathTransitionPixelShader.cso"
+  },
+  "textures": {},
+  "parameters": {
+    "CustomFloat0": 0,
+    "CustomFloat1": 0
+  }
+}

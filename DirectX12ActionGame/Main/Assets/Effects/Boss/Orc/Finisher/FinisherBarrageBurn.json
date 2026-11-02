@@ -1,0 +1,40 @@
+{
+  "name": "finisher_barrage_burn",
+  "loop": true,
+  "emitter": {
+    "count": 4,
+    "phaseSpread": true
+  },
+  "render": {
+    "texture": "Textures/fairy.png",
+    "color": [
+      1,
+      0,
+      0,
+      1
+    ],
+    "trailEnabled": true,
+    "headSize": 0.22,
+    "headBrightness": 6,
+    "trailSampleCount": 40,
+    "trailSize": 0.05,
+    "trailBrightness": 6
+  },
+  "states": [
+    {
+      "name": "flight",
+      "motion": "sphere",
+      "ease": "linear",
+      "loop": true,
+      "localPosition": [
+        0,
+        0,
+        0
+      ],
+      "radius": 0.15,
+      "angularSpeed": 3,
+      "noiseStrength": 0,
+      "noiseSpeed": 1
+    }
+  ]
+}

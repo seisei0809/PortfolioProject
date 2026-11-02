@@ -1,4 +1,4 @@
-﻿using System.Numerics;
+using System.Numerics;
 
 namespace Seisei3DActionGame.Framework;
 
@@ -78,10 +78,12 @@ internal sealed class GamepadAnalogInputControl : IInputControl {
 
         return _source switch {
 
-            GamepadAnalogSource.LeftStick => new InputControlSample(0.0f, ApplyRadialDeadzone(state.LeftStick, _deadzone), false, false, false),
+            GamepadAnalogSource.LeftStick => new InputControlSample(0.0f, ApplyRadialDeadzone(state.LeftStick,
+                _deadzone), false, false, false),
             GamepadAnalogSource.LeftStickX => CreateSignedAxisSample(ApplyRadialDeadzone(state.LeftStick, _deadzone).X),
             GamepadAnalogSource.LeftStickY => CreateSignedAxisSample(ApplyRadialDeadzone(state.LeftStick, _deadzone).Y),
-            GamepadAnalogSource.RightStick => new InputControlSample(0.0f, ApplyRadialDeadzone(state.RightStick, _deadzone), false, false, false),
+            GamepadAnalogSource.RightStick => new InputControlSample(0.0f, ApplyRadialDeadzone(state.RightStick,
+                _deadzone), false, false, false),
             GamepadAnalogSource.RightStickX => CreateSignedAxisSample(ApplyRadialDeadzone(state.RightStick, _deadzone).X),
             GamepadAnalogSource.RightStickY => CreateSignedAxisSample(ApplyRadialDeadzone(state.RightStick, _deadzone).Y),
             GamepadAnalogSource.LeftTrigger => CreateAxisSample(state.LeftTrigger, _deadzone),
@@ -127,6 +129,7 @@ internal sealed class GamepadAnalogInputControl : IInputControl {
     /// </summary>
     /// <param name = "value">符号付き1D値</param>
     /// <returns>Axis Sampleを返す。</returns>
-    private static InputControlSample CreateSignedAxisSample(float value) => new(Math.Clamp(value, -1.0f, 1.0f), Vector2.Zero, false, false, false);
+    private static InputControlSample CreateSignedAxisSample(float value) => new(Math.Clamp(value, -1.0f, 1.0f),
+        Vector2.Zero, false, false, false);
 
 }

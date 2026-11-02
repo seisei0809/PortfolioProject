@@ -1,0 +1,118 @@
+{
+  "neutralExpression": "neutral",
+  "fadeInSeconds": 0.08,
+  "fadeOutSeconds": 0.15,
+  "blinkMorph": [
+    "Head_EyeCloseA_L",
+    "Head_EyeCloseA_R"
+  ],
+  "blinkIntervalSeconds": [
+    2.5,
+    4
+  ],
+  "blinkSeconds": 0.15,
+  "closedExpressions": [
+    "pain",
+    "down",
+    "joy"
+  ],
+  "expressions": {
+    "neutral": {
+      "Head_Mth_Wide": 0.1
+    },
+    "focus": {
+      "Head_BR_Anger_L": 0.3,
+      "Head_BR_Anger_R": 0.3,
+      "Head_EyeCloseA_L": 0.1,
+      "Head_EyeCloseA_R": 0.1
+    },
+    "attack": {
+      "Head_BR_Anger_L": 0.5,
+      "Head_BR_Anger_R": 0.5,
+      "Head_EyeCloseA_L": 0.1,
+      "Head_EyeCloseA_R": 0.1,
+      "Head_Mth_A": 0.3
+    },
+    "strain": {
+      "Head_BR_Anger_L": 0.8,
+      "Head_BR_Anger_R": 0.8,
+      "Head_EyeCloseA_L": 0.3,
+      "Head_EyeCloseA_R": 0.3,
+      "Head_Mth_I": 0.3
+    },
+    "shout": {
+      "Head_BR_Anger_L": 0.5,
+      "Head_BR_Anger_R": 0.5,
+      "Head_Mth_A": 0.8
+    },
+    "fierce": {
+      "Head_BR_Anger_L": 1.0,
+      "Head_BR_Anger_R": 1.0,
+      "Head_EyeCloseA_L": 0.35,
+      "Head_EyeCloseA_R": 0.35,
+      "Head_Mth_I": 0.5
+    },
+    "roar": {
+      "Head_BR_Anger_L": 1.0,
+      "Head_BR_Anger_R": 1.0,
+      "Head_EyeCloseA_L": 0.2,
+      "Head_EyeCloseA_R": 0.2,
+      "Head_Mth_A": 1.0
+    },
+    "smirk": {
+      "Head_EyeCloseA_L": 0.3,
+      "Head_EyeCloseA_R": 0.3,
+      "Head_Mth_Niya_L": 0.5,
+      "Head_Mth_Niya_R": 0.1
+    },
+    "lift": {
+      "Head_EyeSupp_L": 0.3,
+      "Head_EyeSupp_R": 0.3,
+      "Head_Mth_O": 0.3
+    },
+    "grin": {
+      "Head_EyeCloseA_L": 0.3,
+      "Head_EyeCloseA_R": 0.3,
+      "Head_Mth_RaughB": 0.8
+    },
+    "cool": {
+      "Head_BR_Anger_L": 0.3,
+      "Head_BR_Anger_R": 0.3,
+      "Head_EyeCloseA_L": 0.3,
+      "Head_EyeCloseA_R": 0.3
+    },
+    "joy": {
+      "Head_EyeCloseB_L": 1,
+      "Head_EyeCloseB_R": 1,
+      "Head_Mth_RaughB": 1
+    },
+    "pain": {
+      "Head_BR_Sad_L": 0.5,
+      "Head_BR_Sad_R": 0.5,
+      "Head_EyeCloseA_L": 1,
+      "Head_EyeCloseA_R": 1,
+      "Head_Mth_A": 0.8
+    },
+    "down": {
+      "Head_BR_Sad_L": 0.3,
+      "Head_BR_Sad_R": 0.3,
+      "Head_EyeCloseA_L": 1,
+      "Head_EyeCloseA_R": 1,
+      "Head_Mth_A": 0.3
+    }
+  },
+  "states": {
+    "neutral": "neutral",
+    "focus": "focus",
+    "attack": "attack",
+    "heavy": "strain",
+    "strain": "strain",
+    "shout": "shout",
+    "smirk": "smirk",
+    "lift": "lift",
+    "pain": "pain",
+    "down": "down",
+    "grin": "grin",
+    "cool": "cool"
+  }
+}

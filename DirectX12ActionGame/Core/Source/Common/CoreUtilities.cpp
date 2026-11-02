@@ -18,11 +18,7 @@ void CheckHResult(HRESULT result, std::string_view operation) {
 	}
 
 	std::ostringstream message;
-	message
-		<< operation
-		<< " failed with HRESULT 0x"
-		<< std::hex
-		<< static_cast<unsigned long>(result);
+	message << operation << "が失敗しました。HRESULT: 0x" << std::hex << static_cast<unsigned long>(result);
 	throw std::runtime_error(message.str());
 
 }
@@ -41,10 +37,7 @@ void CheckWin32Result(BOOL succeeded, std::string_view operation) {
 	}
 
 	std::ostringstream message;
-	message
-		<< operation
-		<< " failed with Win32 error "
-		<< GetLastError();
+	message << operation << "が失敗しました。Win32エラー: " << GetLastError();
 	throw std::runtime_error(message.str());
 
 }
@@ -56,10 +49,9 @@ void CheckWin32Result(BOOL succeeded, std::string_view operation) {
 /// <returns>ASCII英字を小文字化した文字列を返す。</returns>
 std::string ToLowerAscii(std::string text) {
 
-	for (char& character : text) {
+	for (char &character : text) {
 
-		character = static_cast<char>(
-			std::tolower(static_cast<unsigned char>(character)));
+		character = static_cast<char>(std::tolower(static_cast<unsigned char>(character)));
 
 	}
 
@@ -81,37 +73,25 @@ std::wstring Utf8ToWideString(std::string_view text) {
 	}
 	if (text.size() > static_cast<std::size_t>(std::numeric_limits<int>::max())) {
 
-		throw std::runtime_error("UTF-8 text is too long.");
+		throw std::runtime_error("UTF-8の文字列が長すぎます。");
 
 	}
 
 	const int sourceLength = static_cast<int>(text.size());
-	const int destinationLength = MultiByteToWideChar(
-		CP_UTF8,
-		MB_ERR_INVALID_CHARS,
-		text.data(),
-		sourceLength,
-		nullptr,
-		0);
+	const int destinationLength =
+	    MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, text.data(), sourceLength, nullptr, 0);
 	if (destinationLength <= 0) {
 
-		throw std::runtime_error("UTF-8 to UTF-16 conversion failed.");
+		throw std::runtime_error("UTF-8からUTF-16への変換に失敗しました。");
 
 	}
 
-	std::wstring destination(
-		static_cast<std::size_t>(destinationLength),
-		L'\0');
-	const int convertedLength = MultiByteToWideChar(
-		CP_UTF8,
-		MB_ERR_INVALID_CHARS,
-		text.data(),
-		sourceLength,
-		destination.data(),
-		destinationLength);
+	std::wstring destination(static_cast<std::size_t>(destinationLength), L'\0');
+	const int convertedLength = MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, text.data(), sourceLength,
+	                                                destination.data(), destinationLength);
 	if (convertedLength != destinationLength) {
 
-		throw std::runtime_error("UTF-8 to UTF-16 conversion failed.");
+		throw std::runtime_error("UTF-8からUTF-16への変換に失敗しました。");
 
 	}
 
@@ -133,41 +113,25 @@ std::string WideStringToUtf8(std::wstring_view text) {
 	}
 	if (text.size() > static_cast<std::size_t>(std::numeric_limits<int>::max())) {
 
-		throw std::runtime_error("UTF-16 text is too long.");
+		throw std::runtime_error("UTF-16の文字列が長すぎます。");
 
 	}
 
 	const int sourceLength = static_cast<int>(text.size());
-	const int destinationLength = WideCharToMultiByte(
-		CP_UTF8,
-		WC_ERR_INVALID_CHARS,
-		text.data(),
-		sourceLength,
-		nullptr,
-		0,
-		nullptr,
-		nullptr);
+	const int destinationLength =
+	    WideCharToMultiByte(CP_UTF8, WC_ERR_INVALID_CHARS, text.data(), sourceLength, nullptr, 0, nullptr, nullptr);
 	if (destinationLength <= 0) {
 
-		throw std::runtime_error("UTF-16 to UTF-8 conversion failed.");
+		throw std::runtime_error("UTF-16からUTF-8への変換に失敗しました。");
 
 	}
 
-	std::string destination(
-		static_cast<std::size_t>(destinationLength),
-		'\0');
-	const int convertedLength = WideCharToMultiByte(
-		CP_UTF8,
-		WC_ERR_INVALID_CHARS,
-		text.data(),
-		sourceLength,
-		destination.data(),
-		destinationLength,
-		nullptr,
-		nullptr);
+	std::string destination(static_cast<std::size_t>(destinationLength), '\0');
+	const int convertedLength = WideCharToMultiByte(CP_UTF8, WC_ERR_INVALID_CHARS, text.data(), sourceLength,
+	                                                destination.data(), destinationLength, nullptr, nullptr);
 	if (convertedLength != destinationLength) {
 
-		throw std::runtime_error("UTF-16 to UTF-8 conversion failed.");
+		throw std::runtime_error("UTF-16からUTF-8への変換に失敗しました。");
 
 	}
 
@@ -176,7 +140,7 @@ std::string WideStringToUtf8(std::wstring_view text) {
 }
 
 /// <summary>
-/// UTF-8 TextをSDF Glyph処理で使うUnicode Code Point列へDecodeする。
+/// UTF-8 TextをSDF Glyph処理で使うUnicodeのコードポイント列へDecodeする。
 /// </summary>
 /// <param name="text">設定または変換する文字列</param>
 /// <returns>文字列変換結果を返す。</returns>
@@ -186,39 +150,32 @@ std::u32string Utf8ToUtf32(std::string_view text) {
 	std::u32string codePoints;
 	codePoints.reserve(wideText.size());
 
-	for (std::size_t characterIndex = 0;
-		characterIndex < wideText.size();
-		++characterIndex) {
+	for (std::size_t characterIndex = 0; characterIndex < wideText.size(); ++characterIndex) {
 
-		const std::uint32_t firstCodeUnit = static_cast<std::uint16_t>(
-			wideText[characterIndex]);
+		const std::uint32_t firstCodeUnit = static_cast<std::uint16_t>(wideText[characterIndex]);
 		if (firstCodeUnit >= 0xD800 && firstCodeUnit <= 0xDBFF) {
 
 			if (characterIndex + 1 >= wideText.size()) {
 
-				throw std::runtime_error("UTF-16 surrogate pair is incomplete.");
+				throw std::runtime_error("UTF-16のサロゲートペアが途中で途切れています。");
 
 			}
 
-			const std::uint32_t secondCodeUnit = static_cast<std::uint16_t>(
-				wideText[++characterIndex]);
+			const std::uint32_t secondCodeUnit = static_cast<std::uint16_t>(wideText[++characterIndex]);
 			if (secondCodeUnit < 0xDC00 || secondCodeUnit > 0xDFFF) {
 
-				throw std::runtime_error("UTF-16 surrogate pair is invalid.");
+				throw std::runtime_error("UTF-16のサロゲートペアが不正です。");
 
 			}
 
-			const std::uint32_t codePoint =
-				0x10000 +
-				((firstCodeUnit - 0xD800) << 10) +
-				(secondCodeUnit - 0xDC00);
+			const std::uint32_t codePoint = 0x10000 + ((firstCodeUnit - 0xD800) << 10) + (secondCodeUnit - 0xDC00);
 			codePoints.push_back(static_cast<char32_t>(codePoint));
 			continue;
 
 		}
 		if (firstCodeUnit >= 0xDC00 && firstCodeUnit <= 0xDFFF) {
 
-			throw std::runtime_error("UTF-16 surrogate pair is invalid.");
+			throw std::runtime_error("UTF-16のサロゲートペアが不正です。");
 
 		}
 
@@ -246,10 +203,10 @@ std::filesystem::path PathFromUtf8(std::string_view text) {
 /// </summary>
 /// <param name="path">対象ResourceのPath</param>
 /// <returns>文字列変換結果を返す。</returns>
-std::string PathToUtf8(const std::filesystem::path& path) {
+std::string PathToUtf8(const std::filesystem::path &path) {
 
 	return WideStringToUtf8(path.native());
 
 }
 
-}
+} // namespace CoreUtilities

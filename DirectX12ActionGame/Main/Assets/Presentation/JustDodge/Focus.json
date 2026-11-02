@@ -1,0 +1,27 @@
+{
+  "includeOwner": true,
+  "includeLockedTarget": true,
+  "enemyRadius": 12,
+  "ownerAppearance": "owner",
+  "opponentAppearance": "opponent",
+  "appearances": {
+    "owner": {
+      "restoreBody": true,
+      "retainedSceneSlots": [
+        "Shirt",
+        "HoodieBackLED"
+      ],
+      "overlayOffsetsPixels": [
+        0
+      ],
+      "overlayMaterial": "Materials/TimeStopPlayer.material.json"
+    },
+    "opponent": {
+      "restoreBody": false,
+      "retainedSceneSlots": [],
+      "overlayLayer": "Scene",
+      "overlayOffsetsPixels": [],
+      "overlayMaterial": "Materials/TimeStopEnemy.material.json"
+    }
+  }
+}

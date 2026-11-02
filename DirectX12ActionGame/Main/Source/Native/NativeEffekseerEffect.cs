@@ -19,7 +19,7 @@ internal unsafe sealed class NativeEffekseerEffect : IDisposable {
 
         get {
 
-            ObjectDisposedException.ThrowIf(_handle == null, this);
+            ArgumentValidation.NotDisposed(_handle == null, this);
             return _handle;
 
         }
@@ -32,7 +32,7 @@ internal unsafe sealed class NativeEffekseerEffect : IDisposable {
     /// <param name = "handle">対象Native ResourceのHandle</param>
     internal NativeEffekseerEffect(void* handle) {
 
-        _handle = handle != null ? handle : throw new ArgumentException("Effekseer effect handle must not be null.", nameof(handle));
+        _handle = handle != null ? handle : throw new ArgumentException("Effekseerエフェクトのハンドルにはnullを指定できません。", nameof(handle));
 
     }
 

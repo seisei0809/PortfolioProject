@@ -1,0 +1,22 @@
+{
+  "id": "flyingSlash",
+  "type": "flyingSlash",
+  "timeline": "Timelines/Boss/Orc/FlyingSlash.json",
+  "startRange": 60,
+  "recoveryScale": 1,
+  "minRange": 0,
+  "maxStartAngle": 180,
+  "requiresFreeMovement": true,
+  "flyingSlash": {
+    "windupTimeline": "Timelines/Boss/Orc/LeapStart.json",
+    "flightSeconds": 1.1,
+    "apexHeight": 8,
+    "edgeMargin": 1,
+    "animationSpeed": 1,
+    "waveEffect": "Effekseer/Boss/Orc/boss_flying_slash.efkefc",
+    "waveScale": 2.5,
+    "waveEffectSeconds": 1.8,
+    "visualHeight": 5.75
+  },
+  "showAreaIndicators": false
+}

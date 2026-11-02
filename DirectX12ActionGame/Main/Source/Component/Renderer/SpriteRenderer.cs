@@ -1,5 +1,4 @@
-﻿using Seisei3DActionGame.Gameplay;
-using System.Numerics;
+﻿using System.Numerics;
 using Seisei3DActionGame.Framework;
 using Seisei3DActionGame.Native;
 using Seisei3DActionGame.UI;
@@ -10,23 +9,13 @@ namespace Seisei3DActionGame.Rendering;
 /// SpriteRendererの描画状態と対応するNative Resourceを管理する。
 /// </summary>
 [SceneComponent("SpriteRenderer")]
-public sealed class SpriteRenderer : Component {
+public sealed class SpriteRenderer : Component, IScenePreparation {
 
     /// <summary>
     /// Texture Asset Pathを保持する。
     /// </summary>
     [SerializeField]
     private string texture = string.Empty;
-    /// <summary>
-    /// UI Positionを保持する。
-    /// </summary>
-    [SerializeField]
-    private float[] position = [0.0f, 0.0f];
-    /// <summary>
-    /// UI Sizeを保持する。
-    /// </summary>
-    [SerializeField]
-    private float[] size = [100.0f, 100.0f];
     /// <summary>
     /// Sprite Colorを保持する。
     /// </summary>
@@ -43,10 +32,21 @@ public sealed class SpriteRenderer : Component {
     [SerializeField]
     private bool visible = true;
     /// <summary>
-    /// UI Anchorを保持する。
+    /// 元画像の端を保つ9分割描画を有効にするかを保持する。
     /// </summary>
     [SerializeField]
-    private UIAnchor anchor = UIAnchor.TopLeft;
+    private bool sliced;
+    /// <summary>
+    /// 左・上・右・下の固定領域を元画像のPixelで保持する。
+    /// </summary>
+    [SerializeField]
+    private float[] sliceBorders = [0, 0, 0, 0];
+    /// <summary>
+    /// UI基準座標1単位に対応する元画像のPixel数を保持する。
+    /// </summary>
+    [SerializeField]
+    private float pixelsPerUnit = 1.0f;
+
     /// <summary>
     /// 扇形の切り取りを有効にするかを保持する。無効なら全体を表示する。
     /// </summary>
@@ -57,22 +57,52 @@ public sealed class SpriteRenderer : Component {
     private float radialFill = 1.0f;
 
     /// <summary>
+    /// 同じObjectのUI配置部品を保持する。配置の正本はこの部品に限定する。
+    /// </summary>
+    private RectTransform? rect;
+
+    /// <summary>
     /// native Spriteを保持する。
     /// </summary>
     private NativeSprite? _nativeSprite;
 
     /// <summary>
-    /// Anchorからの表示位置（UIの基準解像度での座標、スプライトの左上）を取得または設定する。
+    /// 親子の矩形配置を取得する。空間配置と描画状態を分けて更新する。
     /// </summary>
-    public Vector2 Position { get => new(position[0], position[1]); set { position[0] = value.X; position[1] = value.Y; } }
+    public RectTransform Layout => rect ??= GameObject.RequireComponent<RectTransform>("UIの描画部品と同じGameObjectへRectTransformを付けてください。");
+    /// <summary>
+    /// Sceneの表示開始に必要な準備が完了したかを取得する。
+    /// </summary>
+    bool IScenePreparation.IsPrepared => IsReady;
+
+    /// <summary>
+    /// 親のアンカーから自身のピボットまでの距離を取得または設定する。
+    /// </summary>
+    public Vector2 Position { get => Layout.Position; set => Layout.Position = value; }
     /// <summary>
     /// 表示サイズ（UIの基準解像度での幅と高さ）を取得または設定する。0以下は最小値へ丸める。
     /// </summary>
-    public Vector2 Size { get => new(size[0], size[1]); set { size[0] = MathF.Max(value.X, 0.01f); size[1] = MathF.Max(value.Y, 0.01f); } }
+    public Vector2 Size {
+
+        get => Layout.Resolve(GameObject.Scene!.LayoutBoard).Size;
+        set {
+
+            Vector2 clamped = Vector2.Max(new Vector2(0.01f), value);
+            if (!float.IsFinite(clamped.X) || !float.IsFinite(clamped.Y)) {
+
+                throw new ArgumentOutOfRangeException(nameof(value), "指定された値が許容範囲外です。");
+
+            }
+            Layout.SetSize(clamped, GameObject.Scene!.LayoutBoard);
+
+        }
+
+    }
     /// <summary>
     /// 色（RGBA）を取得または設定する。
     /// </summary>
-    public Vector4 Color { get => new(color[0], color[1], color[2], color[3]); set { color[0] = value.X; color[1] = value.Y; color[2] = value.Z; color[3] = value.W; } }
+    public Vector4 Color { get => new(color[0], color[1], color[2],
+        color[3]); set { color[0] = value.X; color[1] = value.Y; color[2] = value.Z; color[3] = value.W; } }
     /// <summary>
     /// 描画するかを取得または設定する。
     /// </summary>
@@ -80,15 +110,27 @@ public sealed class SpriteRenderer : Component {
     /// <summary>
     /// 扇形の切り取りを有効にするかを取得または設定する。無効な時は全体を表示する。
     /// </summary>
-    public bool RadialFillEnabled { get => radialFillEnabled; set => radialFillEnabled = value; }
+    public bool RadialFillEnabled { get => radialFillEnabled; set { if (value && sliced) { throw new InvalidOperationException("円形の塗りとスライス描画は併用できません。"); } radialFillEnabled = value; } }
+    /// <summary>
+    /// 9分割描画を有効にするかを取得または設定する。扇形の切り取りとは併用しない。
+    /// </summary>
+    public bool Sliced { get => sliced; set { if (value && radialFillEnabled) { throw new InvalidOperationException("円形の塗りとスライス描画は併用できません。"); } sliced = value; } }
+    /// <summary>
+    /// 左・上・右・下の固定領域を元画像のPixelで取得または設定する。画像の内側に中央を残すこと。
+    /// </summary>
+    public Vector4 SliceBorders { get => new(sliceBorders[0], sliceBorders[1], sliceBorders[2],
+        sliceBorders[3]); set { if (!float.IsFinite(value.X) || !float.IsFinite(value.Y) || !float.IsFinite(value.Z) || !float.IsFinite(value.W) || value.X < 0 || value.Y < 0 || value.Z < 0 || value.W < 0) { throw new ArgumentOutOfRangeException(nameof(value),
+        "スライスの境界幅には0以上の有限値を指定してください。"); } sliceBorders = [value.X, value.Y, value.Z, value.W]; } }
+    /// <summary>
+    /// UI基準座標1単位あたりの元画像のPixel数を取得または設定する。固定領域も画面解像度に合わせて拡大する。
+    /// </summary>
+    public float PixelsPerUnit { get => pixelsPerUnit; set { if (!float.IsFinite(value) || value <= 0) { throw new ArgumentOutOfRangeException(nameof(value),
+        "PixelsPerUnitには正の有限値を指定してください。"); } pixelsPerUnit = value; } }
     /// <summary>
     /// 扇形の切り取りで表示する割合（0から1）を取得または設定する。12時を0として時計回りに測る。有限な0から1以外は拒否する。
     /// </summary>
-    public float RadialFill { get => radialFill; set { if (!float.IsFinite(value) || value < 0.0f || value > 1.0f) { throw new ArgumentOutOfRangeException(nameof(value), "RadialFill must be a finite value from 0 to 1."); } radialFill = value; } }
-    /// <summary>
-    /// 表示内容の更新・読込を続けたまま、演出中の描画参加を切り替える。
-    /// </summary>
-    public bool PresentationVisible { get; set; } = true;
+    public float RadialFill { get => radialFill; set { if (!float.IsFinite(value) || value < 0.0f || value > 1.0f) { throw new ArgumentOutOfRangeException(nameof(value),
+        "RadialFillには0から1の有限値を指定してください。"); } radialFill = value; } }
 
     /// <summary>
     /// Readyかどうかを取得する。
@@ -166,19 +208,43 @@ public sealed class SpriteRenderer : Component {
     }
 
     /// <summary>
-    /// コードから追加するSpriteの、Textureと配置の基準と描画順を設定する。Component追加時のcallbackから、Startより前に呼ぶ。
+    /// 未開始の複製へ素材と描画設定をコピーし、Native Resourceは個別に準備する。
     /// </summary>
-    /// <param name="textureAsset">Texture Asset Path。空なら単色の矩形</param>
-    /// <param name="uiAnchor">UIの配置基準</param>
-    /// <param name="drawLayer">描画順。大きいほど手前</param>
-    internal void Configure(string textureAsset, UIAnchor uiAnchor, float drawLayer) {
+    /// <param name="source">非表示の見本</param>
+    internal void CopyConfigurationFrom(SpriteRenderer source) {
 
-        texture = textureAsset;
-        anchor = uiAnchor;
-        layer = drawLayer;
+        if (IsRuntimeStarted) {
+
+            throw new InvalidOperationException("Spriteの設定はStartより前にコピーしてください。");
+
+        }
+        texture = source.texture;
+        color = (float[])source.color.Clone();
+        layer = source.layer;
+        visible = source.visible;
+        sliced = source.sliced;
+        sliceBorders = (float[])source.sliceBorders.Clone();
+        pixelsPerUnit = source.pixelsPerUnit;
+        radialFillEnabled = source.radialFillEnabled;
+        radialFill = source.radialFill;
+        Enabled = source.Enabled;
 
     }
+    /// <summary>
+    /// 生成した表示を開始する前に、定義が指定する素材へ差し替える。
+    /// </summary>
+    /// <param name="path">TextureのAsset Path</param>
+    internal void ConfigureTexture(string path) {
 
+        if (IsRuntimeStarted) {
+
+            throw new InvalidOperationException("テクスチャはStartより前に設定してください。");
+
+        }
+        ArgumentException.ThrowIfNullOrWhiteSpace(path);
+        texture = path;
+
+    }
     /// <summary>
     /// Native Dataを生成する。
     /// </summary>
@@ -186,12 +252,14 @@ public sealed class SpriteRenderer : Component {
 
         // 生成に必要な設定を確定し、Runtime Resourceを組み立てる。
         (uint clientWidth, uint clientHeight) = Core.GetClientSize();
-        (float x, float y) = UIBoard.ScalePosition(position[0], position[1], clientWidth, clientHeight, anchor);
-        (float width, float height) = UIBoard.ScaleSize(size[0], size[1], clientWidth, clientHeight);
+        UIRect bounds = Layout.Resolve(UIBoard);
+        (float x, float y) = UIBoard.ScalePosition(bounds.Position.X, bounds.Position.Y, clientWidth, clientHeight);
+        Vector2 resolvedSize = bounds.Size;
+        (float width, float height) = UIBoard.ScaleSize(MathF.Max(1, resolvedSize.X), MathF.Max(1, resolvedSize.Y), clientWidth, clientHeight);
         CoreSpriteData data = new() {
 
             layer = layer,
-            visible = visible && PresentationVisible && IsEffectivelyActive ? 1 : 0
+            visible = visible && IsEffectivelyActive && resolvedSize.X > 0 && resolvedSize.Y > 0 ? 1 : 0
 
         };
         data.position[0] = x;
@@ -204,6 +272,16 @@ public sealed class SpriteRenderer : Component {
         data.color[3] = color[3];
         data.radialFillEnabled = radialFillEnabled ? 1 : 0;
         data.radialFill = radialFill;
+        // 端の大きさは残量では変えず、基準解像度と素材のPixel密度だけで決める。
+        (float scaleX, float scaleY) = UIBoard.ScaleSize(1, 1, clientWidth, clientHeight);
+        data.sliced = sliced ? 1 : 0;
+        for (int index = 0; index < 4; ++index) {
+
+            data.sliceBorders[index] = sliceBorders[index];
+
+        }
+        data.sliceScale[0] = scaleX / pixelsPerUnit;
+        data.sliceScale[1] = scaleY / pixelsPerUnit;
         return data;
 
     }
@@ -212,12 +290,13 @@ public sealed class SpriteRenderer : Component {
     /// </summary>
     private void Validate() {
 
-        SettingsValidation.Require(position.Length == 2, "SpriteRenderer.position", "two values required");
-        SettingsValidation.Require(size.Length == 2, "SpriteRenderer.size", "two values required");
-        SettingsValidation.Require(color.Length == 4, "SpriteRenderer.color", "four values required");
-        SettingsValidation.Require(size.All(value => float.IsFinite(value) && value > 0.0f), "SpriteRenderer.size", "positive finite values required");
-        SettingsValidation.Require(position.All(value => float.IsFinite(value)), "SpriteRenderer.position", "finite values required");
-        SettingsValidation.Require(color.All(value => float.IsFinite(value)), "SpriteRenderer.color", "finite values required");
+        SettingsValidation.Require(sliceBorders.Length == 4 && sliceBorders.All(value => float.IsFinite(value) && value >= 0),
+            "SpriteRenderer.sliceBorders", "四辺のピクセル幅には0以上の有限値を指定してください。");
+        SettingsValidation.Require(float.IsFinite(pixelsPerUnit) && pixelsPerUnit > 0, "SpriteRenderer.pixelsPerUnit",
+            "正の有限値を指定してください。");
+        SettingsValidation.Require(!sliced || !radialFillEnabled, "SpriteRenderer.sliced", "円形の塗りとは併用できません。");
+        SettingsValidation.Require(color.Length == 4, "SpriteRenderer.color", "四つの値を指定してください。");
+        SettingsValidation.Require(color.All(value => float.IsFinite(value)), "SpriteRenderer.color", "各要素に有限値を指定してください。");
 
     }
 

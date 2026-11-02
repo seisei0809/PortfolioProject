@@ -1,14 +1,8 @@
-﻿using Seisei3DActionGame.Gameplay;
 using Seisei3DActionGame.Native;
 using System.Numerics;
 using Seisei3DActionGame.Framework;
 
 namespace Seisei3DActionGame.Physics;
-
-/// <summary>
-/// Raycastの1Hit分のPosition、Normal、Distance、Collision IDを保持する。
-/// </summary>
-public readonly record struct RaycastHit(Vector3 Position, Vector3 Normal, float Distance, uint CollisionId);
 /// <summary>
 /// 他Componentから1本ずつRayを発射するためのPhysX Scene Query設定を保持する。
 /// </summary>
@@ -55,31 +49,36 @@ public sealed class Raycast : Component {
     /// 指定OriginからDirectionへRayを発射し、最も近いBlocking Hitを返す。
     /// RayのOrigin / Direction / Distanceは呼出し側Componentが1本ごとに指定する。
     /// </summary>
-    /// <param name = "origin">Ray Origin</param>
+    /// <param name = "origin">レイの始点</param>
     /// <param name = "direction">Ray Direction。内部でNormalizeする。</param>
-    /// <param name = "distance">Ray Maximum Distance</param>
+    /// <param name = "distance">レイが届く最大距離</param>
     /// <param name = "hit">Hit時のPosition、Normal、Distance、Collision ID</param>
     /// <returns>Hitした場合はtrueを返す。</returns>
     public bool Cast(Vector3 origin, Vector3 direction, float distance, out RaycastHit hit) {
 
         if (!IsFinite(origin) || !IsFinite(direction) || !float.IsFinite(distance) || distance <= 0.0f) {
 
-            throw new ArgumentOutOfRangeException(nameof(distance), "Raycast origin/direction must be finite and distance must be positive.");
+            throw new ArgumentOutOfRangeException(nameof(distance),
+                "レイの始点と方向には有限値を、距離には正の値を指定してください。");
 
         }
 
-        SettingsValidation.Require(PhysicsCollisionLayers.IsValid(collisionLayer), "Raycast.collisionLayer", "gameplay layer range required");
-        SettingsValidation.Require(PhysicsCollisionLayers.IsValid(collisionMask), "Raycast.collisionMask", "gameplay layer range required");
+        SettingsValidation.Require(PhysicsCollisionLayers.IsValid(collisionLayer), "Raycast.collisionLayer",
+            "ゲーム用レイヤーの範囲で指定してください。");
+        SettingsValidation.Require(PhysicsCollisionLayers.IsValid(collisionMask), "Raycast.collisionMask", "ゲーム用レイヤーの範囲で指定してください。");
 
         float directionLengthSquared = direction.LengthSquared();
         if (!float.IsFinite(directionLengthSquared) || directionLengthSquared <= float.Epsilon) {
 
-            throw new ArgumentException("Raycast direction must have a non-zero length.", nameof(direction));
+            throw new ArgumentException("レイの方向ベクトルの長さを0にすることはできません。", nameof(direction));
 
         }
 
         Vector3 normalizedDirection = direction / MathF.Sqrt(directionLengthSquared);
-        (bool Hit, Vector3 Position, Vector3 Normal, float Distance, uint CollisionId) result = Core.RaycastPhysics(new PhysicsRay() { Origin = origin, Direction = normalizedDirection, Distance = distance, CollisionLayer = collisionLayer, CollisionMask = collisionMask, CollisionId = collisionId, IgnoredCollisionIds = ignoredCollisionIds, HitTriggers = hitTriggers, HitStatic = hitStatic, HitDynamic = hitDynamic });
+        (bool Hit, Vector3 Position, Vector3 Normal, float Distance, uint CollisionId) result = Core.RaycastPhysics(new PhysicsRay() { Origin = origin,
+            Direction = normalizedDirection, Distance = distance, CollisionLayer = collisionLayer,
+            CollisionMask = collisionMask, CollisionId = collisionId, IgnoredCollisionIds = ignoredCollisionIds,
+            HitTriggers = hitTriggers, HitStatic = hitStatic, HitDynamic = hitDynamic });
         hit = result.Hit ? new RaycastHit(result.Position, result.Normal, result.Distance, result.CollisionId) : default;
         return result.Hit;
 

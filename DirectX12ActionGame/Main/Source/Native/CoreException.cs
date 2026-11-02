@@ -17,7 +17,7 @@ public sealed class CoreException : Exception {
     /// </summary>
     /// <param name = "result">API呼出しの成功・失敗結果</param>
     /// <param name = "message">Coreから取得したUTF-8 Error Message</param>
-    internal CoreException(CoreResult result, string message) : base($"{message} (CoreResult: {result})") {
+    internal CoreException(CoreResult result, string message) : base($"{message}（Coreの結果: {result}）") {
 
         Result = result;
 
@@ -47,7 +47,7 @@ public sealed class CoreException : Exception {
         uint requiredSize = NativeMethods.Core_GetLastError(null, 0);
         if (requiredSize <= 1) {
 
-            return "Core operation failed.";
+            return "Coreの処理に失敗しました。";
 
         }
 

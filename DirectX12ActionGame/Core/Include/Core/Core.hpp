@@ -163,6 +163,12 @@ public:
 	/// <returns>設定後の同じCoreBuilderを返す。</returns>
 	CORE_API CoreBuilder& SetWindowTitle(const std::string& titleUtf8);
 	/// <summary>
+	/// Window Iconに使うPack内PNGを指定する。空文字なら既定表示を使う。
+	/// </summary>
+	/// <param name="logicalPathUtf8">Pack内のPNG Path</param>
+	/// <returns>設定後の同じCoreBuilderを返す。</returns>
+	CORE_API CoreBuilder& SetWindowIcon(const std::string& logicalPathUtf8);
+	/// <summary>
 	/// Window Sizeを設定する。
 	/// </summary>
 	/// <param name="width">対象の横幅</param>

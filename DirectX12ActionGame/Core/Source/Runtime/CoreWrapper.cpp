@@ -7,7 +7,7 @@ namespace Seisei3D {
 namespace {
 
 // Expected Core Api Versionを保持する。
-constexpr std::uint32_t ExpectedCoreApiVersion = 30;
+constexpr std::uint32_t ExpectedCoreApiVersion = 38;
 
 /// <summary>
 /// Last Errorを読み取る。
@@ -18,7 +18,7 @@ std::string ReadLastError() {
 	const std::uint32_t requiredSize = Core_GetLastError(nullptr, 0);
 	if (requiredSize <= 1) {
 
-		return "Core operation failed.";
+		return "Coreの処理に失敗しました。";
 
 	}
 
@@ -43,23 +43,20 @@ void CheckResult(CoreResult result) {
 
 }
 
-}
+} // namespace
 
 /// <summary>
 /// 公開C++ APIからC ABI HandleをRAIIで所有するPImpl Wrapper。
 /// </summary>
 class Core::Implementation {
-
 public:
 	/// <summary>
 	/// Implementationを初期化する。
 	/// </summary>
 	/// <param name="coreHandle">操作対象CoreのOpaque Handle</param>
-	explicit Implementation(CoreHandle coreHandle)
-		: handle(coreHandle) {
+	explicit Implementation(CoreHandle coreHandle) : handle(coreHandle) {
 
 	}
-
 	/// <summary>
 	/// Implementationを破棄する。
 	/// </summary>
@@ -78,8 +75,7 @@ public:
 /// C ABI Handleを所有するPImplからCoreを構築する。
 /// </summary>
 /// <param name="implementation">PImplが所有する内部実装</param>
-Core::Core(std::unique_ptr<Implementation> implementation)
-	: m_implementation(std::move(implementation)) {
+Core::Core(std::unique_ptr<Implementation> implementation) : m_implementation(std::move(implementation)) {
 
 }
 
@@ -91,13 +87,13 @@ Core::~Core() = default;
 /// Coreの所有権を移す。
 /// </summary>
 /// <param name="other">Move元のCore</param>
-Core::Core(Core&& other) noexcept = default;
+Core::Core(Core &&other) noexcept = default;
 /// <summary>
 /// Coreの所有権を移して代入する。
 /// </summary>
 /// <param name="other">Move元のCore</param>
 /// <returns>Move代入後のCoreを返す。</returns>
-Core& Core::operator=(Core&& other) noexcept = default;
+Core &Core::operator=(Core &&other) noexcept = default;
 /// <summary>
 /// Eventsを処理する。
 /// </summary>
@@ -153,14 +149,9 @@ void Core::SetWindowMode(CoreWindowMode windowMode) {
 /// </summary>
 /// <param name="width">対象の横幅</param>
 /// <param name="height">対象の縦幅</param>
-void Core::GetClientSize(
-	std::uint32_t& width,
-	std::uint32_t& height) const{
+void Core::GetClientSize(std::uint32_t &width, std::uint32_t &height) const {
 
-	CheckResult(Core_GetClientSize(
-		m_implementation->handle,
-		&width,
-		&height));
+	CheckResult(Core_GetClientSize(m_implementation->handle, &width, &height));
 
 }
 
@@ -178,7 +169,7 @@ void Core::SetCursorLocked(bool locked) {
 /// Cursor Lock要求中か返す。
 /// </summary>
 /// <returns>Cursor Lock要求中ならtrue</returns>
-bool Core::IsCursorLocked() const{
+bool Core::IsCursorLocked() const {
 
 	int32_t locked = 0;
 	CheckResult(Core_IsCursorLocked(m_implementation->handle, &locked));
@@ -190,7 +181,7 @@ bool Core::IsCursorLocked() const{
 /// Debug UIが表示中か返す。
 /// </summary>
 /// <returns>表示中ならtrue</returns>
-bool Core::IsDebugUiVisible() const{
+bool Core::IsDebugUiVisible() const {
 
 	int32_t visible = 0;
 	CheckResult(Core_IsDebugUiVisible(m_implementation->handle, &visible));
@@ -202,7 +193,7 @@ bool Core::IsDebugUiVisible() const{
 /// 直近計測区間のFrames Per Secondを取得する。
 /// </summary>
 /// <returns>現在のFrames Per Secondを返す。</returns>
-double Core::GetFps() const{
+double Core::GetFps() const {
 
 	double fps = 0.0;
 	CheckResult(Core_GetFps(m_implementation->handle, &fps));
@@ -214,7 +205,7 @@ double Core::GetFps() const{
 /// Cameraを設定する。
 /// </summary>
 /// <param name="camera">描画とAudio Listenerへ反映するCamera Data</param>
-void Core::SetCamera(const CoreCameraData& camera) {
+void Core::SetCamera(const CoreCameraData &camera) {
 
 	CheckResult(Core_SetCamera(m_implementation->handle, &camera));
 
@@ -224,7 +215,7 @@ void Core::SetCamera(const CoreCameraData& camera) {
 /// Skyboxと距離Fogを公開C ABIへ配送する。
 /// </summary>
 /// <param name="environment">環境設定</param>
-void Core::SetEnvironment(const CoreEnvironmentData& environment) {
+void Core::SetEnvironment(const CoreEnvironmentData &environment) {
 
 	CheckResult(Core_SetEnvironment(m_implementation->handle, &environment));
 
@@ -235,7 +226,7 @@ void Core::SetEnvironment(const CoreEnvironmentData& environment) {
 /// </summary>
 /// <param name="decals">Materialと投影設定の配列</param>
 /// <param name="count">配列の要素数</param>
-void Core::SetDecals(const CoreDecalData* decals, std::uint32_t count) {
+void Core::SetDecals(const CoreDecalData *decals, std::uint32_t count) {
 
 	CheckResult(Core_SetDecals(m_implementation->handle, decals, count));
 
@@ -245,11 +236,9 @@ void Core::SetDecals(const CoreDecalData* decals, std::uint32_t count) {
 /// Render Settingsを設定する。
 /// </summary>
 /// <param name="renderSettings">描画へ反映する設定Data</param>
-void Core::SetRenderSettings(const CoreRenderSettingsData& renderSettings) {
+void Core::SetRenderSettings(const CoreRenderSettingsData &renderSettings) {
 
-	CheckResult(Core_SetRenderSettings(
-		m_implementation->handle,
-		&renderSettings));
+	CheckResult(Core_SetRenderSettings(m_implementation->handle, &renderSettings));
 
 }
 
@@ -257,7 +246,6 @@ void Core::SetRenderSettings(const CoreRenderSettingsData& renderSettings) {
 /// Core生成前の設定を蓄積し、互換API Versionを確認してCore Runtimeを構築する。
 /// </summary>
 class CoreBuilder::Implementation {
-
 public:
 	/// <summary>
 	/// Implementationを初期化する。
@@ -267,7 +255,6 @@ public:
 		CheckResult(CoreBuilder_Create(&handle));
 
 	}
-
 	/// <summary>
 	/// Implementationを破棄する。
 	/// </summary>
@@ -285,8 +272,7 @@ public:
 /// <summary>
 /// Core Builderを初期化する。
 /// </summary>
-CoreBuilder::CoreBuilder()
-	: m_implementation(std::make_unique<Implementation>()) {
+CoreBuilder::CoreBuilder() : m_implementation(std::make_unique<Implementation>()) {
 
 }
 
@@ -298,23 +284,33 @@ CoreBuilder::~CoreBuilder() = default;
 /// Core Builderの所有権を移す。
 /// </summary>
 /// <param name="other">Move元のCoreBuilder</param>
-CoreBuilder::CoreBuilder(CoreBuilder&& other) noexcept = default;
+CoreBuilder::CoreBuilder(CoreBuilder &&other) noexcept = default;
 /// <summary>
 /// Core Builderの所有権を移して代入する。
 /// </summary>
 /// <param name="other">Move元のCoreBuilder</param>
 /// <returns>Move代入後のCoreBuilderを返す。</returns>
-CoreBuilder& CoreBuilder::operator=(CoreBuilder&& other) noexcept = default;
+CoreBuilder &CoreBuilder::operator=(CoreBuilder &&other) noexcept = default;
 /// <summary>
 /// Window Titleを設定する。
 /// </summary>
 /// <param name="titleUtf8">UTF-8で渡すWindow Title</param>
 /// <returns>設定後の同じCoreBuilderを返す。</returns>
-CoreBuilder& CoreBuilder::SetWindowTitle(const std::string& titleUtf8) {
+CoreBuilder &CoreBuilder::SetWindowTitle(const std::string &titleUtf8) {
 
-	CheckResult(CoreBuilder_SetWindowTitle(
-		m_implementation->handle,
-		titleUtf8.c_str()));
+	CheckResult(CoreBuilder_SetWindowTitle(m_implementation->handle, titleUtf8.c_str()));
+	return *this;
+
+}
+
+/// <summary>
+/// Window Iconに使うPack内PNGを指定する。空文字なら既定表示を使う。
+/// </summary>
+/// <param name="logicalPathUtf8">Pack内のPNG Path</param>
+/// <returns>設定後の同じCoreBuilderを返す。</returns>
+CoreBuilder &CoreBuilder::SetWindowIcon(const std::string &logicalPathUtf8) {
+
+	CheckResult(CoreBuilder_SetWindowIcon(m_implementation->handle, logicalPathUtf8.c_str()));
 	return *this;
 
 }
@@ -325,14 +321,9 @@ CoreBuilder& CoreBuilder::SetWindowTitle(const std::string& titleUtf8) {
 /// <param name="width">対象の横幅</param>
 /// <param name="height">対象の縦幅</param>
 /// <returns>設定後の同じCoreBuilderを返す。</returns>
-CoreBuilder& CoreBuilder::SetWindowSize(
-	std::uint32_t width,
-	std::uint32_t height) {
+CoreBuilder &CoreBuilder::SetWindowSize(std::uint32_t width, std::uint32_t height) {
 
-	CheckResult(CoreBuilder_SetWindowSize(
-		m_implementation->handle,
-		width,
-		height));
+	CheckResult(CoreBuilder_SetWindowSize(m_implementation->handle, width, height));
 	return *this;
 
 }
@@ -342,11 +333,9 @@ CoreBuilder& CoreBuilder::SetWindowSize(
 /// </summary>
 /// <param name="windowMode">切り替えるWindowed / Fullscreen Mode</param>
 /// <returns>設定後の同じCoreBuilderを返す。</returns>
-CoreBuilder& CoreBuilder::SetWindowMode(CoreWindowMode windowMode) {
+CoreBuilder &CoreBuilder::SetWindowMode(CoreWindowMode windowMode) {
 
-	CheckResult(CoreBuilder_SetWindowMode(
-		m_implementation->handle,
-		windowMode));
+	CheckResult(CoreBuilder_SetWindowMode(m_implementation->handle, windowMode));
 	return *this;
 
 }
@@ -356,11 +345,9 @@ CoreBuilder& CoreBuilder::SetWindowMode(CoreWindowMode windowMode) {
 /// </summary>
 /// <param name="enabled">有効にする場合はtrue</param>
 /// <returns>設定後の同じCoreBuilderを返す。</returns>
-CoreBuilder& CoreBuilder::SetVSync(bool enabled) {
+CoreBuilder &CoreBuilder::SetVSync(bool enabled) {
 
-	CheckResult(CoreBuilder_SetVSync(
-		m_implementation->handle,
-		enabled ? 1 : 0));
+	CheckResult(CoreBuilder_SetVSync(m_implementation->handle, enabled ? 1 : 0));
 	return *this;
 
 }
@@ -370,11 +357,9 @@ CoreBuilder& CoreBuilder::SetVSync(bool enabled) {
 /// </summary>
 /// <param name="backBufferCount">backBufferの要素数</param>
 /// <returns>設定後の同じCoreBuilderを返す。</returns>
-CoreBuilder& CoreBuilder::SetBackBufferCount(std::uint32_t backBufferCount) {
+CoreBuilder &CoreBuilder::SetBackBufferCount(std::uint32_t backBufferCount) {
 
-	CheckResult(CoreBuilder_SetBackBufferCount(
-		m_implementation->handle,
-		backBufferCount));
+	CheckResult(CoreBuilder_SetBackBufferCount(m_implementation->handle, backBufferCount));
 	return *this;
 
 }
@@ -384,11 +369,9 @@ CoreBuilder& CoreBuilder::SetBackBufferCount(std::uint32_t backBufferCount) {
 /// </summary>
 /// <param name="shadowMapSize">shadowMapのSize</param>
 /// <returns>設定後の同じCoreBuilderを返す。</returns>
-CoreBuilder& CoreBuilder::SetShadowMapSize(std::uint32_t shadowMapSize) {
+CoreBuilder &CoreBuilder::SetShadowMapSize(std::uint32_t shadowMapSize) {
 
-	CheckResult(CoreBuilder_SetShadowMapSize(
-		m_implementation->handle,
-		shadowMapSize));
+	CheckResult(CoreBuilder_SetShadowMapSize(m_implementation->handle, shadowMapSize));
 	return *this;
 
 }
@@ -401,18 +384,10 @@ CoreBuilder& CoreBuilder::SetShadowMapSize(std::uint32_t shadowMapSize) {
 /// <param name="gravityZ">World GravityのZ成分</param>
 /// <param name="fixedDeltaSeconds">Physics Simulationの固定更新間隔（秒）</param>
 /// <returns>設定後の同じCoreBuilderを返す。</returns>
-CoreBuilder& CoreBuilder::SetPhysicsSettings(
-	float gravityX,
-	float gravityY,
-	float gravityZ,
-	float fixedDeltaSeconds) {
+CoreBuilder &CoreBuilder::SetPhysicsSettings(float gravityX, float gravityY, float gravityZ, float fixedDeltaSeconds) {
 
-	CheckResult(CoreBuilder_SetPhysicsSettings(
-		m_implementation->handle,
-		gravityX,
-		gravityY,
-		gravityZ,
-		fixedDeltaSeconds));
+	CheckResult(
+	    CoreBuilder_SetPhysicsSettings(m_implementation->handle, gravityX, gravityY, gravityZ, fixedDeltaSeconds));
 	return *this;
 
 }
@@ -422,11 +397,9 @@ CoreBuilder& CoreBuilder::SetPhysicsSettings(
 /// </summary>
 /// <param name="renderSettings">描画へ反映する設定Data</param>
 /// <returns>設定後の同じCoreBuilderを返す。</returns>
-CoreBuilder& CoreBuilder::SetRenderSettings(const CoreRenderSettingsData& renderSettings) {
+CoreBuilder &CoreBuilder::SetRenderSettings(const CoreRenderSettingsData &renderSettings) {
 
-	CheckResult(CoreBuilder_SetRenderSettings(
-		m_implementation->handle,
-		&renderSettings));
+	CheckResult(CoreBuilder_SetRenderSettings(m_implementation->handle, &renderSettings));
 	return *this;
 
 }
@@ -436,12 +409,9 @@ CoreBuilder& CoreBuilder::SetRenderSettings(const CoreRenderSettingsData& render
 /// </summary>
 /// <param name="assetPackPathUtf8">UTF-8で渡すassetPackのLogical Path</param>
 /// <returns>設定後の同じCoreBuilderを返す。</returns>
-CoreBuilder& CoreBuilder::SetAssetPackPath(
-	const std::string& assetPackPathUtf8) {
+CoreBuilder &CoreBuilder::SetAssetPackPath(const std::string &assetPackPathUtf8) {
 
-	CheckResult(CoreBuilder_SetAssetPackPath(
-		m_implementation->handle,
-		assetPackPathUtf8.c_str()));
+	CheckResult(CoreBuilder_SetAssetPackPath(m_implementation->handle, assetPackPathUtf8.c_str()));
 	return *this;
 
 }
@@ -453,12 +423,9 @@ CoreBuilder& CoreBuilder::SetAssetPackPath(
 Core CoreBuilder::Build() {
 
 	CoreHandle coreHandle = nullptr;
-	CheckResult(CoreBuilder_Build(
-		m_implementation->handle,
-		ExpectedCoreApiVersion,
-		&coreHandle));
+	CheckResult(CoreBuilder_Build(m_implementation->handle, ExpectedCoreApiVersion, &coreHandle));
 	return Core(std::make_unique<Core::Implementation>(coreHandle));
 
 }
 
-}
+} // namespace Seisei3D

@@ -28,7 +28,7 @@ internal unsafe sealed class NativeAudioSource : IDisposable {
     /// <param name = "handle">対象Native ResourceのHandle</param>
     internal NativeAudioSource(void* handle) {
 
-        _handle = handle != null ? handle : throw new ArgumentException("AudioSource handle must not be null.", nameof(handle));
+        _handle = handle != null ? handle : throw new ArgumentException("AudioSourceのハンドルにはnullを指定できません。", nameof(handle));
 
     }
     /// <summary>
@@ -61,7 +61,7 @@ internal unsafe sealed class NativeAudioSource : IDisposable {
 
         get {
 
-            ObjectDisposedException.ThrowIf(_handle == null, this);
+            ArgumentValidation.NotDisposed(_handle == null, this);
             return _handle;
 
         }

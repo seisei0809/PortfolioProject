@@ -1,0 +1,40 @@
+{
+  "name": "fairy_funnel",
+  "loop": true,
+  "emitter": {
+    "count": 8,
+    "phaseSpread": true
+  },
+  "render": {
+    "color": [
+      1.0,
+      1.0,
+      0.0,
+      1.0
+    ],
+    "texture": "Textures/fairy.png",
+    "headSize": 0.09,
+    "headBrightness": 8.0,
+    "trailEnabled": true,
+    "trailSampleCount": 18,
+    "trailSize": 0.05,
+    "trailBrightness": 5.0
+  },
+  "states": [
+    {
+      "name": "fly",
+      "motion": "sphere",
+      "ease": "linear",
+      "loop": true,
+      "localPosition": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "radius": 0.04,
+      "angularSpeed": 15.0,
+      "noiseStrength": 0.02,
+      "noiseSpeed": 3.0
+    }
+  ]
+}

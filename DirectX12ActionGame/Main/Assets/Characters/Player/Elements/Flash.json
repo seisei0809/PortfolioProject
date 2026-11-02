@@ -1,0 +1,54 @@
+{
+  "id": "flash",
+  "lightColor": [
+    1,
+    1,
+    0
+  ],
+  "skillId": "ride",
+  "displayName": "光",
+  "skillDescription": "妖精に乗り、高速射撃",
+  "justDodgeDescription": "妖精が一斉反撃",
+  "usageDifficulty": "C",
+  "fairyEffect": "Effects/FairyYellow.json",
+  "heavyTrailEffect": "Effects/ClawYellow.json",
+  "heavyChargeEffect": "Effects/HeavyChargeFlash.json",
+  "heavyChargeFullEffect": "Effects/HeavyChargeFullFlash.json",
+  "heavyHitEvents": [
+    {
+      "type": "effect",
+      "effect": "Effects/HeavyHitFlash.json",
+      "atTarget": true,
+      "faceAttack": true
+    },
+    {
+      "type": "effect",
+      "effect": "Effects/HitVoidRing.json",
+      "atTarget": true,
+      "faceAttack": true
+    }
+  ],
+  "attackSpeed": 1.4,
+  "damageScale": 0.85,
+  "heavyChargeFullSeconds": 0.4,
+  "heavyCombo": [
+    "Timelines/Player/Heavy1Flash.json",
+    "Timelines/Player/Heavy2Flash.json"
+  ],
+  "stamina": 100,
+  "aimRange": 9,
+  "hitEvents": [
+    {
+      "type": "effect",
+      "effect": "Effects/HitFlashBolt.json",
+      "atTarget": true,
+      "faceAttack": true
+    },
+    {
+      "type": "effect",
+      "effect": "Effects/HitFlashPop.json",
+      "atTarget": true,
+      "faceAttack": true
+    }
+  ]
+}

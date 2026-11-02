@@ -1,0 +1,38 @@
+{
+  "name": "spiral_fountain",
+  "loop": true,
+  "emitter": {
+    "count": 32,
+    "phaseSpread": true,
+    "phaseStep": 2.4,
+    "spawnMode": "rate",
+    "rate": 16.0,
+    "lifetime": 2.0
+  },
+  "render": {
+    "color": [0.0, 1.0, 0.0, 1.0],
+    "texture": "Textures/fairy.png",
+    "headSize": 0.12,
+    "headBrightness": 6.0,
+    "trailEnabled": true,
+    "trailSampleCount": 18,
+    "trailSize": 0.08,
+    "trailBrightness": 3.0
+  },
+  "states": [
+    {
+      "name": "spiral",
+      "motion": "orbit",
+      "ease": "linear",
+      "localPosition": [0.0, 0.0, 0.0],
+      "direction": [0.0, 1.0, 0.0],
+      "radius": 0.8,
+      "radiusTo": 0.8,
+      "heightFrom": 0.0,
+      "heightTo": 2.5,
+      "angularSpeed": 1.0,
+      "noiseStrength": 0.05,
+      "noiseSpeed": 2.0
+    }
+  ]
+}

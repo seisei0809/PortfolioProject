@@ -1,0 +1,89 @@
+{
+  "id": "blackHole",
+  "type": "blackHole",
+  "debuff": {
+    "id": "blackHole",
+    "icon": "Textures/UI/debuff_black_hole.png",
+    "color": [
+      1,
+      0,
+      1
+    ],
+    "order": 2
+  },
+  "restrainSeconds": 0.25,
+  "visualGroups": {
+    "main": "blackhole",
+    "gravity": "gravityBinding",
+    "gravityPressure": "gravityPressure",
+    "gravityCeiling": "gravityCeiling"
+  },
+  "allowInAir": false,
+  "animation": "BlackHoleCast",
+  "castSeconds": 0.9,
+  "generateTime": 0.37,
+  "distanceWithoutLockOn": 2,
+  "height": 2.2,
+  "arenaMargin": 1,
+  "duration": 5,
+  "cooldown": 12,
+  "radius": 8,
+  "visualScale": 3,
+  "pullSpeedEdge": 2,
+  "pullSpeedCenter": 8,
+  "holdDistance": 0.4,
+  "tickSeconds": 0.25,
+  "voidDamageMultiplier": 1.5,
+  "markerEffect": "Effects/BlackholeMarker.json",
+  "spawnEffect": "Effects/BlackholeSpawn.json",
+  "collapseEffect": "",
+  "generateEvents": [
+    {
+      "type": "camera",
+      "duration": 0.4,
+      "shake": 0.08,
+      "fov": -4
+    }
+  ],
+  "collapseEvents": [
+    {
+      "type": "camera",
+      "duration": 0.3,
+      "shake": 0.05
+    }
+  ],
+  "justDodgeGravity": {
+    "debuff": {
+      "id": "gravity",
+      "icon": "Textures/UI/debuff_gravity.png",
+      "color": [
+        1,
+        0,
+        1
+      ],
+      "order": 1
+    },
+    "duration": 4,
+    "radius": 9,
+    "collisionHeight": 3,
+    "tickSeconds": 0.5,
+    "visualHeight": 0.05,
+    "pressureHeight": 3,
+    "pressureSettleSeconds": 0.25,
+    "pressureLayers": 5,
+    "pressureThickness": 0.3,
+    "pressEvents": [
+      {
+        "type": "camera",
+        "duration": 0.2,
+        "shake": 0.1,
+        "fov": -2
+      }
+    ]
+  },
+  "expression": "cool",
+  "damage": {
+    "tick": 7,
+    "gravityTick": 7
+  }
+}

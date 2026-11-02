@@ -1,0 +1,59 @@
+{
+  "id": "void",
+  "lightColor": [
+    1,
+    0,
+    1
+  ],
+  "skillId": "blackHole",
+  "displayName": "茈",
+  "skillDescription": "敵を引き寄せ、拘束",
+  "justDodgeDescription": "重力場で敵を拘束",
+  "usageDifficulty": "B",
+  "fairyEffect": "Effects/FairyVoid.json",
+  "heavyTrailEffect": "Effects/ClawVoid.json",
+  "heavyChargeEffect": "Effects/HeavyChargeVoid.json",
+  "heavyChargeFullEffect": "Effects/HeavyChargeFullVoid.json",
+  "heavyHitEvents": [
+    {
+      "type": "effect",
+      "effect": "Effects/HitVoidImplode.json",
+      "atTarget": true,
+      "faceAttack": true
+    },
+    {
+      "type": "effect",
+      "effect": "Effects/HitVoidRing.json",
+      "atTarget": true,
+      "faceAttack": true
+    }
+  ],
+  "attackSpeed": 0.75,
+  "damageScale": 1.15,
+  "heavyCombo": [
+    "Timelines/Player/Heavy1.json",
+    "Timelines/Player/Heavy2Void.json"
+  ],
+  "stamina": 50,
+  "combo": [
+    "Timelines/Player/Shot1.json",
+    "Timelines/Player/Shot2.json",
+    "Timelines/Player/Shot3.json"
+  ],
+  "aimRange": 20,
+  "aimConeDegrees": 25,
+  "hitEvents": [
+    {
+      "type": "effect",
+      "effect": "Effects/VoidBoltHit.json",
+      "atTarget": true,
+      "faceAttack": true
+    },
+    {
+      "type": "effect",
+      "effect": "Effects/HitFlashPop.json",
+      "atTarget": true,
+      "faceAttack": true
+    }
+  ]
+}

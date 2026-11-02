@@ -1,0 +1,22 @@
+{
+  "stepCue": "orc_step",
+  "jumpCue": "orc_jump",
+  "landCue": "orc_land",
+  "animations": [
+    {
+      "clip": "Walk",
+      "contacts": [
+        0.0,
+        0.6666666667
+      ]
+    },
+    {
+      "clip": "ChargeRush",
+      "contacts": [
+        0.9,
+        1.3
+      ]
+    }
+  ],
+  "transitions": false
+}

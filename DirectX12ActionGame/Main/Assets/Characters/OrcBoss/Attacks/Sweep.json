@@ -1,0 +1,9 @@
+{
+  "id": "sweep",
+  "type": "timeline",
+  "timeline": "Timelines/Boss/Orc/Sweep.json",
+  "startRange": 9.5,
+  "maxStartAngle": 55,
+  "recoveryScale": 1,
+  "showAreaIndicators": false
+}

@@ -3,52 +3,19 @@
 namespace Seisei3DActionGame.Gameplay;
 
 /// <summary>
-/// ボス用HUDの部品の基底。ボスの表示用の状態（BossStatusSnapshot）だけを毎Frame受け取って表示を更新する。
+    /// ボス用HUDの部品の基底。共通HUDが取得した表示状態（BossStatusSnapshot）を受け取って表示を更新する。
 /// 体力ゲージ、Breakゲージ、名前、せめぎあいの表示などは、この基底を継承したComponentをSceneへ置いて足す。
 /// </summary>
 public abstract class BossHudPart : Component {
 
     /// <summary>
-    /// 表示するボスのGameObjectを保持する。
-    /// </summary>
-    [SerializeField]
-    private GameObject? boss = null;
-
-    /// <summary>
-    /// 表示するボスを保持する。
-    /// </summary>
-    private BossController? _boss;
-
-    /// <summary>
-    /// 表示するボスを取得する。ボスの準備が終わった後のFrameでだけ使う。
-    /// </summary>
-    protected BossController? Boss => _boss;
-
-    /// <summary>
-    /// ボスを解決し、派生側の初期化を呼ぶ。
+    /// 接続済みの共通HUDを使い、派生側の表示を初期化する。
     /// </summary>
     public override void Start() {
 
-        _boss = boss.RequireComponent<BossController>($"{GetType().Name}.boss must have a BossController.");
         OnStart();
 
     }
-    /// <summary>
-    /// ボスの行動が終わった後の状態を読み、表示を更新する。
-    /// </summary>
-    /// <param name="deltaSeconds">このFrameで進める実時間の秒数</param>
-    public override void LateUpdate(float deltaSeconds) {
-
-        if (_boss is null || !_boss.IsRuntimeReady) {
-
-            return;
-
-        }
-
-        Refresh(_boss.StatusPresenter.CreateSnapshot(), deltaSeconds);
-
-    }
-
     /// <summary>
     /// GameObjectから指定のComponentを取得する。無ければSceneの設定の誤りとして例外にする。
     /// </summary>
@@ -57,7 +24,7 @@ public abstract class BossHudPart : Component {
     /// <param name="fieldName">検証エラーに表示するJSON Field名</param>
     /// <returns>取得したComponent</returns>
     protected T Require<T>(GameObject? gameObject, string fieldName)
-        where T : Component => gameObject.RequireComponent<T>($"{GetType().Name}.{fieldName} must have a {typeof(T).Name}.");
+        where T : Component => gameObject.RequireComponent<T>($"{GetType().Name}.{fieldName}には{typeof(T).Name}が必要です。");
 
     /// <summary>
     /// 派生側の初期化を行う。表示部品の参照を解決する。

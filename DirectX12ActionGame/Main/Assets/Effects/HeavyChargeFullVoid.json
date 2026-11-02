@@ -1,0 +1,48 @@
+{
+  "name": "heavy_charge_full_void",
+  "loop": false,
+  "emitter": {
+    "count": 64,
+    "phaseSpread": true
+  },
+  "render": {
+    "color": [
+      0.05,
+      0.0,
+      1.0,
+      1.0
+    ],
+    "texture": "Textures/fairy.png",
+    "headSize": 0.09,
+    "headBrightness": 8.0,
+    "trailEnabled": true,
+    "trailSampleCount": 10,
+    "trailSize": 0.06,
+    "trailBrightness": 5.0
+  },
+  "states": [
+    {
+      "name": "ring",
+      "motion": "orbit",
+      "ease": "easeOutExpo",
+      "duration": 0.35,
+      "localPosition": [
+        0.0,
+        0.9,
+        0.0
+      ],
+      "direction": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "radius": 0.3,
+      "radiusTo": 2.2,
+      "heightFrom": 0.0,
+      "heightTo": 0.0,
+      "angularSpeed": 2.0,
+      "noiseStrength": 0.0,
+      "noiseSpeed": 1.0
+    }
+  ]
+}

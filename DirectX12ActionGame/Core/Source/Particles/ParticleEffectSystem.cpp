@@ -44,11 +44,11 @@ constexpr float PingPongPeriodScale = 2.0f;
 struct OrbitBasis {
 
 	// axisを保持する。
-	DirectX::XMFLOAT3 axis = { 0.0f, 1.0f, 0.0f };
+	DirectX::XMFLOAT3 axis = {0.0f, 1.0f, 0.0f};
 	// rightを保持する。
-	DirectX::XMFLOAT3 right = { 1.0f, 0.0f, 0.0f };
+	DirectX::XMFLOAT3 right = {1.0f, 0.0f, 0.0f};
 	// forwardを保持する。
-	DirectX::XMFLOAT3 forward = { 0.0f, 0.0f, 1.0f };
+	DirectX::XMFLOAT3 forward = {0.0f, 0.0f, 1.0f};
 
 };
 
@@ -58,9 +58,9 @@ struct OrbitBasis {
 /// <param name="a">Alpha成分</param>
 /// <param name="b">青成分</param>
 /// <returns>現在状態から求めたベクトル値を返す。</returns>
-DirectX::XMFLOAT3 AddFloat3(const DirectX::XMFLOAT3& a, const DirectX::XMFLOAT3& b) {
+DirectX::XMFLOAT3 AddFloat3(const DirectX::XMFLOAT3 &a, const DirectX::XMFLOAT3 &b) {
 
-	return { a.x + b.x, a.y + b.y, a.z + b.z };
+	return {a.x + b.x, a.y + b.y, a.z + b.z};
 
 }
 
@@ -70,9 +70,9 @@ DirectX::XMFLOAT3 AddFloat3(const DirectX::XMFLOAT3& a, const DirectX::XMFLOAT3&
 /// <param name="a">Alpha成分</param>
 /// <param name="b">青成分</param>
 /// <returns>現在状態から求めたベクトル値を返す。</returns>
-DirectX::XMFLOAT3 SubtractFloat3(const DirectX::XMFLOAT3& a, const DirectX::XMFLOAT3& b) {
+DirectX::XMFLOAT3 SubtractFloat3(const DirectX::XMFLOAT3 &a, const DirectX::XMFLOAT3 &b) {
 
-	return { a.x - b.x, a.y - b.y, a.z - b.z };
+	return {a.x - b.x, a.y - b.y, a.z - b.z};
 
 }
 
@@ -82,9 +82,9 @@ DirectX::XMFLOAT3 SubtractFloat3(const DirectX::XMFLOAT3& a, const DirectX::XMFL
 /// <param name="value">Material float Parameterへ設定する値</param>
 /// <param name="scale">PositionまたはSizeへ適用するScale</param>
 /// <returns>Scale適用後のVectorを返す。</returns>
-DirectX::XMFLOAT3 ScaleFloat3(const DirectX::XMFLOAT3& value, float scale) {
+DirectX::XMFLOAT3 ScaleFloat3(const DirectX::XMFLOAT3 &value, float scale) {
 
-	return { value.x * scale, value.y * scale, value.z * scale };
+	return {value.x * scale, value.y * scale, value.z * scale};
 
 }
 
@@ -94,13 +94,9 @@ DirectX::XMFLOAT3 ScaleFloat3(const DirectX::XMFLOAT3& value, float scale) {
 /// <param name="a">Alpha成分</param>
 /// <param name="b">青成分</param>
 /// <returns>現在状態から求めたベクトル値を返す。</returns>
-DirectX::XMFLOAT3 CrossFloat3(const DirectX::XMFLOAT3& a, const DirectX::XMFLOAT3& b) {
+DirectX::XMFLOAT3 CrossFloat3(const DirectX::XMFLOAT3 &a, const DirectX::XMFLOAT3 &b) {
 
-	return {
-		a.y * b.z - a.z * b.y,
-		a.z * b.x - a.x * b.z,
-		a.x * b.y - a.y * b.x
-	};
+	return {a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x};
 
 }
 
@@ -110,7 +106,7 @@ DirectX::XMFLOAT3 CrossFloat3(const DirectX::XMFLOAT3& a, const DirectX::XMFLOAT
 /// <param name="a">Alpha成分</param>
 /// <param name="b">青成分</param>
 /// <returns>2 VectorのDot積を返す。</returns>
-float DotFloat3(const DirectX::XMFLOAT3& a, const DirectX::XMFLOAT3& b) {
+float DotFloat3(const DirectX::XMFLOAT3 &a, const DirectX::XMFLOAT3 &b) {
 
 	return a.x * b.x + a.y * b.y + a.z * b.z;
 
@@ -121,12 +117,12 @@ float DotFloat3(const DirectX::XMFLOAT3& a, const DirectX::XMFLOAT3& b) {
 /// </summary>
 /// <param name="value">Material float Parameterへ設定する値</param>
 /// <returns>現在状態から求めたベクトル値を返す。</returns>
-DirectX::XMFLOAT3 NormalizeFloat3(const DirectX::XMFLOAT3& value) {
+DirectX::XMFLOAT3 NormalizeFloat3(const DirectX::XMFLOAT3 &value) {
 
 	const float lengthSquared = DotFloat3(value, value);
 	if (lengthSquared <= DirectionLengthEpsilon) {
 
-		return { 0.0f, 1.0f, 0.0f };
+		return {0.0f, 1.0f, 0.0f};
 
 	}
 
@@ -140,18 +136,17 @@ DirectX::XMFLOAT3 NormalizeFloat3(const DirectX::XMFLOAT3& value) {
 /// </summary>
 /// <param name="direction">World Spaceの正規化方向Vector</param>
 /// <returns>現在状態から求めたベクトル値を返す。</returns>
-OrbitBasis MakeOrbitBasis(const DirectX::XMFLOAT3& direction) {
+OrbitBasis MakeOrbitBasis(const DirectX::XMFLOAT3 &direction) {
 
 	OrbitBasis basis{};
 	basis.axis = NormalizeFloat3(direction);
 
-	const DirectX::XMFLOAT3 worldUp = { 0.0f, 1.0f, 0.0f };
+	const DirectX::XMFLOAT3 worldUp = {0.0f, 1.0f, 0.0f};
 	if (std::abs(DotFloat3(basis.axis, worldUp)) > DirectionParallelThreshold) {
 
-		basis.right = { 1.0f, 0.0f, 0.0f };
-		basis.forward = basis.axis.y >= 0.0f
-			? DirectX::XMFLOAT3{ 0.0f, 0.0f, 1.0f }
-			: DirectX::XMFLOAT3{ 0.0f, 0.0f, -1.0f };
+		basis.right = {1.0f, 0.0f, 0.0f};
+		basis.forward =
+		    basis.axis.y >= 0.0f ? DirectX::XMFLOAT3{0.0f, 0.0f, 1.0f} : DirectX::XMFLOAT3{0.0f, 0.0f, -1.0f};
 		return basis;
 
 	}
@@ -169,16 +164,9 @@ OrbitBasis MakeOrbitBasis(const DirectX::XMFLOAT3& direction) {
 /// <param name="b">青成分</param>
 /// <param name="t">補間またはEase計算に使う0〜1の正規化時間</param>
 /// <returns>線形補間したVectorを返す。</returns>
-DirectX::XMFLOAT3 LerpFloat3(
-	const DirectX::XMFLOAT3& a,
-	const DirectX::XMFLOAT3& b,
-	float t) {
+DirectX::XMFLOAT3 LerpFloat3(const DirectX::XMFLOAT3 &a, const DirectX::XMFLOAT3 &b, float t) {
 
-	return {
-		a.x + (b.x - a.x) * t,
-		a.y + (b.y - a.y) * t,
-		a.z + (b.z - a.z) * t
-	};
+	return {a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, a.z + (b.z - a.z) * t};
 
 }
 
@@ -190,22 +178,17 @@ DirectX::XMFLOAT3 LerpFloat3(
 /// <param name="end">補間終了Transform</param>
 /// <param name="t">補間またはEase計算に使う0〜1の正規化時間</param>
 /// <returns>Bezier補間したVectorを返す。</returns>
-DirectX::XMFLOAT3 BezierFloat3(
-	const DirectX::XMFLOAT3& start,
-	const DirectX::XMFLOAT3& control,
-	const DirectX::XMFLOAT3& end,
-	float t) {
+DirectX::XMFLOAT3 BezierFloat3(const DirectX::XMFLOAT3 &start, const DirectX::XMFLOAT3 &control,
+                               const DirectX::XMFLOAT3 &end, float t) {
 
 	const float oneMinusT = 1.0f - t;
 	const float startWeight = oneMinusT * oneMinusT;
 	const float controlWeight = 2.0f * oneMinusT * t;
 	const float endWeight = t * t;
 
-	return {
-		start.x * startWeight + control.x * controlWeight + end.x * endWeight,
-		start.y * startWeight + control.y * controlWeight + end.y * endWeight,
-		start.z * startWeight + control.z * controlWeight + end.z * endWeight
-	};
+	return {start.x * startWeight + control.x * controlWeight + end.x * endWeight,
+	        start.y * startWeight + control.y * controlWeight + end.y * endWeight,
+	        start.z * startWeight + control.z * controlWeight + end.z * endWeight};
 
 }
 
@@ -257,11 +240,7 @@ DirectX::XMFLOAT3 MakeScatterDirection(float phase) {
 	const float yaw = phase * ScatterYawMultiplier;
 	const float pitch = phase * ScatterPitchMultiplier;
 
-	return {
-		std::cos(pitch) * std::sin(yaw),
-		std::sin(pitch),
-		std::cos(pitch) * std::cos(yaw)
-	};
+	return {std::cos(pitch) * std::sin(yaw), std::sin(pitch), std::cos(pitch) * std::cos(yaw)};
 
 }
 
@@ -275,23 +254,20 @@ DirectX::XMFLOAT3 MakeScatterDirection(float phase) {
 /// <returns>EvaluateNoiseOffsetで補間・評価した値を返す。</returns>
 DirectX::XMFLOAT3 EvaluateNoiseOffset(float time, float phase) {
 
-	return {
-		std::sin(time * NoiseXTimeScale + phase * NoiseXPhaseScale),
-		std::sin(time * NoiseYTimeScale + phase * NoiseYPhaseScale),
-		std::sin(time * NoiseZTimeScale + phase * NoiseZPhaseScale)
-	};
+	return {std::sin(time * NoiseXTimeScale + phase * NoiseXPhaseScale),
+	        std::sin(time * NoiseYTimeScale + phase * NoiseYPhaseScale),
+	        std::sin(time * NoiseZTimeScale + phase * NoiseZPhaseScale)};
 
 }
 
-}
+} // namespace
 
 /// <summary>
 /// Definition Assetを読み込む。
 /// </summary>
 /// <param name="effectAssetPath">Particle Effect AssetのPath</param>
 /// <returns>読み込んだDefinition Assetを返す。</returns>
-std::string ParticleEffectManager::LoadDefinitionAsset(
-	const std::filesystem::path& effectAssetPath) {
+std::string ParticleEffectManager::LoadDefinitionAsset(const std::filesystem::path &effectAssetPath) {
 
 	const std::string assetKey = effectAssetPath.lexically_normal().generic_string();
 	const auto loadedIterator = m_definitionAssetNames.find(assetKey);
@@ -305,13 +281,12 @@ std::string ParticleEffectManager::LoadDefinitionAsset(
 	ResolveStateLinks(definition);
 	if (definition.name.empty()) {
 
-		throw std::runtime_error("Particle Effect name must not be empty.");
+		throw std::runtime_error("パーティクルエフェクトの名前は空にできません。");
 
 	}
 	if (m_definitionIndices.contains(definition.name)) {
 
-		throw std::runtime_error(
-			"Particle Effect name must be unique: " + definition.name);
+		throw std::runtime_error("パーティクルエフェクトの名前が重複しています: " + definition.name);
 
 	}
 
@@ -330,20 +305,15 @@ std::string ParticleEffectManager::LoadDefinitionAsset(
 /// <param name="effectName">対象を識別するeffect名</param>
 /// <param name="position">対象のPosition</param>
 /// <returns>再生したParticle Effect InstanceのIDを返す。</returns>
-int ParticleEffectManager::Play(
-	const std::string& effectName,
-	const DirectX::XMFLOAT3& position) {
+int ParticleEffectManager::Play(const std::string &effectName, const DirectX::XMFLOAT3 &position) {
 
-	m_instances.erase(
-		std::remove_if(
-			m_instances.begin(),
-			m_instances.end(),
-			[](const ParticleEffectInstance& instance) {
+	m_instances.erase(std::remove_if(m_instances.begin(), m_instances.end(),
+	                                 [](const ParticleEffectInstance &instance) {
 
-				return !instance.active;
+		                                 return !instance.active;
 
-			}),
-		m_instances.end());
+	                                 }),
+	                  m_instances.end());
 
 	const auto definitionIterator = m_definitionIndices.find(effectName);
 	if (definitionIterator == m_definitionIndices.end()) {
@@ -353,7 +323,7 @@ int ParticleEffectManager::Play(
 	}
 
 	UINT activeInstanceCount = 0;
-	for (const ParticleEffectInstance& instance : m_instances) {
+	for (const ParticleEffectInstance &instance : m_instances) {
 
 		if (instance.active) {
 
@@ -369,7 +339,7 @@ int ParticleEffectManager::Play(
 
 	}
 
-	const ParticleEffectDefinition& definition = m_definitions[definitionIterator->second];
+	const ParticleEffectDefinition &definition = m_definitions[definitionIterator->second];
 	if (definition.states.empty()) {
 
 		return -1;
@@ -383,23 +353,22 @@ int ParticleEffectManager::Play(
 	instance.position = position;
 	instance.particles.resize(std::min(definition.emitter.count, ParticleEffectMaxParticlesPerInstance));
 
-	const DirectX::XMFLOAT3 startPosition = AddFloat3(
-		instance.position,
-		definition.states[0].params.localPosition);
+	const DirectX::XMFLOAT3 startPosition = AddFloat3(instance.position, definition.states[0].params.localPosition);
 	for (UINT particleIndex = 0; particleIndex < static_cast<UINT>(instance.particles.size()); ++particleIndex) {
 
-		ParticleUnit& particle = instance.particles[particleIndex];
+		ParticleUnit &particle = instance.particles[particleIndex];
 		particle.index = particleIndex;
-		particle.phase = definition.emitter.phaseSpread
-			? static_cast<float>(particleIndex) / static_cast<float>(instance.particles.size()) * DirectX::XM_2PI
-			: 0.0f;
+		particle.phase =
+		    definition.emitter.phaseSpread
+		        ? static_cast<float>(particleIndex) / static_cast<float>(instance.particles.size()) * DirectX::XM_2PI
+		        : 0.0f;
 		particle.scatterDirection = MakeScatterDirection(particle.phase);
 		particle.baseColor = definition.render.color;
 		particle.position = startPosition;
 		particle.stateStartPosition = startPosition;
 		// Rateの場合、粒は最初から存在せず、毎秒rate個ずつ湧く
 		particle.alive = definition.emitter.spawnMode == ParticleSpawnMode::Burst;
-		for (DirectX::XMFLOAT3& trailPosition : particle.trailPositions) {
+		for (DirectX::XMFLOAT3 &trailPosition : particle.trailPositions) {
 
 			trailPosition = startPosition;
 
@@ -423,9 +392,7 @@ int ParticleEffectManager::Play(
 /// <param name="effectAssetPath">Particle Effect AssetのPath</param>
 /// <param name="position">対象のPosition</param>
 /// <returns>再生したParticle Effect InstanceのIDを返す。</returns>
-int ParticleEffectManager::PlayAsset(
-	const std::filesystem::path& effectAssetPath,
-	const DirectX::XMFLOAT3& position) {
+int ParticleEffectManager::PlayAsset(const std::filesystem::path &effectAssetPath, const DirectX::XMFLOAT3 &position) {
 
 	return Play(LoadDefinitionAsset(effectAssetPath), position);
 
@@ -437,7 +404,7 @@ int ParticleEffectManager::PlayAsset(
 /// <param name="handle">操作対象ResourceのHandle</param>
 void ParticleEffectManager::Stop(int handle) {
 
-	for (ParticleEffectInstance& instance : m_instances) {
+	for (ParticleEffectInstance &instance : m_instances) {
 
 		if (instance.handle == handle) {
 
@@ -457,7 +424,7 @@ void ParticleEffectManager::Stop(int handle) {
 /// <param name="scale">倍率</param>
 void ParticleEffectManager::SetScale(int handle, float scale) {
 
-	for (ParticleEffectInstance& instance : m_instances) {
+	for (ParticleEffectInstance &instance : m_instances) {
 
 		if (instance.handle == handle && instance.active) {
 
@@ -475,17 +442,17 @@ void ParticleEffectManager::SetScale(int handle, float scale) {
 /// </summary>
 /// <param name="handle">操作対象ResourceのHandle</param>
 /// <param name="rotation">X・Y・ZのEuler角、度</param>
-void ParticleEffectManager::SetRotation(int handle, const DirectX::XMFLOAT3& rotation) {
+void ParticleEffectManager::SetRotation(int handle, const DirectX::XMFLOAT3 &rotation) {
 
-	for (ParticleEffectInstance& instance : m_instances) {
+	for (ParticleEffectInstance &instance : m_instances) {
 
 		if (instance.handle == handle && instance.active) {
 
 			// 各粒のSimulation位置を変更せず、描画へ渡す時に同じQuaternionを使う。
-			DirectX::XMStoreFloat4(&instance.rotation, DirectX::XMQuaternionRotationRollPitchYaw(
-				DirectX::XMConvertToRadians(rotation.x),
-				DirectX::XMConvertToRadians(rotation.y),
-				DirectX::XMConvertToRadians(rotation.z)));
+			DirectX::XMStoreFloat4(&instance.rotation,
+			                       DirectX::XMQuaternionRotationRollPitchYaw(DirectX::XMConvertToRadians(rotation.x),
+			                                                                 DirectX::XMConvertToRadians(rotation.y),
+			                                                                 DirectX::XMConvertToRadians(rotation.z)));
 			return;
 
 		}
@@ -501,7 +468,7 @@ void ParticleEffectManager::SetRotation(int handle, const DirectX::XMFLOAT3& rot
 /// <param name="timeScale">時間倍率（0で停止）</param>
 void ParticleEffectManager::SetTimeScale(int handle, float timeScale) {
 
-	for (ParticleEffectInstance& instance : m_instances) {
+	for (ParticleEffectInstance &instance : m_instances) {
 
 		if (instance.handle == handle && instance.active) {
 
@@ -519,11 +486,9 @@ void ParticleEffectManager::SetTimeScale(int handle, float timeScale) {
 /// </summary>
 /// <param name="handle">操作対象ResourceのHandle</param>
 /// <param name="position">対象のPosition</param>
-void ParticleEffectManager::SetPosition(
-	int handle,
-	const DirectX::XMFLOAT3& position) {
+void ParticleEffectManager::SetPosition(int handle, const DirectX::XMFLOAT3 &position) {
 
-	for (ParticleEffectInstance& instance : m_instances) {
+	for (ParticleEffectInstance &instance : m_instances) {
 
 		if (instance.handle == handle && instance.active) {
 
@@ -533,7 +498,7 @@ void ParticleEffectManager::SetPosition(
 		}
 
 	}
-	throw std::runtime_error("Particle Effect instance was not found.");
+	throw std::runtime_error("パーティクルエフェクトの再生インスタンスが見つかりません。");
 
 }
 
@@ -543,9 +508,9 @@ void ParticleEffectManager::SetPosition(
 /// <param name="handle">操作対象ResourceのHandle</param>
 /// <param name="flagName">Particle State Machineへ渡すFlag名</param>
 /// <param name="value">Particle Flagへ設定するbool値</param>
-void ParticleEffectManager::SetFlag(int handle, const std::string& flagName, bool value) {
+void ParticleEffectManager::SetFlag(int handle, const std::string &flagName, bool value) {
 
-	for (ParticleEffectInstance& instance : m_instances) {
+	for (ParticleEffectInstance &instance : m_instances) {
 
 		if (instance.handle == handle && instance.active) {
 
@@ -563,9 +528,9 @@ void ParticleEffectManager::SetFlag(int handle, const std::string& flagName, boo
 /// </summary>
 /// <param name="handle">操作対象ResourceのHandle</param>
 /// <returns>条件を満たす場合はtrueを返す。</returns>
-bool ParticleEffectManager::IsPlaying(int handle) const{
+bool ParticleEffectManager::IsPlaying(int handle) const {
 
-	for (const ParticleEffectInstance& instance : m_instances) {
+	for (const ParticleEffectInstance &instance : m_instances) {
 
 		if (instance.handle == handle && instance.active) {
 
@@ -587,7 +552,7 @@ void ParticleEffectManager::Update(float deltaSeconds) {
 
 	m_drawParticles.clear();
 
-	for (ParticleEffectInstance& instance : m_instances) {
+	for (ParticleEffectInstance &instance : m_instances) {
 
 		if (!instance.active) {
 
@@ -611,7 +576,7 @@ void ParticleEffectManager::Update(float deltaSeconds) {
 /// Draw Particlesを取得する。
 /// </summary>
 /// <returns>取得したDraw Particlesを返す。</returns>
-const std::vector<ParticleDrawData>& ParticleEffectManager::GetDrawParticles() const{
+const std::vector<ParticleDrawData> &ParticleEffectManager::GetDrawParticles() const {
 
 	return m_drawParticles;
 
@@ -622,11 +587,9 @@ const std::vector<ParticleDrawData>& ParticleEffectManager::GetDrawParticles() c
 /// </summary>
 /// <param name="filePath">対象FileのPath</param>
 /// <returns>読み込んだDefinition Fileを返す。</returns>
-ParticleEffectDefinition ParticleEffectManager::LoadDefinitionFile(
-	const std::filesystem::path& filePath) const{
+ParticleEffectDefinition ParticleEffectManager::LoadDefinitionFile(const std::filesystem::path &filePath) const {
 
-	const nlohmann::json json = nlohmann::json::parse(
-		AssetStore::ReadText(filePath));
+	const nlohmann::json json = nlohmann::json::parse(AssetStore::ReadText(filePath));
 
 	ParticleEffectDefinition definition;
 	definition.name = filePath.stem().string();
@@ -639,10 +602,7 @@ ParticleEffectDefinition ParticleEffectManager::LoadDefinitionFile(
 		JsonHelpers::TryReadUnsignedInt(*emitterIterator, "count", definition.emitter.count);
 		JsonHelpers::TryReadBool(*emitterIterator, "phaseSpread", definition.emitter.phaseSpread);
 		JsonHelpers::TryReadFloat(*emitterIterator, "phaseStep", definition.emitter.phaseStep);
-		definition.emitter.count = std::clamp<UINT>(
-			definition.emitter.count,
-			1,
-			ParticleEffectMaxParticlesPerInstance);
+		definition.emitter.count = std::clamp<UINT>(definition.emitter.count, 1, ParticleEffectMaxParticlesPerInstance);
 
 		std::string spawnModeText;
 		if (JsonHelpers::TryReadString(*emitterIterator, "spawnMode", spawnModeText)) {
@@ -673,16 +633,14 @@ ParticleEffectDefinition ParticleEffectManager::LoadDefinitionFile(
 
 				definition.render.blend = ParticleBlendMode::Additive;
 
-			}
-			else if (blendName == "alpha") {
+			} else if (blendName == "alpha") {
 
 				definition.render.blend = ParticleBlendMode::Alpha;
 
-			}
-			else {
+			} else {
 
-				throw std::runtime_error(
-					"Unknown particle render.blend '" + blendText + "' (use \"additive\" or \"alpha\") in effect: " + definition.name);
+				throw std::runtime_error("パーティクルのrender.blendの値'" + blendText +
+				                         "'は使えません。additiveまたはalphaを指定してください。エフェクト: " + definition.name);
 
 			}
 
@@ -693,7 +651,7 @@ ParticleEffectDefinition ParticleEffectManager::LoadDefinitionFile(
 		JsonHelpers::TryReadBool(*renderIterator, "trailRibbon", definition.render.trailRibbon);
 		JsonHelpers::TryReadUnsignedInt(*renderIterator, "trailSampleCount", definition.render.trailSampleCount);
 		definition.render.trailSampleCount =
-			std::min(definition.render.trailSampleCount, ParticleEffectTrailSampleCount);
+		    std::min(definition.render.trailSampleCount, ParticleEffectTrailSampleCount);
 		JsonHelpers::TryReadFloat(*renderIterator, "trailSize", definition.render.trailSize);
 		JsonHelpers::TryReadFloat(*renderIterator, "trailBrightness", definition.render.trailBrightness);
 
@@ -706,7 +664,7 @@ ParticleEffectDefinition ParticleEffectManager::LoadDefinitionFile(
 
 	}
 
-	for (const nlohmann::json& stateJson : *statesIterator) {
+	for (const nlohmann::json &stateJson : *statesIterator) {
 
 		if (!stateJson.is_object()) {
 
@@ -751,7 +709,7 @@ ParticleEffectDefinition ParticleEffectManager::LoadDefinitionFile(
 		const auto transitionsIterator = stateJson.find("transitions");
 		if (transitionsIterator != stateJson.end() && transitionsIterator->is_array()) {
 
-			for (const nlohmann::json& transitionJson : *transitionsIterator) {
+			for (const nlohmann::json &transitionJson : *transitionsIterator) {
 
 				if (!transitionJson.is_object()) {
 
@@ -781,7 +739,7 @@ ParticleEffectDefinition ParticleEffectManager::LoadDefinitionFile(
 /// </summary>
 /// <param name="text">設定または変換する文字列</param>
 /// <returns>解析したMotion Typeを返す。</returns>
-ParticleMotionType ParticleEffectManager::ParseMotionType(const std::string& text) const{
+ParticleMotionType ParticleEffectManager::ParseMotionType(const std::string &text) const {
 
 	const std::string motionType = JsonHelpers::ToLowerString(text);
 	if (motionType == "relative") {
@@ -817,7 +775,7 @@ ParticleMotionType ParticleEffectManager::ParseMotionType(const std::string& tex
 /// </summary>
 /// <param name="text">設定または変換する文字列</param>
 /// <returns>解析したEase Typeを返す。</returns>
-ParticleEaseType ParticleEffectManager::ParseEaseType(const std::string& text) const{
+ParticleEaseType ParticleEffectManager::ParseEaseType(const std::string &text) const {
 
 	const std::string easeType = JsonHelpers::ToLowerString(text);
 	if (easeType == "easeinoutsine") {
@@ -852,7 +810,7 @@ ParticleEaseType ParticleEffectManager::ParseEaseType(const std::string& text) c
 /// State Linksを設定値や登録情報から解決する。
 /// </summary>
 /// <param name="definition">再生Instanceが参照するParticle Effect定義</param>
-void ParticleEffectManager::ResolveStateLinks(ParticleEffectDefinition& definition) const{
+void ParticleEffectManager::ResolveStateLinks(ParticleEffectDefinition &definition) const {
 
 	std::unordered_map<std::string, int> stateIndices;
 	for (int stateIndex = 0; stateIndex < static_cast<int>(definition.states.size()); ++stateIndex) {
@@ -861,7 +819,7 @@ void ParticleEffectManager::ResolveStateLinks(ParticleEffectDefinition& definiti
 
 	}
 
-	for (ParticleEffectState& state : definition.states) {
+	for (ParticleEffectState &state : definition.states) {
 
 		const auto nextIterator = stateIndices.find(state.nextStateName);
 		if (nextIterator != stateIndices.end()) {
@@ -870,7 +828,7 @@ void ParticleEffectManager::ResolveStateLinks(ParticleEffectDefinition& definiti
 
 		}
 
-		for (ParticleStateTransition& transition : state.transitions) {
+		for (ParticleStateTransition &transition : state.transitions) {
 
 			const auto transitionNextIterator = stateIndices.find(transition.nextStateName);
 			if (transitionNextIterator != stateIndices.end()) {
@@ -890,11 +848,10 @@ void ParticleEffectManager::ResolveStateLinks(ParticleEffectDefinition& definiti
 /// </summary>
 /// <param name="instance">更新または描画対象のRuntime Instance</param>
 /// <param name="stateIndex">stateの0始まりIndex</param>
-void ParticleEffectManager::EnterState(ParticleEffectInstance& instance, int stateIndex) {
+void ParticleEffectManager::EnterState(ParticleEffectInstance &instance, int stateIndex) {
 
-	if (instance.definition == nullptr ||
-		stateIndex < 0 ||
-		stateIndex >= static_cast<int>(instance.definition->states.size())) {
+	if (instance.definition == nullptr || stateIndex < 0 ||
+	    stateIndex >= static_cast<int>(instance.definition->states.size())) {
 
 		instance.active = false;
 		return;
@@ -902,13 +859,12 @@ void ParticleEffectManager::EnterState(ParticleEffectInstance& instance, int sta
 	}
 
 	// 遷移元Stateのノイズ量を保存し、次のStateのノイズ量へなめらかにつなぐ
-	instance.stateStartNoiseStrength =
-		instance.definition->states[instance.currentStateIndex].params.noiseStrength;
+	instance.stateStartNoiseStrength = instance.definition->states[instance.currentStateIndex].params.noiseStrength;
 
 	instance.currentStateIndex = stateIndex;
 	instance.stateTime = 0.0f;
 
-	for (ParticleUnit& particle : instance.particles) {
+	for (ParticleUnit &particle : instance.particles) {
 
 		particle.stateStartPosition = particle.position;
 
@@ -921,27 +877,24 @@ void ParticleEffectManager::EnterState(ParticleEffectInstance& instance, int sta
 /// </summary>
 /// <param name="instance">更新または描画対象のRuntime Instance</param>
 /// <param name="particle">更新対象Particle Instance</param>
-void ParticleEffectManager::SpawnParticle(
-	ParticleEffectInstance& instance,
-	ParticleUnit& particle) const{
+void ParticleEffectManager::SpawnParticle(ParticleEffectInstance &instance, ParticleUnit &particle) const {
 
 	particle.alive = true;
 	particle.age = 0.0f;
 
 	// Rate生成では、JSONで指定したphaseStepぶん湧くたびに位相を進める。
 	// 角度差をEffectごとに変えると、螺旋の腕数や散らばり方を調整できる
-	particle.phase =
-		static_cast<float>(instance.spawnCounter) * instance.definition->emitter.phaseStep;
+	particle.phase = static_cast<float>(instance.spawnCounter) * instance.definition->emitter.phaseStep;
 	particle.scatterDirection = MakeScatterDirection(particle.phase);
 	++instance.spawnCounter;
 
 	// 湧いた瞬間の位置を軌道上の開始点（age = 0）にする
-	const ParticleEffectState& state = instance.definition->states[instance.currentStateIndex];
+	const ParticleEffectState &state = instance.definition->states[instance.currentStateIndex];
 	particle.position = EvaluateParticlePosition(instance, particle, state);
 	particle.stateStartPosition = particle.position;
 
 	// 前の粒のTrailが残らないように、履歴を湧いた位置で埋める
-	for (DirectX::XMFLOAT3& trailPosition : particle.trailPositions) {
+	for (DirectX::XMFLOAT3 &trailPosition : particle.trailPositions) {
 
 		trailPosition = particle.position;
 
@@ -954,11 +907,9 @@ void ParticleEffectManager::SpawnParticle(
 /// </summary>
 /// <param name="instance">更新または描画対象のRuntime Instance</param>
 /// <param name="deltaSeconds">前Frameからの経過秒数</param>
-void ParticleEffectManager::UpdateSpawn(
-	ParticleEffectInstance& instance,
-	float deltaSeconds) const{
+void ParticleEffectManager::UpdateSpawn(ParticleEffectInstance &instance, float deltaSeconds) const {
 
-	const ParticleEmitterSettings& emitter = instance.definition->emitter;
+	const ParticleEmitterSettings &emitter = instance.definition->emitter;
 	if (emitter.spawnMode != ParticleSpawnMode::Rate || emitter.rate <= 0.0f) {
 
 		return;
@@ -972,7 +923,7 @@ void ParticleEffectManager::UpdateSpawn(
 		instance.spawnTimer -= spawnInterval;
 
 		// 死んでいる粒を1つ探して湧き直す。空きがなければ今回は湧かない
-		for (ParticleUnit& particle : instance.particles) {
+		for (ParticleUnit &particle : instance.particles) {
 
 			if (!particle.alive) {
 
@@ -992,9 +943,7 @@ void ParticleEffectManager::UpdateSpawn(
 /// </summary>
 /// <param name="instance">更新または描画対象のRuntime Instance</param>
 /// <param name="deltaSeconds">前Frameからの経過秒数</param>
-void ParticleEffectManager::UpdateInstance(
-	ParticleEffectInstance& instance,
-	float deltaSeconds) {
+void ParticleEffectManager::UpdateInstance(ParticleEffectInstance &instance, float deltaSeconds) {
 
 	if (instance.definition == nullptr || instance.definition->states.empty()) {
 
@@ -1007,13 +956,11 @@ void ParticleEffectManager::UpdateInstance(
 	instance.effectTime += deltaSeconds;
 	instance.trailTimer += deltaSeconds;
 
-	const ParticleEffectState& state = instance.definition->states[instance.currentStateIndex];
-	for (const ParticleStateTransition& transition : state.transitions) {
+	const ParticleEffectState &state = instance.definition->states[instance.currentStateIndex];
+	for (const ParticleStateTransition &transition : state.transitions) {
 
 		const auto flagIterator = instance.flags.find(transition.flagName);
-		if (flagIterator != instance.flags.end() &&
-			flagIterator->second &&
-			transition.nextStateIndex >= 0) {
+		if (flagIterator != instance.flags.end() && flagIterator->second && transition.nextStateIndex >= 0) {
 
 			EnterState(instance, transition.nextStateIndex);
 			instance.flags[transition.flagName] = false;
@@ -1025,24 +972,19 @@ void ParticleEffectManager::UpdateInstance(
 	}
 
 	// staggerを使うStateは、最後の粒が動き終わるまでStateを終わらせない
-	const float staggerTotal = instance.particles.empty()
-		? 0.0f
-		: state.params.stagger * static_cast<float>(instance.particles.size() - 1);
-	if (!state.loop &&
-		state.duration > 0.0f &&
-		instance.stateTime >= state.duration + staggerTotal) {
+	const float staggerTotal =
+	    instance.particles.empty() ? 0.0f : state.params.stagger * static_cast<float>(instance.particles.size() - 1);
+	if (!state.loop && state.duration > 0.0f && instance.stateTime >= state.duration + staggerTotal) {
 
 		if (state.nextStateIndex >= 0) {
 
 			EnterState(instance, state.nextStateIndex);
 
-		}
-		else if (instance.definition->loop) {
+		} else if (instance.definition->loop) {
 
 			EnterState(instance, 0);
 
-		}
-		else {
+		} else {
 
 			instance.active = false;
 			return;
@@ -1067,9 +1009,7 @@ void ParticleEffectManager::UpdateInstance(
 /// </summary>
 /// <param name="instance">更新または描画対象のRuntime Instance</param>
 /// <param name="deltaSeconds">前Frameからの経過秒数</param>
-void ParticleEffectManager::UpdateInstanceParticles(
-	ParticleEffectInstance& instance,
-	float deltaSeconds) {
+void ParticleEffectManager::UpdateInstanceParticles(ParticleEffectInstance &instance, float deltaSeconds) {
 
 	if (instance.definition == nullptr) {
 
@@ -1077,9 +1017,9 @@ void ParticleEffectManager::UpdateInstanceParticles(
 
 	}
 
-	const ParticleEmitterSettings& emitter = instance.definition->emitter;
-	const ParticleEffectState& state = instance.definition->states[instance.currentStateIndex];
-	for (ParticleUnit& particle : instance.particles) {
+	const ParticleEmitterSettings &emitter = instance.definition->emitter;
+	const ParticleEffectState &state = instance.definition->states[instance.currentStateIndex];
+	for (ParticleUnit &particle : instance.particles) {
 
 		if (!particle.alive) {
 
@@ -1110,9 +1050,9 @@ void ParticleEffectManager::UpdateInstanceParticles(
 /// Trailを更新する。
 /// </summary>
 /// <param name="instance">更新または描画対象のRuntime Instance</param>
-void ParticleEffectManager::UpdateTrail(ParticleEffectInstance& instance) {
+void ParticleEffectManager::UpdateTrail(ParticleEffectInstance &instance) {
 
-	for (ParticleUnit& particle : instance.particles) {
+	for (ParticleUnit &particle : instance.particles) {
 
 		if (!particle.alive) {
 
@@ -1136,7 +1076,7 @@ void ParticleEffectManager::UpdateTrail(ParticleEffectInstance& instance) {
 /// Draw Particlesを追加する。
 /// </summary>
 /// <param name="instance">更新または描画対象のRuntime Instance</param>
-void ParticleEffectManager::AppendDrawParticles(const ParticleEffectInstance& instance) {
+void ParticleEffectManager::AppendDrawParticles(const ParticleEffectInstance &instance) {
 
 	if (instance.definition == nullptr) {
 
@@ -1144,17 +1084,17 @@ void ParticleEffectManager::AppendDrawParticles(const ParticleEffectInstance& in
 
 	}
 
-	const ParticleEmitterSettings& emitter = instance.definition->emitter;
-	const ParticleEffectState& state = instance.definition->states[instance.currentStateIndex];
+	const ParticleEmitterSettings &emitter = instance.definition->emitter;
+	const ParticleEffectState &state = instance.definition->states[instance.currentStateIndex];
 	// 次へ遷移せず再生を終えるStateだけ、終了までに本体とTrailをフェードする。
 	// 循環するEffectや途中のStateには掛けず、溜め・再集合の明るさを保つ。
-	const bool fadesOnFinish = !instance.definition->loop &&
-		!state.loop && state.duration > 0.0f && state.nextStateIndex < 0;
+	const bool fadesOnFinish =
+	    !instance.definition->loop && !state.loop && state.duration > 0.0f && state.nextStateIndex < 0;
 	const DirectX::XMVECTOR origin = DirectX::XMLoadFloat3(&instance.position);
 	const DirectX::XMVECTOR rotation = DirectX::XMLoadFloat4(&instance.rotation);
 	const bool hasRotation = instance.rotation.x != 0.0f || instance.rotation.y != 0.0f ||
-		instance.rotation.z != 0.0f || instance.rotation.w != 1.0f;
-	for (const ParticleUnit& particle : instance.particles) {
+	                         instance.rotation.z != 0.0f || instance.rotation.w != 1.0f;
+	for (const ParticleUnit &particle : instance.particles) {
 
 		if (!particle.alive) {
 
@@ -1173,7 +1113,7 @@ void ParticleEffectManager::AppendDrawParticles(const ParticleEffectInstance& in
 
 			// staggerで遅れて動く粒は、その粒自身の開始時刻からフェードを進める。
 			const float particleStateTime =
-				instance.stateTime - state.params.stagger * static_cast<float>(particle.index);
+			    instance.stateTime - state.params.stagger * static_cast<float>(particle.index);
 			lifeFade *= 1.0f - Clamp01(particleStateTime / state.duration);
 
 		}
@@ -1187,12 +1127,19 @@ void ParticleEffectManager::AppendDrawParticles(const ParticleEffectInstance& in
 		// 角度を指定したInstanceだけ、本体と全Trailを同じ原点で回す。履歴へ累積しない。
 		if (hasRotation) {
 
-			DirectX::XMStoreFloat3(&drawData.position, DirectX::XMVectorAdd(origin,
-				DirectX::XMVector3Rotate(DirectX::XMVectorSubtract(DirectX::XMLoadFloat3(&particle.position), origin), rotation)));
-			for (DirectX::XMFLOAT3& sample : drawData.trailPositions) {
+			DirectX::XMStoreFloat3(
+			    &drawData.position,
+			    DirectX::XMVectorAdd(
+			        origin,
+			        DirectX::XMVector3Rotate(
+			            DirectX::XMVectorSubtract(DirectX::XMLoadFloat3(&particle.position), origin), rotation)));
+			for (DirectX::XMFLOAT3 &sample : drawData.trailPositions) {
 
-				DirectX::XMStoreFloat3(&sample, DirectX::XMVectorAdd(origin,
-					DirectX::XMVector3Rotate(DirectX::XMVectorSubtract(DirectX::XMLoadFloat3(&sample), origin), rotation)));
+				DirectX::XMStoreFloat3(
+				    &sample,
+				    DirectX::XMVectorAdd(
+				        origin, DirectX::XMVector3Rotate(
+				                    DirectX::XMVectorSubtract(DirectX::XMLoadFloat3(&sample), origin), rotation)));
 
 			}
 
@@ -1217,35 +1164,26 @@ void ParticleEffectManager::AppendDrawParticles(const ParticleEffectInstance& in
 /// <param name="particle">更新対象Particle Instance</param>
 /// <param name="state">現在または遷移先のRuntime State</param>
 /// <returns>現在状態から求めたベクトル値を返す。</returns>
-DirectX::XMFLOAT3 ParticleEffectManager::EvaluateParticlePosition(
-	const ParticleEffectInstance& instance,
-	const ParticleUnit& particle,
-	const ParticleEffectState& state) const{
+DirectX::XMFLOAT3 ParticleEffectManager::EvaluateParticlePosition(const ParticleEffectInstance &instance,
+                                                                  const ParticleUnit &particle,
+                                                                  const ParticleEffectState &state) const {
 
-	const ParticleMotionParams& params = state.params;
-	const ParticleEmitterSettings& emitter = instance.definition->emitter;
+	const ParticleMotionParams &params = state.params;
+	const ParticleEmitterSettings &emitter = instance.definition->emitter;
 	const bool isRateMode = emitter.spawnMode == ParticleSpawnMode::Rate;
 
 	// Rateの粒は、Stateの時間ではなく自分の年齢で動く。
 	// Burstの粒は、staggerが指定されていると粒番号ぶんだけ動き出しが遅れる
-	const float particleTime = isRateMode
-		? particle.age
-		: std::max(
-			instance.stateTime - params.stagger * static_cast<float>(particle.index),
-			0.0f);
+	const float particleTime =
+	    isRateMode ? particle.age
+	               : std::max(instance.stateTime - params.stagger * static_cast<float>(particle.index), 0.0f);
 	const float motionDuration = isRateMode ? emitter.lifetime : state.duration;
 	const float durationT = state.loop && !isRateMode
-		? EvaluateLoopProgress(particleTime, motionDuration)
-		: (motionDuration > 0.0f
-			? Clamp01(particleTime / motionDuration)
-			: 1.0f);
+	                            ? EvaluateLoopProgress(particleTime, motionDuration)
+	                            : (motionDuration > 0.0f ? Clamp01(particleTime / motionDuration) : 1.0f);
 	const float easedT = EvaluateEase(state.easeType, durationT);
-	const DirectX::XMFLOAT3 basePosition = AddFloat3(
-		instance.position,
-		params.localPosition);
-	const float angleTime = state.loop && !isRateMode
-		? instance.effectTime
-		: particleTime;
+	const DirectX::XMFLOAT3 basePosition = AddFloat3(instance.position, params.localPosition);
+	const float angleTime = state.loop && !isRateMode ? instance.effectTime : particleTime;
 	const float angle = angleTime * params.angularSpeed + particle.phase;
 
 	// spreadは、全粒が同じ点へ集まらないように、粒ごとの向きへ散らす距離
@@ -1253,25 +1191,19 @@ DirectX::XMFLOAT3 ParticleEffectManager::EvaluateParticlePosition(
 
 	// Rateの粒は湧いた瞬間から自分の軌道上にいるため、開始位置からの補間は使わない（blendT = 1）。
 	// Burstの粒は、State切り替え時の開始位置から目標位置へ補間する
-	const float blendT = isRateMode
-		? 1.0f
-		: (state.duration > 0.0f
-			? easedT
-			: Clamp01(particleTime / StateTransitionBlendSeconds));
+	const float blendT =
+	    isRateMode ? 1.0f : (state.duration > 0.0f ? easedT : Clamp01(particleTime / StateTransitionBlendSeconds));
 
 	DirectX::XMFLOAT3 position;
 	if (state.motionType == ParticleMotionType::Bezier) {
 
 		const DirectX::XMFLOAT3 start = particle.stateStartPosition;
-		const DirectX::XMFLOAT3 end = AddFloat3(
-			basePosition,
-			scatterOffset);
+		const DirectX::XMFLOAT3 end = AddFloat3(basePosition, scatterOffset);
 		const DirectX::XMFLOAT3 midpoint = ScaleFloat3(AddFloat3(start, end), 0.5f);
 		const DirectX::XMFLOAT3 control = AddFloat3(midpoint, params.controlOffset);
 		position = BezierFloat3(start, control, end, easedT);
 
-	}
-	else {
+	} else {
 
 		DirectX::XMFLOAT3 targetPosition = basePosition;
 		if (state.motionType == ParticleMotionType::Orbit) {
@@ -1279,20 +1211,17 @@ DirectX::XMFLOAT3 ParticleEffectManager::EvaluateParticlePosition(
 			const float radius = params.radius + (params.radiusTo - params.radius) * easedT;
 			const float height = params.heightFrom + (params.heightTo - params.heightFrom) * easedT;
 			const OrbitBasis basis = MakeOrbitBasis(params.direction);
-			const DirectX::XMFLOAT3 radialOffset = AddFloat3(
-				ScaleFloat3(basis.right, std::sin(angle) * radius),
-				ScaleFloat3(basis.forward, std::cos(angle) * radius));
+			const DirectX::XMFLOAT3 radialOffset = AddFloat3(ScaleFloat3(basis.right, std::sin(angle) * radius),
+			                                                 ScaleFloat3(basis.forward, std::cos(angle) * radius));
 			const DirectX::XMFLOAT3 axisOffset = ScaleFloat3(basis.axis, height);
 			targetPosition = AddFloat3(basePosition, AddFloat3(radialOffset, axisOffset));
 
-		}
-		else if (state.motionType == ParticleMotionType::Sphere) {
+		} else if (state.motionType == ParticleMotionType::Sphere) {
 
-			targetPosition = AddFloat3(basePosition, {
-				std::sin(angle) * params.radius,
-				std::sin(angle * SphereVerticalAngleScale + particle.phase) * params.radius * SphereVerticalRadiusScale,
-				std::cos(angle) * params.radius
-				});
+			targetPosition = AddFloat3(basePosition, {std::sin(angle) * params.radius,
+			                                          std::sin(angle * SphereVerticalAngleScale + particle.phase) *
+			                                              params.radius * SphereVerticalRadiusScale,
+			                                          std::cos(angle) * params.radius});
 
 		}
 
@@ -1304,13 +1233,11 @@ DirectX::XMFLOAT3 ParticleEffectManager::EvaluateParticlePosition(
 	// ノイズは前Stateの強さから現在Stateの強さへ補間し、State切り替えで揺らぎが急変しないようにする。
 	// 揺らぎ自体はeffectTime基準なので、Stateをまたいでも波が途切れない
 	const float noiseStrength =
-		instance.stateStartNoiseStrength
-		+ (params.noiseStrength - instance.stateStartNoiseStrength) * blendT;
+	    instance.stateStartNoiseStrength + (params.noiseStrength - instance.stateStartNoiseStrength) * blendT;
 	if (noiseStrength > 0.0f) {
 
-		const DirectX::XMFLOAT3 noiseOffset = EvaluateNoiseOffset(
-			instance.effectTime * params.noiseSpeed,
-			particle.phase);
+		const DirectX::XMFLOAT3 noiseOffset =
+		    EvaluateNoiseOffset(instance.effectTime * params.noiseSpeed, particle.phase);
 		position = AddFloat3(position, ScaleFloat3(noiseOffset, noiseStrength));
 
 	}
@@ -1318,11 +1245,8 @@ DirectX::XMFLOAT3 ParticleEffectManager::EvaluateParticlePosition(
 	// Instance位置を中心に広がりを拡大・縮小する。Trailは位置の履歴なので同じ倍率で広がる。
 	if (instance.scale != 1.0f) {
 
-		const DirectX::XMFLOAT3 offset = {
-			position.x - instance.position.x,
-			position.y - instance.position.y,
-			position.z - instance.position.z
-		};
+		const DirectX::XMFLOAT3 offset = {position.x - instance.position.x, position.y - instance.position.y,
+		                                  position.z - instance.position.z};
 		position = AddFloat3(instance.position, ScaleFloat3(offset, instance.scale));
 
 	}
@@ -1337,7 +1261,7 @@ DirectX::XMFLOAT3 ParticleEffectManager::EvaluateParticlePosition(
 /// <param name="easeType">Particle補間に使用するEase種別</param>
 /// <param name="t">補間またはEase計算に使う0〜1の正規化時間</param>
 /// <returns>EvaluateEaseで補間・評価した値を返す。</returns>
-float ParticleEffectManager::EvaluateEase(ParticleEaseType easeType, float t) const{
+float ParticleEffectManager::EvaluateEase(ParticleEaseType easeType, float t) const {
 
 	t = Clamp01(t);
 
@@ -1357,8 +1281,8 @@ float ParticleEffectManager::EvaluateEase(ParticleEaseType easeType, float t) co
 	if (easeType == ParticleEaseType::EaseOutBack) {
 
 		const float shiftedT = t - 1.0f;
-		return 1.0f + (EaseOutBackOvershoot + 1.0f) * shiftedT * shiftedT * shiftedT
-			+ EaseOutBackOvershoot * shiftedT * shiftedT;
+		return 1.0f + (EaseOutBackOvershoot + 1.0f) * shiftedT * shiftedT * shiftedT +
+		       EaseOutBackOvershoot * shiftedT * shiftedT;
 
 	}
 

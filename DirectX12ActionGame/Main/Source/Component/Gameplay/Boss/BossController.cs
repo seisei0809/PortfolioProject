@@ -8,13 +8,11 @@ using Seisei3DActionGame.UI;
 namespace Seisei3DActionGame.Gameplay;
 
 /// <summary>
-/// 正式ボス。CharacterとStateMachine、Action Timeline、CombatRegistryなど第33回の基盤の上で動く。
-/// このクラスは部品の組み立てと、被弾・状態・各部品への委譲だけを担う。
-/// 行動は状態（Intro / Idle / Attack / HitReact / Break / Qte / Dead）と攻撃（BossAttack）が担当し、
-/// 表示・入力・演出の寿命は個別の部品（BossBodyAnchor、BossAnimationPause、BossAuraPresenter、BossEffects など）が持つ。
+/// ボス共通の戦闘者。Profileの読込、攻撃の選択・判定・予兆、怯みとBreak、HPの段階、待機・攻撃・怯み・Breakの状態をここで組み立てる。
+/// 登場・区切り・QTE・撃破の演出は同じGameObjectへ付けたBossSequence派生の部品へ任せ、付いていない時は共通の既定動作を使う。
+/// ボスごとの固有の設定や部品は派生クラスが追加する。
 /// </summary>
-[SceneComponent("BossController")]
-public sealed class BossController : Character {
+public abstract class BossController : Character, IEnemyHudSource {
 
     /// <summary>
     /// 攻撃対象のPlayerのGameObjectを保持する。
@@ -47,7 +45,7 @@ public sealed class BossController : Character {
     /// <summary>
     /// Start時に解決した必須の部品（ターゲット・Animation・Timeline・被弾補正など）をまとめて保持する。
     /// </summary>
-    private BossBound? _bound;
+    private BossBindings? _bound;
     /// <summary>
     /// 攻撃後の隙の間にボスを光らせる表示を保持する。
     /// </summary>
@@ -69,9 +67,22 @@ public sealed class BossController : Character {
     /// </summary>
     private BossAnimationPause? _animationPause;
     /// <summary>
-    /// 怒りのオーラの表示を扱う部品を保持する。
+    /// 段階の気（オーラ）の表示を扱う部品を保持する。
     /// </summary>
     private BossAuraPresenter? _aura;
+
+    /// <summary>
+    /// 共通HUDへ状態を渡せるかを取得する。
+    /// </summary>
+    bool IEnemyHudSource.IsHudReady => IsRuntimeReady;
+    /// <summary>
+    /// 設定から確定したHPの段階数を共通HUDへ渡す。
+    /// </summary>
+    int IEnemyHudSource.HealthStageCount => Stages.Count;
+    /// <summary>
+    /// 共通UIへ演出中の表示切り替えを渡す。
+    /// </summary>
+    bool IEnemyHudSource.Cinematic => Cinematic;
 
     /// <summary>
     /// ロックオンやカメラが狙うWorld位置を取得する。胸の骨に追従し、Modelが準備できるまでは足元からの高さで代用する。
@@ -102,7 +113,7 @@ public sealed class BossController : Character {
     protected override bool IsInvulnerable => !IsAlive || ScriptedInvulnerable || Timeline.IsInvincible;
 
     /// <summary>
-    /// このFrameの実時間の秒数を取得する。時間倍率や減速の影響を受けないせめぎあいの時間計測に使う。
+    /// このFrameの実時間の秒数を取得する。時間倍率や減速の影響を受けない演出の時間計測に使う。
     /// </summary>
     internal float RealDelta { get; private set; }
     /// <summary>
@@ -122,13 +133,17 @@ public sealed class BossController : Character {
     /// </summary>
     internal BossHealthStages Stages => Bound.Stages;
     /// <summary>
-    /// 連打のせめぎあいで負けた回数を取得する。再戦で0へ戻す。
+    /// 跳躍の着地点などに使うステージの位置を取得する。ステージを持たないボスは空の設定を返す。
     /// </summary>
-    internal ClashFailureTally ClashFailures => Bound.ClashFailures;
+    internal virtual BossStageSettings Stage { get; } = new();
     /// <summary>
     /// Assetの取得口を取得する。
     /// </summary>
     internal AssetManager AssetManager => Assets;
+    /// <summary>
+    /// 共通Sceneの全画面効果の再生先を取得する。
+    /// </summary>
+    internal ScreenEffectController? ScreenEffects => Context.ScreenEffects;
     /// <summary>
     /// Animation再生部品を取得する。
     /// </summary>
@@ -166,10 +181,6 @@ public sealed class BossController : Character {
     /// </summary>
     internal BossStatusPresenter StatusPresenter => Bound.StatusPresenter;
     /// <summary>
-    /// せめぎあいのボタンを読む部品を取得する。
-    /// </summary>
-    internal BossInputReader ClashInputReader => Bound.ClashInputReader;
-    /// <summary>
     /// Camera Rigを取得する。
     /// </summary>
     internal PlayerCameraRig? CameraRig { get; private set; }
@@ -178,7 +189,7 @@ public sealed class BossController : Character {
     /// </summary>
     internal WorldTime? World { get; private set; }
     /// <summary>
-    /// 現在のHPの段階（0から始まる）を取得または設定する。せめぎあいに成功するたびに1つ進む。
+    /// 現在のHPの段階（0から始まる）を取得または設定する。区切りの演出が終わるたびに1つ進む。
     /// </summary>
     internal int StageIndex { get; set; }
     /// <summary>
@@ -202,7 +213,7 @@ public sealed class BossController : Character {
     /// </summary>
     internal float BannerRemaining { get; set; }
     /// <summary>
-    /// せめぎあい中の押し合いの状態を取得または設定する。せめぎあい中でなければnull。
+    /// HUDへ出すQTEの押し合いの状態を取得または設定する。QTE中でなければnull。
     /// </summary>
     internal ClashModel? Clash { get; set; }
     /// <summary>
@@ -217,10 +228,6 @@ public sealed class BossController : Character {
     /// 登場演出の着地点（足元）を取得する。読み込み中にボスを場外へ退避させた場合だけ値があり、登場演出がここへ降りる。
     /// </summary>
     internal Vector3? IntroLandingFoot { get; private set; }
-    /// <summary>
-    /// 登場の状態を取得する。
-    /// </summary>
-    internal BossIntroState IntroState { get; } = new();
     /// <summary>
     /// 待機と接近の状態を取得する。
     /// </summary>
@@ -238,21 +245,9 @@ public sealed class BossController : Character {
     /// </summary>
     internal BossBreakState BreakState { get; } = new();
     /// <summary>
-    /// せめぎあいの状態（最後のHPを削り切った時の連打）を取得する。
+    /// 撃破演出の部品が無い時に使う共通の撃破状態を取得する。
     /// </summary>
-    internal BossQteState QteState { get; } = new();
-    /// <summary>
-    /// HPの区切りで入る膝つき・決めの一撃・のけぞりの状態を取得する。
-    /// </summary>
-    internal BossPhaseBreakState PhaseBreakState { get; } = new();
-    /// <summary>
-    /// 強化カットインの状態を取得する。
-    /// </summary>
-    internal BossEmpowerState EmpowerState { get; } = new();
-    /// <summary>
-    /// 撃破の状態を取得する。
-    /// </summary>
-    internal BossFinisherState FinisherState { get; } = new();
+    internal BossDefeatState DefeatState { get; } = new();
     /// <summary>
     /// 描画先のClient領域の大きさ（Pixel）を取得する。
     /// </summary>
@@ -292,51 +287,63 @@ public sealed class BossController : Character {
     /// </summary>
     internal bool Cinematic => _needsInitialState || Player.ControlLocked || !Player.IsAlive || !IsAlive;
     /// <summary>
-    /// せめぎあいの火花がある間だけ、照明用の接点を取得する。現在の状態が接点を持つ時だけ値がある。
+    /// 状態の現在の段階が、記録へ含める戦闘または入力中のQTEかを取得する。
+    /// </summary>
+    internal bool CountsBattleTime => !_needsInitialState && CurrentState?.CountsBattleTime(this) == true;
+    /// <summary>
+    /// 照明に使う接点を取得する。現在の状態が接点を持つ時だけ値がある。
     /// </summary>
     internal Vector3? ClashContact => CurrentState?.LightContact(this);
+    /// <summary>
+    /// 現在の状態を取得する。
+    /// </summary>
+    internal IBossState? CurrentState => _bound?.StateMachine.Current as IBossState;
 
     /// <summary>
-    /// 現在の状態を、被弾・オーラ・接点の問い合わせに答えられる形で取得する。
-    /// </summary>
-    private IBossState? CurrentState => _bound?.StateMachine.Current as IBossState;
-    /// <summary>
-    /// 現在の状態のオーラの扱いを取得する。状態が無ければ通常の追従。
+    /// 現在の状態の気の扱いを取得する。状態が無ければ通常の追従。
     /// </summary>
     private BossAuraMode CurrentAuraMode => CurrentState?.AuraMode ?? BossAuraMode.Follow;
     /// <summary>
     /// Start時に固定した必須の部品を取得する。Start前に触れた場合は原因の分かる例外にする。
     /// </summary>
-    private BossBound Bound => _bound ?? throw new InvalidOperationException("BossController is not started.");
+    private BossBindings Bound => _bound ?? throw new InvalidOperationException($"{GetType().Name}は開始されていません。");
 
+    /// <summary>
+    /// 共通の表示組立から共通HUDの状態を取得する。
+    /// </summary>
+    /// <returns>現在の表示用の状態</returns>
+    BossStatusSnapshot IEnemyHudSource.GetHudStatus() => StatusPresenter.CreateSnapshot();
     /// <summary>
     /// 参照・Timeline・部品を解決する。開始状態へはModelの準備が終わってから入る。
     /// </summary>
     public override void Start() {
 
         base.Start();
+        string name = GetType().Name;
         if (target is null) {
 
-            throw new InvalidDataException("BossController.target must reference the Player GameObject.");
+            throw new InvalidDataException($"{name}.targetにはプレイヤーのGameObjectを指定してください。");
 
         }
 
-        Character targetCharacter = target.RequireComponent<Character>("BossController.target must have a Character.");
-        PlayerController player = target.RequireComponent<PlayerController>("BossController.target must have a PlayerController.");
-        RiggedModelRenderer renderer = GameObject.RequireComponent<RiggedModelRenderer>("BossController requires a RiggedModelRenderer on the same GameObject.");
+        Character targetCharacter = target.RequireComponent<Character>($"{name}.targetにはCharacterが必要です。");
+        PlayerController player = target.RequireComponent<PlayerController>($"{name}.targetにはPlayerControllerが必要です。");
+        RiggedModelRenderer renderer = GameObject.RequireComponent<RiggedModelRenderer>($"{name}と同じGameObjectへRiggedModelRendererを付けてください。");
         PlayerAnimator animator = new PlayerAnimator(renderer, _profile.Model.IdleClip, _profile.Model.CrossfadeSeconds);
         CameraRig = cameraRig?.GetComponent<PlayerCameraRig>();
         World = Scene.GetComponents<WorldTime>().FirstOrDefault();
         BossEffects bossEffects = new BossEffects(effects?.GetComponent<EffekseerSpawner>(), this);
-        BossHealthStages stages = new BossHealthStages(_profile.Phases.Count, _profile.Qte.FinalHealth, Health);
-        ClashFailureTally clashFailures = new();
+        // 最後の区切りで残すHPはQTEの部品が決める。QTEが無いボスは最後の区切りで0になり、そのまま撃破へ進む。
+        float finalHealth = FindSequence<BossQteSequence>()?.FinalHealth ?? 0.0f;
+        BossHealthStages stages = new BossHealthStages(_profile.Phases.Count, finalHealth, Health);
         // ボス専用のTimelineイベントを、Timelineを読む前に登録表へ加える。
         BossTimelineEvents.EnsureRegistered();
         BossTimelineRunner timeline = new BossTimelineRunner(this);
         BossAreaTracker areas = new BossAreaTracker(this);
         BossStrikeTracker strikes = new BossStrikeTracker(this);
         BossDefense defense = new BossDefense(_profile.Defense);
-        BossDamageRuleSet damageRules = new BossDamageRuleSet([new BreakStateDamageRule(), new OpeningDamageRule(), new CloseRangeBreakRule(), new AirborneHitRule(), new AttackBreakRule()]);
+        BossDamageRuleSet damageRules = new BossDamageRuleSet([new BreakStateDamageRule(), new OpeningDamageRule(),
+            new CloseRangeBreakRule(), new AirborneHitRule(), new AttackBreakRule()]);
         _opening = new BossOpeningIndicator(renderer, _profile.Pressure.OpeningTint);
         BossActionSelector selector = new BossActionSelector(_profile, new Random());
         _bodyAnchor = new BossBodyAnchor(renderer, _profile.Model, GameObject, Motor);
@@ -348,18 +355,17 @@ public sealed class BossController : Character {
 
             Camera = CameraRig,
             Effekseer = bossEffects.Spawner,
-            Screens = Scene.GetComponents<ScreenEffectController>().FirstOrDefault(),
+            Screens = Context.ScreenEffects,
             Strikes = strikes
 
         };
         TimelineEventDispatcher dispatcher = new TimelineEventDispatcher(this, services);
         StateMachine<BossController> stateMachine = new StateMachine<BossController>(this);
-        InputActionMap map = Input.GetActionMap("Player");
-        BossInputReader clashInputReader = new BossInputReader(map.GetAction("Attack"), map.GetAction("HeavyAttack"), Core, Input);
         InputActionMap system = Input.GetActionMap("System");
-        BossAreaDebugToggle areaDebug = new BossAreaDebugToggle(areas, system.GetAction("HideBossAreas"), system.GetAction("ShowAllBossAreas"));
+        BossAreaDebugToggle areaDebug = new BossAreaDebugToggle(areas, system.GetAction("HideBossAreas"),
+            system.GetAction("ShowAllBossAreas"));
         // 生成が終わった部品を、以後の参照用に1回でまとめて固定する。
-        _bound = new BossBound {
+        _bound = new BossBindings {
 
             Target = targetCharacter,
             Player = player,
@@ -374,13 +380,12 @@ public sealed class BossController : Character {
             Defense = defense,
             Selector = selector,
             StatusPresenter = statusPresenter,
-            ClashInputReader = clashInputReader,
             AreaDebug = areaDebug,
             DamageRules = damageRules,
-            StateMachine = stateMachine,
-            ClashFailures = clashFailures
+            StateMachine = stateMachine
 
         };
+        OnBossStarted();
 
     }
     /// <summary>
@@ -424,7 +429,8 @@ public sealed class BossController : Character {
 
             Vector3 toTarget = GameMath.Flat(Target.Position - Position);
             float distance = toTarget.Length();
-            float angle = distance > 0.01f ? GameMath.RadiansToDegrees(MathF.Acos(Math.Clamp(Vector3.Dot(Forward, toTarget / distance), -1.0f, 1.0f))) : 0.0f;
+            float angle = distance > 0.01f ? GameMath.RadiansToDegrees(MathF.Acos(Math.Clamp(Vector3.Dot(Forward,
+                toTarget / distance), -1.0f, 1.0f))) : 0.0f;
             Selector.Observe(actionDelta, distance, angle);
 
         }
@@ -461,8 +467,8 @@ public sealed class BossController : Character {
 
         _bound?.StateMachine.Stop();
         _aura?.Stop();
-        Timeline?.Stop();
-        Strikes?.Clear();
+        _bound?.Timeline.Stop();
+        _bound?.Strikes.Clear();
         base.OnDestroy();
 
     }
@@ -477,8 +483,8 @@ public sealed class BossController : Character {
         if (!active) {
 
             _bound?.StateMachine.Stop();
-            Timeline?.Stop();
-            Strikes?.Clear();
+            _bound?.Timeline.Stop();
+            _bound?.Strikes.Clear();
             _aura?.Stop();
             _needsInitialState = true;
 
@@ -487,7 +493,7 @@ public sealed class BossController : Character {
     }
     /// <summary>
     /// 被弾を受けた後に、HPの区切り、Break、怯みの順で反応を決める。
-    /// HPが区切りに達したらそれ以上は減らさず、最後の区切りはせめぎあい、それ以外は膝つきの演出へ移る。
+    /// HPが区切りに達したらそれ以上は減らさず、最後の区切りはQTEの部品、それ以外は区切りの部品へ任せる。
     /// </summary>
     /// <param name="damage">受けた被弾の情報</param>
     protected override void OnDamaged(DamageInfo damage) {
@@ -506,19 +512,10 @@ public sealed class BossController : Character {
         if (Health.Current <= boundary) {
 
             Health.Set(boundary);
-            // Playerが倒れている時は、区切りでもせめぎあいを始めず、敗北の演出を優先する。
+            // Playerが倒れている時は、区切りでも演出を始めず、敗北の演出を優先する。
             if (Target.IsAlive) {
 
-                if (Stages.IsFinal(StageIndex)) {
-
-                    ChangeState(QteState);
-
-                }
-                else {
-
-                    ChangeState(PhaseBreakState);
-
-                }
+                EnterBoundary();
 
             }
 
@@ -565,9 +562,10 @@ public sealed class BossController : Character {
     /// </summary>
     /// <param name="profilePath">読み込むCharacter ProfileのAsset Path</param>
     /// <returns>共通の調整値</returns>
-    protected override CharacterSettings LoadSettings(string profilePath) {
+    protected sealed override CharacterSettings LoadSettings(string profilePath) {
 
         _profile = BossProfile.Load(Assets, profilePath);
+        LoadBossSettings(_profile);
         _profile.Character.FootOffset = -_profile.Model.FootLocalY * GameObject.Transform.Scale[1];
         return _profile.Character;
 
@@ -575,18 +573,17 @@ public sealed class BossController : Character {
     /// <summary>
     /// 再戦のために全ての状態と見た目を最初に戻す。
     /// </summary>
-    protected override void OnReset() {
+    protected sealed override void OnReset() {
 
         _bound?.StateMachine.Stop();
-        _bound?.ClashFailures.Reset();
-        Timeline?.Stop();
-        Strikes?.Clear();
-        Defense?.Reset();
+        _bound?.Timeline.Stop();
+        _bound?.Strikes.Clear();
+        _bound?.Defense.Reset();
         _opening?.Update(false);
         _animationPause?.Reset();
-        Selector?.Reset();
+        _bound?.Selector.Reset();
         World?.Release(BossTimeLayers.Timing);
-        Effects?.StopAll();
+        _bound?.Effects.StopAll();
         _aura?.Forget();
         StageIndex = 0;
         IdleState.PrepareOpening(null);
@@ -594,11 +591,32 @@ public sealed class BossController : Character {
         SuspendGravity = false;
         BarrierActive = false;
         Clash = null;
+        ActionPrompt = null;
         BannerRemaining = 0.0f;
         NextRecovery = 0.0f;
-        StatusPresenter?.Reset();
-        Animator?.Reset();
+        _bound?.StatusPresenter.Reset();
+        _bound?.Animator.Reset();
+        OnBossReset();
         _needsInitialState = true;
+
+    }
+    /// <summary>
+    /// 共通の部品を組み立てた直後に呼ぶ。派生クラスは固有の部品をここで作る。
+    /// </summary>
+    protected virtual void OnBossStarted() {
+
+    }
+    /// <summary>
+    /// 共通のProfileを読んだ直後に呼ぶ。派生クラスは固有の設定をここで読む。
+    /// </summary>
+    /// <param name="profile">読み込んだProfile</param>
+    protected virtual void LoadBossSettings(BossProfile profile) {
+
+    }
+    /// <summary>
+    /// 再戦で共通の状態を戻した後に呼ぶ。派生クラスは固有の状態をここで戻す。
+    /// </summary>
+    protected virtual void OnBossReset() {
 
     }
 
@@ -606,7 +624,27 @@ public sealed class BossController : Character {
     /// 次の状態へ切り替える。
     /// </summary>
     /// <param name="next">遷移先の状態</param>
-    internal void ChangeState(IState<BossController> next) => Bound.StateMachine.Change(next);
+    internal void ChangeState(IBossState next) => Bound.StateMachine.Change(next);
+    /// <summary>
+    /// 撃破へ進む。撃破演出の部品があればその状態へ、無ければ共通の撃破状態へ切り替える。
+    /// </summary>
+    internal void EnterFinisher() => ChangeState(FindSequence<BossFinisherSequence>()?.State ?? DefeatState);
+    /// <summary>
+    /// 区切りの演出を終えて次の段階へ進み、短い構えの後に戦闘へ戻る。
+    /// </summary>
+    internal void AdvanceStage() {
+
+        StageIndex++;
+        NextRecovery = Phase.RecoverySeconds;
+        ChangeState(IdleState);
+
+    }
+    /// <summary>
+    /// 同じGameObjectにある、今使える演出部品を探す。無ければnull。
+    /// </summary>
+    /// <typeparam name="T">探す演出部品の種類</typeparam>
+    /// <returns>見つかった部品</returns>
+    internal T? FindSequence<T>() where T : BossSequence => GameObject.GetComponents<T>().FirstOrDefault(sequence => sequence.CanRun);
     /// <summary>
     /// 床予兆の所有者へ投影表示を生成する。
     /// </summary>
@@ -614,7 +652,7 @@ public sealed class BossController : Character {
     /// <returns>呼出し元が解除する表示</returns>
     internal Decal CreateAreaDecal(Material material) => new(Core, material);
     /// <summary>
-    /// 演出が所有して終了時に解放するNative Particleを作る。
+    /// 演出が所有して終了時に解放するネイティブ側の粒子を作る。
     /// </summary>
     /// <param name="path">Particle JSONのPath</param>
     /// <param name="position">発生位置</param>
@@ -634,7 +672,7 @@ public sealed class BossController : Character {
 
         Selector.NotifyHit();
         // 重い一撃が当たった手応えとして、相手の体に命中のEffectを出す。揺れと止まりはstrikeのfinalEventsとhitStopが担当する。
-        Effects.Spawn(_profile.Effects.HitHeavy, victim.AimPoint, scale: _profile.Effects.HitHeavyScale);
+        Effects.Spawn(_profile.Impact.Effect, victim.AimPoint, scale: _profile.Impact.Scale);
 
     }
     /// <summary>
@@ -657,10 +695,40 @@ public sealed class BossController : Character {
     /// <param name="maximumDegrees">今回回せる最大角度</param>
     internal void FaceTarget(float maximumDegrees) => Motor.Face(Target.Position - Position, maximumDegrees);
     /// <summary>
-    /// 現在の状態とHPの段階に合わせてオーラを更新する。せめぎあい中は既存の再生を保つ。
+    /// 現在の状態とHPの段階に合わせて気の表示を更新する。QTE中は既存の再生を保つ。
     /// </summary>
     internal void UpdateAura() => _aura?.Refresh(IsAlive, CurrentAuraMode, Phase.Empower, Position);
 
+    /// <summary>
+    /// HPの区切りに達した時に、付いている演出部品へ任せる。最後の区切りはQTE、それ以外は区切りの部品。
+    /// 部品が無い時は、最後の区切りなら撃破、それ以外なら段階を進めて戦闘を続ける。
+    /// </summary>
+    private void EnterBoundary() {
+
+        if (Stages.IsFinal(StageIndex)) {
+
+            if (FindSequence<BossQteSequence>() is { } qte) {
+
+                ChangeState(qte.State);
+                return;
+
+            }
+
+            EnterFinisher();
+            return;
+
+        }
+
+        if (FindSequence<BossPhaseBreakSequence>() is { } phaseBreak) {
+
+            ChangeState(phaseBreak.State);
+            return;
+
+        }
+
+        AdvanceStage();
+
+    }
     /// <summary>
     /// 読み込み中は、登場演出の着地点で待機姿勢のボスが見えないよう場外へ退避させ、読み込みが終わるまでtrueを返す。
     /// 退避は読み込み中だけ行い、着地点は登場演出が使う。AssetPreloaderは最初の1回だけ探して保持する。
@@ -681,7 +749,7 @@ public sealed class BossController : Character {
 
         }
 
-        if (IntroLandingFoot is null && _profile.Intro.PlayOnStart && !_introPlayed) {
+        if (IntroLandingFoot is null && FindSequence<BossIntroSequence>()?.PlaysOnStart == true && !_introPlayed) {
 
             IntroLandingFoot = Position;
             SuspendGravity = true;
@@ -693,15 +761,16 @@ public sealed class BossController : Character {
 
     }
     /// <summary>
-    /// 開始時または再戦後の最初の状態へ入る。
+    /// 開始時または再戦後の最初の状態へ入る。登場演出の部品があり、再生する条件なら登場から始める。
     /// </summary>
     private void EnterInitialState() {
 
-        bool intro = _profile.Intro.PlayOnStart && !_introPlayed || _profile.Intro.PlayOnRestart && _introPlayed;
+        BossIntroSequence? intro = FindSequence<BossIntroSequence>();
+        bool playIntro = intro is not null && (intro.PlaysOnStart && !_introPlayed || intro.PlaysOnRestart && _introPlayed);
         _introPlayed = true;
-        if (intro) {
+        if (playIntro && intro is not null) {
 
-            ChangeState(IntroState);
+            ChangeState(intro.State);
             return;
 
         }
@@ -709,86 +778,6 @@ public sealed class BossController : Character {
         StatusPresenter.ShowHud();
         NextRecovery = Phase.RecoverySeconds;
         ChangeState(IdleState);
-
-    }
-
-    /// <summary>
-    /// Start時に生成して固定する必須の部品をまとめる。
-    /// </summary>
-    private sealed class BossBound {
-
-        /// <summary>
-        /// 攻撃対象のCharacterを取得する。
-        /// </summary>
-        internal required Character Target { get; init; }
-        /// <summary>
-        /// 攻撃対象のPlayerを取得する。
-        /// </summary>
-        internal required PlayerController Player { get; init; }
-        /// <summary>
-        /// HPの段階の計算を取得する。
-        /// </summary>
-        internal required BossHealthStages Stages { get; init; }
-        /// <summary>
-        /// ボスのModelの描画部品を取得する。描画の出し入れだけに使う。
-        /// </summary>
-        internal required RiggedModelRenderer Renderer { get; init; }
-        /// <summary>
-        /// Animation再生部品を取得する。
-        /// </summary>
-        internal required PlayerAnimator Animator { get; init; }
-        /// <summary>
-        /// Timeline再生部品を取得する。
-        /// </summary>
-        internal required BossTimelineRunner Timeline { get; init; }
-        /// <summary>
-        /// Timelineイベントの送り先をまとめた部品を取得する。
-        /// </summary>
-        internal required TimelineEventDispatcher Dispatcher { get; init; }
-        /// <summary>
-        /// Effekseerの再生・停止・移動の窓口を取得する。
-        /// </summary>
-        internal required BossEffects Effects { get; init; }
-        /// <summary>
-        /// 攻撃判定の管理を取得する。
-        /// </summary>
-        internal required BossStrikeTracker Strikes { get; init; }
-        /// <summary>
-        /// 予兆と判定が共有する位置・向きの管理を取得する。
-        /// </summary>
-        internal required BossAreaTracker Areas { get; init; }
-        /// <summary>
-        /// 怯みとBreakの管理を取得する。
-        /// </summary>
-        internal required BossDefense Defense { get; init; }
-        /// <summary>
-        /// 攻撃の選択を取得する。
-        /// </summary>
-        internal required BossActionSelector Selector { get; init; }
-        /// <summary>
-        /// HUDへ渡す表示用の状態を組み立てる部品を取得する。
-        /// </summary>
-        internal required BossStatusPresenter StatusPresenter { get; init; }
-        /// <summary>
-        /// せめぎあいのボタンを読む部品を取得する。
-        /// </summary>
-        internal required BossInputReader ClashInputReader { get; init; }
-        /// <summary>
-        /// 範囲表示の切り替えを取得する。
-        /// </summary>
-        internal required BossAreaDebugToggle AreaDebug { get; init; }
-        /// <summary>
-        /// 被弾に掛ける補正ルールの一覧を取得する。
-        /// </summary>
-        internal required BossDamageRuleSet DamageRules { get; init; }
-        /// <summary>
-        /// 状態を切り替える部品を取得する。
-        /// </summary>
-        internal required StateMachine<BossController> StateMachine { get; init; }
-        /// <summary>
-        /// 連打のせめぎあいで負けた回数を取得する。
-        /// </summary>
-        internal required ClashFailureTally ClashFailures { get; init; }
 
     }
 

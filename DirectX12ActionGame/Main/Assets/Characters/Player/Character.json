@@ -1,0 +1,42 @@
+{
+  "damageSound": "player_damage",
+  "team": 0,
+  "maximumHealth": 100,
+  "modelForwardOffset": 180,
+  "arenaRadius": 10,
+  "gravity": 20,
+  "footOffset": 0.75,
+  "aimHeight": 1,
+  "bodyRadius": 0.35,
+  "hurtboxHeight": 0.75,
+  "hitboxHeight": 0.75,
+  "hitboxForward": 0.8,
+  "timeGroup": "player",
+  "groundSnapDistance": 0.3,
+  "probeStartHeight": 0.6,
+  "bodyPushRatio": 0.5,
+  "combatColliders": {
+    "trigger": {
+      "collisionLayer": 4,
+      "collisionMask": 16,
+      "debugDraw": true
+    },
+    "pools": [
+      {
+        "shape": "box",
+        "capacity": 16
+      },
+      {
+        "shape": "sphere",
+        "capacity": 4
+      },
+      {
+        "shape": "cylinder",
+        "capacity": 2
+      }
+    ]
+  },
+  "footsteps": {
+    "$ref": "Characters/Player/Footsteps.json"
+  }
+}

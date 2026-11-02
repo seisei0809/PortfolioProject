@@ -1,17 +1,11 @@
-﻿using Seisei3DActionGame.Assets;
 using Seisei3DActionGame.Data;
-using Seisei3DActionGame.Audio;
-using Seisei3DActionGame.Debugging;
-using Seisei3DActionGame.Gameplay;
-using Seisei3DActionGame.Rendering;
-using Seisei3DActionGame.Physics;
 
 namespace Seisei3DActionGame.Framework;
 
 /// <summary>
 /// Scene JSONのtype名からComponent Factoryを解決し、重複登録を拒否する。
 /// </summary>
-public sealed class ComponentRegistry {
+public sealed partial class ComponentRegistry {
 
     /// <summary>
     /// Component Typesを保持する。
@@ -19,41 +13,22 @@ public sealed class ComponentRegistry {
     private readonly Dictionary<string, Type> _componentTypes = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>
-    /// Defaultを生成する。
+    /// SceneComponent属性からビルド時に生成した登録一覧を作る。
     /// </summary>
+    /// <returns>このAssembly内の属性付きComponentを登録した新しいRegistry</returns>
     public static ComponentRegistry CreateDefault() {
 
-        // 生成に必要な設定を確定し、Runtime Resourceを組み立てる。
         ComponentRegistry registry = new();
-        // JSONで使用可能なComponentを明示し、起動時のAssembly全走査を避ける。
-        registry.Register("StaticModelRenderer", typeof(StaticModelRenderer));
-        registry.Register("SceneEnvironment", typeof(SceneEnvironment));
-        registry.Register("StaticModelInstances", typeof(StaticModelInstances));
-        registry.Register("RiggedModelRenderer", typeof(RiggedModelRenderer));
-        registry.Register("SpriteRenderer", typeof(SpriteRenderer));
-        registry.Register("TextRenderer", typeof(TextRenderer));
-        registry.Register("AudioSource", typeof(AudioSource));
-        registry.Register("AssetPreloader", typeof(AssetPreloader));
-        registry.Register("FpsLogger", typeof(FpsLogger));
-        registry.Register("FpsHud", typeof(FpsHud));
-        registry.Register("Camera", typeof(Camera));
-        registry.Register("DirectionalLight", typeof(DirectionalLight));
-        registry.Register("PointLight", typeof(PointLight));
-        registry.Register("SpotLight", typeof(SpotLight));
-        registry.Register("BoxCollider", typeof(BoxCollider));
-        registry.Register("CapsuleCollider", typeof(CapsuleCollider));
-        registry.Register("SphereCollider", typeof(SphereCollider));
-        registry.Register("CylinderCollider", typeof(CylinderCollider));
-        registry.Register("Rigidbody", typeof(Rigidbody));
-        registry.Register("Raycast", typeof(Raycast));
-        registry.Register("ParticleEmitter", typeof(ParticleEmitter));
-        registry.Register("ScreenEffectController", typeof(ScreenEffectController));
-        registry.Register("EffekseerSpawner", typeof(EffekseerSpawner));
+        registry.RegisterAttributedComponents();
         return registry;
 
     }
     /// <summary>
-    /// ComponentまたはShaderの名前とFactory / Compile情報をRegistryへ登録する。
+    /// ビルド時の属性収集結果を登録する。生成コードがない場合はコンパイルを失敗させる。
+    /// </summary>
+    private partial void RegisterAttributedComponents();
+    /// <summary>
+    /// Sceneのtype名と具象Component型を登録し、重複や抽象型を拒否する。
     /// </summary>
     /// <param name = "typeName">Scene JSONへ保存するComponent Type名</param>
     /// <param name = "componentType">生成または登録するComponentのType</param>
@@ -61,25 +36,27 @@ public sealed class ComponentRegistry {
 
         if (!typeof(Component).IsAssignableFrom(componentType) || componentType.IsAbstract) {
 
-            throw new ArgumentException("Registered type must be a concrete Component.", nameof(componentType));
+            throw new ArgumentException("登録する型は具象のComponentである必要があります。", nameof(componentType));
 
         }
 
         if (!_componentTypes.TryAdd(typeName, componentType)) {
 
-            throw new InvalidOperationException($"Component type is already registered: {typeName}");
+            throw new InvalidOperationException($"Componentの型はすでに登録されています: {typeName}");
 
         }
 
     }
     /// <summary>
-    /// ComponentまたはShaderの名前とFactory / Compile情報をRegistryへ登録する。
+    /// SceneComponent属性のtype名でComponent型を登録する。
     /// </summary>
+    /// <typeparam name="T">SceneComponent属性を持つ具象Component</typeparam>
     public void Register<T>()
         where T : Component {
 
         Type componentType = typeof(T);
-        SceneComponentAttribute attribute = DataValidation.Required(componentType.GetCustomAttributes(typeof(SceneComponentAttribute), false).OfType<SceneComponentAttribute>().SingleOrDefault(), $"{componentType.Name} needs SceneComponentAttribute.");
+        SceneComponentAttribute attribute = DataValidation.Required(componentType.GetCustomAttributes(typeof(SceneComponentAttribute),
+            false).OfType<SceneComponentAttribute>().SingleOrDefault(), $"{componentType.Name}にはSceneComponentAttributeが必要です。");
         Register(attribute.TypeName, componentType);
 
     }
@@ -88,24 +65,24 @@ public sealed class ComponentRegistry {
     /// </summary>
     /// <param name = "json">生成設定を記述したJSON</param>
     /// <param name = "gameObjectsById">Scene ObjectのIDから参照を解決する一覧</param>
-    /// <returns>Createの処理結果</returns>
+    /// <returns>SerializeFieldとScene参照を復元した未開始のComponent</returns>
     public Component Create(DataNode json, IReadOnlyDictionary<string, GameObject>? gameObjectsById = null) {
 
-        // 生成に必要な設定を確定し、Runtime Resourceを組み立てる。
         if (!json.TryGet("type", out DataNode typeElement)) {
 
-            throw new InvalidDataException("Scene Component needs a type property.");
+            throw new InvalidDataException("シーンのComponentにはtypeプロパティが必要です。");
 
         }
 
         string typeName = typeElement.Kind == DataKind.String ? typeElement.AsString() : string.Empty;
         if (!_componentTypes.TryGetValue(typeName, out Type? componentType)) {
 
-            throw new InvalidDataException($"Unknown Scene Component type: {typeName}");
+            throw new InvalidDataException($"未登録のScene Componentの型です: {typeName}");
 
         }
 
-        Component component = DataValidation.Required((Component?)Activator.CreateInstance(componentType), $"Component could not be created: {typeName}");
+        Component component = DataValidation.Required((Component?)Activator.CreateInstance(componentType),
+            $"Componentを作成できませんでした: {typeName}");
         IReadOnlyList<SerializedComponentField> fields = component.GetSerializedFields();
         for (int fieldIndex = 0; fieldIndex < fields.Count; ++fieldIndex) {
 
@@ -127,13 +104,14 @@ public sealed class ComponentRegistry {
 
                 if (fieldJson.Kind != DataKind.String) {
 
-                    throw new InvalidDataException($"GameObject reference field must contain an ID string: {field.Name}");
+                    throw new InvalidDataException($"GameObjectの参照フィールドにはIDの文字列を指定してください: {field.Name}");
 
                 }
 
                 string gameObjectId = fieldJson.AsString();
-                SettingsValidation.NotNull(gameObjectsById, field.Name, "GameObject reference table required");
-                SettingsValidation.Require(gameObjectsById.TryGetValue(gameObjectId, out GameObject? referencedGameObject), field.Name, $"GameObject reference ID was not found: {gameObjectId}");
+                SettingsValidation.NotNull(gameObjectsById, field.Name, "GameObjectの参照テーブルを指定してください。");
+                SettingsValidation.Require(gameObjectsById.TryGetValue(gameObjectId,
+                    out GameObject? referencedGameObject), field.Name, $"参照先のGameObjectのIDが見つかりません: {gameObjectId}");
 
                 field.Value = referencedGameObject;
                 continue;

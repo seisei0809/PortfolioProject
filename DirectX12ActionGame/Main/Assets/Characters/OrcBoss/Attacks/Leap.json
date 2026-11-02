@@ -1,0 +1,21 @@
+{
+  "id": "leap",
+  "type": "leap",
+  "timeline": "Timelines/Boss/Orc/LeapStart.json",
+  "startRange": 1000,
+  "minRange": 0,
+  "requiresFreeMovement": true,
+  "recoveryScale": 1.2,
+  "leap": {
+    "slamTimeline": "Timelines/Boss/Orc/LeapSlam.json",
+    "flightSeconds": 1.1,
+    "apexHeight": 12,
+    "airTurnSpeed": 90,
+    "slamLeadSeconds": 0.3
+  },
+  "showAreaIndicators": true,
+  "areaIndicators": {
+    "landing": true,
+    "wave": false
+  }
+}

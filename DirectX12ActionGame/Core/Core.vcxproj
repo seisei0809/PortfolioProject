@@ -123,6 +123,10 @@ dotnet ClangSharpPInvokeGenerator %40CoreBindings.clangsharp</Command>
     <ClCompile Include="Source\Physics\PhysicsSystem.cpp" />
     <ClCompile Include="Source\Rendering\PipelineStateManager.cpp" />
     <ClCompile Include="Source\Rendering\Renderer.cpp" />
+    <ClCompile Include="Source\Rendering\GpuFence.cpp" />
+    <ClCompile Include="Source\Rendering\TextResourceStore.cpp" />
+    <ClCompile Include="Source\Rendering\ModelPhysics.cpp" />
+    <ClCompile Include="Source\Rendering\ModelAnimation.cpp" />
     <ClCompile Include="Source\Rendering\EnvironmentRenderer.cpp" />
     <ClCompile Include="Source\Rendering\InstanceVisibility.cpp" />
     <ClCompile Include="Source\Rendering\DirectionalShadowProjection.cpp" />

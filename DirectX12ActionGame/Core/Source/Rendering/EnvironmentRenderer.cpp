@@ -7,25 +7,28 @@
 /// Resourceを変更する前に非有限値や無効な範囲を拒否する。
 /// </summary>
 /// <param name="settings">適用する環境設定</param>
-void EnvironmentRenderer::Validate(const CoreEnvironmentData& settings) {
+void EnvironmentRenderer::Validate(const CoreEnvironmentData &settings) {
 
-	const float values[] = { settings.skyboxYawDegrees, settings.skyboxExposure, settings.fogStart, settings.fogEnd,
-		settings.fogColor[0], settings.fogColor[1], settings.fogColor[2], settings.fogMaximumOpacity, settings.directionalShadowStrength };
-	if (std::any_of(std::begin(values), std::end(values), [](float value) {
+	const float values[] = {settings.skyboxYawDegrees, settings.skyboxExposure,    settings.fogStart,
+	                        settings.fogEnd,           settings.fogColor[0],       settings.fogColor[1],
+	                        settings.fogColor[2],      settings.fogMaximumOpacity, settings.directionalShadowStrength};
+	if (std::any_of(std::begin(values), std::end(values),
+	                [](float value) {
 
-		return !std::isfinite(value);
+		                return !std::isfinite(value);
 
-	})
-		|| settings.skyboxExposure < 0 || settings.fogStart < 0 || settings.fogEnd <= settings.fogStart
-		|| settings.fogEnabled < 0 || settings.fogEnabled > 1 || settings.fogMaximumOpacity < 0 || settings.fogMaximumOpacity > 1
-		|| settings.directionalShadowStrength < 0 || settings.directionalShadowStrength > 1
-		|| std::any_of(std::begin(settings.fogColor), std::end(settings.fogColor), [](float value) {
+	                }) ||
+	    settings.skyboxExposure < 0 || settings.fogStart < 0 || settings.fogEnd <= settings.fogStart ||
+	    settings.fogEnabled < 0 || settings.fogEnabled > 1 || settings.fogMaximumOpacity < 0 ||
+	    settings.fogMaximumOpacity > 1 || settings.directionalShadowStrength < 0 ||
+	    settings.directionalShadowStrength > 1 ||
+	    std::any_of(std::begin(settings.fogColor), std::end(settings.fogColor), [](float value) {
 
-			return value < 0 || value > 1;
+		    return value < 0 || value > 1;
 
-		})) {
+	    })) {
 
-		throw std::invalid_argument("Environment requires finite values, positive fog range and RGB/opacity in [0,1].");
+		throw std::invalid_argument("環境設定には有限値を指定してください。霧の範囲には正の値、RGBと不透明度には0から1の値が必要です。");
 
 	}
 
@@ -36,7 +39,7 @@ void EnvironmentRenderer::Validate(const CoreEnvironmentData& settings) {
 /// </summary>
 /// <param name="settings">適用する環境設定</param>
 /// <param name="pipelines">共有PSO生成担当</param>
-void EnvironmentRenderer::Configure(const CoreEnvironmentData& settings, PipelineStateManager& pipelines) {
+void EnvironmentRenderer::Configure(const CoreEnvironmentData &settings, PipelineStateManager &pipelines) {
 
 	Validate(settings);
 	// ShaderはBuild済みPackから読み、描画中にCompileやPSO生成をしない。
@@ -63,16 +66,16 @@ void EnvironmentRenderer::Configure(const CoreEnvironmentData& settings, Pipelin
 /// <param name="camera">現在のCamera</param>
 /// <param name="aspect">描画先の横縦比</param>
 /// <returns>Skyboxの定数</returns>
-MaterialConstants EnvironmentRenderer::SkyConstants(const Camera& camera, float aspect) const {
+MaterialConstants EnvironmentRenderer::SkyConstants(const Camera &camera, float aspect) const {
 
 	using namespace DirectX;
 	const auto forward = XMVector3Normalize(XMVectorSubtract(XMLoadFloat3(&camera.target), XMLoadFloat3(&camera.eye)));
 	const auto right = XMVector3Normalize(XMVector3Cross(XMLoadFloat3(&camera.up), forward));
 	const auto up = XMVector3Cross(forward, right);
 	MaterialConstants result{};
-	XMStoreFloat3(reinterpret_cast<XMFLOAT3*>(result.diffuseColor), forward);
-	XMStoreFloat3(reinterpret_cast<XMFLOAT3*>(result.ambientColor), right);
-	XMStoreFloat3(reinterpret_cast<XMFLOAT3*>(result.specularColor), up);
+	XMStoreFloat3(reinterpret_cast<XMFLOAT3 *>(result.diffuseColor), forward);
+	XMStoreFloat3(reinterpret_cast<XMFLOAT3 *>(result.ambientColor), right);
+	XMStoreFloat3(reinterpret_cast<XMFLOAT3 *>(result.specularColor), up);
 	result.diffuseColor[3] = std::tan(XMConvertToRadians(camera.fovY) * 0.5f);
 	result.ambientColor[3] = aspect;
 	result.specularColor[3] = XMConvertToRadians(m_settings.skyboxYawDegrees);
@@ -87,7 +90,7 @@ MaterialConstants EnvironmentRenderer::SkyConstants(const Camera& camera, float 
 /// <param name="camera">現在のCamera</param>
 /// <param name="aspect">描画先の横縦比</param>
 /// <returns>Fogの定数</returns>
-MaterialConstants EnvironmentRenderer::FogConstants(const Camera& camera, float aspect) const {
+MaterialConstants EnvironmentRenderer::FogConstants(const Camera &camera, float aspect) const {
 
 	MaterialConstants result{};
 	std::copy(std::begin(m_settings.fogColor), std::end(m_settings.fogColor), result.diffuseColor);
@@ -106,7 +109,7 @@ MaterialConstants EnvironmentRenderer::FogConstants(const Camera& camera, float 
 /// Skybox PSOを参照する。
 /// </summary>
 /// <returns>所有PSO</returns>
-ID3D12PipelineState* EnvironmentRenderer::SkyPipeline() const {
+ID3D12PipelineState *EnvironmentRenderer::SkyPipeline() const {
 
 	return m_skyPipeline.Get();
 
@@ -116,7 +119,7 @@ ID3D12PipelineState* EnvironmentRenderer::SkyPipeline() const {
 /// Fog PSOを参照する。
 /// </summary>
 /// <returns>所有PSO</returns>
-ID3D12PipelineState* EnvironmentRenderer::FogPipeline() const {
+ID3D12PipelineState *EnvironmentRenderer::FogPipeline() const {
 
 	return m_fogPipeline.Get();
 

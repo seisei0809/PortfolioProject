@@ -28,7 +28,7 @@ internal unsafe sealed class NativeFont : IDisposable {
     /// <param name = "handle">対象Native ResourceのHandle</param>
     internal NativeFont(void* handle) {
 
-        _handle = handle != null ? handle : throw new ArgumentException("Font handle must not be null.", nameof(handle));
+        _handle = handle != null ? handle : throw new ArgumentException("フォントのハンドルにはnullを指定できません。", nameof(handle));
 
     }
 
@@ -49,7 +49,7 @@ internal unsafe sealed class NativeFont : IDisposable {
 
         get {
 
-            ObjectDisposedException.ThrowIf(_handle == null, this);
+            ArgumentValidation.NotDisposed(_handle == null, this);
             return _handle;
 
         }

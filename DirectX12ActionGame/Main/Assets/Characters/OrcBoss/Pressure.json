@@ -1,0 +1,16 @@
+{
+  "breakHoldDistance": 8,
+  "breakFastDistance": 14,
+  "breakFastDecayMultiplier": 4,
+  "closeRange": 6,
+  "closeBreakMultiplier": 1.5,
+  "airborneBreakMultiplier": 1.5,
+  "airborneDamageMultiplier": 1.2,
+  "openingDamageMultiplier": 1.5,
+  "openingTint": [
+    2,
+    1,
+    0.5,
+    1
+  ]
+}

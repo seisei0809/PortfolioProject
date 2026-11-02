@@ -1,4 +1,4 @@
-﻿using System.Numerics;
+using System.Numerics;
 
 namespace Seisei3DActionGame.Native;
 
@@ -30,7 +30,7 @@ internal unsafe sealed class NativeParticleEffect : IDisposable {
     /// <param name = "handle">対象Native ResourceのHandle</param>
     internal NativeParticleEffect(void* handle) {
 
-        _handle = handle != null ? handle : throw new ArgumentException("ParticleEffect handle must not be null.", nameof(handle));
+        _handle = handle != null ? handle : throw new ArgumentException("パーティクルエフェクトのハンドルにはnullを指定できません。", nameof(handle));
 
     }
 
@@ -55,7 +55,8 @@ internal unsafe sealed class NativeParticleEffect : IDisposable {
     /// <param name = "x">X成分</param>
     /// <param name = "y">Y成分</param>
     /// <param name = "z">Z成分</param>
-    internal void SetPosition(float x, float y, float z) => CoreException.ThrowIfFailed(NativeMethods.ParticleEffect_SetPosition(Handle, x, y, z));
+    internal void SetPosition(float x, float y,
+        float z) => CoreException.ThrowIfFailed(NativeMethods.ParticleEffect_SetPosition(Handle, x, y, z));
     /// <summary>
     /// Effect位置を中心に、広がりと粒の大きさへ掛ける倍率を設定する。
     /// </summary>
@@ -65,12 +66,14 @@ internal unsafe sealed class NativeParticleEffect : IDisposable {
     /// Instance位置を中心にParticle本体とTrailをEuler角で回転する。
     /// </summary>
     /// <param name = "rotation">X・Y・ZのEuler角、度</param>
-    internal void SetRotation(Vector3 rotation) => CoreException.ThrowIfFailed(NativeMethods.ParticleEffect_SetRotation(Handle, rotation.X, rotation.Y, rotation.Z));
+    internal void SetRotation(Vector3 rotation) => CoreException.ThrowIfFailed(NativeMethods.ParticleEffect_SetRotation(Handle,
+        rotation.X, rotation.Y, rotation.Z));
     /// <summary>
     /// このEffect Instanceだけの時間倍率を設定する。
     /// </summary>
     /// <param name = "timeScale">時間倍率（0で停止、1で通常速度）</param>
-    internal void SetTimeScale(float timeScale) => CoreException.ThrowIfFailed(NativeMethods.ParticleEffect_SetTimeScale(Handle, timeScale));
+    internal void SetTimeScale(float timeScale) => CoreException.ThrowIfFailed(NativeMethods.ParticleEffect_SetTimeScale(Handle,
+        timeScale));
     /// <summary>
     /// Flagを設定する。
     /// </summary>
@@ -100,7 +103,7 @@ internal unsafe sealed class NativeParticleEffect : IDisposable {
 
         get {
 
-            ObjectDisposedException.ThrowIf(_handle == null, this);
+            ArgumentValidation.NotDisposed(_handle == null, this);
             return _handle;
 
         }

@@ -67,11 +67,11 @@ enum class ParticleEaseType {
 struct ParticleMotionParams {
 
 	// Local Positionを保持する。
-	DirectX::XMFLOAT3 localPosition = { 0.0f, 0.0f, 0.0f };
+	DirectX::XMFLOAT3 localPosition = {0.0f, 0.0f, 0.0f};
 	// Control Offsetを保持する。
-	DirectX::XMFLOAT3 controlOffset = { 0.0f, 0.0f, 0.0f };
+	DirectX::XMFLOAT3 controlOffset = {0.0f, 0.0f, 0.0f};
 	// Directionを保持する。
-	DirectX::XMFLOAT3 direction = { 0.0f, 1.0f, 0.0f };
+	DirectX::XMFLOAT3 direction = {0.0f, 1.0f, 0.0f};
 	// Radiusを保持する。
 	float radius = 1.0f;
 	// Radius Toを保持する。
@@ -159,7 +159,7 @@ struct ParticleEmitterSettings {
 struct ParticleRenderSettings {
 
 	// Colorを保持する。
-	DirectX::XMFLOAT4 color = { 1.0f, 1.0f, 1.0f, 1.0f };
+	DirectX::XMFLOAT4 color = {1.0f, 1.0f, 1.0f, 1.0f};
 	// Textureを保持する。
 	std::string texture;
 	// 粒の合成方法を保持する。
@@ -191,7 +191,7 @@ struct ParticleEffectDefinition {
 	// Loopかどうかを保持する。
 	bool loop = false;
 	// Positionを保持する。
-	DirectX::XMFLOAT3 position = { 0.0f, 0.0f, 0.0f };
+	DirectX::XMFLOAT3 position = {0.0f, 0.0f, 0.0f};
 	// Emitterを保持する。
 	ParticleEmitterSettings emitter;
 	// Renderを保持する。
@@ -213,13 +213,13 @@ struct ParticleUnit {
 	// Ageを保持する。
 	float age = 0.0f;
 	// Positionを保持する。
-	DirectX::XMFLOAT3 position = { 0.0f, 0.0f, 0.0f };
+	DirectX::XMFLOAT3 position = {0.0f, 0.0f, 0.0f};
 	// State Start Positionを保持する。
-	DirectX::XMFLOAT3 stateStartPosition = { 0.0f, 0.0f, 0.0f };
+	DirectX::XMFLOAT3 stateStartPosition = {0.0f, 0.0f, 0.0f};
 	// Scatter Directionを保持する。
-	DirectX::XMFLOAT3 scatterDirection = { 0.0f, 1.0f, 0.0f };
+	DirectX::XMFLOAT3 scatterDirection = {0.0f, 1.0f, 0.0f};
 	// Base Colorを保持する。
-	DirectX::XMFLOAT4 baseColor = { 1.0f, 1.0f, 1.0f, 1.0f };
+	DirectX::XMFLOAT4 baseColor = {1.0f, 1.0f, 1.0f, 1.0f};
 	// Trail Positionsを保持する。
 	std::array<DirectX::XMFLOAT3, ParticleEffectTrailSampleCount> trailPositions{};
 	// Phaseを保持する。
@@ -235,7 +235,7 @@ struct ParticleEffectInstance {
 	// Handleを保持する。
 	int handle = -1;
 	// Definitionを保持する。
-	const ParticleEffectDefinition* definition = nullptr;
+	const ParticleEffectDefinition *definition = nullptr;
 	// Current State Indexを保持する。
 	int currentStateIndex = 0;
 	// State Timeを保持する。
@@ -251,11 +251,11 @@ struct ParticleEffectInstance {
 	// Activeかどうかを保持する。
 	bool active = false;
 	// Positionを保持する。
-	DirectX::XMFLOAT3 position = { 0.0f, 0.0f, 0.0f };
+	DirectX::XMFLOAT3 position = {0.0f, 0.0f, 0.0f};
 	// Instance位置からの広がりと粒の大きさへ掛ける倍率を保持する。
 	float scale = 1.0f;
 	// Instance位置を中心に本体とTrailを回転するQuaternionを保持する。
-	DirectX::XMFLOAT4 rotation = { 0.0f, 0.0f, 0.0f, 1.0f };
+	DirectX::XMFLOAT4 rotation = {0.0f, 0.0f, 0.0f, 1.0f};
 	// Instance単位の時間倍率(0で停止、1で通常速度)を保持する。
 	float timeScale = 1.0f;
 	// State Start Noise Strengthを保持する。
@@ -273,9 +273,9 @@ struct ParticleEffectInstance {
 struct ParticleDrawData {
 
 	// Positionを保持する。
-	DirectX::XMFLOAT3 position = { 0.0f, 0.0f, 0.0f };
+	DirectX::XMFLOAT3 position = {0.0f, 0.0f, 0.0f};
 	// Base Colorを保持する。
-	DirectX::XMFLOAT4 baseColor = { 1.0f, 1.0f, 1.0f, 1.0f };
+	DirectX::XMFLOAT4 baseColor = {1.0f, 1.0f, 1.0f, 1.0f};
 	// Textureを保持する。
 	std::string texture;
 	// 粒の合成方法を保持する。
@@ -309,23 +309,21 @@ public:
 	/// </summary>
 	/// <param name="effectAssetPath">Particle Effect AssetのPath</param>
 	/// <returns>読み込んだDefinition Assetを返す。</returns>
-	std::string LoadDefinitionAsset(const std::filesystem::path& effectAssetPath);
+	std::string LoadDefinitionAsset(const std::filesystem::path &effectAssetPath);
 	/// <summary>
 	/// 対象を再生する。
 	/// </summary>
 	/// <param name="effectName">対象を識別するeffect名</param>
 	/// <param name="position">対象のPosition</param>
 	/// <returns>再生したParticle Effect InstanceのIDを返す。</returns>
-	int Play(const std::string& effectName, const DirectX::XMFLOAT3& position);
+	int Play(const std::string &effectName, const DirectX::XMFLOAT3 &position);
 	/// <summary>
 	/// Assetを再生する。
 	/// </summary>
 	/// <param name="effectAssetPath">Particle Effect AssetのPath</param>
 	/// <param name="position">対象のPosition</param>
 	/// <returns>再生したParticle Effect InstanceのIDを返す。</returns>
-	int PlayAsset(
-		const std::filesystem::path& effectAssetPath,
-		const DirectX::XMFLOAT3& position);
+	int PlayAsset(const std::filesystem::path &effectAssetPath, const DirectX::XMFLOAT3 &position);
 	/// <summary>
 	/// 対象を停止する。
 	/// </summary>
@@ -336,7 +334,7 @@ public:
 	/// </summary>
 	/// <param name="handle">操作対象ResourceのHandle</param>
 	/// <param name="position">対象のPosition</param>
-	void SetPosition(int handle, const DirectX::XMFLOAT3& position);
+	void SetPosition(int handle, const DirectX::XMFLOAT3 &position);
 	/// <summary>
 	/// Instance位置からの広がりと粒の大きさへ掛ける倍率を設定する。
 	/// </summary>
@@ -348,7 +346,7 @@ public:
 	/// </summary>
 	/// <param name="handle">操作対象ResourceのHandle</param>
 	/// <param name="rotation">X・Y・ZのEuler角、度</param>
-	void SetRotation(int handle, const DirectX::XMFLOAT3& rotation);
+	void SetRotation(int handle, const DirectX::XMFLOAT3 &rotation);
 	/// <summary>
 	/// Instance単位の時間倍率を設定する。
 	/// </summary>
@@ -361,7 +359,7 @@ public:
 	/// <param name="handle">操作対象ResourceのHandle</param>
 	/// <param name="flagName">Particle State Machineへ渡すFlag名</param>
 	/// <param name="value">Particle Flagへ設定するbool値</param>
-	void SetFlag(int handle, const std::string& flagName, bool value);
+	void SetFlag(int handle, const std::string &flagName, bool value);
 	/// <summary>
 	/// Playingかどうかを確認する。
 	/// </summary>
@@ -377,7 +375,7 @@ public:
 	/// Draw Particlesを取得する。
 	/// </summary>
 	/// <returns>取得したDraw Particlesを返す。</returns>
-	const std::vector<ParticleDrawData>& GetDrawParticles() const;
+	const std::vector<ParticleDrawData> &GetDrawParticles() const;
 
 private:
 	/// <summary>
@@ -385,64 +383,64 @@ private:
 	/// </summary>
 	/// <param name="filePath">対象FileのPath</param>
 	/// <returns>読み込んだDefinition Fileを返す。</returns>
-	ParticleEffectDefinition LoadDefinitionFile(const std::filesystem::path& filePath) const;
+	ParticleEffectDefinition LoadDefinitionFile(const std::filesystem::path &filePath) const;
 	/// <summary>
 	/// Motion Typeを文字列またはJSON値から解析する。
 	/// </summary>
 	/// <param name="text">設定または変換する文字列</param>
 	/// <returns>解析したMotion Typeを返す。</returns>
-	ParticleMotionType ParseMotionType(const std::string& text) const;
+	ParticleMotionType ParseMotionType(const std::string &text) const;
 	/// <summary>
 	/// Ease Typeを文字列またはJSON値から解析する。
 	/// </summary>
 	/// <param name="text">設定または変換する文字列</param>
 	/// <returns>解析したEase Typeを返す。</returns>
-	ParticleEaseType ParseEaseType(const std::string& text) const;
+	ParticleEaseType ParseEaseType(const std::string &text) const;
 	/// <summary>
 	/// State Linksを設定値や登録情報から解決する。
 	/// </summary>
 	/// <param name="definition">再生Instanceが参照するParticle Effect定義</param>
-	void ResolveStateLinks(ParticleEffectDefinition& definition) const;
+	void ResolveStateLinks(ParticleEffectDefinition &definition) const;
 	/// <summary>
 	/// Stateへ遷移し、必要なRuntime状態を設定する。
 	/// </summary>
 	/// <param name="instance">更新または描画対象のRuntime Instance</param>
 	/// <param name="stateIndex">stateの0始まりIndex</param>
-	void EnterState(ParticleEffectInstance& instance, int stateIndex);
+	void EnterState(ParticleEffectInstance &instance, int stateIndex);
 	/// <summary>
 	/// Effect定義からParticleの初期位置、速度、寿命、色などを生成する。
 	/// </summary>
 	/// <param name="instance">更新または描画対象のRuntime Instance</param>
 	/// <param name="particle">更新対象Particle Instance</param>
-	void SpawnParticle(ParticleEffectInstance& instance, ParticleUnit& particle) const;
+	void SpawnParticle(ParticleEffectInstance &instance, ParticleUnit &particle) const;
 	/// <summary>
 	/// Spawnを更新する。
 	/// </summary>
 	/// <param name="instance">更新または描画対象のRuntime Instance</param>
 	/// <param name="deltaSeconds">前Frameからの経過秒数</param>
-	void UpdateSpawn(ParticleEffectInstance& instance, float deltaSeconds) const;
+	void UpdateSpawn(ParticleEffectInstance &instance, float deltaSeconds) const;
 	/// <summary>
 	/// Instanceを更新する。
 	/// </summary>
 	/// <param name="instance">更新または描画対象のRuntime Instance</param>
 	/// <param name="deltaSeconds">前Frameからの経過秒数</param>
-	void UpdateInstance(ParticleEffectInstance& instance, float deltaSeconds);
+	void UpdateInstance(ParticleEffectInstance &instance, float deltaSeconds);
 	/// <summary>
 	/// Instance Particlesを更新する。
 	/// </summary>
 	/// <param name="instance">更新または描画対象のRuntime Instance</param>
 	/// <param name="deltaSeconds">前Frameからの経過秒数</param>
-	void UpdateInstanceParticles(ParticleEffectInstance& instance, float deltaSeconds);
+	void UpdateInstanceParticles(ParticleEffectInstance &instance, float deltaSeconds);
 	/// <summary>
 	/// Trailを更新する。
 	/// </summary>
 	/// <param name="instance">更新または描画対象のRuntime Instance</param>
-	void UpdateTrail(ParticleEffectInstance& instance);
+	void UpdateTrail(ParticleEffectInstance &instance);
 	/// <summary>
 	/// Draw Particlesを追加する。
 	/// </summary>
 	/// <param name="instance">更新または描画対象のRuntime Instance</param>
-	void AppendDrawParticles(const ParticleEffectInstance& instance);
+	void AppendDrawParticles(const ParticleEffectInstance &instance);
 	/// <summary>
 	/// ParticleのSpawn状態と経過時間から現在World Positionを計算する。
 	/// </summary>
@@ -450,10 +448,8 @@ private:
 	/// <param name="particle">更新対象Particle Instance</param>
 	/// <param name="state">現在または遷移先のRuntime State</param>
 	/// <returns>現在状態から求めたベクトル値を返す。</returns>
-	DirectX::XMFLOAT3 EvaluateParticlePosition(
-		const ParticleEffectInstance& instance,
-		const ParticleUnit& particle,
-		const ParticleEffectState& state) const;
+	DirectX::XMFLOAT3 EvaluateParticlePosition(const ParticleEffectInstance &instance, const ParticleUnit &particle,
+	                                           const ParticleEffectState &state) const;
 	/// <summary>
 	/// 0〜1の正規化進行率へ指定Ease Curveを適用する。
 	/// </summary>

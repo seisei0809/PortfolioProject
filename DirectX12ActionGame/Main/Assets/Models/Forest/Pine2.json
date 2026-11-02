@@ -1,0 +1,29 @@
+{
+  "path": "Models/Forest/pine_2.fbx",
+  "sourceUnitScale": 0.01,
+  "materials": {
+    "Bark_NormalTree.003": {
+      "diffuseColor": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "textures": {
+        "base": "Textures/bark_normal_tree.png",
+        "normal": "Textures/bark_normal_tree_normal.png"
+      }
+    },
+    "Leaves_Pine": {
+      "diffuseColor": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "textures": {
+        "base": "Textures/leaf_pine_c.png"
+      }
+    }
+  }
+}

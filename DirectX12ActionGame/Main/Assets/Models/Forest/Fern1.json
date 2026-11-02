@@ -1,0 +1,17 @@
+{
+  "path": "Models/Forest/fern_1.fbx",
+  "sourceUnitScale": 0.01,
+  "materials": {
+    "Leaves": {
+      "diffuseColor": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "textures": {
+        "base": "Textures/leaves.png"
+      }
+    }
+  }
+}

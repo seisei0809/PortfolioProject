@@ -1,0 +1,8 @@
+{
+  "id": "stomp",
+  "type": "timeline",
+  "timeline": "Timelines/Boss/Orc/Stomp.json",
+  "startRange": 6,
+  "recoveryScale": 1,
+  "showAreaIndicators": false
+}

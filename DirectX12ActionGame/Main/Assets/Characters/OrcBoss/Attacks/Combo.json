@@ -1,0 +1,14 @@
+{
+  "id": "combo",
+  "type": "timeline",
+  "timeline": "Timelines/Boss/Orc/Combo.json",
+  "startRange": 9.5,
+  "maxStartAngle": 55,
+  "recoveryScale": 1.1,
+  "showAreaIndicators": true,
+  "areaIndicators": {
+    "sweep": false,
+    "impact": false,
+    "fire": true
+  }
+}

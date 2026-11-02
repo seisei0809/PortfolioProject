@@ -31,7 +31,7 @@ std::string ToLowerString(std::string text) {
 /// </summary>
 /// <param name="text">設定または変換する文字列</param>
 /// <returns>UTF-8文字列から生成したfilesystem::pathを返す。</returns>
-std::filesystem::path PathFromUtf8(const std::string& text) {
+std::filesystem::path PathFromUtf8(const std::string &text) {
 
 	return CoreUtilities::PathFromUtf8(text);
 
@@ -42,9 +42,48 @@ std::filesystem::path PathFromUtf8(const std::string& text) {
 /// </summary>
 /// <param name="path">対象ResourceのPath</param>
 /// <returns>文字列変換結果を返す。</returns>
-std::string PathToUtf8String(const std::filesystem::path& path) {
+std::string PathToUtf8String(const std::filesystem::path &path) {
 
 	return CoreUtilities::PathToUtf8(path);
+
+}
+
+/// <summary>
+/// 外部FBX内の元画像名を、実行用素材のlower_snake_caseへ変換する。
+/// </summary>
+/// <param name="fileName">元画像のFile名</param>
+/// <returns>BoneやMaterial名を変更せず、File名だけを正規化したPath</returns>
+std::filesystem::path CanonicalTextureFileName(const std::filesystem::path &fileName) {
+
+	const std::string stem = PathToUtf8String(fileName.stem());
+	std::string result;
+	for (size_t index = 0; index < stem.size(); ++index) {
+
+		const unsigned char letter = static_cast<unsigned char>(stem[index]);
+		const bool upper = letter >= 'A' && letter <= 'Z';
+		if (letter == '_' || letter == '-' || letter == ' ') {
+
+			if (!result.empty() && result.back() != '_') {
+
+				result.push_back('_');
+
+			}
+			continue;
+
+		}
+		const bool previousLowerOrDigit = index > 0 && ((stem[index - 1] >= 'a' && stem[index - 1] <= 'z') ||
+		                                                (stem[index - 1] >= '0' && stem[index - 1] <= '9'));
+		const bool acronymBoundary = index > 0 && stem[index - 1] >= 'A' && stem[index - 1] <= 'Z' &&
+		                             index + 1 < stem.size() && stem[index + 1] >= 'a' && stem[index + 1] <= 'z';
+		if (upper && (previousLowerOrDigit || acronymBoundary) && !result.empty() && result.back() != '_') {
+
+			result.push_back('_');
+
+		}
+		result.push_back(upper ? static_cast<char>(letter + ('a' - 'A')) : static_cast<char>(letter));
+
+	}
+	return PathFromUtf8(result + ToLowerString(PathToUtf8String(fileName.extension())));
 
 }
 
@@ -54,9 +93,8 @@ std::string PathToUtf8String(const std::filesystem::path& path) {
 /// <param name="modelDirectory">Model Assetの基準Directory</param>
 /// <param name="texturePath">Texture AssetのPath</param>
 /// <returns>検索したTexture Fileを返す。</returns>
-std::filesystem::path FindTextureFile(
-	const std::filesystem::path& modelDirectory,
-	const std::filesystem::path& texturePath) {
+std::filesystem::path FindTextureFile(const std::filesystem::path &modelDirectory,
+                                      const std::filesystem::path &texturePath) {
 
 	if (texturePath.empty()) {
 
@@ -64,19 +102,22 @@ std::filesystem::path FindTextureFile(
 
 	}
 
-	const std::filesystem::path directPath = texturePath.is_absolute()
-		? texturePath
-		: modelDirectory / texturePath;
+	const std::filesystem::path directPath = texturePath.is_absolute() ? texturePath : modelDirectory / texturePath;
 	if (AssetStore::Contains(directPath)) {
 
 		return directPath;
 
 	}
 
-	const std::optional<std::filesystem::path> foundPath = AssetStore::FindFile(
-		modelDirectory,
-		texturePath.filename());
-	return foundPath.value_or(std::filesystem::path{});
+	const std::optional<std::filesystem::path> foundPath = AssetStore::FindFile(modelDirectory, texturePath.filename());
+	if (foundPath.has_value()) {
+
+		return *foundPath;
+
+	}
+	// FBX内の元File名は保持し、JSONの明示指定がない画像だけ正式名で探索し直す。
+	return AssetStore::FindFile(modelDirectory, CanonicalTextureFileName(texturePath.filename()))
+	    .value_or(std::filesystem::path{});
 
 }
 
@@ -85,7 +126,7 @@ std::filesystem::path FindTextureFile(
 /// </summary>
 /// <param name="destination">読込結果を書き込む領域</param>
 /// <param name="color">RGBA Color 4成分</param>
-void StoreColor(float destination[4], const aiColor4D& color) {
+void StoreColor(float destination[4], const aiColor4D &color) {
 
 	destination[0] = color.r;
 	destination[1] = color.g;
@@ -99,7 +140,7 @@ void StoreColor(float destination[4], const aiColor4D& color) {
 /// </summary>
 /// <param name="material">割り当てまたは更新するMaterial Resource</param>
 /// <returns>取得したAssimp Material Nameを返す。</returns>
-std::string GetAssimpMaterialName(const aiMaterial* material) {
+std::string GetAssimpMaterialName(const aiMaterial *material) {
 
 	aiString name;
 	if (AI_SUCCESS == material->Get(AI_MATKEY_NAME, name)) {
@@ -119,10 +160,7 @@ std::string GetAssimpMaterialName(const aiMaterial* material) {
 /// <param name="animMesh">Morph差分を持つAssimp Animation Mesh</param>
 /// <param name="morphIndex">morphの0始まりIndex</param>
 /// <returns>取得したMorph Target Nameを返す。</returns>
-std::string GetMorphTargetName(
-	const aiMesh* mesh,
-	const aiAnimMesh* animMesh,
-	unsigned int morphIndex) {
+std::string GetMorphTargetName(const aiMesh *mesh, const aiAnimMesh *animMesh, unsigned int morphIndex) {
 
 	std::string name = animMesh->mName.C_Str();
 	if (name.empty()) {
@@ -133,7 +171,7 @@ std::string GetMorphTargetName(
 
 	const size_t separatorPosition = name.find('.');
 	if (separatorPosition != std::string::npos &&
-		name.substr(0, separatorPosition) == name.substr(separatorPosition + 1)) {
+	    name.substr(0, separatorPosition) == name.substr(separatorPosition + 1)) {
 
 		name.erase(separatorPosition);
 
@@ -150,7 +188,7 @@ std::string GetMorphTargetName(
 /// <param name="key">検索するJSON Key</param>
 /// <param name="destination">読込結果を書き込む領域</param>
 /// <returns>条件を満たす場合はtrueを返す。</returns>
-bool TryReadBlendMode(const Json& json, const char* key, BlendMode& destination) {
+bool TryReadBlendMode(const Json &json, const char *key, BlendMode &destination) {
 
 	const auto iterator = json.find(key);
 	if (iterator == json.end() || !iterator->is_string()) {
@@ -180,7 +218,7 @@ bool TryReadBlendMode(const Json& json, const char* key, BlendMode& destination)
 
 	}
 
-	throw std::runtime_error("Unknown blendMode: " + iterator->get<std::string>());
+	throw std::runtime_error("未定義のblendModeです: " + iterator->get<std::string>());
 
 }
 
@@ -189,7 +227,7 @@ bool TryReadBlendMode(const Json& json, const char* key, BlendMode& destination)
 /// </summary>
 /// <param name="value">ParseDefaultModelTypeへ適用する値</param>
 /// <returns>解析したDefault Model Typeを返す。</returns>
-DefaultModelType ParseDefaultModelType(const std::string& value) {
+DefaultModelType ParseDefaultModelType(const std::string &value) {
 
 	const std::string defaultModel = ToLowerString(value);
 	if (defaultModel == "cube") {
@@ -204,7 +242,7 @@ DefaultModelType ParseDefaultModelType(const std::string& value) {
 
 	}
 
-	throw std::runtime_error("Unknown defaultModel: " + value);
+	throw std::runtime_error("未定義のdefaultModelです: " + value);
 
 }
 
@@ -213,7 +251,7 @@ DefaultModelType ParseDefaultModelType(const std::string& value) {
 /// </summary>
 /// <param name="value">ParsePhysicsBodyTypeへ適用する値</param>
 /// <returns>解析したPhysics Body Typeを返す。</returns>
-PhysicsBodyType ParsePhysicsBodyType(const std::string& value) {
+PhysicsBodyType ParsePhysicsBodyType(const std::string &value) {
 
 	const std::string bodyType = ToLowerString(value);
 	if (bodyType == "none") {
@@ -240,7 +278,7 @@ PhysicsBodyType ParsePhysicsBodyType(const std::string& value) {
 
 	}
 
-	throw std::runtime_error("Unknown physics bodyType: " + value);
+	throw std::runtime_error("未定義のphysicsのbodyTypeです: " + value);
 
 }
 
@@ -249,7 +287,7 @@ PhysicsBodyType ParsePhysicsBodyType(const std::string& value) {
 /// </summary>
 /// <param name="value">ParsePhysicsShapeTypeへ適用する値</param>
 /// <returns>解析したPhysics Shape Typeを返す。</returns>
-PhysicsShapeType ParsePhysicsShapeType(const std::string& value) {
+PhysicsShapeType ParsePhysicsShapeType(const std::string &value) {
 
 	const std::string shapeType = ToLowerString(value);
 	if (shapeType == "box") {
@@ -264,7 +302,7 @@ PhysicsShapeType ParsePhysicsShapeType(const std::string& value) {
 
 	}
 
-	throw std::runtime_error("Unknown physics shape: " + value);
+	throw std::runtime_error("未定義の物理形状です: " + value);
 
 }
 
@@ -273,7 +311,7 @@ PhysicsShapeType ParsePhysicsShapeType(const std::string& value) {
 /// </summary>
 /// <param name="value">ParseSwayColliderGroupへ適用する値</param>
 /// <returns>解析したSway Collider Groupを返す。</returns>
-SwayColliderGroup ParseSwayColliderGroup(const std::string& value) {
+SwayColliderGroup ParseSwayColliderGroup(const std::string &value) {
 
 	const std::string group = ToLowerString(value);
 	if (group == "head") {
@@ -288,7 +326,7 @@ SwayColliderGroup ParseSwayColliderGroup(const std::string& value) {
 
 	}
 
-	throw std::runtime_error("Unknown sway collider group: " + value);
+	throw std::runtime_error("未定義の揺れ物コライダーのグループです: " + value);
 
 }
 
@@ -297,7 +335,7 @@ SwayColliderGroup ParseSwayColliderGroup(const std::string& value) {
 /// </summary>
 /// <param name="modelJson">解析済みModel設定JSON</param>
 /// <param name="settings">ReadPhysicsSettingsへ適用する設定Data</param>
-void ReadPhysicsSettings(const Json& modelJson, PhysicsSettings& settings) {
+void ReadPhysicsSettings(const Json &modelJson, PhysicsSettings &settings) {
 
 	const auto physics = modelJson.find("physics");
 	if (physics == modelJson.end()) {
@@ -308,7 +346,7 @@ void ReadPhysicsSettings(const Json& modelJson, PhysicsSettings& settings) {
 
 	if (!physics->is_object()) {
 
-		throw std::runtime_error("Model physics must be an object.");
+		throw std::runtime_error("モデルのphysicsにはオブジェクトを指定してください。");
 
 	}
 
@@ -340,7 +378,7 @@ void ReadPhysicsSettings(const Json& modelJson, PhysicsSettings& settings) {
 /// </summary>
 /// <param name="modelJson">解析済みModel設定JSON</param>
 /// <param name="swayChains">Model JSONから読み込んだBone Sway Chain設定一覧</param>
-void ReadSwayChains(const Json& modelJson, std::vector<SwayChainSettings>& swayChains) {
+void ReadSwayChains(const Json &modelJson, std::vector<SwayChainSettings> &swayChains) {
 
 	const auto swayChainsJson = modelJson.find("swayChains");
 	if (swayChainsJson == modelJson.end()) {
@@ -351,51 +389,47 @@ void ReadSwayChains(const Json& modelJson, std::vector<SwayChainSettings>& swayC
 
 	if (!swayChainsJson->is_array()) {
 
-		throw std::runtime_error("Model swayChains must be an array.");
+		throw std::runtime_error("モデルのswayChainsには配列を指定してください。");
 
 	}
 	swayChains.clear();
 
-	for (const Json& chainJson : *swayChainsJson) {
+	for (const Json &chainJson : *swayChainsJson) {
 
 		if (!chainJson.is_object()) {
 
-			throw std::runtime_error("Each swayChains entry must be an object.");
+			throw std::runtime_error("swayChainsの各要素にはオブジェクトを指定してください。");
 
 		}
 
 		SwayChainSettings settings;
 		if (!JsonHelpers::TryReadString(chainJson, "attachBone", settings.attachBoneName) ||
-			settings.attachBoneName.empty()) {
+		    settings.attachBoneName.empty()) {
 
-			throw std::runtime_error("swayChains entry needs attachBone.");
+			throw std::runtime_error("swayChainsの各要素にはattachBoneが必要です。");
 
 		}
 
 		const auto bonesJson = chainJson.find("bones");
 		if (bonesJson == chainJson.end() || !bonesJson->is_array() || bonesJson->empty()) {
 
-			throw std::runtime_error("swayChains entry needs a non-empty bones array.");
+			throw std::runtime_error("swayChainsの各要素には空でないbones配列が必要です。");
 
 		}
 
-		for (const Json& boneJson : *bonesJson) {
+		for (const Json &boneJson : *bonesJson) {
 
 			SwayBoneSettings boneSettings;
 			if (boneJson.is_string()) {
 
 				boneSettings.boneName = boneJson.get<std::string>();
 
-			}
-			else if (boneJson.is_object()) {
+			} else if (boneJson.is_object()) {
 
-				if (!JsonHelpers::TryReadString(
-					boneJson,
-					"name",
-					boneSettings.boneName) ||
-					boneSettings.boneName.empty()) {
+				if (!JsonHelpers::TryReadString(boneJson, "name", boneSettings.boneName) ||
+				    boneSettings.boneName.empty()) {
 
-					throw std::runtime_error("swayChains bone object needs name.");
+					throw std::runtime_error("swayChainsのボーンのオブジェクトにはnameが必要です。");
 
 				}
 
@@ -404,38 +438,33 @@ void ReadSwayChains(const Json& modelJson, std::vector<SwayChainSettings>& swayC
 
 					if (!ignoreCollidersJson->is_array()) {
 
-						throw std::runtime_error(
-							"swayChains bone ignoreColliders must be an array.");
+						throw std::runtime_error("swayChainsのボーンのignoreCollidersには配列を指定してください。");
 
 					}
 
-					for (const Json& colliderJson : *ignoreCollidersJson) {
+					for (const Json &colliderJson : *ignoreCollidersJson) {
 
 						if (!colliderJson.is_string()) {
 
-							throw std::runtime_error(
-								"swayChains bone ignoreColliders entries must be strings.");
+							throw std::runtime_error("swayChainsのボーンのignoreCollidersの各要素には文字列を指定してください。");
 
 						}
 
-						boneSettings.ignoredColliderNames.push_back(
-							colliderJson.get<std::string>());
+						boneSettings.ignoredColliderNames.push_back(colliderJson.get<std::string>());
 
 					}
 
 				}
 
-			}
-			else {
+			} else {
 
-				throw std::runtime_error(
-					"swayChains bones entries must be strings or objects.");
+				throw std::runtime_error("swayChainsのbonesの各要素には文字列またはオブジェクトを指定してください。");
 
 			}
 
 			if (boneSettings.boneName.empty()) {
 
-				throw std::runtime_error("swayChains bone name must not be empty.");
+				throw std::runtime_error("swayChainsのボーン名は空にできません。");
 
 			}
 
@@ -457,14 +486,8 @@ void ReadSwayChains(const Json& modelJson, std::vector<SwayChainSettings>& swayC
 		JsonHelpers::TryReadFloat(chainJson, "linearDamping", settings.linearDamping);
 		JsonHelpers::TryReadFloat(chainJson, "angularDamping", settings.angularDamping);
 		JsonHelpers::TryReadFloat(chainJson, "gravityScale", settings.gravityScale);
-		JsonHelpers::TryReadFloat(
-			chainJson,
-			"rootTranslationInertia",
-			settings.rootTranslationInertia);
-		JsonHelpers::TryReadFloat(
-			chainJson,
-			"rootRotationInertia",
-			settings.rootRotationInertia);
+		JsonHelpers::TryReadFloat(chainJson, "rootTranslationInertia", settings.rootTranslationInertia);
+		JsonHelpers::TryReadFloat(chainJson, "rootRotationInertia", settings.rootRotationInertia);
 		JsonHelpers::TryReadFloat(chainJson, "attachInertia", settings.attachInertia);
 		JsonHelpers::TryReadFloat(chainJson, "maxLinearSpeed", settings.maxLinearSpeed);
 		JsonHelpers::TryReadFloat(chainJson, "displaySmoothingSeconds", settings.displaySmoothingSeconds);
@@ -473,50 +496,26 @@ void ReadSwayChains(const Json& modelJson, std::vector<SwayChainSettings>& swayC
 		JsonHelpers::TryReadFloat(chainJson, "maxAngleFromAnimation", maxAngleFromAnimationDegrees);
 		JsonHelpers::TryReadFloat(chainJson, "twistLimit", settings.twistLimit);
 		JsonHelpers::TryReadFloat(chainJson, "swingLimit", settings.swingLimit);
-		JsonHelpers::TryReadBool(
-			chainJson,
-			"collideWithHeadCollider",
-			settings.collideWithHeadCollider);
-		JsonHelpers::TryReadBool(
-			chainJson,
-			"collideWithBodyCollider",
-			settings.collideWithBodyCollider);
+		JsonHelpers::TryReadBool(chainJson, "collideWithHeadCollider", settings.collideWithHeadCollider);
+		JsonHelpers::TryReadBool(chainJson, "collideWithBodyCollider", settings.collideWithBodyCollider);
 		JsonHelpers::TryReadBool(chainJson, "debugDraw", settings.debugDraw);
-		if (settings.size.x <= 0.0f ||
-			settings.size.y <= 0.0f ||
-			settings.size.z <= 0.0f ||
-			settings.density <= 0.0f ||
-			settings.driveStiffness < 0.0f ||
-			settings.driveDamping < 0.0f ||
-			settings.linearDamping < 0.0f ||
-			settings.angularDamping < 0.0f ||
-			settings.gravityScale < 0.0f ||
-			!std::isfinite(settings.rootTranslationInertia) ||
-			settings.rootTranslationInertia < 0.0f ||
-			settings.rootTranslationInertia > 1.0f ||
-			!std::isfinite(settings.rootRotationInertia) ||
-			settings.rootRotationInertia < 0.0f ||
-			settings.rootRotationInertia > 1.0f ||
-			!std::isfinite(settings.attachInertia) ||
-			settings.attachInertia < 0.0f ||
-			settings.attachInertia > 1.0f ||
-			!std::isfinite(settings.maxLinearSpeed) ||
-			settings.maxLinearSpeed < 0.0f ||
-			!std::isfinite(settings.displaySmoothingSeconds) ||
-			settings.displaySmoothingSeconds < 0.0f ||
-			settings.displaySmoothingSeconds > 1.0f ||
-			!std::isfinite(settings.animationFollow) ||
-			settings.animationFollow < 0.0f ||
-			settings.animationFollow > 1.0f ||
-			!std::isfinite(maxAngleFromAnimationDegrees) ||
-			maxAngleFromAnimationDegrees < 0.0f ||
-			maxAngleFromAnimationDegrees > 180.0f ||
-			settings.twistLimit <= 0.0f ||
-			settings.twistLimit >= DirectX::XM_PI ||
-			settings.swingLimit <= 0.0f ||
-			settings.swingLimit >= DirectX::XM_PI) {
+		if (settings.size.x <= 0.0f || settings.size.y <= 0.0f || settings.size.z <= 0.0f || settings.density <= 0.0f ||
+		    settings.driveStiffness < 0.0f || settings.driveDamping < 0.0f || settings.linearDamping < 0.0f ||
+		    settings.angularDamping < 0.0f || settings.gravityScale < 0.0f ||
+		    !std::isfinite(settings.rootTranslationInertia) || settings.rootTranslationInertia < 0.0f ||
+		    settings.rootTranslationInertia > 1.0f || !std::isfinite(settings.rootRotationInertia) ||
+		    settings.rootRotationInertia < 0.0f || settings.rootRotationInertia > 1.0f ||
+		    !std::isfinite(settings.attachInertia) || settings.attachInertia < 0.0f || settings.attachInertia > 1.0f ||
+		    !std::isfinite(settings.maxLinearSpeed) || settings.maxLinearSpeed < 0.0f ||
+		    !std::isfinite(settings.displaySmoothingSeconds) || settings.displaySmoothingSeconds < 0.0f ||
+		    settings.displaySmoothingSeconds > 1.0f || !std::isfinite(settings.animationFollow) ||
+		    settings.animationFollow < 0.0f || settings.animationFollow > 1.0f ||
+		    !std::isfinite(maxAngleFromAnimationDegrees) || maxAngleFromAnimationDegrees < 0.0f ||
+		    maxAngleFromAnimationDegrees > 180.0f || settings.twistLimit <= 0.0f ||
+		    settings.twistLimit >= DirectX::XM_PI || settings.swingLimit <= 0.0f ||
+		    settings.swingLimit >= DirectX::XM_PI) {
 
-			throw std::runtime_error("swayChains contains an invalid physical value.");
+			throw std::runtime_error("swayChainsに不正な物理パラメーターがあります。");
 
 		}
 		settings.maxAngleFromAnimation = DirectX::XMConvertToRadians(maxAngleFromAnimationDegrees);
@@ -531,9 +530,7 @@ void ReadSwayChains(const Json& modelJson, std::vector<SwayChainSettings>& swayC
 /// </summary>
 /// <param name="modelJson">解析済みModel設定JSON</param>
 /// <param name="swayColliders">Model JSONから読み込んだSway Collider設定一覧</param>
-void ReadSwayColliders(
-	const Json& modelJson,
-	std::vector<SwayColliderSettings>& swayColliders) {
+void ReadSwayColliders(const Json &modelJson, std::vector<SwayColliderSettings> &swayColliders) {
 
 	const auto swayCollidersJson = modelJson.find("swayColliders");
 	if (swayCollidersJson == modelJson.end()) {
@@ -544,24 +541,23 @@ void ReadSwayColliders(
 
 	if (!swayCollidersJson->is_array()) {
 
-		throw std::runtime_error("Model swayColliders must be an array.");
+		throw std::runtime_error("モデルのswayCollidersには配列を指定してください。");
 
 	}
 	swayColliders.clear();
 
-	for (const Json& colliderJson : *swayCollidersJson) {
+	for (const Json &colliderJson : *swayCollidersJson) {
 
 		if (!colliderJson.is_object()) {
 
-			throw std::runtime_error("Each swayColliders entry must be an object.");
+			throw std::runtime_error("swayCollidersの各要素にはオブジェクトを指定してください。");
 
 		}
 
 		SwayColliderSettings settings;
-		if (!JsonHelpers::TryReadString(colliderJson, "bone", settings.boneName) ||
-			settings.boneName.empty()) {
+		if (!JsonHelpers::TryReadString(colliderJson, "bone", settings.boneName) || settings.boneName.empty()) {
 
-			throw std::runtime_error("swayColliders entry needs bone.");
+			throw std::runtime_error("swayCollidersの各要素にはboneが必要です。");
 
 		}
 		if (!JsonHelpers::TryReadString(colliderJson, "name", settings.name)) {
@@ -571,7 +567,7 @@ void ReadSwayColliders(
 		}
 		if (settings.name.empty()) {
 
-			throw std::runtime_error("swayColliders entry contains an empty name.");
+			throw std::runtime_error("swayCollidersに空の名前があります。");
 
 		}
 
@@ -592,11 +588,9 @@ void ReadSwayColliders(
 		JsonHelpers::TryReadFloat3(colliderJson, "localPosition", settings.localPosition);
 		JsonHelpers::TryReadFloat3(colliderJson, "size", settings.size);
 		JsonHelpers::TryReadBool(colliderJson, "debugDraw", settings.debugDraw);
-		if (settings.size.x <= 0.0f ||
-			settings.size.y <= 0.0f ||
-			settings.size.z <= 0.0f) {
+		if (settings.size.x <= 0.0f || settings.size.y <= 0.0f || settings.size.z <= 0.0f) {
 
-			throw std::runtime_error("swayColliders contains an invalid size.");
+			throw std::runtime_error("swayCollidersに不正な大きさがあります。");
 
 		}
 		swayColliders.push_back(std::move(settings));
@@ -611,9 +605,7 @@ void ReadSwayColliders(
 /// </summary>
 /// <param name="modelJson">解析済みModel設定JSON</param>
 /// <param name="swayResetAnimations">Model JSONから読み込んだAnimation名一覧</param>
-void ReadSwayResetAnimations(
-	const Json& modelJson,
-	std::vector<std::string>& swayResetAnimations) {
+void ReadSwayResetAnimations(const Json &modelJson, std::vector<std::string> &swayResetAnimations) {
 
 	const auto resetAnimationsJson = modelJson.find("swayResetAnimations");
 	if (resetAnimationsJson == modelJson.end()) {
@@ -624,16 +616,16 @@ void ReadSwayResetAnimations(
 
 	if (!resetAnimationsJson->is_array()) {
 
-		throw std::runtime_error("Model swayResetAnimations must be an array.");
+		throw std::runtime_error("モデルのswayResetAnimationsには配列を指定してください。");
 
 	}
 	swayResetAnimations.clear();
 
-	for (const Json& animationJson : *resetAnimationsJson) {
+	for (const Json &animationJson : *resetAnimationsJson) {
 
 		if (!animationJson.is_string() || animationJson.get<std::string>().empty()) {
 
-			throw std::runtime_error("Each swayResetAnimations entry must be a non-empty string.");
+			throw std::runtime_error("swayResetAnimationsの各要素には空でない文字列を指定してください。");
 
 		}
 		swayResetAnimations.push_back(animationJson.get<std::string>());
@@ -657,18 +649,8 @@ void ReadSwayResetAnimations(
 /// <param name="u">Texture UVのU成分</param>
 /// <param name="v">Texture UVのV成分</param>
 /// <returns>生成したCube Vertexを返す。</returns>
-Vertex CreateCubeVertex(
-	float x,
-	float y,
-	float z,
-	float normalX,
-	float normalY,
-	float normalZ,
-	float tangentX,
-	float tangentY,
-	float tangentZ,
-	float u,
-	float v) {
+Vertex CreateCubeVertex(float x, float y, float z, float normalX, float normalY, float normalZ, float tangentX,
+                        float tangentY, float tangentZ, float u, float v) {
 
 	Vertex vertex{};
 	vertex.position[0] = x;
@@ -708,17 +690,8 @@ Vertex CreateCubeVertex(
 /// <param name="u">Texture UVのU成分</param>
 /// <param name="v">Texture UVのV成分</param>
 /// <returns>生成したCapsule Vertexを返す。</returns>
-Vertex CreateCapsuleVertex(
-	float x,
-	float y,
-	float z,
-	float normalX,
-	float normalY,
-	float normalZ,
-	float tangentX,
-	float tangentZ,
-	float u,
-	float v) {
+Vertex CreateCapsuleVertex(float x, float y, float z, float normalX, float normalY, float normalZ, float tangentX,
+                           float tangentZ, float u, float v) {
 
 	Vertex vertex{};
 	vertex.position[0] = x;
@@ -749,14 +722,10 @@ Vertex CreateCapsuleVertex(
 /// </summary>
 /// <param name="matrix">変換またはGPUへ転送する4x4 Matrix</param>
 /// <returns>現在状態から求めたベクトル値を返す。</returns>
-DirectX::XMFLOAT4X4 ConvertAssimpMatrix(const aiMatrix4x4& matrix) {
+DirectX::XMFLOAT4X4 ConvertAssimpMatrix(const aiMatrix4x4 &matrix) {
 
-	return {
-		matrix.a1, matrix.b1, matrix.c1, matrix.d1,
-		matrix.a2, matrix.b2, matrix.c2, matrix.d2,
-		matrix.a3, matrix.b3, matrix.c3, matrix.d3,
-		matrix.a4, matrix.b4, matrix.c4, matrix.d4
-	};
+	return {matrix.a1, matrix.b1, matrix.c1, matrix.d1, matrix.a2, matrix.b2, matrix.c2, matrix.d2,
+	        matrix.a3, matrix.b3, matrix.c3, matrix.d3, matrix.a4, matrix.b4, matrix.c4, matrix.d4};
 
 }
 
@@ -769,13 +738,10 @@ DirectX::XMFLOAT4X4 ConvertAssimpMatrix(const aiMatrix4x4& matrix) {
 /// <param name="nodeIndices">対象Node Index一覧</param>
 /// <param name="nodePointerIndices">Assimp Node PointerからSkeleton Indexへの対応表</param>
 /// <param name="meshNodeIndices">Mesh IndexごとのSkeleton Node Index一覧</param>
-void CollectSkeletonNodes(
-	const aiNode* node,
-	int parentIndex,
-	std::vector<SkeletonNode>& skeletonNodes,
-	std::unordered_map<std::string, int>& nodeIndices,
-	std::unordered_map<const aiNode*, int>& nodePointerIndices,
-	std::vector<int>& meshNodeIndices) {
+void CollectSkeletonNodes(const aiNode *node, int parentIndex, std::vector<SkeletonNode> &skeletonNodes,
+                          std::unordered_map<std::string, int> &nodeIndices,
+                          std::unordered_map<const aiNode *, int> &nodePointerIndices,
+                          std::vector<int> &meshNodeIndices) {
 
 	if (node == nullptr) {
 
@@ -806,13 +772,8 @@ void CollectSkeletonNodes(
 
 	for (unsigned int childIndex = 0; childIndex < node->mNumChildren; ++childIndex) {
 
-		CollectSkeletonNodes(
-			node->mChildren[childIndex],
-			nodeIndex,
-			skeletonNodes,
-			nodeIndices,
-			nodePointerIndices,
-			meshNodeIndices);
+		CollectSkeletonNodes(node->mChildren[childIndex], nodeIndex, skeletonNodes, nodeIndices, nodePointerIndices,
+		                     meshNodeIndices);
 
 	}
 
@@ -823,11 +784,11 @@ void CollectSkeletonNodes(
 /// </summary>
 /// <param name="key">検索するJSON Key</param>
 /// <returns>現在状態から求めたベクトル値を返す。</returns>
-AnimationVectorKey ConvertAnimationVectorKey(const aiVectorKey& key) {
+AnimationVectorKey ConvertAnimationVectorKey(const aiVectorKey &key) {
 
 	AnimationVectorKey convertedKey;
 	convertedKey.time = key.mTime;
-	convertedKey.value = { key.mValue.x, key.mValue.y, key.mValue.z };
+	convertedKey.value = {key.mValue.x, key.mValue.y, key.mValue.z};
 	return convertedKey;
 
 }
@@ -837,16 +798,11 @@ AnimationVectorKey ConvertAnimationVectorKey(const aiVectorKey& key) {
 /// </summary>
 /// <param name="key">検索するJSON Key</param>
 /// <returns>変換したAnimation Quaternion Keyを返す。</returns>
-AnimationQuaternionKey ConvertAnimationQuaternionKey(const aiQuatKey& key) {
+AnimationQuaternionKey ConvertAnimationQuaternionKey(const aiQuatKey &key) {
 
 	AnimationQuaternionKey convertedKey;
 	convertedKey.time = key.mTime;
-	convertedKey.value = {
-		key.mValue.x,
-		key.mValue.y,
-		key.mValue.z,
-		key.mValue.w
-	};
+	convertedKey.value = {key.mValue.x, key.mValue.y, key.mValue.z, key.mValue.w};
 	return convertedKey;
 
 }
@@ -857,16 +813,12 @@ AnimationQuaternionKey ConvertAnimationQuaternionKey(const aiQuatKey& key) {
 /// <param name="scene">操作対象Scene</param>
 /// <param name="nodeIndices">対象Node Index一覧</param>
 /// <param name="meshData">meshへ適用するData</param>
-void LoadAnimationClips(
-	const aiScene* scene,
-	const std::unordered_map<std::string, int>& nodeIndices,
-	MeshData& meshData) {
+void LoadAnimationClips(const aiScene *scene, const std::unordered_map<std::string, int> &nodeIndices,
+                        MeshData &meshData) {
 
-	for (unsigned int animationIndex = 0;
-		animationIndex < scene->mNumAnimations;
-		++animationIndex) {
+	for (unsigned int animationIndex = 0; animationIndex < scene->mNumAnimations; ++animationIndex) {
 
-		const aiAnimation* animation = scene->mAnimations[animationIndex];
+		const aiAnimation *animation = scene->mAnimations[animationIndex];
 		if (animation == nullptr || animation->mDuration <= 0.0) {
 
 			continue;
@@ -876,15 +828,12 @@ void LoadAnimationClips(
 		AnimationClip clip;
 		clip.name = animation->mName.C_Str();
 		clip.durationTicks = animation->mDuration;
-		clip.ticksPerSecond = animation->mTicksPerSecond > 0.0
-			? animation->mTicksPerSecond
-			: DefaultAnimationTicksPerSecond;
+		clip.ticksPerSecond =
+		    animation->mTicksPerSecond > 0.0 ? animation->mTicksPerSecond : DefaultAnimationTicksPerSecond;
 
-		for (unsigned int channelIndex = 0;
-			channelIndex < animation->mNumChannels;
-			++channelIndex) {
+		for (unsigned int channelIndex = 0; channelIndex < animation->mNumChannels; ++channelIndex) {
 
-			const aiNodeAnim* sourceChannel = animation->mChannels[channelIndex];
+			const aiNodeAnim *sourceChannel = animation->mChannels[channelIndex];
 			if (sourceChannel == nullptr) {
 
 				continue;
@@ -904,30 +853,21 @@ void LoadAnimationClips(
 			channel.rotationKeys.reserve(sourceChannel->mNumRotationKeys);
 			channel.scalingKeys.reserve(sourceChannel->mNumScalingKeys);
 
-			for (unsigned int keyIndex = 0;
-				keyIndex < sourceChannel->mNumPositionKeys;
-				++keyIndex) {
+			for (unsigned int keyIndex = 0; keyIndex < sourceChannel->mNumPositionKeys; ++keyIndex) {
 
-				channel.positionKeys.push_back(
-					ConvertAnimationVectorKey(sourceChannel->mPositionKeys[keyIndex]));
+				channel.positionKeys.push_back(ConvertAnimationVectorKey(sourceChannel->mPositionKeys[keyIndex]));
 
 			}
 
-			for (unsigned int keyIndex = 0;
-				keyIndex < sourceChannel->mNumRotationKeys;
-				++keyIndex) {
+			for (unsigned int keyIndex = 0; keyIndex < sourceChannel->mNumRotationKeys; ++keyIndex) {
 
-				channel.rotationKeys.push_back(
-					ConvertAnimationQuaternionKey(sourceChannel->mRotationKeys[keyIndex]));
+				channel.rotationKeys.push_back(ConvertAnimationQuaternionKey(sourceChannel->mRotationKeys[keyIndex]));
 
 			}
 
-			for (unsigned int keyIndex = 0;
-				keyIndex < sourceChannel->mNumScalingKeys;
-				++keyIndex) {
+			for (unsigned int keyIndex = 0; keyIndex < sourceChannel->mNumScalingKeys; ++keyIndex) {
 
-				channel.scalingKeys.push_back(
-					ConvertAnimationVectorKey(sourceChannel->mScalingKeys[keyIndex]));
+				channel.scalingKeys.push_back(ConvertAnimationVectorKey(sourceChannel->mScalingKeys[keyIndex]));
 
 			}
 
@@ -950,11 +890,11 @@ void LoadAnimationClips(
 /// </summary>
 /// <param name="meshData">meshへ適用するData</param>
 /// <returns>生成したRigid Boneを返す。</returns>
-UINT CreateRigidBone(MeshData& meshData) {
+UINT CreateRigidBone(MeshData &meshData) {
 
 	if (meshData.bones.size() >= MaxSkinBoneCount) {
 
-		throw std::runtime_error("Skinned model has too many bones.");
+		throw std::runtime_error("スキニングモデルのボーン数が多すぎます。");
 
 	}
 
@@ -978,18 +918,13 @@ UINT CreateRigidBone(MeshData& meshData) {
 /// <param name="boneNodeIndex">boneNodeの0始まりIndex</param>
 /// <param name="meshModelTransform">Mesh NodeからModel Spaceへ変換するTransform</param>
 /// <returns>取得または生成したBone Indexを返す。</returns>
-UINT GetOrCreateBoneIndex(
-	MeshData& meshData,
-	std::unordered_map<std::string, std::vector<UINT>>& boneIndices,
-	const aiBone* bone,
-	int boneNodeIndex,
-	const DirectX::XMMATRIX& meshModelTransform) {
+UINT GetOrCreateBoneIndex(MeshData &meshData, std::unordered_map<std::string, std::vector<UINT>> &boneIndices,
+                          const aiBone *bone, int boneNodeIndex, const DirectX::XMMATRIX &meshModelTransform) {
 
 	const std::string boneName = bone->mName.C_Str();
 	const DirectX::XMFLOAT4X4 convertedOffsetMatrix = ConvertAssimpMatrix(bone->mOffsetMatrix);
 	const DirectX::XMMATRIX offsetMatrix =
-		DirectX::XMMatrixInverse(nullptr, meshModelTransform) *
-		DirectX::XMLoadFloat4x4(&convertedOffsetMatrix);
+	    DirectX::XMMatrixInverse(nullptr, meshModelTransform) * DirectX::XMLoadFloat4x4(&convertedOffsetMatrix);
 	DirectX::XMFLOAT4X4 storedOffsetMatrix;
 	DirectX::XMStoreFloat4x4(&storedOffsetMatrix, offsetMatrix);
 
@@ -997,7 +932,7 @@ UINT GetOrCreateBoneIndex(
 	const auto iterator = boneIndices.find(boneName);
 	if (iterator != boneIndices.end()) {
 
-		const float* candidateValues = &storedOffsetMatrix._11;
+		const float *candidateValues = &storedOffsetMatrix._11;
 		for (UINT existingBoneIndex : iterator->second) {
 
 			if (meshData.bones[existingBoneIndex].nodeIndex != boneNodeIndex) {
@@ -1005,12 +940,11 @@ UINT GetOrCreateBoneIndex(
 				continue;
 
 			}
-			const float* existingValues = &meshData.bones[existingBoneIndex].offsetMatrix._11;
+			const float *existingValues = &meshData.bones[existingBoneIndex].offsetMatrix._11;
 			bool matricesMatch = true;
 			for (UINT valueIndex = 0; valueIndex < 16; ++valueIndex) {
 
-				if (std::abs(candidateValues[valueIndex] - existingValues[valueIndex]) >
-					MatrixComparisonEpsilon) {
+				if (std::abs(candidateValues[valueIndex] - existingValues[valueIndex]) > MatrixComparisonEpsilon) {
 
 					matricesMatch = false;
 					break;
@@ -1031,7 +965,7 @@ UINT GetOrCreateBoneIndex(
 
 	if (meshData.bones.size() >= MaxSkinBoneCount) {
 
-		throw std::runtime_error("Skinned model has too many bones.");
+		throw std::runtime_error("スキニングモデルのボーン数が多すぎます。");
 
 	}
 
@@ -1054,7 +988,7 @@ UINT GetOrCreateBoneIndex(
 /// <param name="vertex">変換またはMorph差分を適用するVertex</param>
 /// <param name="boneIndex">boneの0始まりIndex</param>
 /// <param name="weight">Morph Targetへ適用するWeight</param>
-void AddVertexWeight(Vertex& vertex, UINT boneIndex, float weight) {
+void AddVertexWeight(Vertex &vertex, UINT boneIndex, float weight) {
 
 	if (weight <= 0.0f) {
 
@@ -1098,7 +1032,7 @@ void AddVertexWeight(Vertex& vertex, UINT boneIndex, float weight) {
 /// Vertex Weightsを比較・検索に使える表記へ正規化する。
 /// </summary>
 /// <param name="vertex">変換またはMorph差分を適用するVertex</param>
-void NormalizeVertexWeights(Vertex& vertex) {
+void NormalizeVertexWeights(Vertex &vertex) {
 
 	float totalWeight = 0.0f;
 	for (float weight : vertex.boneWeights) {
@@ -1115,7 +1049,7 @@ void NormalizeVertexWeights(Vertex& vertex) {
 
 	}
 
-	for (float& weight : vertex.boneWeights) {
+	for (float &weight : vertex.boneWeights) {
 
 		weight /= totalWeight;
 
@@ -1130,11 +1064,8 @@ void NormalizeVertexWeights(Vertex& vertex) {
 /// <param name="parentBoneIndex">parentBoneの0始まりIndex</param>
 /// <param name="boneIndices">頂点へ影響するBone Index一覧</param>
 /// <param name="meshData">meshへ適用するData</param>
-void ResolveBoneParents(
-	const aiNode* node,
-	int parentBoneIndex,
-	const std::unordered_map<std::string, UINT>& boneIndices,
-	MeshData& meshData) {
+void ResolveBoneParents(const aiNode *node, int parentBoneIndex,
+                        const std::unordered_map<std::string, UINT> &boneIndices, MeshData &meshData) {
 
 	if (node == nullptr) {
 
@@ -1166,51 +1097,37 @@ void ResolveBoneParents(
 MeshData CreateCubeMeshData() {
 
 	MeshData meshData;
-	meshData.vertices = {
-		CreateCubeVertex(-0.5f, 0.5f, -0.5f, 0.0f, 0.0f, -1.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f),
-		CreateCubeVertex(0.5f, 0.5f, -0.5f, 0.0f, 0.0f, -1.0f, 1.0f, 0.0f, 0.0f, 1.0f, 0.0f),
-		CreateCubeVertex(0.5f, -0.5f, -0.5f, 0.0f, 0.0f, -1.0f, 1.0f, 0.0f, 0.0f, 1.0f, 1.0f),
-		CreateCubeVertex(-0.5f, -0.5f, -0.5f, 0.0f, 0.0f, -1.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f),
+	meshData.vertices = {CreateCubeVertex(-0.5f, 0.5f, -0.5f, 0.0f, 0.0f, -1.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f),
+	                     CreateCubeVertex(0.5f, 0.5f, -0.5f, 0.0f, 0.0f, -1.0f, 1.0f, 0.0f, 0.0f, 1.0f, 0.0f),
+	                     CreateCubeVertex(0.5f, -0.5f, -0.5f, 0.0f, 0.0f, -1.0f, 1.0f, 0.0f, 0.0f, 1.0f, 1.0f),
+	                     CreateCubeVertex(-0.5f, -0.5f, -0.5f, 0.0f, 0.0f, -1.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f),
 
-		CreateCubeVertex(0.5f, 0.5f, 0.5f, 0.0f, 0.0f, 1.0f, -1.0f, 0.0f, 0.0f, 0.0f, 0.0f),
-		CreateCubeVertex(-0.5f, 0.5f, 0.5f, 0.0f, 0.0f, 1.0f, -1.0f, 0.0f, 0.0f, 1.0f, 0.0f),
-		CreateCubeVertex(-0.5f, -0.5f, 0.5f, 0.0f, 0.0f, 1.0f, -1.0f, 0.0f, 0.0f, 1.0f, 1.0f),
-		CreateCubeVertex(0.5f, -0.5f, 0.5f, 0.0f, 0.0f, 1.0f, -1.0f, 0.0f, 0.0f, 0.0f, 1.0f),
+	                     CreateCubeVertex(0.5f, 0.5f, 0.5f, 0.0f, 0.0f, 1.0f, -1.0f, 0.0f, 0.0f, 0.0f, 0.0f),
+	                     CreateCubeVertex(-0.5f, 0.5f, 0.5f, 0.0f, 0.0f, 1.0f, -1.0f, 0.0f, 0.0f, 1.0f, 0.0f),
+	                     CreateCubeVertex(-0.5f, -0.5f, 0.5f, 0.0f, 0.0f, 1.0f, -1.0f, 0.0f, 0.0f, 1.0f, 1.0f),
+	                     CreateCubeVertex(0.5f, -0.5f, 0.5f, 0.0f, 0.0f, 1.0f, -1.0f, 0.0f, 0.0f, 0.0f, 1.0f),
 
-		CreateCubeVertex(-0.5f, 0.5f, 0.5f, -1.0f, 0.0f, 0.0f, 0.0f, 0.0f, -1.0f, 0.0f, 0.0f),
-		CreateCubeVertex(-0.5f, 0.5f, -0.5f, -1.0f, 0.0f, 0.0f, 0.0f, 0.0f, -1.0f, 1.0f, 0.0f),
-		CreateCubeVertex(-0.5f, -0.5f, -0.5f, -1.0f, 0.0f, 0.0f, 0.0f, 0.0f, -1.0f, 1.0f, 1.0f),
-		CreateCubeVertex(-0.5f, -0.5f, 0.5f, -1.0f, 0.0f, 0.0f, 0.0f, 0.0f, -1.0f, 0.0f, 1.0f),
+	                     CreateCubeVertex(-0.5f, 0.5f, 0.5f, -1.0f, 0.0f, 0.0f, 0.0f, 0.0f, -1.0f, 0.0f, 0.0f),
+	                     CreateCubeVertex(-0.5f, 0.5f, -0.5f, -1.0f, 0.0f, 0.0f, 0.0f, 0.0f, -1.0f, 1.0f, 0.0f),
+	                     CreateCubeVertex(-0.5f, -0.5f, -0.5f, -1.0f, 0.0f, 0.0f, 0.0f, 0.0f, -1.0f, 1.0f, 1.0f),
+	                     CreateCubeVertex(-0.5f, -0.5f, 0.5f, -1.0f, 0.0f, 0.0f, 0.0f, 0.0f, -1.0f, 0.0f, 1.0f),
 
-		CreateCubeVertex(0.5f, 0.5f, -0.5f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f),
-		CreateCubeVertex(0.5f, 0.5f, 0.5f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 1.0f, 0.0f),
-		CreateCubeVertex(0.5f, -0.5f, 0.5f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 1.0f, 1.0f),
-		CreateCubeVertex(0.5f, -0.5f, -0.5f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 1.0f),
+	                     CreateCubeVertex(0.5f, 0.5f, -0.5f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f),
+	                     CreateCubeVertex(0.5f, 0.5f, 0.5f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 1.0f, 0.0f),
+	                     CreateCubeVertex(0.5f, -0.5f, 0.5f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 1.0f, 1.0f),
+	                     CreateCubeVertex(0.5f, -0.5f, -0.5f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 1.0f),
 
-		CreateCubeVertex(-0.5f, 0.5f, 0.5f, 0.0f, 1.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f),
-		CreateCubeVertex(0.5f, 0.5f, 0.5f, 0.0f, 1.0f, 0.0f, 1.0f, 0.0f, 0.0f, 1.0f, 0.0f),
-		CreateCubeVertex(0.5f, 0.5f, -0.5f, 0.0f, 1.0f, 0.0f, 1.0f, 0.0f, 0.0f, 1.0f, 1.0f),
-		CreateCubeVertex(-0.5f, 0.5f, -0.5f, 0.0f, 1.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f),
+	                     CreateCubeVertex(-0.5f, 0.5f, 0.5f, 0.0f, 1.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f),
+	                     CreateCubeVertex(0.5f, 0.5f, 0.5f, 0.0f, 1.0f, 0.0f, 1.0f, 0.0f, 0.0f, 1.0f, 0.0f),
+	                     CreateCubeVertex(0.5f, 0.5f, -0.5f, 0.0f, 1.0f, 0.0f, 1.0f, 0.0f, 0.0f, 1.0f, 1.0f),
+	                     CreateCubeVertex(-0.5f, 0.5f, -0.5f, 0.0f, 1.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f),
 
-		CreateCubeVertex(-0.5f, -0.5f, -0.5f, 0.0f, -1.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f),
-		CreateCubeVertex(0.5f, -0.5f, -0.5f, 0.0f, -1.0f, 0.0f, 1.0f, 0.0f, 0.0f, 1.0f, 0.0f),
-		CreateCubeVertex(0.5f, -0.5f, 0.5f, 0.0f, -1.0f, 0.0f, 1.0f, 0.0f, 0.0f, 1.0f, 1.0f),
-		CreateCubeVertex(-0.5f, -0.5f, 0.5f, 0.0f, -1.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f)
-	};
-	meshData.indices = {
-		0, 1, 2,
-		0, 2, 3,
-		4, 5, 6,
-		4, 6, 7,
-		8, 9, 10,
-		8, 10, 11,
-		12, 13, 14,
-		12, 14, 15,
-		16, 17, 18,
-		16, 18, 19,
-		20, 21, 22,
-		20, 22, 23
-	};
+	                     CreateCubeVertex(-0.5f, -0.5f, -0.5f, 0.0f, -1.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f),
+	                     CreateCubeVertex(0.5f, -0.5f, -0.5f, 0.0f, -1.0f, 0.0f, 1.0f, 0.0f, 0.0f, 1.0f, 0.0f),
+	                     CreateCubeVertex(0.5f, -0.5f, 0.5f, 0.0f, -1.0f, 0.0f, 1.0f, 0.0f, 0.0f, 1.0f, 1.0f),
+	                     CreateCubeVertex(-0.5f, -0.5f, 0.5f, 0.0f, -1.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f)};
+	meshData.indices = {0,  1,  2,  0,  2,  3,  4,  5,  6,  4,  6,  7,  8,  9,  10, 8,  10, 11,
+	                    12, 13, 14, 12, 14, 15, 16, 17, 18, 16, 18, 19, 20, 21, 22, 20, 22, 23};
 
 	Material material;
 	material.constants.diffuseColor[0] = 1.0f;
@@ -1247,68 +1164,44 @@ MeshData CreateCapsuleMeshData() {
 	constexpr UINT CapsuleRingCount = (CapsuleHemisphereStackCount + 1) * 2;
 
 	MeshData meshData;
-	meshData.vertices.reserve(
-		static_cast<size_t>(CapsuleRingCount) *
-		static_cast<size_t>(CapsuleSliceCount + 1));
+	meshData.vertices.reserve(static_cast<size_t>(CapsuleRingCount) * static_cast<size_t>(CapsuleSliceCount + 1));
 
 	const auto appendRing = [&](float angle, float centerY, UINT ringIndex) {
 
 		const float ringRadius = std::sin(angle) * CapsuleRadius;
 		const float normalY = std::cos(angle);
 		const float y = centerY + normalY * CapsuleRadius;
-		const float v = static_cast<float>(ringIndex) /
-			static_cast<float>(CapsuleRingCount - 1);
+		const float v = static_cast<float>(ringIndex) / static_cast<float>(CapsuleRingCount - 1);
 
 		for (UINT sliceIndex = 0; sliceIndex <= CapsuleSliceCount; ++sliceIndex) {
 
-			const float u = static_cast<float>(sliceIndex) /
-				static_cast<float>(CapsuleSliceCount);
+			const float u = static_cast<float>(sliceIndex) / static_cast<float>(CapsuleSliceCount);
 			const float azimuth = u * DirectX::XM_2PI;
 			const float azimuthCos = std::cos(azimuth);
 			const float azimuthSin = std::sin(azimuth);
 			const float normalRadius = std::sin(angle);
 
-			meshData.vertices.push_back(CreateCapsuleVertex(
-				azimuthCos * ringRadius,
-				y,
-				azimuthSin * ringRadius,
-				azimuthCos * normalRadius,
-				normalY,
-				azimuthSin * normalRadius,
-				-azimuthSin,
-				azimuthCos,
-				u,
-				v));
+			meshData.vertices.push_back(CreateCapsuleVertex(azimuthCos * ringRadius, y, azimuthSin * ringRadius,
+			                                                azimuthCos * normalRadius, normalY,
+			                                                azimuthSin * normalRadius, -azimuthSin, azimuthCos, u, v));
 
 		}
 
 	};
 
 	UINT ringIndex = 0;
-	for (UINT stackIndex = 0;
-		stackIndex <= CapsuleHemisphereStackCount;
-		++stackIndex) {
+	for (UINT stackIndex = 0; stackIndex <= CapsuleHemisphereStackCount; ++stackIndex) {
 
-		const float stackT = static_cast<float>(stackIndex) /
-			static_cast<float>(CapsuleHemisphereStackCount);
-		appendRing(
-			DirectX::XM_PIDIV2 * stackT,
-			CapsuleHalfHeight,
-			ringIndex);
+		const float stackT = static_cast<float>(stackIndex) / static_cast<float>(CapsuleHemisphereStackCount);
+		appendRing(DirectX::XM_PIDIV2 * stackT, CapsuleHalfHeight, ringIndex);
 		++ringIndex;
 
 	}
 
-	for (UINT stackIndex = 0;
-		stackIndex <= CapsuleHemisphereStackCount;
-		++stackIndex) {
+	for (UINT stackIndex = 0; stackIndex <= CapsuleHemisphereStackCount; ++stackIndex) {
 
-		const float stackT = static_cast<float>(stackIndex) /
-			static_cast<float>(CapsuleHemisphereStackCount);
-		appendRing(
-			DirectX::XM_PIDIV2 + DirectX::XM_PIDIV2 * stackT,
-			-CapsuleHalfHeight,
-			ringIndex);
+		const float stackT = static_cast<float>(stackIndex) / static_cast<float>(CapsuleHemisphereStackCount);
+		appendRing(DirectX::XM_PIDIV2 + DirectX::XM_PIDIV2 * stackT, -CapsuleHalfHeight, ringIndex);
 		++ringIndex;
 
 	}
@@ -1324,16 +1217,8 @@ MeshData CreateCapsuleMeshData() {
 			const uint32_t bottomLeft = nextRingStart + sliceIndex;
 			const uint32_t bottomRight = bottomLeft + 1;
 
-			meshData.indices.insert(
-				meshData.indices.end(),
-				{
-					topLeft,
-					topRight,
-					bottomRight,
-					topLeft,
-					bottomRight,
-					bottomLeft
-				});
+			meshData.indices.insert(meshData.indices.end(),
+			                        {topLeft, topRight, bottomRight, topLeft, bottomRight, bottomLeft});
 
 		}
 
@@ -1359,9 +1244,8 @@ MeshData CreateCapsuleMeshData() {
 /// <param name="modelDirectory">Model Assetの基準Directory</param>
 /// <param name="configuredPath">configuredのLogical PathまたはFile Path</param>
 /// <returns>解決したModel Relative Pathを返す。</returns>
-std::filesystem::path ResolveModelRelativePath(
-	const std::filesystem::path& modelDirectory,
-	const std::filesystem::path& configuredPath) {
+std::filesystem::path ResolveModelRelativePath(const std::filesystem::path &modelDirectory,
+                                               const std::filesystem::path &configuredPath) {
 
 	if (configuredPath.empty()) {
 
@@ -1391,28 +1275,34 @@ std::filesystem::path ResolveModelRelativePath(
 /// <param name="modelDirectory">Model Assetの基準Directory</param>
 /// <param name="json">解析対象JSON</param>
 /// <returns>読み取ったMaterial Overrideを返す。</returns>
-MaterialOverride ReadMaterialOverride(
-	const std::filesystem::path& modelDirectory,
-	const Json& json) {
+MaterialOverride ReadMaterialOverride(const std::filesystem::path &modelDirectory, const Json &json) {
 
 	MaterialOverride materialOverride;
-	materialOverride.hasDiffuseColor = JsonHelpers::TryReadFloatArray(json, "diffuseColor", materialOverride.diffuseColor, 4);
-	materialOverride.hasAmbientColor = JsonHelpers::TryReadFloatArray(json, "ambientColor", materialOverride.ambientColor, 4);
-	materialOverride.hasSpecularColor = JsonHelpers::TryReadFloatArray(json, "specularColor", materialOverride.specularColor, 4);
-	materialOverride.hasEmissiveColor = JsonHelpers::TryReadFloatArray(json, "emissiveColor", materialOverride.emissiveColor, 4);
+	materialOverride.hasDiffuseColor =
+	    JsonHelpers::TryReadFloatArray(json, "diffuseColor", materialOverride.diffuseColor, 4);
+	materialOverride.hasAmbientColor =
+	    JsonHelpers::TryReadFloatArray(json, "ambientColor", materialOverride.ambientColor, 4);
+	materialOverride.hasSpecularColor =
+	    JsonHelpers::TryReadFloatArray(json, "specularColor", materialOverride.specularColor, 4);
+	materialOverride.hasEmissiveColor =
+	    JsonHelpers::TryReadFloatArray(json, "emissiveColor", materialOverride.emissiveColor, 4);
 	materialOverride.hasShadeColor = JsonHelpers::TryReadFloatArray(json, "shadeColor", materialOverride.shadeColor, 4);
 	materialOverride.hasShininess = JsonHelpers::TryReadFloat(json, "shininess", materialOverride.shininess);
-	materialOverride.hasShadowThreshold = JsonHelpers::TryReadFloat(json, "shadowThreshold", materialOverride.shadowThreshold);
-	materialOverride.hasShadowSmoothness = JsonHelpers::TryReadFloat(json, "shadowSmoothness", materialOverride.shadowSmoothness);
-	materialOverride.hasSpecularStrength = JsonHelpers::TryReadFloat(json, "specularStrength", materialOverride.specularStrength);
-	materialOverride.hasNormalStrength = JsonHelpers::TryReadFloat(json, "normalStrength", materialOverride.normalStrength);
+	materialOverride.hasShadowThreshold =
+	    JsonHelpers::TryReadFloat(json, "shadowThreshold", materialOverride.shadowThreshold);
+	materialOverride.hasShadowSmoothness =
+	    JsonHelpers::TryReadFloat(json, "shadowSmoothness", materialOverride.shadowSmoothness);
+	materialOverride.hasSpecularStrength =
+	    JsonHelpers::TryReadFloat(json, "specularStrength", materialOverride.specularStrength);
+	materialOverride.hasNormalStrength =
+	    JsonHelpers::TryReadFloat(json, "normalStrength", materialOverride.normalStrength);
 	materialOverride.hasVisible = JsonHelpers::TryReadBool(json, "visible", materialOverride.visible);
 	materialOverride.hasBlendMode = TryReadBlendMode(json, "blendMode", materialOverride.blendMode);
 
 	const auto textures = json.find("textures");
 	if (textures != json.end() && textures->is_object()) {
 
-		const auto readTexturePath = [&](const char* key) {
+		const auto readTexturePath = [&](const char *key) {
 
 			const auto iterator = textures->find(key);
 			if (iterator == textures->end() || !iterator->is_string()) {
@@ -1442,29 +1332,33 @@ MaterialOverride ReadMaterialOverride(
 /// </summary>
 /// <param name="materialOverride">SubMeshへ適用するMaterial Override設定</param>
 /// <param name="material">割り当てまたは更新するMaterial Resource</param>
-void ApplyMaterialOverride(const MaterialOverride& materialOverride, Material& material) {
+void ApplyMaterialOverride(const MaterialOverride &materialOverride, Material &material) {
 
 	if (materialOverride.hasDiffuseColor) {
 
-		std::memcpy(material.constants.diffuseColor, materialOverride.diffuseColor, sizeof(material.constants.diffuseColor));
+		std::memcpy(material.constants.diffuseColor, materialOverride.diffuseColor,
+		            sizeof(material.constants.diffuseColor));
 
 	}
 
 	if (materialOverride.hasAmbientColor) {
 
-		std::memcpy(material.constants.ambientColor, materialOverride.ambientColor, sizeof(material.constants.ambientColor));
+		std::memcpy(material.constants.ambientColor, materialOverride.ambientColor,
+		            sizeof(material.constants.ambientColor));
 
 	}
 
 	if (materialOverride.hasSpecularColor) {
 
-		std::memcpy(material.constants.specularColor, materialOverride.specularColor, sizeof(material.constants.specularColor));
+		std::memcpy(material.constants.specularColor, materialOverride.specularColor,
+		            sizeof(material.constants.specularColor));
 
 	}
 
 	if (materialOverride.hasEmissiveColor) {
 
-		std::memcpy(material.constants.emissiveColor, materialOverride.emissiveColor, sizeof(material.constants.emissiveColor));
+		std::memcpy(material.constants.emissiveColor, materialOverride.emissiveColor,
+		            sizeof(material.constants.emissiveColor));
 
 	}
 
@@ -1553,9 +1447,8 @@ void ApplyMaterialOverride(const MaterialOverride& materialOverride, Material& m
 /// </summary>
 /// <param name="material">割り当てまたは更新するMaterial Resource</param>
 /// <param name="materialOverrides">Model SlotごとのMaterial Override一覧</param>
-void ApplyDefaultMaterialOverrides(
-	Material& material,
-	const std::unordered_map<std::string, MaterialOverride>& materialOverrides) {
+void ApplyDefaultMaterialOverrides(Material &material,
+                                   const std::unordered_map<std::string, MaterialOverride> &materialOverrides) {
 
 	const auto iterator = materialOverrides.find("default");
 	if (iterator != materialOverrides.end()) {
@@ -1571,10 +1464,10 @@ void ApplyDefaultMaterialOverrides(
 /// </summary>
 /// <param name="json">解析対象JSON</param>
 /// <returns>対象Resourceの現在Transformを返す。</returns>
-Transform ReadTransform(const Json& json) {
+Transform ReadTransform(const Json &json) {
 
 	Transform transform;
-	const auto readFloat3 = [&](const char* key, DirectX::XMFLOAT3& destination) {
+	const auto readFloat3 = [&](const char *key, DirectX::XMFLOAT3 &destination) {
 
 		const auto iterator = json.find(key);
 		if (iterator == json.end() || !iterator->is_array() || iterator->size() < 3) {
@@ -1603,16 +1496,13 @@ Transform ReadTransform(const Json& json) {
 /// <param name="modelJson">解析済みModel設定JSON</param>
 /// <param name="configDirectory">Model Config JSONを基準にAsset Pathを解決するDirectory</param>
 /// <returns>読み取ったModel Load Settingsを返す。</returns>
-ModelLoadSettings ReadModelLoadSettings(
-	const Json& modelJson,
-	const std::filesystem::path& configDirectory) {
+ModelLoadSettings ReadModelLoadSettings(const Json &modelJson, const std::filesystem::path &configDirectory) {
 
 	const auto config = modelJson.find("config");
 	if (config != modelJson.end() && config->is_string()) {
 
-		const std::filesystem::path configPath = ResolveModelRelativePath(
-			configDirectory,
-			PathFromUtf8(config->get<std::string>()));
+		const std::filesystem::path configPath =
+		    ResolveModelRelativePath(configDirectory, PathFromUtf8(config->get<std::string>()));
 		const Json root = Json::parse(AssetStore::ReadText(configPath));
 		ModelLoadSettings setting = ReadModelLoadSettings(root, configPath.parent_path());
 		setting.transform = ReadTransform(modelJson);
@@ -1627,10 +1517,10 @@ ModelLoadSettings ReadModelLoadSettings(
 		const auto materials = modelJson.find("materials");
 		if (materials != modelJson.end() && materials->is_object()) {
 
-			for (const auto& materialItem : materials->items()) {
+			for (const auto &materialItem : materials->items()) {
 
 				setting.materialOverrides[ToLowerString(materialItem.key())] =
-					ReadMaterialOverride(configDirectory, materialItem.value());
+				    ReadMaterialOverride(configDirectory, materialItem.value());
 
 			}
 
@@ -1653,13 +1543,13 @@ ModelLoadSettings ReadModelLoadSettings(
 	setting.transform = ReadTransform(modelJson);
 	if (modelJson.contains("sourceUnitScale") && !modelJson["sourceUnitScale"].is_number()) {
 
-		throw std::invalid_argument("sourceUnitScale must be a number.");
+		throw std::invalid_argument("sourceUnitScaleには数値を指定してください。");
 
 	}
 	JsonHelpers::TryReadFloat(modelJson, "sourceUnitScale", setting.sourceUnitScale);
 	if (!std::isfinite(setting.sourceUnitScale) || setting.sourceUnitScale < 0) {
 
-		throw std::invalid_argument("sourceUnitScale must be finite and non-negative.");
+		throw std::invalid_argument("sourceUnitScaleには0以上の有限値を指定してください。");
 
 	}
 	JsonHelpers::TryReadString(modelJson, "name", setting.name);
@@ -1690,8 +1580,7 @@ ModelLoadSettings ReadModelLoadSettings(
 
 		}
 
-	}
-	else if (defaultModelIterator != modelJson.end() && defaultModelIterator->is_string()) {
+	} else if (defaultModelIterator != modelJson.end() && defaultModelIterator->is_string()) {
 
 		setting.defaultModel = ParseDefaultModelType(defaultModelIterator->get<std::string>());
 		setting.modelKey = "default:" + ToLowerString(defaultModelIterator->get<std::string>());
@@ -1706,24 +1595,21 @@ ModelLoadSettings ReadModelLoadSettings(
 
 		}
 
+	} else {
+
+		throw std::runtime_error("モデルの設定にはpathかdefaultModelが必要です。");
+
 	}
-	else {
 
-		throw std::runtime_error("Model config needs path or defaultModel.");
-
-	}
-
-	const std::filesystem::path modelDirectory = setting.modelPath.empty()
-		? configDirectory
-		: setting.modelPath.parent_path();
+	const std::filesystem::path modelDirectory =
+	    setting.modelPath.empty() ? configDirectory : setting.modelPath.parent_path();
 	const auto materials = modelJson.find("materials");
 	if (materials != modelJson.end() && materials->is_object()) {
 
-		for (const auto& materialItem : materials->items()) {
+		for (const auto &materialItem : materials->items()) {
 
-			setting.materialOverrides.emplace(
-				ToLowerString(materialItem.key()),
-				ReadMaterialOverride(modelDirectory, materialItem.value()));
+			setting.materialOverrides.emplace(ToLowerString(materialItem.key()),
+			                                  ReadMaterialOverride(modelDirectory, materialItem.value()));
 
 		}
 
@@ -1739,10 +1625,8 @@ ModelLoadSettings ReadModelLoadSettings(
 /// <param name="settings">AppendModelLoadSettingsへ適用する設定Data</param>
 /// <param name="modelJson">解析済みModel設定JSON</param>
 /// <param name="configDirectory">Model Config JSONを基準にAsset Pathを解決するDirectory</param>
-void AppendModelLoadSettings(
-	std::vector<ModelLoadSettings>& settings,
-	const Json& modelJson,
-	const std::filesystem::path& configDirectory) {
+void AppendModelLoadSettings(std::vector<ModelLoadSettings> &settings, const Json &modelJson,
+                             const std::filesystem::path &configDirectory) {
 
 	const auto instances = modelJson.find("instances");
 	if (instances == modelJson.end()) {
@@ -1754,12 +1638,12 @@ void AppendModelLoadSettings(
 
 	if (!instances->is_array()) {
 
-		throw std::runtime_error("Model instances must be an array.");
+		throw std::runtime_error("モデルのinstancesには配列を指定してください。");
 
 	}
 
 	ModelLoadSettings baseSetting = ReadModelLoadSettings(modelJson, configDirectory);
-	for (const Json& instanceJson : *instances) {
+	for (const Json &instanceJson : *instances) {
 
 		ModelLoadSettings instanceSetting = baseSetting;
 		instanceSetting.transform = ReadTransform(instanceJson);
@@ -1776,14 +1660,14 @@ void AppendModelLoadSettings(
 
 }
 
-}
+} // namespace
 
 /// <summary>
 /// Model Configを読み込む。
 /// </summary>
 /// <param name="path">対象ResourceのPath</param>
 /// <returns>読み込んだModel Configを返す。</returns>
-ModelLoadSettings ModelLoader::LoadModelConfig(const std::filesystem::path& path) {
+ModelLoadSettings ModelLoader::LoadModelConfig(const std::filesystem::path &path) {
 
 	const Json root = Json::parse(AssetStore::ReadText(path));
 	return ReadModelLoadSettings(root, path.parent_path());
@@ -1796,14 +1680,11 @@ ModelLoadSettings ModelLoader::LoadModelConfig(const std::filesystem::path& path
 /// <param name="settings">ApplyRuntimeImportOptionsへ適用する設定Data</param>
 /// <param name="useSkinning">Skinning機能を有効にする場合はtrue</param>
 /// <param name="useMorphTargets">MorphTargets機能を有効にする場合はtrue</param>
-void ModelLoader::ApplyRuntimeImportOptions(
-	ModelLoadSettings& settings,
-	bool useSkinning,
-	bool useMorphTargets) {
+void ModelLoader::ApplyRuntimeImportOptions(ModelLoadSettings &settings, bool useSkinning, bool useMorphTargets) {
 
 	if (useMorphTargets && !useSkinning) {
 
-		throw std::invalid_argument("Morph Targets require Skinning.");
+		throw std::invalid_argument("モーフの対象を使うにはスキニングが必要です。");
 
 	}
 
@@ -1853,19 +1734,19 @@ void ModelLoader::ApplyRuntimeImportOptions(
 /// </summary>
 /// <param name="path">対象ResourceのPath</param>
 /// <returns>読み込んだScene Configを返す。</returns>
-std::vector<ModelLoadSettings> ModelLoader::LoadSceneConfig(const std::filesystem::path& path) {
+std::vector<ModelLoadSettings> ModelLoader::LoadSceneConfig(const std::filesystem::path &path) {
 
 	const Json root = Json::parse(AssetStore::ReadText(path));
 	const auto models = root.find("models");
 	if (models == root.end() || !models->is_array()) {
 
-		throw std::runtime_error("Scene config needs models array: " + CoreUtilities::PathToUtf8(path));
+		throw std::runtime_error("シーンの設定にmodels配列が必要です: " + CoreUtilities::PathToUtf8(path));
 
 	}
 
 	const std::filesystem::path configDirectory = path.parent_path();
 	std::vector<ModelLoadSettings> settings;
-	for (const Json& modelJson : *models) {
+	for (const Json &modelJson : *models) {
 
 		AppendModelLoadSettings(settings, modelJson, configDirectory);
 
@@ -1880,7 +1761,7 @@ std::vector<ModelLoadSettings> ModelLoader::LoadSceneConfig(const std::filesyste
 /// </summary>
 /// <param name="settings">LoadModelへ適用する設定Data</param>
 /// <returns>読み込んだModelを返す。</returns>
-MeshData ModelLoader::LoadModel(const ModelLoadSettings& settings) {
+MeshData ModelLoader::LoadModel(const ModelLoadSettings &settings) {
 
 	if (settings.defaultModel != DefaultModelType::None) {
 
@@ -1890,15 +1771,12 @@ MeshData ModelLoader::LoadModel(const ModelLoadSettings& settings) {
 
 	if (settings.modelPath.empty()) {
 
-		throw std::runtime_error("Model config has no path or defaultModel.");
+		throw std::runtime_error("モデルの設定にpathもdefaultModelもありません。");
 
 	}
 
-	return LoadModelFile(
-		settings.modelPath,
-		settings.materialOverrides,
-		settings.useSkinning,
-		settings.useMorphTargets, settings.sourceUnitScale);
+	return LoadModelFile(settings.modelPath, settings.materialOverrides, settings.useSkinning, settings.useMorphTargets,
+	                     settings.sourceUnitScale);
 
 }
 
@@ -1908,9 +1786,8 @@ MeshData ModelLoader::LoadModel(const ModelLoadSettings& settings) {
 /// <param name="defaultModel">Fallbackまたは既定Model定義</param>
 /// <param name="materialOverrides">Model SlotごとのMaterial Override一覧</param>
 /// <returns>読み込んだDefault Modelを返す。</returns>
-MeshData ModelLoader::LoadDefaultModel(
-	DefaultModelType defaultModel,
-	const std::unordered_map<std::string, MaterialOverride>& materialOverrides) {
+MeshData ModelLoader::LoadDefaultModel(DefaultModelType defaultModel,
+                                       const std::unordered_map<std::string, MaterialOverride> &materialOverrides) {
 
 	if (defaultModel == DefaultModelType::Cube) {
 
@@ -1930,7 +1807,7 @@ MeshData ModelLoader::LoadDefaultModel(
 
 	}
 
-	throw std::runtime_error("Unknown default model type.");
+	throw std::runtime_error("未定義の標準モデルの種類です。");
 
 }
 
@@ -1943,31 +1820,24 @@ MeshData ModelLoader::LoadDefaultModel(
 /// <param name="useMorphTargets">MorphTargets機能を有効にする場合はtrue</param>
 /// <returns>現在状態が条件を満たす場合はtrueを返す。</returns>
 /// <param name="sourceUnitScale">0は従来の正規化、正値は原点保持の単位変換</param>
-MeshData ModelLoader::LoadModelFile(
-	const std::filesystem::path& path,
-	const std::unordered_map<std::string, MaterialOverride>& materialOverrides,
-	bool useSkinning,
-	bool useMorphTargets, float sourceUnitScale) {
+MeshData ModelLoader::LoadModelFile(const std::filesystem::path &path,
+                                    const std::unordered_map<std::string, MaterialOverride> &materialOverrides,
+                                    bool useSkinning, bool useMorphTargets, float sourceUnitScale) {
 
 	if (useMorphTargets && !useSkinning) {
 
-		throw std::runtime_error("Morph Targets require skinning in the current mesh pipeline.");
+		throw std::runtime_error("現在のメッシュ描画経路ではモーフの対象を使うのにスキニングが必要です。");
 
 	}
 
 	Assimp::Importer importer;
-	unsigned int importFlags =
-		aiProcess_Triangulate |
-		aiProcess_JoinIdenticalVertices |
-		aiProcess_GenSmoothNormals |
-		aiProcess_CalcTangentSpace |
-		aiProcess_ConvertToLeftHanded;
+	unsigned int importFlags = aiProcess_Triangulate | aiProcess_JoinIdenticalVertices | aiProcess_GenSmoothNormals |
+	                           aiProcess_CalcTangentSpace | aiProcess_ConvertToLeftHanded;
 	if (useSkinning) {
 
 		importFlags |= aiProcess_PopulateArmatureData;
 
-	}
-	else {
+	} else {
 
 		importFlags |= aiProcess_PreTransformVertices;
 
@@ -1983,16 +1853,12 @@ MeshData ModelLoader::LoadModelFile(
 		extension.erase(extension.begin());
 
 	}
-	const aiScene* scene = importer.ReadFileFromMemory(
-		modelAsset.data,
-		modelAsset.size,
-		importFlags,
-		extension.c_str());
+	const aiScene *scene =
+	    importer.ReadFileFromMemory(modelAsset.data, modelAsset.size, importFlags, extension.c_str());
 	if (scene == nullptr || scene->mNumMeshes == 0) {
 
 		std::stringstream stream;
-		stream << "Assimp LoadModelFile failed: " << pathString
-			<< " : " << importer.GetErrorString();
+		stream << "Assimpでモデルの読み込みに失敗しました: " << pathString << " : " << importer.GetErrorString();
 
 		throw std::runtime_error(stream.str());
 
@@ -2006,7 +1872,7 @@ MeshData ModelLoader::LoadModelFile(
 	meshData.materials.resize(scene->mNumMaterials);
 	for (unsigned int materialIndex = 0; materialIndex < scene->mNumMaterials; ++materialIndex) {
 
-		const aiMaterial* assimpMaterial = scene->mMaterials[materialIndex];
+		const aiMaterial *assimpMaterial = scene->mMaterials[materialIndex];
 		Material material;
 		const std::string materialName = GetAssimpMaterialName(assimpMaterial);
 		material.sourceSlotName = ToLowerString(materialName);
@@ -2040,8 +1906,7 @@ MeshData ModelLoader::LoadModelFile(
 		}
 
 		float shininess = DefaultShininess;
-		if (AI_SUCCESS == aiGetMaterialFloat(assimpMaterial, AI_MATKEY_SHININESS, &shininess) &&
-			shininess > 0.0f) {
+		if (AI_SUCCESS == aiGetMaterialFloat(assimpMaterial, AI_MATKEY_SHININESS, &shininess) && shininess > 0.0f) {
 
 			material.constants.options[0] = shininess;
 
@@ -2099,7 +1964,7 @@ MeshData ModelLoader::LoadModelFile(
 
 	for (unsigned int meshIndex = 0; meshIndex < scene->mNumMeshes; ++meshIndex) {
 
-		const aiMesh* mesh = scene->mMeshes[meshIndex];
+		const aiMesh *mesh = scene->mMeshes[meshIndex];
 		totalVertexCount += mesh->mNumVertices;
 		totalFaceCount += mesh->mNumFaces;
 
@@ -2109,30 +1974,22 @@ MeshData ModelLoader::LoadModelFile(
 	meshData.indices.reserve(totalFaceCount * 3);
 	std::unordered_map<std::string, std::vector<UINT>> boneIndices;
 	std::unordered_map<std::string, int> nodeIndices;
-	std::unordered_map<const aiNode*, int> nodePointerIndices;
+	std::unordered_map<const aiNode *, int> nodePointerIndices;
 	std::vector<int> meshNodeIndices(scene->mNumMeshes, -1);
 	std::vector<DirectX::XMMATRIX> bindGlobalTransforms;
 	UINT rigidBoneIndex = InvalidTextureIndex;
 	if (useSkinning) {
 
-		CollectSkeletonNodes(
-			scene->mRootNode,
-			-1,
-			meshData.skeletonNodes,
-			nodeIndices,
-			nodePointerIndices,
-			meshNodeIndices);
+		CollectSkeletonNodes(scene->mRootNode, -1, meshData.skeletonNodes, nodeIndices, nodePointerIndices,
+		                     meshNodeIndices);
 
-		const DirectX::XMMATRIX rootTransform = DirectX::XMLoadFloat4x4(
-			&meshData.skeletonNodes.front().localTransform);
-		DirectX::XMStoreFloat4x4(
-			&meshData.rootInverseTransform,
-			DirectX::XMMatrixInverse(nullptr, rootTransform));
+		const DirectX::XMMATRIX rootTransform = DirectX::XMLoadFloat4x4(&meshData.skeletonNodes.front().localTransform);
+		DirectX::XMStoreFloat4x4(&meshData.rootInverseTransform, DirectX::XMMatrixInverse(nullptr, rootTransform));
 
 		bindGlobalTransforms.resize(meshData.skeletonNodes.size());
 		for (size_t nodeIndex = 0; nodeIndex < meshData.skeletonNodes.size(); ++nodeIndex) {
 
-			const SkeletonNode& node = meshData.skeletonNodes[nodeIndex];
+			const SkeletonNode &node = meshData.skeletonNodes[nodeIndex];
 			bindGlobalTransforms[nodeIndex] = DirectX::XMLoadFloat4x4(&node.localTransform);
 			if (node.parentIndex >= 0) {
 
@@ -2146,28 +2003,25 @@ MeshData ModelLoader::LoadModelFile(
 
 	for (unsigned int meshIndex = 0; meshIndex < scene->mNumMeshes; ++meshIndex) {
 
-		const aiMesh* mesh = scene->mMeshes[meshIndex];
+		const aiMesh *mesh = scene->mMeshes[meshIndex];
 		DirectX::XMMATRIX meshModelTransform = DirectX::XMMatrixIdentity();
 		if (useSkinning) {
 
 			if (meshNodeIndices[meshIndex] < 0) {
 
-				throw std::runtime_error("Skinned mesh node was not found.");
+				throw std::runtime_error("スキニングメッシュのノードが見つかりません。");
 
 			}
 
-			meshModelTransform =
-				bindGlobalTransforms[meshNodeIndices[meshIndex]] *
-				DirectX::XMLoadFloat4x4(&meshData.rootInverseTransform);
+			meshModelTransform = bindGlobalTransforms[meshNodeIndices[meshIndex]] *
+			                     DirectX::XMLoadFloat4x4(&meshData.rootInverseTransform);
 
 		}
 		const std::uint32_t baseVertex = static_cast<std::uint32_t>(meshData.vertices.size());
-		const UINT materialIndex = mesh->mMaterialIndex < meshData.materials.size()
-			? mesh->mMaterialIndex
-			: 0;
+		const UINT materialIndex = mesh->mMaterialIndex < meshData.materials.size() ? mesh->mMaterialIndex : 0;
 		for (unsigned int i = 0; i < mesh->mNumVertices; ++i) {
 
-			const aiVector3D& position = mesh->mVertices[i];
+			const aiVector3D &position = mesh->mVertices[i];
 			Vertex vertex{};
 			vertex.position[0] = position.x;
 			vertex.position[1] = position.y;
@@ -2188,7 +2042,7 @@ MeshData ModelLoader::LoadModelFile(
 
 			if (mesh->HasNormals()) {
 
-				const aiVector3D& normal = mesh->mNormals[i];
+				const aiVector3D &normal = mesh->mNormals[i];
 				vertex.normal[0] = normal.x;
 				vertex.normal[1] = normal.y;
 				vertex.normal[2] = normal.z;
@@ -2197,23 +2051,20 @@ MeshData ModelLoader::LoadModelFile(
 
 			if (mesh->HasTangentsAndBitangents()) {
 
-				const aiVector3D& tangent = mesh->mTangents[i];
-				const aiVector3D& bitangent = mesh->mBitangents[i];
+				const aiVector3D &tangent = mesh->mTangents[i];
+				const aiVector3D &bitangent = mesh->mBitangents[i];
 				vertex.tangent[0] = tangent.x;
 				vertex.tangent[1] = tangent.y;
 				vertex.tangent[2] = tangent.z;
-				const aiVector3D sourceNormal = mesh->HasNormals()
-					? mesh->mNormals[i]
-					: aiVector3D(0.0f, 1.0f, 0.0f);
-				const float tangentHandedness =
-					(sourceNormal ^ tangent) * bitangent;
+				const aiVector3D sourceNormal = mesh->HasNormals() ? mesh->mNormals[i] : aiVector3D(0.0f, 1.0f, 0.0f);
+				const float tangentHandedness = (sourceNormal ^ tangent) * bitangent;
 				vertex.tangent[3] = tangentHandedness < 0.0f ? -1.0f : 1.0f;
 
 			}
 
 			if (mesh->HasVertexColors(0)) {
 
-				const aiColor4D& vertexColor = mesh->mColors[0][i];
+				const aiColor4D &vertexColor = mesh->mColors[0][i];
 				vertex.color[0] = vertexColor.r;
 				vertex.color[1] = vertexColor.g;
 				vertex.color[2] = vertexColor.b;
@@ -2223,7 +2074,7 @@ MeshData ModelLoader::LoadModelFile(
 
 			if (mesh->HasTextureCoords(0)) {
 
-				const aiVector3D& texcoord = mesh->mTextureCoords[0][i];
+				const aiVector3D &texcoord = mesh->mTextureCoords[0][i];
 				vertex.texcoord[0] = texcoord.x;
 				vertex.texcoord[1] = texcoord.y;
 
@@ -2231,40 +2082,28 @@ MeshData ModelLoader::LoadModelFile(
 
 			if (useSkinning) {
 
-				DirectX::XMFLOAT3 sourcePosition = {
-					vertex.position[0], vertex.position[1], vertex.position[2]
-				};
-				DirectX::XMFLOAT3 sourceNormal = {
-					vertex.normal[0], vertex.normal[1], vertex.normal[2]
-				};
-				DirectX::XMFLOAT3 sourceTangent = {
-					vertex.tangent[0], vertex.tangent[1], vertex.tangent[2]
-				};
+				DirectX::XMFLOAT3 sourcePosition = {vertex.position[0], vertex.position[1], vertex.position[2]};
+				DirectX::XMFLOAT3 sourceNormal = {vertex.normal[0], vertex.normal[1], vertex.normal[2]};
+				DirectX::XMFLOAT3 sourceTangent = {vertex.tangent[0], vertex.tangent[1], vertex.tangent[2]};
 				DirectX::XMFLOAT3 transformedVector{};
 
 				DirectX::XMStoreFloat3(
-					&transformedVector,
-					DirectX::XMVector3TransformCoord(
-						DirectX::XMLoadFloat3(&sourcePosition),
-						meshModelTransform));
+				    &transformedVector,
+				    DirectX::XMVector3TransformCoord(DirectX::XMLoadFloat3(&sourcePosition), meshModelTransform));
 				vertex.position[0] = transformedVector.x;
 				vertex.position[1] = transformedVector.y;
 				vertex.position[2] = transformedVector.z;
 
-				DirectX::XMStoreFloat3(
-					&transformedVector,
-					DirectX::XMVector3Normalize(DirectX::XMVector3TransformNormal(
-						DirectX::XMLoadFloat3(&sourceNormal),
-						meshModelTransform)));
+				DirectX::XMStoreFloat3(&transformedVector,
+				                       DirectX::XMVector3Normalize(DirectX::XMVector3TransformNormal(
+				                           DirectX::XMLoadFloat3(&sourceNormal), meshModelTransform)));
 				vertex.normal[0] = transformedVector.x;
 				vertex.normal[1] = transformedVector.y;
 				vertex.normal[2] = transformedVector.z;
 
-				DirectX::XMStoreFloat3(
-					&transformedVector,
-					DirectX::XMVector3Normalize(DirectX::XMVector3TransformNormal(
-						DirectX::XMLoadFloat3(&sourceTangent),
-						meshModelTransform)));
+				DirectX::XMStoreFloat3(&transformedVector,
+				                       DirectX::XMVector3Normalize(DirectX::XMVector3TransformNormal(
+				                           DirectX::XMLoadFloat3(&sourceTangent), meshModelTransform)));
 				vertex.tangent[0] = transformedVector.x;
 				vertex.tangent[1] = transformedVector.y;
 				vertex.tangent[2] = transformedVector.z;
@@ -2285,10 +2124,10 @@ MeshData ModelLoader::LoadModelFile(
 
 			for (unsigned int morphIndex = 0; morphIndex < mesh->mNumAnimMeshes; ++morphIndex) {
 
-				const aiAnimMesh* animMesh = mesh->mAnimMeshes[morphIndex];
+				const aiAnimMesh *animMesh = mesh->mAnimMeshes[morphIndex];
 				if (animMesh == nullptr || animMesh->mNumVertices != mesh->mNumVertices) {
 
-					throw std::runtime_error("Morph Target vertex count does not match its mesh.");
+					throw std::runtime_error("モーフの対象の頂点数がメッシュと一致しません。");
 
 				}
 
@@ -2298,32 +2137,21 @@ MeshData ModelLoader::LoadModelFile(
 
 				for (unsigned int vertexIndex = 0; vertexIndex < mesh->mNumVertices; ++vertexIndex) {
 
-					const Vertex& baseVertexData = meshData.vertices[baseVertex + vertexIndex];
-					DirectX::XMFLOAT3 targetPosition = {
-						baseVertexData.position[0],
-						baseVertexData.position[1],
-						baseVertexData.position[2]
-					};
-					DirectX::XMFLOAT3 targetNormal = {
-						baseVertexData.normal[0],
-						baseVertexData.normal[1],
-						baseVertexData.normal[2]
-					};
+					const Vertex &baseVertexData = meshData.vertices[baseVertex + vertexIndex];
+					DirectX::XMFLOAT3 targetPosition = {baseVertexData.position[0], baseVertexData.position[1],
+					                                    baseVertexData.position[2]};
+					DirectX::XMFLOAT3 targetNormal = {baseVertexData.normal[0], baseVertexData.normal[1],
+					                                  baseVertexData.normal[2]};
 
 					if (animMesh->mVertices != nullptr) {
 
-						targetPosition = {
-							animMesh->mVertices[vertexIndex].x,
-							animMesh->mVertices[vertexIndex].y,
-							animMesh->mVertices[vertexIndex].z
-						};
+						targetPosition = {animMesh->mVertices[vertexIndex].x, animMesh->mVertices[vertexIndex].y,
+						                  animMesh->mVertices[vertexIndex].z};
 						if (useSkinning) {
 
-							DirectX::XMStoreFloat3(
-								&targetPosition,
-								DirectX::XMVector3TransformCoord(
-									DirectX::XMLoadFloat3(&targetPosition),
-									meshModelTransform));
+							DirectX::XMStoreFloat3(&targetPosition,
+							                       DirectX::XMVector3TransformCoord(
+							                           DirectX::XMLoadFloat3(&targetPosition), meshModelTransform));
 
 						}
 
@@ -2331,41 +2159,30 @@ MeshData ModelLoader::LoadModelFile(
 
 					if (animMesh->mNormals != nullptr) {
 
-						targetNormal = {
-							animMesh->mNormals[vertexIndex].x,
-							animMesh->mNormals[vertexIndex].y,
-							animMesh->mNormals[vertexIndex].z
-						};
+						targetNormal = {animMesh->mNormals[vertexIndex].x, animMesh->mNormals[vertexIndex].y,
+						                animMesh->mNormals[vertexIndex].z};
 						if (useSkinning) {
 
-							DirectX::XMStoreFloat3(
-								&targetNormal,
-								DirectX::XMVector3Normalize(DirectX::XMVector3TransformNormal(
-									DirectX::XMLoadFloat3(&targetNormal),
-									meshModelTransform)));
+							DirectX::XMStoreFloat3(&targetNormal,
+							                       DirectX::XMVector3Normalize(DirectX::XMVector3TransformNormal(
+							                           DirectX::XMLoadFloat3(&targetNormal), meshModelTransform)));
 
 						}
 
 					}
 
-					MorphVertexDelta& vertexDelta = morphTarget.vertexDeltas[vertexIndex];
-					vertexDelta.position = {
-						targetPosition.x - baseVertexData.position[0],
-						targetPosition.y - baseVertexData.position[1],
-						targetPosition.z - baseVertexData.position[2]
-					};
-					vertexDelta.normal = {
-						targetNormal.x - baseVertexData.normal[0],
-						targetNormal.y - baseVertexData.normal[1],
-						targetNormal.z - baseVertexData.normal[2]
-					};
+					MorphVertexDelta &vertexDelta = morphTarget.vertexDeltas[vertexIndex];
+					vertexDelta.position = {targetPosition.x - baseVertexData.position[0],
+					                        targetPosition.y - baseVertexData.position[1],
+					                        targetPosition.z - baseVertexData.position[2]};
+					vertexDelta.normal = {targetNormal.x - baseVertexData.normal[0],
+					                      targetNormal.y - baseVertexData.normal[1],
+					                      targetNormal.z - baseVertexData.normal[2]};
 
 				}
 
-				if (std::find(
-					meshData.morphTargetNames.begin(),
-					meshData.morphTargetNames.end(),
-					morphTarget.name) == meshData.morphTargetNames.end()) {
+				if (std::find(meshData.morphTargetNames.begin(), meshData.morphTargetNames.end(), morphTarget.name) ==
+				    meshData.morphTargetNames.end()) {
 
 					meshData.morphTargetNames.push_back(morphTarget.name);
 
@@ -2383,7 +2200,7 @@ MeshData ModelLoader::LoadModelFile(
 
 			for (unsigned int boneIndex = 0; boneIndex < mesh->mNumBones; ++boneIndex) {
 
-				const aiBone* bone = mesh->mBones[boneIndex];
+				const aiBone *bone = mesh->mBones[boneIndex];
 				int boneNodeIndex = -1;
 				if (bone->mNode != nullptr) {
 
@@ -2400,45 +2217,36 @@ MeshData ModelLoader::LoadModelFile(
 					const auto nodeIterator = nodeIndices.find(bone->mName.C_Str());
 					if (nodeIterator == nodeIndices.end()) {
 
-						throw std::runtime_error("Bone node was not found: " + std::string(bone->mName.C_Str()));
+						throw std::runtime_error("ボーンのノードが見つかりません: " + std::string(bone->mName.C_Str()));
 
 					}
 					boneNodeIndex = nodeIterator->second;
 
 				}
-				const UINT targetBoneIndex = GetOrCreateBoneIndex(
-					meshData,
-					boneIndices,
-					bone,
-					boneNodeIndex,
-					meshModelTransform);
+				const UINT targetBoneIndex =
+				    GetOrCreateBoneIndex(meshData, boneIndices, bone, boneNodeIndex, meshModelTransform);
 
 				for (unsigned int weightIndex = 0; weightIndex < bone->mNumWeights; ++weightIndex) {
 
-					const aiVertexWeight& vertexWeight = bone->mWeights[weightIndex];
+					const aiVertexWeight &vertexWeight = bone->mWeights[weightIndex];
 					const std::uint32_t targetVertexIndex =
-						baseVertex + static_cast<std::uint32_t>(vertexWeight.mVertexId);
+					    baseVertex + static_cast<std::uint32_t>(vertexWeight.mVertexId);
 					if (targetVertexIndex >= meshData.vertices.size()) {
 
 						continue;
 
 					}
 
-					AddVertexWeight(
-						meshData.vertices[targetVertexIndex],
-						targetBoneIndex,
-						vertexWeight.mWeight);
+					AddVertexWeight(meshData.vertices[targetVertexIndex], targetBoneIndex, vertexWeight.mWeight);
 
 				}
 
 			}
 
 			bool needsRigidBone = false;
-			for (std::uint32_t vertexIndex = baseVertex;
-				vertexIndex < meshData.vertices.size();
-				++vertexIndex) {
+			for (std::uint32_t vertexIndex = baseVertex; vertexIndex < meshData.vertices.size(); ++vertexIndex) {
 
-				Vertex& vertex = meshData.vertices[vertexIndex];
+				Vertex &vertex = meshData.vertices[vertexIndex];
 				float totalWeight = 0.0f;
 				for (float weight : vertex.boneWeights) {
 
@@ -2462,11 +2270,9 @@ MeshData ModelLoader::LoadModelFile(
 					rigidBoneIndex = CreateRigidBone(meshData);
 
 				}
-				for (std::uint32_t vertexIndex = baseVertex;
-					vertexIndex < meshData.vertices.size();
-					++vertexIndex) {
+				for (std::uint32_t vertexIndex = baseVertex; vertexIndex < meshData.vertices.size(); ++vertexIndex) {
 
-					Vertex& vertex = meshData.vertices[vertexIndex];
+					Vertex &vertex = meshData.vertices[vertexIndex];
 					float totalWeight = 0.0f;
 					for (float weight : vertex.boneWeights) {
 
@@ -2494,10 +2300,10 @@ MeshData ModelLoader::LoadModelFile(
 
 		for (unsigned int faceIndex = 0; faceIndex < mesh->mNumFaces; ++faceIndex) {
 
-			const aiFace& face = mesh->mFaces[faceIndex];
+			const aiFace &face = mesh->mFaces[faceIndex];
 			if (face.mNumIndices != 3) {
 
-				throw std::runtime_error("Assimp imported a non-triangle face.");
+				throw std::runtime_error("Assimpが三角形以外の面を読み込みました。");
 
 			}
 
@@ -2520,13 +2326,13 @@ MeshData ModelLoader::LoadModelFile(
 
 	if (meshData.vertices.empty() || meshData.indices.empty()) {
 
-		throw std::runtime_error("Assimp loaded an empty mesh.");
+		throw std::runtime_error("Assimpが空のメッシュを読み込みました。");
 
 	}
 
 	if (useSkinning) {
 
-		for (BoneInfo& bone : meshData.bones) {
+		for (BoneInfo &bone : meshData.bones) {
 
 			if (bone.name == "RigidMesh") {
 
@@ -2543,7 +2349,7 @@ MeshData ModelLoader::LoadModelFile(
 			const auto nodeIterator = nodeIndices.find(bone.name);
 			if (nodeIterator == nodeIndices.end()) {
 
-				throw std::runtime_error("Bone node was not found: " + bone.name);
+				throw std::runtime_error("ボーンのノードが見つかりません: " + bone.name);
 
 			}
 
@@ -2551,7 +2357,7 @@ MeshData ModelLoader::LoadModelFile(
 
 		}
 
-		for (Vertex& vertex : meshData.vertices) {
+		for (Vertex &vertex : meshData.vertices) {
 
 			NormalizeVertexWeights(vertex);
 
@@ -2569,7 +2375,7 @@ MeshData ModelLoader::LoadModelFile(
 		std::unordered_map<std::string, UINT> firstBoneIndices;
 		for (UINT boneIndex = 0; boneIndex < meshData.bones.size(); ++boneIndex) {
 
-			const BoneInfo& bone = meshData.bones[boneIndex];
+			const BoneInfo &bone = meshData.bones[boneIndex];
 			if (bone.nodeIndex >= 0) {
 
 				firstBoneIndices.emplace(bone.name, boneIndex);
@@ -2582,18 +2388,12 @@ MeshData ModelLoader::LoadModelFile(
 
 	}
 
-	DirectX::XMFLOAT3 minPosition = {
-		std::numeric_limits<float>::max(),
-		std::numeric_limits<float>::max(),
-		std::numeric_limits<float>::max()
-	};
-	DirectX::XMFLOAT3 maxPosition = {
-		std::numeric_limits<float>::lowest(),
-		std::numeric_limits<float>::lowest(),
-		std::numeric_limits<float>::lowest()
-	};
+	DirectX::XMFLOAT3 minPosition = {std::numeric_limits<float>::max(), std::numeric_limits<float>::max(),
+	                                 std::numeric_limits<float>::max()};
+	DirectX::XMFLOAT3 maxPosition = {std::numeric_limits<float>::lowest(), std::numeric_limits<float>::lowest(),
+	                                 std::numeric_limits<float>::lowest()};
 
-	for (const Vertex& vertex : meshData.vertices) {
+	for (const Vertex &vertex : meshData.vertices) {
 
 		minPosition.x = std::min(minPosition.x, vertex.position[0]);
 		minPosition.y = std::min(minPosition.y, vertex.position[1]);
@@ -2604,30 +2404,26 @@ MeshData ModelLoader::LoadModelFile(
 
 	}
 
-	const DirectX::XMFLOAT3 center = sourceUnitScale > 0 ? DirectX::XMFLOAT3{} : DirectX::XMFLOAT3{
-		(minPosition.x + maxPosition.x) * 0.5f,
-		(minPosition.y + maxPosition.y) * 0.5f,
-		(minPosition.z + maxPosition.z) * 0.5f
-	};
+	const DirectX::XMFLOAT3 center = sourceUnitScale > 0 ? DirectX::XMFLOAT3{}
+	                                                     : DirectX::XMFLOAT3{(minPosition.x + maxPosition.x) * 0.5f,
+	                                                                         (minPosition.y + maxPosition.y) * 0.5f,
+	                                                                         (minPosition.z + maxPosition.z) * 0.5f};
 	const float extentX = maxPosition.x - minPosition.x;
 	const float extentY = maxPosition.y - minPosition.y;
 	const float extentZ = maxPosition.z - minPosition.z;
-	const float maxExtent = std::max({ extentX, extentY, extentZ });
+	const float maxExtent = std::max({extentX, extentY, extentZ});
 	const float scale =
-		sourceUnitScale > 0 ? sourceUnitScale : (maxExtent > 0.0f ? NormalizedModelMaxExtent / maxExtent : 1.0f);
+	    sourceUnitScale > 0 ? sourceUnitScale : (maxExtent > 0.0f ? NormalizedModelMaxExtent / maxExtent : 1.0f);
 	const float boundsMinY = (minPosition.y - center.y) * scale;
 	const DirectX::XMMATRIX normalizationTransform =
-		DirectX::XMMatrixTranslation(-center.x, -center.y, -center.z) *
-		DirectX::XMMatrixScaling(scale, scale, scale);
-	DirectX::XMStoreFloat4x4(
-		&meshData.normalizationTransform,
-		normalizationTransform);
+	    DirectX::XMMatrixTranslation(-center.x, -center.y, -center.z) * DirectX::XMMatrixScaling(scale, scale, scale);
+	DirectX::XMStoreFloat4x4(&meshData.normalizationTransform, normalizationTransform);
 
 	if (useSkinning) {
 
 		const DirectX::XMMATRIX inverseNormalizationTransform =
-			DirectX::XMMatrixInverse(nullptr, normalizationTransform);
-		for (BoneInfo& bone : meshData.bones) {
+		    DirectX::XMMatrixInverse(nullptr, normalizationTransform);
+		for (BoneInfo &bone : meshData.bones) {
 
 			if (bone.nodeIndex < 0) {
 
@@ -2635,16 +2431,14 @@ MeshData ModelLoader::LoadModelFile(
 
 			}
 
-			DirectX::XMStoreFloat4x4(
-				&bone.offsetMatrix,
-				inverseNormalizationTransform *
-				DirectX::XMLoadFloat4x4(&bone.offsetMatrix));
+			DirectX::XMStoreFloat4x4(&bone.offsetMatrix,
+			                         inverseNormalizationTransform * DirectX::XMLoadFloat4x4(&bone.offsetMatrix));
 
 		}
 
 	}
 
-	for (Vertex& vertex : meshData.vertices) {
+	for (Vertex &vertex : meshData.vertices) {
 
 		vertex.position[0] = (vertex.position[0] - center.x) * scale;
 		vertex.position[1] = (vertex.position[1] - center.y) * scale;
@@ -2652,11 +2446,11 @@ MeshData ModelLoader::LoadModelFile(
 
 	}
 
-	for (MorphTargetSet& morphTargetSet : meshData.morphTargetSets) {
+	for (MorphTargetSet &morphTargetSet : meshData.morphTargetSets) {
 
-		for (MorphTarget& morphTarget : morphTargetSet.targets) {
+		for (MorphTarget &morphTarget : morphTargetSet.targets) {
 
-			for (MorphVertexDelta& vertexDelta : morphTarget.vertexDeltas) {
+			for (MorphVertexDelta &vertexDelta : morphTarget.vertexDeltas) {
 
 				vertexDelta.position.x *= scale;
 				vertexDelta.position.y *= scale;

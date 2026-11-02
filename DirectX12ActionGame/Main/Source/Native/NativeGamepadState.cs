@@ -1,4 +1,4 @@
-﻿using System.Numerics;
+using System.Numerics;
 
 namespace Seisei3DActionGame.Native;
 
@@ -13,4 +13,5 @@ namespace Seisei3DActionGame.Native;
 /// <param name = "RightStick">Right Stick値</param>
 /// <param name = "LeftTrigger">Left Trigger値</param>
 /// <param name = "RightTrigger">Right Trigger値</param>
-internal readonly record struct NativeGamepadState(bool Connected, uint Buttons, uint PressedButtons, uint ReleasedButtons, Vector2 LeftStick, Vector2 RightStick, float LeftTrigger, float RightTrigger);
+internal readonly record struct NativeGamepadState(bool Connected, uint Buttons, uint PressedButtons,
+    uint ReleasedButtons, Vector2 LeftStick, Vector2 RightStick, float LeftTrigger, float RightTrigger);

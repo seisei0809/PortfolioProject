@@ -1,0 +1,224 @@
+{
+  "airPlatformGroup": "platform",
+  "heavyChargeGroup": "heavycharge",
+  "poolPosition": [0, -10, 0],
+  "companions": {
+    "effect": "Effects/FairyYellow.json",
+    "radius": 0.25,
+    "sharpness": 8,
+    "passDistance": 0.8,
+    "returnSeconds": 0.5,
+    "strikeFlag": "strike",
+    "arriveFlag": "arrive",
+    "slots": [
+      {
+        "offset": [
+          0.6,
+          1.5,
+          -0.3
+        ],
+        "frequency": 0.5,
+        "phase": 0
+      },
+      {
+        "offset": [
+          -0.6,
+          1.4,
+          -0.3
+        ],
+        "frequency": 0.5,
+        "phase": 60
+      },
+      {
+        "offset": [
+          0,
+          1.9,
+          -0.5
+        ],
+        "frequency": 0.45,
+        "phase": 120
+      },
+      {
+        "offset": [
+          0.9,
+          1,
+          -0.6
+        ],
+        "frequency": 0.6,
+        "phase": 180
+      },
+      {
+        "offset": [
+          -0.9,
+          1.1,
+          -0.6
+        ],
+        "frequency": 0.6,
+        "phase": 240
+      },
+      {
+        "offset": [
+          0,
+          1.2,
+          -0.9
+        ],
+        "frequency": 0.4,
+        "phase": 300
+      }
+    ]
+  },
+  "pools": [
+    {
+      "group": "platform",
+      "effect": "Effects/FairyPlatform.json",
+      "count": 1
+    },
+    {
+      "group": "heavycharge",
+      "effect": "Effects/HeavyChargeFlash.json",
+      "count": 1
+    },
+    {
+      "group": "ride",
+      "effect": "Effects/FairyRide.json",
+      "count": 1
+    },
+    {
+      "group": "burn",
+      "effect": "Effects/BurnEmber.json",
+      "count": 10
+    },
+    {
+      "group": "orb",
+      "effect": "Effects/OrbCore.json",
+      "count": 1
+    },
+    {
+      "group": "orb",
+      "effect": "Effects/OrbShell.json",
+      "count": 1
+    },
+    {
+      "group": "orb",
+      "effect": "Effects/OrbSwirl.json",
+      "count": 1
+    },
+    {
+      "group": "funnel",
+      "effect": "Effects/FairyFunnel.json",
+      "count": 16
+    },
+    {
+      "group": "blackhole",
+      "effect": "Effects/BlackholeShell.json",
+      "count": 1
+    },
+    {
+      "group": "blackhole",
+      "effect": "Effects/BlackholeInfall0.json",
+      "count": 1
+    },
+    {
+      "group": "blackhole",
+      "effect": "Effects/BlackholeInfall1.json",
+      "count": 1
+    },
+    {
+      "group": "blackhole",
+      "effect": "Effects/BlackholeInfall2.json",
+      "count": 1
+    },
+    {
+      "group": "blackhole",
+      "effect": "Effects/BlackholeTendrils.json",
+      "count": 1
+    },
+    {
+      "group": "blackhole",
+      "effect": "Effects/BlackholeCore.json",
+      "count": 1
+    },
+    {
+      "group": "blackhole",
+      "effect": "Effects/BlackholeRim.json",
+      "count": 1
+    },
+    {
+      "group": "justDodgeFunnel",
+      "effect": "Effects/FairyCounter.json",
+      "count": 10
+    },
+    {
+      "group": "gravityBinding",
+      "effect": "Effects/GravityBindingRings.json",
+      "count": 1
+    },
+    {
+      "group": "gravityPressure",
+      "effect": "Effects/GravityBindingPressure.json",
+      "count": 5
+    },
+    {
+      "group": "gravityBinding",
+      "effect": "Effects/GravityBindingRim.json",
+      "count": 1
+    },
+    {
+      "group": "gravityCeiling",
+      "effect": "Effects/GravityBindingCeiling.json",
+      "count": 1
+    }
+  ],
+  "preload": [
+    "Effects/HitSpark.json",
+    "Effects/HitRing.json",
+    "Effects/FairyHit.json",
+    "Effects/HitRingLarge.json",
+    "Effects/OrbImplode.json",
+    "Effects/OrbBeam.json",
+    "Effects/OrbDome.json",
+    "Effects/OrbMotes.json",
+    "Effects/BurnFlash.json",
+    "Effects/BurnFireball.json",
+    "Effects/BurnShards.json",
+    "Effects/BurnScorch.json",
+    "Effects/BurnEmbers.json",
+    "Effects/FunnelHit.json",
+    "Effects/FairyCounterHit.json",
+    "Effects/OrbCharged.json",
+    "Effects/OrbNova.json",
+    "Effects/HitFlashBolt.json",
+    "Effects/HitFlashPop.json",
+    "Effects/HitOrbSplash.json",
+    "Effects/HitOrbDrops.json",
+    "Effects/HitBurnBlast.json",
+    "Effects/HitBurnEmbers.json",
+    "Effects/HitVoidImplode.json",
+    "Effects/HitVoidRing.json",
+    "Effects/HeavyHitFlash.json",
+    "Effects/HeavyHitOrb.json",
+    "Effects/HeavyHitBurn.json",
+    "Effects/Boss/Orc/PhaseBreak/PhaseBreakCrackRays.json",
+    "Effects/Boss/Orc/PhaseBreak/PhaseBreakCrackDebris.json",
+    "Effects/Boss/Orc/PhaseBreak/PhaseBreakCrackFlash.json",
+    "Effects/Boss/Orc/PhaseBreak/PhaseBreakCrackRing.json",
+    "Effects/VoidBoltHit.json",
+    "Effects/BlackholeMarker.json",
+    "Effects/BlackholeSpawn.json",
+    "Effects/BlackholeCollapse.json",
+    "Effects/ClawYellow.json",
+    "Effects/ClawBlue.json",
+    "Effects/ClawRed.json",
+    "Effects/ClawVoid.json",
+    "Effects/HeavyChargeFullFlash.json",
+    "Effects/HeavyChargeFullOrb.json",
+    "Effects/HeavyChargeFullBurn.json",
+    "Effects/HeavyChargeFullVoid.json",
+    "Effects/HeavyChargeFullSpark.json",
+    "Effects/Boss/Orc/Finisher/FinisherChargeFlashCore.json",
+    "Effects/Boss/Orc/Finisher/FinisherChargeOrbCore.json",
+    "Effects/Boss/Orc/Finisher/FinisherChargeBurnCore.json",
+    "Effects/Boss/Orc/Finisher/FinisherChargeVoidCore.json"
+  ],
+  "maximumActive": 64
+}

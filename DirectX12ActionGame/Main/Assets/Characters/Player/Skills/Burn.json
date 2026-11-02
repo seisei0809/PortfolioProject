@@ -1,0 +1,75 @@
+{
+  "id": "burn",
+  "type": "burn",
+  "debuff": {
+    "id": "burn",
+    "icon": "Textures/UI/debuff_burn.png",
+    "color": [
+      1,
+      0,
+      0
+    ],
+    "order": 0
+  },
+  "markVisualRole": "main",
+  "breakDamageKey": "heavy1",
+  "visualGroups": {
+    "main": "burn"
+  },
+  "allowInAir": true,
+  "animation": "BurnSnap",
+  "duration": 0.4,
+  "releaseTime": 0.2,
+  "maxStacks": 10,
+  "stacksPerHit": 1,
+  "stacksPerHeavyHit": 2,
+  "fullStagger": 1,
+  "orbitRadius": 0.8,
+  "orbitSpeed": 2,
+  "orbitVerticalAmplitude": 0.3,
+  "hitStop": 0.05,
+  "explodeEvents": [
+    {
+      "type": "camera",
+      "duration": 0.35,
+      "shake": 0.45,
+      "fov": 6
+    },
+    {
+      "type": "effect",
+      "effect": "Effects/BurnFlash.json",
+      "atTarget": true
+    },
+    {
+      "type": "effect",
+      "effect": "Effects/BurnFireball.json",
+      "atTarget": true
+    },
+    {
+      "type": "effect",
+      "effect": "Effects/BurnShards.json",
+      "atTarget": true
+    },
+    {
+      "type": "effect",
+      "effect": "Effects/BurnScorch.json",
+      "atTarget": true
+    },
+    {
+      "type": "effect",
+      "effect": "Effects/BurnEmbers.json",
+      "atTarget": true
+    }
+  ],
+  "justDodgeBoost": {
+    "duration": 4,
+    "attackSpeedMultiplier": 1.2,
+    "moveSpeedMultiplier": 2,
+    "auraEffect": "Effekseer/Boss/Orc/boss_ki_red.efkefc",
+    "auraScale": 0.3
+  },
+  "expression": "smirk",
+  "damage": {
+    "perStack": 25
+  }
+}

@@ -1,0 +1,81 @@
+{
+  "name": "BossFlyingSlash",
+  "animation": "AxeWave",
+  "duration": 3,
+  "windows": [
+    {
+      "type": "faceTarget",
+      "start": 0,
+      "end": 1.35,
+      "turnSpeed": 180
+    },
+    {
+      "type": "telegraph",
+      "start": 0,
+      "end": 1.8
+    },
+    {
+      "type": "superArmor",
+      "start": 0,
+      "end": 3
+    }
+  ],
+  "events": [
+    {
+      "time": 0.15,
+      "type": "sound",
+      "cue": "orc_charge_flying_slash"
+    },
+    {
+      "type": "effekseer",
+      "time": 0.15,
+      "effect": "Effekseer/Boss/Orc/boss_wave_charge_ground.efkefc",
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "faceAttack": false,
+      "scale": 1,
+      "attach": true,
+      "lifetime": 1.65
+    },
+    {
+      "type": "effekseer",
+      "time": 0.15,
+      "effect": "Effekseer/Boss/Orc/boss_wave_charge.efkefc",
+      "bone": "BossAxeHead",
+      "lifetime": 1.65
+    },
+    {
+      "type": "camera",
+      "time": 1.8,
+      "duration": 0.3,
+      "shake": 0.4
+    },
+    {
+      "type": "strike",
+      "time": 1.8,
+      "shape": "wave",
+      "offset": [
+        0,
+        0,
+        2
+      ],
+      "length": 48,
+      "width": 22.5,
+      "thickness": 3.75,
+      "duration": 1.15,
+      "damageKey": "flyingSlash",
+      "maxHeight": 2,
+      "knockback": 3,
+      "hitStop": 0.1,
+      "stagger": 0.5
+    },
+    {
+      "time": 1.8,
+      "type": "sound",
+      "cue": "orc_flying_slash"
+    }
+  ]
+}

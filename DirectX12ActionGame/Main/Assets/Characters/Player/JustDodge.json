@@ -1,0 +1,22 @@
+{
+  "timeline": "Timelines/Player/JustDodge.json",
+  "focus": {
+    "$ref": "Presentation/JustDodge/Focus.json"
+  },
+  "stage": {
+    "$ref": "Presentation/JustDodge/Stage.json"
+  },
+  "afterimage": {
+    "$ref": "Presentation/JustDodge/Afterimage.json"
+  },
+  "screenEffect": "ScreenEffects/JustDodge.screen.json",
+  "witchTime": {
+    "layer": "justDodge",
+    "scale": 0.3,
+    "seconds": 2.0,
+    "easeSeconds": 0.3,
+    "exemptGroups": [
+      "player"
+    ]
+  }
+}

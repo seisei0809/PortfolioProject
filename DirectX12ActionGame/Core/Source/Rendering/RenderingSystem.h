@@ -17,11 +17,11 @@ class EffekseerSystem;
 struct RenderingAudioDebugData {
 
 	// Output Device Namesを保持する。
-	const std::vector<std::string>* outputDeviceNames = nullptr;
+	const std::vector<std::string> *outputDeviceNames = nullptr;
 	// Default Output Device Nameを保持する。
-	const std::string* defaultOutputDeviceName = nullptr;
+	const std::string *defaultOutputDeviceName = nullptr;
 	// Current Output Device Nameを保持する。
-	const std::string* currentOutputDeviceName = nullptr;
+	const std::string *currentOutputDeviceName = nullptr;
 	// Selected Output Device Indexを保持する。
 	int selectedOutputDeviceIndex = 0;
 
@@ -45,12 +45,12 @@ public:
 	/// <summary>
 	/// Rendering SystemのCopyを禁止する。
 	/// </summary>
-	RenderingSystem(const RenderingSystem&) = delete;
+	RenderingSystem(const RenderingSystem &) = delete;
 	/// <summary>
 	/// Rendering SystemのCopy代入を禁止する。
 	/// </summary>
 	/// <returns>この関数はdeleteされており呼び出せない。</returns>
-	RenderingSystem& operator=(const RenderingSystem&) = delete;
+	RenderingSystem &operator=(const RenderingSystem &) = delete;
 	/// <summary>
 	/// 使用するResourceと初期状態を構築する。
 	/// </summary>
@@ -60,13 +60,9 @@ public:
 	/// <param name="physicsSystem">Bone Sway連携に参照するPhysicsSystem</param>
 	/// <param name="particleEffects">描画対象Particle一覧</param>
 	/// <param name="audioInitializationTimeMilliseconds">Audio Subsystem初期化に要した時間（ms）</param>
-	void Initialize(
-		WindowSystem& window,
-		const CoreBuildSettings& settings,
-		PreparedAssetCache& preparedAssets,
-		PhysicsSystem& physicsSystem,
-		const ParticleEffectManager& particleEffects,
-		float audioInitializationTimeMilliseconds);
+	void Initialize(WindowSystem &window, const CoreBuildSettings &settings, PreparedAssetCache &preparedAssets,
+	                PhysicsSystem &physicsSystem, const ParticleEffectManager &particleEffects,
+	                float audioInitializationTimeMilliseconds);
 	/// <summary>
 	/// 所有するResourceを終了処理して解放する。
 	/// </summary>
@@ -75,7 +71,7 @@ public:
 	/// Effekseer Systemを参照する。所有権はRenderingSystemに残る。
 	/// </summary>
 	/// <returns>Effekseer Systemへの参照</returns>
-	EffekseerSystem& Effekseer();
+	EffekseerSystem &Effekseer();
 	/// <summary>
 	/// Animationsを更新する。
 	/// </summary>
@@ -97,11 +93,8 @@ public:
 	/// <param name="toggleVisibility">Debug UI表示切替要求</param>
 	/// <param name="audioDebugData">audioDebugへ適用するData</param>
 	/// <returns>現在状態が条件を満たす場合はtrueを返す。</returns>
-	int UpdateDebugUi(
-		double deltaSeconds,
-		double fps,
-		bool toggleVisibility,
-		const RenderingAudioDebugData& audioDebugData);
+	int UpdateDebugUi(double deltaSeconds, double fps, bool toggleVisibility,
+	                  const RenderingAudioDebugData &audioDebugData);
 	/// <summary>
 	/// Debug UIが表示中か返す。
 	/// </summary>
@@ -136,29 +129,29 @@ public:
 	/// Cameraを設定する。
 	/// </summary>
 	/// <param name="camera">描画とAudio Listenerへ反映するCamera Data</param>
-	void SetCamera(const CoreCameraData& camera);
+	void SetCamera(const CoreCameraData &camera);
 	/// <summary>
 	/// Skyboxと距離Fogの設定を描画担当へ渡す。
 	/// </summary>
 	/// <param name="environment">描画する環境設定</param>
-	void SetEnvironment(const CoreEnvironmentData& environment);
+	void SetEnvironment(const CoreEnvironmentData &environment);
 	/// <summary>
 	/// 検証・Handle解決済みのデカール一覧を描画担当へ渡す。
 	/// </summary>
 	/// <param name="decals">描画順の投影箱</param>
-	void SetDecals(const std::vector<DecalDrawData>& decals);
+	void SetDecals(const std::vector<DecalDrawData> &decals);
 	/// <summary>
 	/// Render Settingsを設定する。
 	/// </summary>
 	/// <param name="settings">SetRenderSettingsへ適用する設定Data</param>
-	void SetRenderSettings(const CoreRenderSettingsData& settings);
+	void SetRenderSettings(const CoreRenderSettingsData &settings);
 	/// <summary>
 	/// Modelを生成する。
 	/// </summary>
 	/// <param name="createData">createへ適用するData</param>
 	/// <param name="transform">対象Objectへ適用するTransform</param>
 	/// <returns>生成したModelを返す。</returns>
-	std::uint64_t CreateModel(const CoreModelCreateData& createData, const Transform& transform);
+	std::uint64_t CreateModel(const CoreModelCreateData &createData, const Transform &transform);
 	/// <summary>
 	/// Modelを破棄する。
 	/// </summary>
@@ -169,17 +162,14 @@ public:
 	/// </summary>
 	/// <param name="modelId">対象ModelのRuntime ID</param>
 	/// <param name="transform">対象Objectへ適用するTransform</param>
-	void SetModelTransform(std::uint64_t modelId, const Transform& transform);
+	void SetModelTransform(std::uint64_t modelId, const Transform &transform);
 	/// <summary>
 	/// Model Materialを設定する。
 	/// </summary>
 	/// <param name="modelId">対象ModelのRuntime ID</param>
 	/// <param name="materialSlot">0始まりのModel Material Slot</param>
 	/// <param name="materialId">対象MaterialのRuntime ID</param>
-	void SetModelMaterial(
-		std::uint64_t modelId,
-		std::uint32_t materialSlot,
-		std::uint64_t materialId);
+	void SetModelMaterial(std::uint64_t modelId, std::uint32_t materialSlot, std::uint64_t materialId);
 	/// <summary>
 	/// Model Materialを初期状態へ戻す。
 	/// </summary>
@@ -213,6 +203,12 @@ public:
 	/// <param name="seconds">0以上の有限秒。準備済みClipの終端を超える値は終端へ収める</param>
 	void SetModelAnimationTime(std::uint64_t modelId, float seconds);
 	/// <summary>
+	/// 再生中Clipの現在秒と全長を取得する。
+	/// </summary>
+	/// <param name="modelId">対象ModelのRuntime ID</param>
+	/// <returns>現在秒と全長秒の組。繰返し時の現在秒はClip内へ戻る</returns>
+	std::pair<double, double> GetModelAnimationClock(std::uint64_t modelId) const;
+	/// <summary>
 	/// Model Animation Finishedかどうかを確認する。
 	/// </summary>
 	/// <param name="modelId">対象ModelのRuntime ID</param>
@@ -225,7 +221,8 @@ public:
 	/// <param name="nodeName">Skeleton Node名</param>
 	/// <param name="outPosition">見つかった場合のModel空間位置</param>
 	/// <returns>Model Instanceが生成済みでNodeが見つかった場合はtrueを返す。</returns>
-	bool TryGetModelNodePosition(std::uint64_t modelId, std::string_view nodeName, DirectX::XMFLOAT3& outPosition) const;
+	bool TryGetModelNodePosition(std::uint64_t modelId, std::string_view nodeName,
+	                             DirectX::XMFLOAT3 &outPosition) const;
 	/// <summary>
 	/// Skeleton NodeのLocal回転へ、Animationの上から重ねる回転Offsetを設定する。
 	/// </summary>
@@ -233,7 +230,8 @@ public:
 	/// <param name="nodeName">Skeleton Node名</param>
 	/// <param name="rotation">重ねる回転（Quaternion）</param>
 	/// <returns>Model Instanceが生成済みでNodeが見つかった場合はtrueを返す。</returns>
-	bool SetModelNodeRotationOffset(std::uint64_t modelId, std::string_view nodeName, const DirectX::XMFLOAT4& rotation);
+	bool SetModelNodeRotationOffset(std::uint64_t modelId, std::string_view nodeName,
+	                                const DirectX::XMFLOAT4 &rotation);
 	/// <summary>
 	/// Animationの上から重ねた回転Offsetをすべて外す。
 	/// </summary>
@@ -257,7 +255,7 @@ public:
 	/// <param name="modelId">対象ModelのRuntime ID</param>
 	/// <param name="tint">RGB倍率とAlpha倍率</param>
 	/// <param name="blendMode">Instance固有の合成方法</param>
-	void SetModelTintOverride(std::uint64_t modelId, const DirectX::XMFLOAT4& tint, CoreBlendMode blendMode);
+	void SetModelTintOverride(std::uint64_t modelId, const DirectX::XMFLOAT4 &tint, CoreBlendMode blendMode);
 	/// <summary>
 	/// 非Instanced Modelの描画層を設定する。
 	/// </summary>
@@ -281,13 +279,13 @@ public:
 	/// </summary>
 	/// <param name="modelId">対象Model ID</param>
 	/// <param name="slots">非表示にする元Slot名</param>
-	void SetModelHiddenSourceSlots(std::uint64_t modelId, const std::vector<std::string>& slots);
+	void SetModelHiddenSourceSlots(std::uint64_t modelId, const std::vector<std::string> &slots);
 	/// <summary>
 	/// 独立したMorph Weightを置き換える。
 	/// </summary>
 	/// <param name="modelId">対象Model ID</param>
 	/// <param name="requests">名前とWeight</param>
-	void SetModelMorphWeights(std::uint64_t modelId, const std::vector<std::pair<std::string, float>>& requests);
+	void SetModelMorphWeights(std::uint64_t modelId, const std::vector<std::pair<std::string, float>> &requests);
 	/// <summary>
 	/// 読み込み済みModelのMorph名を取得する。
 	/// </summary>
@@ -334,30 +332,23 @@ public:
 	/// <param name="materialId">対象MaterialのRuntime ID</param>
 	/// <param name="parameterName">Material Parameter名</param>
 	/// <param name="value">Material float Parameterへ設定する値</param>
-	void SetMaterialFloat(
-		std::uint64_t materialId,
-		std::string_view parameterName,
-		float value);
+	void SetMaterialFloat(std::uint64_t materialId, std::string_view parameterName, float value);
 	/// <summary>
 	/// Material Vector4を設定する。
 	/// </summary>
 	/// <param name="materialId">対象MaterialのRuntime ID</param>
 	/// <param name="parameterName">Material Parameter名</param>
 	/// <param name="value">SetMaterialVector4へ適用する値</param>
-	void SetMaterialVector4(
-		std::uint64_t materialId,
-		std::string_view parameterName,
-		const std::array<float, 4>& value);
+	void SetMaterialVector4(std::uint64_t materialId, std::string_view parameterName,
+	                        const std::array<float, 4> &value);
 	/// <summary>
 	/// Material Textureを設定する。
 	/// </summary>
 	/// <param name="materialId">対象MaterialのRuntime ID</param>
 	/// <param name="textureName">MaterialまたはModelが参照するTexture名</param>
 	/// <param name="texturePath">Texture AssetのPath</param>
-	void SetMaterialTexture(
-		std::uint64_t materialId,
-		std::string_view textureName,
-		const std::filesystem::path& texturePath);
+	void SetMaterialTexture(std::uint64_t materialId, std::string_view textureName,
+	                        const std::filesystem::path &texturePath);
 	/// <summary>
 	/// Material Visibleを設定する。
 	/// </summary>
@@ -382,7 +373,8 @@ public:
 	/// <param name="materialId">対象MaterialのID</param>
 	/// <param name="opaqueOnly">元SlotがOpaqueの時だけ表示するか</param>
 	/// <param name="excludedSlots">除外する元Slot名</param>
-	void SetMaterialSurfaceSelection(std::uint64_t materialId, bool opaqueOnly, const std::vector<std::string>& excludedSlots);
+	void SetMaterialSurfaceSelection(std::uint64_t materialId, bool opaqueOnly,
+	                                 const std::vector<std::string> &excludedSlots);
 	/// <summary>
 	/// 描画用途に対応するPSOを再生前にCacheへ用意する。
 	/// </summary>
@@ -405,15 +397,13 @@ public:
 	/// <param name="texturePath">Texture AssetのPath</param>
 	/// <param name="spriteData">Spriteへ適用する描画Data</param>
 	/// <returns>生成したSpriteを返す。</returns>
-	std::uint64_t CreateSprite(
-		const std::filesystem::path& texturePath,
-		const CoreSpriteData& spriteData);
+	std::uint64_t CreateSprite(const std::filesystem::path &texturePath, const CoreSpriteData &spriteData);
 	/// <summary>
 	/// Sprite Dataを設定する。
 	/// </summary>
 	/// <param name="spriteId">対象SpriteのRuntime ID</param>
 	/// <param name="spriteData">Spriteへ適用する描画Data</param>
-	void SetSpriteData(std::uint64_t spriteId, const CoreSpriteData& spriteData);
+	void SetSpriteData(std::uint64_t spriteId, const CoreSpriteData &spriteData);
 	/// <summary>
 	/// Spriteを破棄する。
 	/// </summary>
@@ -424,7 +414,7 @@ public:
 	/// </summary>
 	/// <param name="fontData">Font生成に使用する設定Data</param>
 	/// <returns>生成したFont Resourceを返す。</returns>
-	std::uint64_t CreateFontResource(const CoreFontCreateData& fontData);
+	std::uint64_t CreateFontResource(const CoreFontCreateData &fontData);
 	/// <summary>
 	/// Fontを破棄する。
 	/// </summary>
@@ -437,10 +427,7 @@ public:
 	/// <param name="text">設定または変換する文字列</param>
 	/// <param name="textData">Textへ適用する描画Data</param>
 	/// <returns>生成したTextを返す。</returns>
-	std::uint64_t CreateText(
-		std::uint64_t fontId,
-		std::string_view text,
-		const CoreTextData& textData);
+	std::uint64_t CreateText(std::uint64_t fontId, std::string_view text, const CoreTextData &textData);
 	/// <summary>
 	/// Text Contentを設定する。
 	/// </summary>
@@ -452,7 +439,7 @@ public:
 	/// </summary>
 	/// <param name="textId">対象TextのRuntime ID</param>
 	/// <param name="textData">Textへ適用する描画Data</param>
-	void SetTextData(std::uint64_t textId, const CoreTextData& textData);
+	void SetTextData(std::uint64_t textId, const CoreTextData &textData);
 	/// <summary>
 	/// Textを破棄する。
 	/// </summary>
@@ -463,13 +450,13 @@ public:
 	/// </summary>
 	/// <param name="lightData">Lightへ適用する描画Data</param>
 	/// <returns>生成したLightを返す。</returns>
-	std::uint64_t CreateLight(const CoreLightData& lightData);
+	std::uint64_t CreateLight(const CoreLightData &lightData);
 	/// <summary>
 	/// Light Dataを設定する。
 	/// </summary>
 	/// <param name="lightId">対象LightのRuntime ID</param>
 	/// <param name="lightData">Lightへ適用する描画Data</param>
-	void SetLightData(std::uint64_t lightId, const CoreLightData& lightData);
+	void SetLightData(std::uint64_t lightId, const CoreLightData &lightData);
 	/// <summary>
 	/// Light Enabledを設定する。
 	/// </summary>
@@ -481,6 +468,16 @@ public:
 	/// </summary>
 	/// <param name="lightId">対象LightのRuntime ID</param>
 	void DestroyLight(std::uint64_t lightId);
+	/// <summary>
+	/// 垂直同期を実行中に切り替える。
+	/// </summary>
+	/// <param name="enabled">有効ならtrue</param>
+	void SetVSync(bool enabled);
+	/// <summary>
+	/// 垂直同期の現在の設定を返す。
+	/// </summary>
+	/// <returns>有効ならtrue</returns>
+	bool GetVSync() const;
 
 private:
 	struct Implementation;

@@ -1,0 +1,14 @@
+{
+  "count": 96,
+  "spread": 0.2,
+  "launchWindow": 0.1,
+  "travelSeconds": 0.15,
+  "scale": 0.9,
+  "trailSeconds": 0.25,
+  "effects": {
+    "burn": "Effects/Boss/Orc/PhaseBreak/PhaseBreakUppercutBurn.json",
+    "orb": "Effects/Boss/Orc/PhaseBreak/PhaseBreakUppercutOrb.json",
+    "void": "Effects/Boss/Orc/PhaseBreak/PhaseBreakUppercutVoid.json",
+    "flash": "Effects/Boss/Orc/PhaseBreak/PhaseBreakUppercutFlash.json"
+  }
+}

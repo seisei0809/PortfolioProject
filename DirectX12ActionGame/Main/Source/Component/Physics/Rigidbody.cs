@@ -1,20 +1,8 @@
-﻿using Seisei3DActionGame.Framework;
-using Seisei3DActionGame.Gameplay;
+using Seisei3DActionGame.Framework;
 using Seisei3DActionGame.Native;
 using System.Numerics;
 
 namespace Seisei3DActionGame.Physics;
-
-/// <summary>
-/// PhysicsBodyTypeで使用する列挙値を定義する。
-/// </summary>
-public enum PhysicsBodyType {
-
-    Static,
-    Dynamic,
-    Kinematic
-
-}
 
 /// <summary>
 /// Collider設定からGameplay PhysX Bodyを所有し、Kinematic入力とDynamic結果を同期する。
@@ -100,14 +88,7 @@ public sealed class Rigidbody : Component {
     /// </summary>
     public override void Start() {
 
-        PhysicsCollider[] colliders = GameObject.GetComponents<PhysicsCollider>().ToArray();
-        if (colliders.Length != 1) {
-
-            throw new InvalidOperationException("Rigidbody needs exactly one PhysicsCollider.");
-
-        }
-
-        PhysicsCollider collider = colliders[0];
+        PhysicsCollider collider = RequireCollider();
         collider.ValidateSettings();
         ValidateSettings();
         CorePhysicsBodyData data = CreateNativeData(collider);
@@ -182,7 +163,7 @@ public sealed class Rigidbody : Component {
     /// <returns>条件を満たす場合はtrueを返す。</returns>
     public bool IsOverlapping(Rigidbody other) {
 
-        ArgumentNullException.ThrowIfNull(other);
+        ArgumentValidation.NotNull(other);
         return RequireNativeBody().IsTriggerOverlapping(other.RequireNativeBody());
 
     }
@@ -242,7 +223,7 @@ public sealed class Rigidbody : Component {
 
         }
 
-        PhysicsCollider collider = GameObject.GetComponents<PhysicsCollider>().Single();
+        PhysicsCollider collider = RequireCollider();
         collider.ValidateSettings();
         ValidateSettings();
         CorePhysicsBodyData data = CreateNativeData(collider);
@@ -257,6 +238,32 @@ public sealed class Rigidbody : Component {
     }
 
     /// <summary>
+    /// Component一覧を直接確認し、同じObjectにある唯一のColliderを取得する。
+    /// </summary>
+    /// <returns>設定を同期するCollider</returns>
+    private PhysicsCollider RequireCollider() {
+
+        PhysicsCollider? found = null;
+        IReadOnlyList<Component> components = GameObject.Components;
+        for (int index = 0; index < components.Count; ++index) {
+
+            if (components[index] is not PhysicsCollider collider) {
+
+                continue;
+
+            }
+            if (found is not null) {
+
+                throw new InvalidOperationException("RigidbodyにはPhysicsColliderを一つだけ付けてください。");
+
+            }
+            found = collider;
+
+        }
+        return found ?? throw new InvalidOperationException("RigidbodyにはPhysicsColliderを一つだけ付けてください。");
+
+    }
+    /// <summary>
     /// 現在のRigidbodyとCollider設定からNative Physics Body Dataを生成する。
     /// </summary>
     /// <param name = "collider">同一GameObjectへ設定されているCollider</param>
@@ -270,7 +277,7 @@ public sealed class Rigidbody : Component {
                 PhysicsBodyType.Static => CorePhysicsBodyType.CorePhysicsBodyType_Static,
                 PhysicsBodyType.Dynamic => CorePhysicsBodyType.CorePhysicsBodyType_Dynamic,
                 PhysicsBodyType.Kinematic => CorePhysicsBodyType.CorePhysicsBodyType_Kinematic,
-                _ => throw new ArgumentOutOfRangeException("BodyType")},
+                _ => throw new ArgumentOutOfRangeException("BodyType", "指定された値が許容範囲外です。")},
             shapeType = collider.ShapeType,
             density = density,
             gravityScale = gravityScale,
@@ -305,12 +312,13 @@ public sealed class Rigidbody : Component {
     /// <param name = "left">比較元Data</param>
     /// <param name = "right">比較先Data</param>
     /// <returns>すべてのRuntime設定が一致する場合はtrue</returns>
-    private static bool NativeDataEquals(in CorePhysicsBodyData left, in CorePhysicsBodyData right) => left.bodyType == right.bodyType && left.shapeType == right.shapeType && left.size[0] == right.size[0] && left.size[1] == right.size[1] && left.size[2] == right.size[2] && left.density == right.density && left.gravityScale == right.gravityScale && left.linearDamping == right.linearDamping && left.angularDamping == right.angularDamping && left.staticFriction == right.staticFriction && left.dynamicFriction == right.dynamicFriction && left.restitution == right.restitution && left.isTrigger == right.isTrigger && left.debugDraw == right.debugDraw && left.disableGravity == right.disableGravity && left.disableCollision == right.disableCollision && left.enableSpeculativeCcd == right.enableSpeculativeCcd && left.solverPositionIterations == right.solverPositionIterations && left.solverVelocityIterations == right.solverVelocityIterations && left.maximumDepenetrationVelocity == right.maximumDepenetrationVelocity && left.collisionLayer == right.collisionLayer && left.collisionMask == right.collisionMask && left.collisionId == right.collisionId && left.ignoredCollisionIds == right.ignoredCollisionIds;
+    private static bool NativeDataEquals(in CorePhysicsBodyData left,
+        in CorePhysicsBodyData right) => left.bodyType == right.bodyType && left.shapeType == right.shapeType && left.size[0] == right.size[0] && left.size[1] == right.size[1] && left.size[2] == right.size[2] && left.density == right.density && left.gravityScale == right.gravityScale && left.linearDamping == right.linearDamping && left.angularDamping == right.angularDamping && left.staticFriction == right.staticFriction && left.dynamicFriction == right.dynamicFriction && left.restitution == right.restitution && left.isTrigger == right.isTrigger && left.debugDraw == right.debugDraw && left.disableGravity == right.disableGravity && left.disableCollision == right.disableCollision && left.enableSpeculativeCcd == right.enableSpeculativeCcd && left.solverPositionIterations == right.solverPositionIterations && left.solverVelocityIterations == right.solverVelocityIterations && left.maximumDepenetrationVelocity == right.maximumDepenetrationVelocity && left.collisionLayer == right.collisionLayer && left.collisionMask == right.collisionMask && left.collisionId == right.collisionId && left.ignoredCollisionIds == right.ignoredCollisionIds;
     /// <summary>
     /// 生成済みNative Physics Bodyを取得し、未生成なら例外にする。
     /// </summary>
     /// <returns>取得したNativeBodyを返す。</returns>
-    private NativePhysicsBody RequireNativeBody() => _nativeBody ?? throw new InvalidOperationException("Rigidbody has not started.");
+    private NativePhysicsBody RequireNativeBody() => _nativeBody ?? throw new InvalidOperationException("Rigidbodyは開始されていません。");
     /// <summary>
     /// Dynamic Rigidbodyであることを確認してNative Bodyを取得する。
     /// </summary>
@@ -319,7 +327,7 @@ public sealed class Rigidbody : Component {
 
         if (bodyType != PhysicsBodyType.Dynamic) {
 
-            throw new InvalidOperationException("Velocity and impulse operations require a Dynamic Rigidbody.");
+            throw new InvalidOperationException("速度の設定と衝撃の適用にはDynamicのRigidbodyが必要です。");
 
         }
 
@@ -331,15 +339,16 @@ public sealed class Rigidbody : Component {
     /// </summary>
     private void ValidateSettings() {
 
-        float[] finiteValues = [density, gravityScale, linearDamping, angularDamping, maximumDepenetrationVelocity];
-        SettingsValidation.Require(finiteValues.All(value => float.IsFinite(value)), "Rigidbody", "finite values required");
+        SettingsValidation.Require(float.IsFinite(density) && float.IsFinite(gravityScale) && float.IsFinite(linearDamping) && float.IsFinite(angularDamping) && float.IsFinite(maximumDepenetrationVelocity),
+            "Rigidbody", "各要素に有限値を指定してください。");
         SettingsValidation.Number(gravityScale, "Rigidbody.gravityScale", 0.0f);
         SettingsValidation.Number(linearDamping, "Rigidbody.linearDamping", 0.0f);
         SettingsValidation.Number(angularDamping, "Rigidbody.angularDamping", 0.0f);
         SettingsValidation.Number(maximumDepenetrationVelocity, "Rigidbody.maximumDepenetrationVelocity", 0.0f);
-        SettingsValidation.Require(solverPositionIterations != 0, "Rigidbody.solverPositionIterations", "must not be zero");
-        SettingsValidation.Require(solverVelocityIterations != 0, "Rigidbody.solverVelocityIterations", "must not be zero");
-        SettingsValidation.Require(bodyType != PhysicsBodyType.Dynamic || density > 0.0f, "Rigidbody.density", "positive density required for dynamic bodies");
+        SettingsValidation.Require(solverPositionIterations != 0, "Rigidbody.solverPositionIterations", "0以外を指定してください。");
+        SettingsValidation.Require(solverVelocityIterations != 0, "Rigidbody.solverVelocityIterations", "0以外を指定してください。");
+        SettingsValidation.Require(bodyType != PhysicsBodyType.Dynamic || density > 0.0f, "Rigidbody.density",
+            "Dynamicの物体の密度には正の値を指定してください。");
 
     }
 

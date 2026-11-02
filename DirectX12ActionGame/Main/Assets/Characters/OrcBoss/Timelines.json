@@ -1,0 +1,10 @@
+{
+  "roar": "Timelines/Boss/Orc/Roar.json",
+  "hitReact": "Timelines/Boss/Orc/HitReact.json",
+  "breakDown": "Timelines/Boss/Orc/BreakDown.json",
+  "getUp": "Timelines/Boss/Orc/GetUp.json",
+  "clashStart": "Timelines/Boss/Orc/ClashStart.json",
+  "clashWin": "Timelines/Boss/Orc/ClashWin.json",
+  "clashLose": "Timelines/Boss/Orc/ClashLose.json",
+  "death": "Timelines/Boss/Orc/Death.json"
+}

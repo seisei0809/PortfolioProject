@@ -1,0 +1,11 @@
+{
+  "jump": "FinisherRise",
+  "charge": "FinisherCharge",
+  "release": "FinisherRelease",
+  "land": "JumpLand",
+  "heroLand": "FinisherHeroLand",
+  "settle": "Idle",
+  "arrival": "ComboAttack1-1",
+  "arrivalTime": 1.5,
+  "takeoff": "JumpStart"
+}

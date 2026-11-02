@@ -1,4 +1,4 @@
-﻿using Seisei3DActionGame.Framework;
+using Seisei3DActionGame.Framework;
 using Seisei3DActionGame.Native;
 using System.Numerics;
 using Seisei3DActionGame.Assets;
@@ -76,10 +76,10 @@ public sealed class ParticleEmitter : Component {
     public bool IsPlaying => _nativeEffect?.IsPlaying == true;
 
     /// <summary>
-    /// 再生中のNative Particleを取得する。未再生なら例外にする。
+    /// 再生中のネイティブ側の粒子を取得する。未再生なら例外にする。
     /// </summary>
-    /// <returns>Native Particle</returns>
-    private NativeParticleEffect RequireNativeEffect() => _nativeEffect ?? throw new InvalidOperationException("ParticleEmitter is not playing.");
+    /// <returns>ネイティブ側の粒子</returns>
+    private NativeParticleEffect RequireNativeEffect() => _nativeEffect ?? throw new InvalidOperationException("ParticleEmitterは再生されていません。");
     /// <summary>
     /// 現在のEffect Asset Pathを取得する。
     /// </summary>
@@ -89,6 +89,24 @@ public sealed class ParticleEmitter : Component {
     /// Readyかどうかを取得する。
     /// </summary>
     internal bool IsReady => _texture is null || Assets.IsTextureLoaded(_texture);
+
+    /// <summary>
+    /// 所有者が作る表示の初期定義と自動再生を開始前に指定する。
+    /// </summary>
+    /// <param name="path">Particle定義のPath</param>
+    /// <param name="autoPlay">開始時に再生するか</param>
+    internal void Configure(string path, bool autoPlay) {
+
+        if (IsRuntimeStarted) {
+
+            throw new InvalidOperationException("ParticleEmitterの設定はStartより前に行ってください。");
+
+        }
+        ArgumentException.ThrowIfNullOrWhiteSpace(path);
+        effect = path;
+        playOnStart = autoPlay;
+
+    }
 
     /// <summary>
     /// Component開始時の初期化処理を行う。
@@ -106,7 +124,7 @@ public sealed class ParticleEmitter : Component {
     /// <param name = "deltaSeconds">前Frameからの経過秒数</param>
     public override void Update(float deltaSeconds) {
 
-        if (_texture is not null) {
+        if (_nativeEffect is null && _texture is not null) {
 
             Assets.ThrowIfTextureLoadFailed(_texture);
 
@@ -231,7 +249,7 @@ public sealed class ParticleEmitter : Component {
 
         if (!(scale > 0.0f) || !float.IsFinite(scale)) {
 
-            throw new ArgumentOutOfRangeException(nameof(scale));
+            throw new ArgumentOutOfRangeException(nameof(scale), "指定された値が許容範囲外です。");
 
         }
 
@@ -247,7 +265,7 @@ public sealed class ParticleEmitter : Component {
 
         if (!float.IsFinite(rotation.X) || !float.IsFinite(rotation.Y) || !float.IsFinite(rotation.Z)) {
 
-            throw new ArgumentOutOfRangeException(nameof(rotation));
+            throw new ArgumentOutOfRangeException(nameof(rotation), "指定された値が許容範囲外です。");
 
         }
 
@@ -263,7 +281,7 @@ public sealed class ParticleEmitter : Component {
 
         if (!(timeScale >= 0.0f) || !float.IsFinite(timeScale)) {
 
-            throw new ArgumentOutOfRangeException(nameof(timeScale));
+            throw new ArgumentOutOfRangeException(nameof(timeScale), "指定された値が許容範囲外です。");
 
         }
 
@@ -317,20 +335,21 @@ public sealed class ParticleEmitter : Component {
 
         if (string.IsNullOrWhiteSpace(effectPath)) {
 
-            throw new InvalidDataException("ParticleEmitter.Effect must not be empty.");
+            throw new InvalidDataException("ParticleEmitter.Effectは空にできません。");
 
         }
 
         if (!Assets.Exists(effectPath)) {
 
-            throw new FileNotFoundException($"Particle Effect was not found in GameAssets.pack: {effectPath}");
+            throw new FileNotFoundException($"GameAssets.packにパーティクルエフェクトが見つかりません: {effectPath}");
 
         }
 
         // Effectが使うTextureの読み込みを先に要求し、読み込み終わるまで再生を待つ。
         _texture = null;
         DataNode document = DataSerializer.LoadNode(Assets, effectPath);
-        if (document.TryGet("render", out DataNode render) && render.Kind == DataKind.Object && render.TryGet("texture", out DataNode textureNode) && textureNode.Kind == DataKind.String) {
+        if (document.TryGet("render", out DataNode render) && render.Kind == DataKind.Object && render.TryGet("texture",
+            out DataNode textureNode) && textureNode.Kind == DataKind.String) {
 
             string texture = textureNode.AsString();
             if (!string.IsNullOrWhiteSpace(texture)) {

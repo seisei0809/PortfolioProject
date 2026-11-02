@@ -1,0 +1,40 @@
+{
+  "name": "burn_ember",
+  "loop": true,
+  "emitter": {
+    "count": 6,
+    "phaseSpread": true
+  },
+  "render": {
+    "color": [
+      1.0,
+      0.0,
+      0.0,
+      1.0
+    ],
+    "texture": "Textures/fairy.png",
+    "headSize": 0.06,
+    "headBrightness": 6.0,
+    "trailEnabled": true,
+    "trailSampleCount": 10,
+    "trailSize": 0.04,
+    "trailBrightness": 3.0
+  },
+  "states": [
+    {
+      "name": "burn",
+      "motion": "sphere",
+      "ease": "linear",
+      "loop": true,
+      "localPosition": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "radius": 0.08,
+      "angularSpeed": 6.0,
+      "noiseStrength": 0.05,
+      "noiseSpeed": 3.0
+    }
+  ]
+}

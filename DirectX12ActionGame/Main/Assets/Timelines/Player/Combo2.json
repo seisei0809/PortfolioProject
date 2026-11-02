@@ -11,9 +11,9 @@
     {"type": "cancel", "start": 0.741, "end": 1.333, "into": ["move"]}
   ],
   "events": [
-    {"time": 0.0, "type": "fairy", "action": "strike", "effect": "Effects/fairy_hit.json", "faceAttack": true, "fairies": [1, 4, 5], "arrive": 0.185, "interval": 0.022, "launch": [-2.5, -0.6, -0.5], "approach": [-2.0, -0.7, 0.5], "fan": 12.0, "damageKey": "normal2", "hitStop": 0.02, "shake": 0.02, "duration": 0.12, "finalEvents": [
-      {"type": "camera", "duration": 0.2, "shake": 0.06},
-      {"type": "effect", "effect": "Effects/hit_ring.json", "atTarget": true, "faceAttack": true, "rotation": [90, 0, 0]}
+    {"time": 0.0, "type": "fairy", "action": "strike", "effect": "Effects/FairyHit.json", "faceAttack": true, "fairies": [1, 4, 5], "arrive": 0.185, "interval": 0.022, "launch": [-2.5, -0.6, -0.5], "approach": [-2.0, -0.7, 0.5], "fan": 12.0, "damageKey": "normal2", "hitStop": 0.02, "shake": 0.02, "duration": 0.12, "finalEvents": [
+      {"type": "camera", "rumble": 0.15, "duration": 0.2, "shake": 0.06},
+      {"type": "effect", "effect": "Effects/HitRing.json", "atTarget": true, "faceAttack": true, "rotation": [90, 0, 0]}
     ]},
     {"time": 0.111, "type": "camera", "duration": 0.333, "distance": -0.3, "side": -0.3, "fov": -2.0}
   ],

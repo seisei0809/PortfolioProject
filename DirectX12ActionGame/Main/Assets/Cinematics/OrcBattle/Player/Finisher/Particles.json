@@ -1,0 +1,70 @@
+{
+  "burn": {
+    "flight": "Effects/Boss/Orc/Finisher/FinisherFlightBurn.json",
+    "impact": [
+      "Effects/Boss/Orc/Finisher/FinisherImpactBurnCore.json",
+      "Effects/Boss/Orc/Finisher/FinisherImpactBurnRays.json",
+      "Effects/Boss/Orc/Finisher/FinisherImpactBurnSparks.json"
+    ],
+    "barrage": "Effects/Boss/Orc/Finisher/FinisherBarrageBurn.json",
+    "gather": "Effects/Boss/Orc/Finisher/FinisherSphereFairyBurn.json",
+    "charge": [
+      "Effects/Boss/Orc/Finisher/FinisherSwarmBurnInner.json",
+      "Effects/Boss/Orc/Finisher/FinisherSwarmBurnMiddle.json",
+      "Effects/Boss/Orc/Finisher/FinisherSwarmBurnOuter.json",
+      "Effects/Boss/Orc/Finisher/FinisherSwarmBurnHalo.json"
+    ],
+    "absorption": "Effects/Boss/Orc/Finisher/FinisherAbsorbBurn.json"
+  },
+  "orb": {
+    "flight": "Effects/Boss/Orc/Finisher/FinisherFlightOrb.json",
+    "impact": [
+      "Effects/Boss/Orc/Finisher/FinisherImpactOrbCore.json",
+      "Effects/Boss/Orc/Finisher/FinisherImpactOrbRays.json",
+      "Effects/Boss/Orc/Finisher/FinisherImpactOrbSparks.json"
+    ],
+    "barrage": "Effects/Boss/Orc/Finisher/FinisherBarrageOrb.json",
+    "gather": "Effects/Boss/Orc/Finisher/FinisherSphereFairyOrb.json",
+    "charge": [
+      "Effects/Boss/Orc/Finisher/FinisherSwarmOrbInner.json",
+      "Effects/Boss/Orc/Finisher/FinisherSwarmOrbMiddle.json",
+      "Effects/Boss/Orc/Finisher/FinisherSwarmOrbOuter.json",
+      "Effects/Boss/Orc/Finisher/FinisherSwarmOrbHalo.json"
+    ],
+    "absorption": "Effects/Boss/Orc/Finisher/FinisherAbsorbOrb.json"
+  },
+  "void": {
+    "flight": "Effects/Boss/Orc/Finisher/FinisherFlightVoid.json",
+    "impact": [
+      "Effects/Boss/Orc/Finisher/FinisherImpactVoidCore.json",
+      "Effects/Boss/Orc/Finisher/FinisherImpactVoidRays.json",
+      "Effects/Boss/Orc/Finisher/FinisherImpactVoidSparks.json"
+    ],
+    "barrage": "Effects/Boss/Orc/Finisher/FinisherBarrageVoid.json",
+    "gather": "Effects/Boss/Orc/Finisher/FinisherSphereFairyVoid.json",
+    "charge": [
+      "Effects/Boss/Orc/Finisher/FinisherSwarmVoidInner.json",
+      "Effects/Boss/Orc/Finisher/FinisherSwarmVoidMiddle.json",
+      "Effects/Boss/Orc/Finisher/FinisherSwarmVoidOuter.json",
+      "Effects/Boss/Orc/Finisher/FinisherSwarmVoidHalo.json"
+    ],
+    "absorption": "Effects/Boss/Orc/Finisher/FinisherAbsorbVoid.json"
+  },
+  "flash": {
+    "flight": "Effects/Boss/Orc/Finisher/FinisherFlightFlash.json",
+    "impact": [
+      "Effects/Boss/Orc/Finisher/FinisherImpactFlashCore.json",
+      "Effects/Boss/Orc/Finisher/FinisherImpactFlashRays.json",
+      "Effects/Boss/Orc/Finisher/FinisherImpactFlashSparks.json"
+    ],
+    "barrage": "Effects/Boss/Orc/Finisher/FinisherBarrageFlash.json",
+    "gather": "Effects/Boss/Orc/Finisher/FinisherSphereFairyFlash.json",
+    "charge": [
+      "Effects/Boss/Orc/Finisher/FinisherSwarmFlashInner.json",
+      "Effects/Boss/Orc/Finisher/FinisherSwarmFlashMiddle.json",
+      "Effects/Boss/Orc/Finisher/FinisherSwarmFlashOuter.json",
+      "Effects/Boss/Orc/Finisher/FinisherSwarmFlashHalo.json"
+    ],
+    "absorption": "Effects/Boss/Orc/Finisher/FinisherAbsorbFlash.json"
+  }
+}

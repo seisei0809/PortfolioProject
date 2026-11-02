@@ -500,6 +500,7 @@ DirectX12ActionGame/DirectX12ActionGame/asset/Audio/BGM/譏ｼ荳九′繧頑ｰ
 *.glb
 *.gltf
 *.dae
+*.pptx
 
 # Binary runtime resources stay local. Keep JSON, HLSL and maintained tools tracked.
 /base-asset/

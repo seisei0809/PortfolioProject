@@ -58,7 +58,7 @@ void TimeManager::SetFixedDeltaTime(double fixedDeltaTime) {
 
 	if (!std::isfinite(fixedDeltaTime) || fixedDeltaTime <= 0.0) {
 
-		throw std::invalid_argument("Fixed delta time must be finite and greater than zero.");
+		throw std::invalid_argument("固定更新の時間幅には正の有限値を指定してください。");
 
 	}
 	s_fixedDeltaTime = fixedDeltaTime;

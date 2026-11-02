@@ -1,0 +1,117 @@
+{
+  "AttackState": {
+    "displayName": "Attack {0}",
+    "expression": "attack",
+    "priority": 10
+  },
+  "HeavyAttackState": {
+    "displayName": "Heavy {0}",
+    "expression": "shout",
+    "priority": 10,
+    "variants": {
+      "WindUp": {
+        "displayName": "Heavy {0}",
+        "expression": "strain",
+        "priority": 10
+      },
+      "Hold": {
+        "displayName": "Heavy {0}",
+        "expression": "strain",
+        "priority": 10
+      }
+    }
+  },
+  "DodgeState": {
+    "displayName": "Dodge",
+    "expression": "focus",
+    "priority": 10
+  },
+  "JustDodgeState": {
+    "displayName": "Just Dodge",
+    "expression": "smirk",
+    "priority": 10
+  },
+  "PlayerLocomotionState": {
+    "displayName": "Move",
+    "expression": "neutral",
+    "priority": 0,
+    "variants": {
+      "Run": {
+        "displayName": "Move",
+        "expression": "focus",
+        "priority": 0
+      }
+    }
+  },
+  "PlayerAirState": {
+    "displayName": "Air",
+    "expression": "lift",
+    "priority": 5,
+    "variants": {
+      "Start": {
+        "displayName": "Start",
+        "expression": "lift",
+        "priority": 5
+      },
+      "Air": {
+        "displayName": "Air",
+        "expression": "lift",
+        "priority": 5
+      },
+      "Double": {
+        "displayName": "Double",
+        "expression": "lift",
+        "priority": 5
+      },
+      "Land": {
+        "displayName": "Land",
+        "expression": "neutral",
+        "priority": 5
+      }
+    }
+  },
+  "PlayerDeadState": {
+    "displayName": "Down",
+    "expression": "down",
+    "priority": 30,
+    "variants": {
+      "Finished": {
+        "displayName": "Down",
+        "expression": "down",
+        "priority": 30
+      }
+    }
+  },
+  "PlayerHitState": {
+    "displayName": "Hit",
+    "expression": "pain",
+    "priority": 30
+  },
+  "PlayerRideState": {
+    "displayName": "Ride",
+    "expression": "grin",
+    "priority": 20
+  },
+  "PlayerOrbState": {
+    "displayName": "Orb",
+    "expression": "strain",
+    "priority": 20,
+    "variants": {
+      "Throwing": {
+        "displayName": "Orb",
+        "expression": "shout",
+        "priority": 20
+      }
+    }
+  },
+  "PlayerBurnState": {
+    "displayName": "Burn",
+    "expression": "smirk",
+    "priority": 20
+  },
+  "PlayerBlackHoleState": {
+    "displayName": "BlackHole",
+    "expression": "cool",
+    "priority": 20
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "attacks": {
+    "normal1": {
+      "total": 16
+    },
+    "normal2": {
+      "total": 18
+    },
+    "normal3": {
+      "total": 43
+    },
+    "heavy1": {
+      "total": 22
+    },
+    "heavy2": {
+      "total": 26
+    }
+  }
+}

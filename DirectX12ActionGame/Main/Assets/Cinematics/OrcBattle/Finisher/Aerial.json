@@ -1,0 +1,39 @@
+{
+  "timing": {
+    "$ref": "Cinematics/OrcBattle/Finisher/Timing.json"
+  },
+  "motion": {
+    "$ref": "Cinematics/OrcBattle/Finisher/Motion.json"
+  },
+  "opening": {
+    "$ref": "Cinematics/OrcBattle/Finisher/Opening.json"
+  },
+  "clips": {
+    "$ref": "Cinematics/OrcBattle/Finisher/Clips.json"
+  },
+  "rightHandBone": "CH_Hand_R",
+  "palmOffset": 0.05,
+  "releaseExpression": "shout",
+  "chargeExpression": "shout",
+  "promptOffset": [
+    400,
+    180
+  ],
+  "shots": {
+    "$ref": "Cinematics/OrcBattle/Finisher/Shots.json"
+  },
+  "impactScale": 1.5,
+  "particles": {
+    "$ref": "Cinematics/OrcBattle/Player/Finisher/Particles.json"
+  },
+  "barrage": {
+    "$ref": "Cinematics/OrcBattle/Finisher/Barrage.json"
+  },
+  "absorption": {
+    "$ref": "Cinematics/OrcBattle/Finisher/Absorption.json"
+  },
+  "orb": {
+    "$ref": "Cinematics/OrcBattle/Finisher/Orb.json"
+  },
+  "victoryTimeline": "Timelines/Player/Victory.timeline.json"
+}

@@ -1,0 +1,29 @@
+[
+  {
+    "$ref": "Characters/OrcBoss/Attacks/Sweep.json"
+  },
+  {
+    "$ref": "Characters/OrcBoss/Attacks/Overhead.json"
+  },
+  {
+    "$ref": "Characters/OrcBoss/Attacks/Combo.json"
+  },
+  {
+    "$ref": "Characters/OrcBoss/Attacks/Spin.json"
+  },
+  {
+    "$ref": "Characters/OrcBoss/Attacks/Stomp.json"
+  },
+  {
+    "$ref": "Characters/OrcBoss/Attacks/Burst.json"
+  },
+  {
+    "$ref": "Characters/OrcBoss/Attacks/Charge.json"
+  },
+  {
+    "$ref": "Characters/OrcBoss/Attacks/Leap.json"
+  },
+  {
+    "$ref": "Characters/OrcBoss/Attacks/FlyingSlash.json"
+  }
+]

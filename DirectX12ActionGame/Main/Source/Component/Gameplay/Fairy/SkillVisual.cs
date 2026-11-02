@@ -39,6 +39,22 @@ public sealed class SkillVisual : Component, IAssetPreparation {
     /// 現在の表示位置を取得する。
     /// </summary>
     public Vector3 Position => GameObject.Transform.GetPosition();
+
+    /// <summary>
+    /// 作成元の表示プールの識別子を開始前に接続する。
+    /// </summary>
+    /// <param name="value">用途を表すグループ</param>
+    internal void Configure(string value) {
+
+        if (IsRuntimeStarted) {
+
+            throw new InvalidOperationException("SkillVisualの設定はStartより前に行ってください。");
+
+        }
+        ArgumentException.ThrowIfNullOrWhiteSpace(value);
+        group = value;
+
+    }
     /// <summary>
     /// 参照を解決する。
     /// </summary>
@@ -46,11 +62,11 @@ public sealed class SkillVisual : Component, IAssetPreparation {
 
         if (string.IsNullOrWhiteSpace(group)) {
 
-            throw new InvalidDataException("SkillVisual.group must not be empty.");
+            throw new InvalidDataException("SkillVisual.groupは空にできません。");
 
         }
 
-        _emitter = GameObject.RequireComponent<ParticleEmitter>("SkillVisual requires a ParticleEmitter on the same GameObject.");
+        _emitter = GameObject.RequireComponent<ParticleEmitter>("SkillVisualと同じGameObjectへParticleEmitterを付けてください。");
         Scene.GetComponents<AssetPreloader>().FirstOrDefault()?.RegisterPreparation(this);
 
     }

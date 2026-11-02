@@ -9,7 +9,7 @@ namespace {
 /// </summary>
 /// <param name="deviceName">切替先Audio Device名</param>
 /// <returns>取得したAudio Device Display Nameを返す。</returns>
-std::string GetAudioDeviceDisplayName(const std::string& deviceName) {
+std::string GetAudioDeviceDisplayName(const std::string &deviceName) {
 
 	constexpr std::string_view OpenAlDevicePrefix = "OpenAL Soft on ";
 	std::string_view displayName = deviceName;
@@ -21,12 +21,9 @@ std::string GetAudioDeviceDisplayName(const std::string& deviceName) {
 
 	const size_t parenthesisStart = displayName.find('(');
 	const size_t parenthesisEnd = displayName.rfind(')');
-	if (parenthesisStart != std::string_view::npos &&
-		parenthesisEnd > parenthesisStart) {
+	if (parenthesisStart != std::string_view::npos && parenthesisEnd > parenthesisStart) {
 
-		displayName = displayName.substr(
-			parenthesisStart + 1,
-			parenthesisEnd - parenthesisStart - 1);
+		displayName = displayName.substr(parenthesisStart + 1, parenthesisEnd - parenthesisStart - 1);
 
 	}
 
@@ -34,21 +31,17 @@ std::string GetAudioDeviceDisplayName(const std::string& deviceName) {
 
 }
 
-}
+} // namespace
 
 /// <summary>
 /// Dear ImGui Win32 BackendへWindow Messageを転送する。
 /// </summary>
 /// <param name="hwnd">描画対象Win32 WindowのHWND</param>
-/// <param name="message">Win32 Message ID</param>
+/// <param name="message">Win32のメッセージ識別子</param>
 /// <param name="wparam">Win32 MessageのWPARAM</param>
 /// <param name="lparam">Win32 MessageのLPARAM</param>
 /// <returns>ImGuiがWindow Messageを処理した結果を返す。</returns>
-extern IMGUI_IMPL_API LRESULT ImGui_ImplWin32_WndProcHandler(
-	HWND hwnd,
-	UINT message,
-	WPARAM wparam,
-	LPARAM lparam);
+extern IMGUI_IMPL_API LRESULT ImGui_ImplWin32_WndProcHandler(HWND hwnd, UINT message, WPARAM wparam, LPARAM lparam);
 /// <summary>
 /// 使用するResourceと初期状態を構築する。
 /// </summary>
@@ -57,41 +50,35 @@ extern IMGUI_IMPL_API LRESULT ImGui_ImplWin32_WndProcHandler(
 /// <param name="commandQueue">GPU CommandをSubmitするDirect Command Queue</param>
 /// <param name="frameBufferCount">frameBufferの要素数</param>
 /// <param name="renderTargetFormat">Render TargetのDXGI_FORMAT</param>
-void DebugUi::Initialize(
-	HWND hwnd,
-	ID3D12Device* device,
-	ID3D12CommandQueue* commandQueue,
-	UINT frameBufferCount,
-	DXGI_FORMAT renderTargetFormat) {
+void DebugUi::Initialize(HWND hwnd, ID3D12Device *device, ID3D12CommandQueue *commandQueue, UINT frameBufferCount,
+                         DXGI_FORMAT renderTargetFormat) {
 
 	D3D12_DESCRIPTOR_HEAP_DESC heapDesc{};
 	heapDesc.Type = D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV;
 	heapDesc.NumDescriptors = DescriptorCount;
 	heapDesc.Flags = D3D12_DESCRIPTOR_HEAP_FLAG_SHADER_VISIBLE;
-	const HRESULT createHeapResult =
-		device->CreateDescriptorHeap(&heapDesc, IID_PPV_ARGS(&m_srvHeap));
+	const HRESULT createHeapResult = device->CreateDescriptorHeap(&heapDesc, IID_PPV_ARGS(&m_srvHeap));
 	if (FAILED(createHeapResult)) {
 
-		throw std::runtime_error("CreateDescriptorHeap DebugUi SRV failed.");
+		throw std::runtime_error("デバッグUI用SRVのCreateDescriptorHeapに失敗しました。");
 
 	}
-	m_descriptorSize = device->GetDescriptorHandleIncrementSize(
-		D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV);
+	m_descriptorSize = device->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV);
 
 	IMGUI_CHECKVERSION();
 	ImGui::CreateContext();
-	ImGuiIO& io = ImGui::GetIO();
+	ImGuiIO &io = ImGui::GetIO();
 	io.IniFilename = nullptr;
 
 	ImGui::StyleColorsDark();
-	ImGuiStyle& style = ImGui::GetStyle();
+	ImGuiStyle &style = ImGui::GetStyle();
 	style.WindowRounding = 4.0f;
 	style.FrameRounding = 3.0f;
 
 	if (!ImGui_ImplWin32_Init(hwnd)) {
 
 		ImGui::DestroyContext();
-		throw std::runtime_error("ImGui Win32 initialization failed.");
+		throw std::runtime_error("ImGuiのWin32初期化に失敗しました。");
 
 	}
 
@@ -109,7 +96,7 @@ void DebugUi::Initialize(
 
 		ImGui_ImplWin32_Shutdown();
 		ImGui::DestroyContext();
-		throw std::runtime_error("ImGui DirectX12 initialization failed.");
+		throw std::runtime_error("ImGuiのDirectX12初期化に失敗しました。");
 
 	}
 
@@ -139,7 +126,7 @@ void DebugUi::BeginFrame() {
 /// </summary>
 /// <param name="frameData">frameへ適用するData</param>
 /// <param name="controls">Dear ImGuiへ表示・更新するDebug Control集合</param>
-void DebugUi::Build(const DebugUiFrameData& frameData, DebugUiControls& controls) {
+void DebugUi::Build(const DebugUiFrameData &frameData, DebugUiControls &controls) {
 
 	if (!m_initialized) {
 
@@ -148,17 +135,13 @@ void DebugUi::Build(const DebugUiFrameData& frameData, DebugUiControls& controls
 	}
 
 	m_refreshElapsedSeconds += frameData.frameTimeMilliseconds * 0.001f;
-	if (!m_hasDisplayFrameData ||
-		m_refreshElapsedSeconds >= m_refreshIntervalSeconds) {
+	if (!m_hasDisplayFrameData || m_refreshElapsedSeconds >= m_refreshIntervalSeconds) {
 
 		m_displayFrameData = frameData;
 		m_refreshElapsedSeconds = 0.0f;
 		m_hasDisplayFrameData = true;
 
-		std::rotate(
-			m_frameTimeHistory.begin(),
-			m_frameTimeHistory.begin() + 1,
-			m_frameTimeHistory.end());
+		std::rotate(m_frameTimeHistory.begin(), m_frameTimeHistory.begin() + 1, m_frameTimeHistory.end());
 		m_frameTimeHistory.back() = frameData.frameTimeMilliseconds;
 
 	}
@@ -185,87 +168,54 @@ void DebugUi::Build(const DebugUiFrameData& frameData, DebugUiControls& controls
 	ImGui::Text("FPS                 %.1f", m_displayFrameData.fps);
 	ImGui::Text("Frame Time          %.2f ms", m_displayFrameData.frameTimeMilliseconds);
 	ImGui::SetNextItemWidth(100.0f);
-	if (ImGui::InputFloat(
-		"Refresh interval",
-		&m_refreshIntervalSeconds,
-		0.1f,
-		0.5f,
-		"%.1f s")) {
+	if (ImGui::InputFloat("Refresh interval", &m_refreshIntervalSeconds, 0.1f, 0.5f, "%.1f s")) {
 
-		m_refreshIntervalSeconds = std::clamp(
-			m_refreshIntervalSeconds,
-			0.1f,
-			5.0f);
+		m_refreshIntervalSeconds = std::clamp(m_refreshIntervalSeconds, 0.1f, 5.0f);
 
 	}
 
-	const float historyMaximum = std::max(
-		33.3f,
-		*std::max_element(m_frameTimeHistory.begin(), m_frameTimeHistory.end()));
-	ImGui::PlotLines(
-		"##FrameTime",
-		m_frameTimeHistory.data(),
-		static_cast<int>(m_frameTimeHistory.size()),
-		0,
-		nullptr,
-		0.0f,
-		historyMaximum,
-		ImVec2(-1.0f, 80.0f));
+	const float historyMaximum =
+	    std::max(33.3f, *std::max_element(m_frameTimeHistory.begin(), m_frameTimeHistory.end()));
+	ImGui::PlotLines("##FrameTime", m_frameTimeHistory.data(), static_cast<int>(m_frameTimeHistory.size()), 0, nullptr,
+	                 0.0f, historyMaximum, ImVec2(-1.0f, 80.0f));
 
 	if (ImGui::CollapsingHeader("Audio", ImGuiTreeNodeFlags_DefaultOpen)) {
 
-		const std::string currentDeviceName =
-			frameData.currentAudioOutputDeviceName != nullptr
-			? GetAudioDeviceDisplayName(
-				*frameData.currentAudioOutputDeviceName)
-			: "Unknown";
-		const std::string defaultDeviceName =
-			frameData.defaultAudioOutputDeviceName != nullptr
-			? GetAudioDeviceDisplayName(
-				*frameData.defaultAudioOutputDeviceName)
-			: "Unknown";
+		const std::string currentDeviceName = frameData.currentAudioOutputDeviceName != nullptr
+		                                          ? GetAudioDeviceDisplayName(*frameData.currentAudioOutputDeviceName)
+		                                          : "Unknown";
+		const std::string defaultDeviceName = frameData.defaultAudioOutputDeviceName != nullptr
+		                                          ? GetAudioDeviceDisplayName(*frameData.defaultAudioOutputDeviceName)
+		                                          : "Unknown";
 		ImGui::TextWrapped("Current Output: %s", currentDeviceName.c_str());
 		ImGui::TextWrapped("System Default: %s", defaultDeviceName.c_str());
 
-		const std::vector<std::string>* outputDeviceNames =
-			frameData.audioOutputDeviceNames;
-		const int outputDeviceCount = outputDeviceNames != nullptr
-			? static_cast<int>(outputDeviceNames->size())
-			: 0;
-		controls.selectedAudioOutputDeviceIndex = std::clamp(
-			controls.selectedAudioOutputDeviceIndex,
-			0,
-			outputDeviceCount);
+		const std::vector<std::string> *outputDeviceNames = frameData.audioOutputDeviceNames;
+		const int outputDeviceCount = outputDeviceNames != nullptr ? static_cast<int>(outputDeviceNames->size()) : 0;
+		controls.selectedAudioOutputDeviceIndex =
+		    std::clamp(controls.selectedAudioOutputDeviceIndex, 0, outputDeviceCount);
 		std::string selectedDeviceName = "System Default";
-		if (controls.selectedAudioOutputDeviceIndex > 0 &&
-			outputDeviceNames != nullptr) {
+		if (controls.selectedAudioOutputDeviceIndex > 0 && outputDeviceNames != nullptr) {
 
 			selectedDeviceName = GetAudioDeviceDisplayName(
-				(*outputDeviceNames)[static_cast<size_t>(
-					controls.selectedAudioOutputDeviceIndex - 1)]);
+			    (*outputDeviceNames)[static_cast<size_t>(controls.selectedAudioOutputDeviceIndex - 1)]);
 
 		}
 
 		if (ImGui::BeginCombo("Output Device", selectedDeviceName.c_str())) {
 
-			const bool defaultSelected =
-				controls.selectedAudioOutputDeviceIndex == 0;
+			const bool defaultSelected = controls.selectedAudioOutputDeviceIndex == 0;
 			if (ImGui::Selectable("System Default", defaultSelected)) {
 
 				controls.selectedAudioOutputDeviceIndex = 0;
 
 			}
-			for (int deviceIndex = 0;
-				deviceIndex < outputDeviceCount;
-				++deviceIndex) {
+			for (int deviceIndex = 0; deviceIndex < outputDeviceCount; ++deviceIndex) {
 
-				const bool selected =
-					controls.selectedAudioOutputDeviceIndex == deviceIndex + 1;
-				const std::string deviceDisplayName = GetAudioDeviceDisplayName(
-					(*outputDeviceNames)[static_cast<size_t>(deviceIndex)]);
-				if (ImGui::Selectable(
-					deviceDisplayName.c_str(),
-					selected)) {
+				const bool selected = controls.selectedAudioOutputDeviceIndex == deviceIndex + 1;
+				const std::string deviceDisplayName =
+				    GetAudioDeviceDisplayName((*outputDeviceNames)[static_cast<size_t>(deviceIndex)]);
+				if (ImGui::Selectable(deviceDisplayName.c_str(), selected)) {
 
 					controls.selectedAudioOutputDeviceIndex = deviceIndex + 1;
 
@@ -276,17 +226,17 @@ void DebugUi::Build(const DebugUiFrameData& frameData, DebugUiControls& controls
 
 		}
 
-		}
+	}
 
 	if (ImGui::CollapsingHeader("Startup", ImGuiTreeNodeFlags_DefaultOpen)) {
 
 		ImGui::Text("Total               %.2f ms", m_displayFrameData.startupTimeMilliseconds);
 		if (m_displayFrameData.startupTimings != nullptr &&
-			ImGui::BeginTable("StartupTimings", 2, ImGuiTableFlags_BordersInnerH)) {
+		    ImGui::BeginTable("StartupTimings", 2, ImGuiTableFlags_BordersInnerH)) {
 
 			ImGui::TableSetupColumn("Step", ImGuiTableColumnFlags_WidthStretch);
 			ImGui::TableSetupColumn("Time", ImGuiTableColumnFlags_WidthFixed, 90.0f);
-			for (const StartupTiming& timing : *m_displayFrameData.startupTimings) {
+			for (const StartupTiming &timing : *m_displayFrameData.startupTimings) {
 
 				ImGui::TableNextRow();
 				ImGui::TableSetColumnIndex(0);
@@ -320,7 +270,7 @@ void DebugUi::Build(const DebugUiFrameData& frameData, DebugUiControls& controls
 /// 現在の描画状態をCommandへ反映する。
 /// </summary>
 /// <param name="commandList">Commandを記録するID3D12GraphicsCommandList</param>
-void DebugUi::Render(ID3D12GraphicsCommandList* commandList) {
+void DebugUi::Render(ID3D12GraphicsCommandList *commandList) {
 
 	if (!m_initialized) {
 
@@ -335,7 +285,7 @@ void DebugUi::Render(ID3D12GraphicsCommandList* commandList) {
 
 	}
 
-	ID3D12DescriptorHeap* descriptorHeaps[] = { m_srvHeap.Get() };
+	ID3D12DescriptorHeap *descriptorHeaps[] = {m_srvHeap.Get()};
 	commandList->SetDescriptorHeaps(1, descriptorHeaps);
 	ImGui_ImplDX12_RenderDrawData(ImGui::GetDrawData(), commandList);
 
@@ -374,7 +324,7 @@ void DebugUi::ToggleVisibility() {
 /// Debug UIが現在表示中か返す。
 /// </summary>
 /// <returns>表示中ならtrue</returns>
-bool DebugUi::IsVisible() const{
+bool DebugUi::IsVisible() const {
 
 	return m_initialized && m_visible;
 
@@ -384,7 +334,7 @@ bool DebugUi::IsVisible() const{
 /// Dear ImGuiがKeyboard入力をCapture中か返す。
 /// </summary>
 /// <returns>条件を満たす場合はtrueを返す。</returns>
-bool DebugUi::WantsKeyboard() const{
+bool DebugUi::WantsKeyboard() const {
 
 	return m_initialized && ImGui::GetIO().WantCaptureKeyboard;
 
@@ -394,15 +344,11 @@ bool DebugUi::WantsKeyboard() const{
 /// Win32 MessageをInput / Close処理へ振り分け、処理済みか返す。
 /// </summary>
 /// <param name="hwnd">描画対象Win32 WindowのHWND</param>
-/// <param name="message">Win32 Message ID</param>
+/// <param name="message">Win32のメッセージ識別子</param>
 /// <param name="wparam">Win32 MessageのWPARAM</param>
 /// <param name="lparam">Win32 MessageのLPARAM</param>
 /// <returns>条件を満たす場合はtrueを返す。</returns>
-bool DebugUi::HandleWindowMessage(
-	HWND hwnd,
-	UINT message,
-	WPARAM wparam,
-	LPARAM lparam) {
+bool DebugUi::HandleWindowMessage(HWND hwnd, UINT message, WPARAM wparam, LPARAM lparam) {
 
 	if (ImGui::GetCurrentContext() == nullptr) {
 
@@ -420,12 +366,10 @@ bool DebugUi::HandleWindowMessage(
 /// <param name="initInfo">Dear ImGui DirectX12初期化情報</param>
 /// <param name="cpuHandle">操作対象cpuのOpaque Handle</param>
 /// <param name="gpuHandle">操作対象gpuのOpaque Handle</param>
-void DebugUi::AllocateSrvDescriptor(
-	ImGui_ImplDX12_InitInfo* initInfo,
-	D3D12_CPU_DESCRIPTOR_HANDLE* cpuHandle,
-	D3D12_GPU_DESCRIPTOR_HANDLE* gpuHandle) {
+void DebugUi::AllocateSrvDescriptor(ImGui_ImplDX12_InitInfo *initInfo, D3D12_CPU_DESCRIPTOR_HANDLE *cpuHandle,
+                                    D3D12_GPU_DESCRIPTOR_HANDLE *gpuHandle) {
 
-	DebugUi* debugUi = static_cast<DebugUi*>(initInfo->UserData);
+	DebugUi *debugUi = static_cast<DebugUi *>(initInfo->UserData);
 	for (UINT descriptorIndex = 0; descriptorIndex < DescriptorCount; ++descriptorIndex) {
 
 		if (debugUi->m_descriptorUsed[descriptorIndex]) {
@@ -443,7 +387,7 @@ void DebugUi::AllocateSrvDescriptor(
 
 	}
 
-	throw std::runtime_error("ImGui descriptor heap is full.");
+	throw std::runtime_error("ImGuiのディスクリプターヒープがいっぱいです。");
 
 }
 
@@ -453,14 +397,11 @@ void DebugUi::AllocateSrvDescriptor(
 /// <param name="initInfo">Dear ImGui DirectX12初期化情報</param>
 /// <param name="cpuHandle">操作対象cpuのOpaque Handle</param>
 /// <param name="D3D12_GPU_DESCRIPTOR_HANDLE">Shaderから参照するGPU Descriptor Handle</param>
-void DebugUi::FreeSrvDescriptor(
-	ImGui_ImplDX12_InitInfo* initInfo,
-	D3D12_CPU_DESCRIPTOR_HANDLE cpuHandle,
-	D3D12_GPU_DESCRIPTOR_HANDLE) {
+void DebugUi::FreeSrvDescriptor(ImGui_ImplDX12_InitInfo *initInfo, D3D12_CPU_DESCRIPTOR_HANDLE cpuHandle,
+                                D3D12_GPU_DESCRIPTOR_HANDLE) {
 
-	DebugUi* debugUi = static_cast<DebugUi*>(initInfo->UserData);
-	const D3D12_CPU_DESCRIPTOR_HANDLE heapStart =
-		debugUi->m_srvHeap->GetCPUDescriptorHandleForHeapStart();
+	DebugUi *debugUi = static_cast<DebugUi *>(initInfo->UserData);
+	const D3D12_CPU_DESCRIPTOR_HANDLE heapStart = debugUi->m_srvHeap->GetCPUDescriptorHandleForHeapStart();
 	if (cpuHandle.ptr < heapStart.ptr || debugUi->m_descriptorSize == 0) {
 
 		return;

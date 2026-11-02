@@ -19,17 +19,17 @@ public sealed class BossClashLight : Component {
     /// <summary>
     /// OnStart時に解決した表示部品をまとめて保持する。
     /// </summary>
-    private ClashLightBound? _bound;
+    private BossClashLightBindings? _bound;
 
     /// <summary>
     /// 接点と照明の参照を検証する。
     /// </summary>
     public override void Start() {
 
-        BossController bossController = boss.RequireComponent<BossController>("BossClashLight.boss requires BossController.");
-        PointLight light = GameObject.RequireComponent<PointLight>("BossClashLight requires PointLight.");
+        BossController bossController = boss.RequireComponent<BossController>("BossClashLight.bossにはBossControllerが必要です。");
+        PointLight light = GameObject.RequireComponent<PointLight>("BossClashLightにはPointLightが必要です。");
         light.Enabled = false;
-        _bound = new ClashLightBound { Boss = bossController, Light = light };
+        _bound = new BossClashLightBindings { Boss = bossController, Light = light };
 
     }
     /// <summary>
@@ -66,22 +66,6 @@ public sealed class BossClashLight : Component {
             bound.Light.Enabled = false;
 
         }
-
-    }
-
-    /// <summary>
-    /// OnStart時に解決したボスと照明をまとめる。
-    /// </summary>
-    private sealed class ClashLightBound {
-
-        /// <summary>
-        /// 接点を持つボスを取得する。
-        /// </summary>
-        internal required BossController Boss { get; init; }
-        /// <summary>
-        /// 押し合い中だけ点ける照明を取得する。
-        /// </summary>
-        internal required PointLight Light { get; init; }
 
     }
 

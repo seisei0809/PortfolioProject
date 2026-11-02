@@ -1,0 +1,47 @@
+{
+  "distance": 8,
+  "height": 0.5,
+  "orbitDegrees": 28,
+  "orbitSpeed": 0.5,
+  "fieldOfView": 45,
+  "shake": 0.1,
+  "sharpness": 6,
+  "shotSeconds": 3.0,
+  "sequence": [
+    "orbit",
+    "bossFace",
+    "contactClose",
+    "playerFace",
+    "wide",
+    "contactClose"
+  ],
+  "resultShot": "wide",
+  "shots": {
+    "contactClose": {
+      "distance": 6,
+      "side": 0.6,
+      "height": -0.4,
+      "fieldOfView": 40
+    },
+    "bossFace": {
+      "distance": 7,
+      "side": 3.5,
+      "height": 0.8,
+      "fieldOfView": 28
+    },
+    "playerFace": {
+      "distance": 3.2,
+      "side": 2.0,
+      "height": -0.3,
+      "fieldOfView": 28
+    },
+    "wide": {
+      "distance": 9,
+      "side": 1.5,
+      "height": 1.8,
+      "fieldOfView": 42
+    }
+  },
+  "wallMargin": 1.5,
+  "shakeFrequency": 18
+}

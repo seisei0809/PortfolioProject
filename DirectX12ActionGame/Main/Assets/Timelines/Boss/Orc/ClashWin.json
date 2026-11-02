@@ -1,0 +1,54 @@
+{
+  "name": "BossClashWin",
+  "animation": "ClashWin",
+  "duration": 1.5333,
+  "windows": [],
+  "events": [
+    {
+      "type": "effekseer",
+      "time": 0.3,
+      "effect": "Effekseer/Boss/Orc/boss_clash_burst.efkefc",
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "faceAttack": true,
+      "scale": 0.8,
+      "bone": "BossAxeHead"
+    },
+    {
+      "type": "camera",
+      "time": 0.3,
+      "duration": 0.6,
+      "shake": 0.4
+    },
+    {
+      "type": "strike",
+      "time": 0.3,
+      "shape": "circle",
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "duration": 0.15,
+      "damageKey": "clashFail",
+      "knockback": 9,
+      "hitStop": 0.1,
+      "maxHeight": 4.5,
+      "stagger": 0.6,
+      "radius": 11,
+      "finalEvents": [
+        {
+          "type": "camera",
+          "time": 0,
+          "duration": 0.35,
+          "shake": 0.4
+        }
+      ],
+      "telegraphSeconds": 0.25,
+      "lockDirectionAt": 0.3
+    }
+  ]
+}

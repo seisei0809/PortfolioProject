@@ -1,0 +1,23 @@
+{
+  "crouchFrontDistance": 1.4,
+  "crouchSideOffset": 0.25,
+  "crouchEyeHeight": 0.45,
+  "crouchLookHeight": 1.15,
+  "crouchFieldOfViewStart": 38,
+  "crouchFieldOfViewEnd": 30,
+  "crouchHideBoss": true,
+  "launchDistance": 2.8,
+  "launchBackOffset": 1.2,
+  "launchHeightOffset": -0.8,
+  "launchLookBlend": 0.3,
+  "launchFollowSharpness": 12,
+  "launchFieldOfView": 60,
+  "impactFovPunch": 8,
+  "impactFovPunchSeconds": 0.25,
+  "releaseYawDegrees": -120,
+  "releaseHoldSeconds": 0.7,
+  "releasePullSeconds": 1.0,
+  "pullDistance": 6.0,
+  "pullHeightOffset": 0.5,
+  "pullFieldOfView": 50
+}

@@ -12,10 +12,7 @@
 /// <param name="configPath">Model設定AssetのPath</param>
 /// <param name="useSkinning">Skinning機能を有効にする場合はtrue</param>
 /// <param name="useMorphTargets">MorphTargets機能を有効にする場合はtrue</param>
-void PreparedAssetCache::PrepareModel(
-	const std::filesystem::path& configPath,
-	bool useSkinning,
-	bool useMorphTargets) {
+void PreparedAssetCache::PrepareModel(const std::filesystem::path &configPath, bool useSkinning, bool useMorphTargets) {
 
 	ModelLoadSettings settings = ModelLoader::LoadModelConfig(configPath);
 	ModelLoader::ApplyRuntimeImportOptions(settings, useSkinning, useMorphTargets);
@@ -31,7 +28,7 @@ void PreparedAssetCache::PrepareModel(
 	}
 
 	auto meshData = std::make_shared<MeshData>(ModelLoader::LoadModel(settings));
-	for (const Material& material : meshData->materials) {
+	for (const Material &material : meshData->materials) {
 
 		PrepareTexture(material.baseTexturePath);
 		PrepareTexture(material.shadowTexturePath);
@@ -50,7 +47,7 @@ void PreparedAssetCache::PrepareModel(
 /// Textureを事前準備する。
 /// </summary>
 /// <param name="texturePath">Texture AssetのPath</param>
-void PreparedAssetCache::PrepareTexture(const std::filesystem::path& texturePath) {
+void PreparedAssetCache::PrepareTexture(const std::filesystem::path &texturePath) {
 
 	if (texturePath.empty()) {
 
@@ -80,7 +77,7 @@ void PreparedAssetCache::PrepareTexture(const std::filesystem::path& texturePath
 /// Fontを事前準備する。
 /// </summary>
 /// <param name="fontData">Font生成に使用する設定Data</param>
-void PreparedAssetCache::PrepareFont(const CoreFontCreateData& fontData) {
+void PreparedAssetCache::PrepareFont(const CoreFontCreateData &fontData) {
 
 	ValidateFontCreateData(fontData);
 	const std::string cacheKey = BuildFontCacheKey(fontData);
@@ -95,15 +92,10 @@ void PreparedAssetCache::PrepareFont(const CoreFontCreateData& fontData) {
 
 	}
 
-	const std::filesystem::path fontPath =
-		CoreUtilities::Utf8ToWideString(fontData.fontAssetPathUtf8);
-	auto font = std::make_shared<SdfFont>(CreateSdfFont(
-		fontPath,
-		fontData.sourcePixelHeight,
-		fontData.registeredCharactersUtf8,
-		fontData.atlasWidth,
-		fontData.atlasHeight,
-		fontData.glyphPadding));
+	const std::filesystem::path fontPath = CoreUtilities::Utf8ToWideString(fontData.fontAssetPathUtf8);
+	auto font =
+	    std::make_shared<SdfFont>(CreateSdfFont(fontPath, fontData.sourcePixelHeight, fontData.registeredCharactersUtf8,
+	                                            fontData.atlasWidth, fontData.atlasHeight, fontData.glyphPadding));
 
 	std::scoped_lock lock(m_mutex);
 	m_fonts.emplace(cacheKey, std::move(font));
@@ -115,7 +107,7 @@ void PreparedAssetCache::PrepareFont(const CoreFontCreateData& fontData) {
 /// </summary>
 /// <param name="modelKey">Prepared / GPU Model Cacheを識別するKey</param>
 /// <returns>検索したModelを返す。</returns>
-std::shared_ptr<const MeshData> PreparedAssetCache::FindModel(const std::string& modelKey) const{
+std::shared_ptr<const MeshData> PreparedAssetCache::FindModel(const std::string &modelKey) const {
 
 	std::scoped_lock lock(m_mutex);
 	const auto iterator = m_models.find(modelKey);
@@ -128,8 +120,7 @@ std::shared_ptr<const MeshData> PreparedAssetCache::FindModel(const std::string&
 /// </summary>
 /// <param name="texturePath">Texture AssetのPath</param>
 /// <returns>検索したImageを返す。</returns>
-std::shared_ptr<const ImageData> PreparedAssetCache::FindImage(
-	const std::filesystem::path& texturePath) const{
+std::shared_ptr<const ImageData> PreparedAssetCache::FindImage(const std::filesystem::path &texturePath) const {
 
 	const std::wstring cacheKey = texturePath.lexically_normal().wstring();
 	std::scoped_lock lock(m_mutex);
@@ -143,7 +134,7 @@ std::shared_ptr<const ImageData> PreparedAssetCache::FindImage(
 /// </summary>
 /// <param name="fontData">Font生成に使用する設定Data</param>
 /// <returns>取得したFontを返す。</returns>
-std::shared_ptr<const SdfFont> PreparedAssetCache::GetFont(const CoreFontCreateData& fontData) {
+std::shared_ptr<const SdfFont> PreparedAssetCache::GetFont(const CoreFontCreateData &fontData) {
 
 	ValidateFontCreateData(fontData);
 	const std::string cacheKey = BuildFontCacheKey(fontData);
@@ -169,22 +160,15 @@ std::shared_ptr<const SdfFont> PreparedAssetCache::GetFont(const CoreFontCreateD
 /// Font Create Dataを検証する。
 /// </summary>
 /// <param name="fontData">Font生成に使用する設定Data</param>
-void PreparedAssetCache::ValidateFontCreateData(const CoreFontCreateData& fontData) {
+void PreparedAssetCache::ValidateFontCreateData(const CoreFontCreateData &fontData) {
 
-	if (fontData.fontAssetPathUtf8 == nullptr ||
-		fontData.fontAssetPathUtf8[0] == '\0' ||
-		fontData.registeredCharactersUtf8 == nullptr ||
-		fontData.registeredCharactersUtf8[0] == '\0' ||
-		!std::isfinite(fontData.sourcePixelHeight) ||
-		fontData.sourcePixelHeight <= 0.0f ||
-		fontData.atlasWidth < 64 ||
-		fontData.atlasHeight < 64 ||
-		fontData.atlasWidth > 4096 ||
-		fontData.atlasHeight > 4096 ||
-		fontData.glyphPadding == 0 ||
-		fontData.glyphPadding > 64) {
+	if (fontData.fontAssetPathUtf8 == nullptr || fontData.fontAssetPathUtf8[0] == '\0' ||
+	    fontData.registeredCharactersUtf8 == nullptr || fontData.registeredCharactersUtf8[0] == '\0' ||
+	    !std::isfinite(fontData.sourcePixelHeight) || fontData.sourcePixelHeight <= 0.0f || fontData.atlasWidth < 64 ||
+	    fontData.atlasHeight < 64 || fontData.atlasWidth > 4096 || fontData.atlasHeight > 4096 ||
+	    fontData.glyphPadding == 0 || fontData.glyphPadding > 64) {
 
-		throw std::invalid_argument("Font creation settings are invalid.");
+		throw std::invalid_argument("フォントの作成設定が不正です。");
 
 	}
 
@@ -195,14 +179,10 @@ void PreparedAssetCache::ValidateFontCreateData(const CoreFontCreateData& fontDa
 /// </summary>
 /// <param name="fontData">Font生成に使用する設定Data</param>
 /// <returns>構築したFont Cache Keyを返す。</returns>
-std::string PreparedAssetCache::BuildFontCacheKey(const CoreFontCreateData& fontData) {
+std::string PreparedAssetCache::BuildFontCacheKey(const CoreFontCreateData &fontData) {
 
-	return
-		std::string(fontData.fontAssetPathUtf8) + "|" +
-		std::to_string(fontData.sourcePixelHeight) + "|" +
-		std::to_string(fontData.atlasWidth) + "|" +
-		std::to_string(fontData.atlasHeight) + "|" +
-		std::to_string(fontData.glyphPadding) + "|" +
-		fontData.registeredCharactersUtf8;
+	return std::string(fontData.fontAssetPathUtf8) + "|" + std::to_string(fontData.sourcePixelHeight) + "|" +
+	       std::to_string(fontData.atlasWidth) + "|" + std::to_string(fontData.atlasHeight) + "|" +
+	       std::to_string(fontData.glyphPadding) + "|" + fontData.registeredCharactersUtf8;
 
 }

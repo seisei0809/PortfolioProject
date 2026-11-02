@@ -16,7 +16,7 @@ public sealed class LockOnTarget : Component {
     /// <summary>
     /// 対象のCharacterを取得する。
     /// </summary>
-    public Character Character => _character ?? throw new InvalidOperationException("LockOnTarget has not started.");
+    public Character Character => _character ?? throw new InvalidOperationException("LockOnTargetは開始されていません。");
     /// <summary>
     /// 現在Lock-onできる状態かを取得する。
     /// </summary>
@@ -26,7 +26,7 @@ public sealed class LockOnTarget : Component {
     /// </summary>
     public override void Start() {
 
-        _character = GameObject.RequireComponent<Character>($"{GameObject.Name}: LockOnTarget requires a Character on the same GameObject.");
+        _character = GameObject.RequireComponent<Character>($"{GameObject.Name}: LockOnTargetと同じGameObjectへCharacterを付けてください。");
         CombatRegistry.For(Scene).Add(this);
 
     }

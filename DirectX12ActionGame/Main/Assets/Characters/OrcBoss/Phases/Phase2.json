@@ -1,0 +1,39 @@
+{
+  "id": "phase2",
+  "speedScale": 0.9,
+  "walkSpeed": 4.2,
+  "recoverySeconds": 0.1,
+  "leapFollowUp": "overhead",
+  "leapChainChance": 0.25,
+  "table": {
+    "near": {
+      "sweep": 2,
+      "overhead": 2,
+      "combo": 3,
+      "spin": 2,
+      "stomp": 1,
+      "leap": 3,
+      "charge": 2,
+      "burst": 1.5
+    },
+    "mid": {
+      "combo": 2,
+      "spin": 2,
+      "charge": 3,
+      "leap": 3,
+      "burst": 2
+    },
+    "far": {
+      "leap": 4,
+      "charge": 3,
+      "burst": 1.5
+    }
+  },
+  "attackTailSeconds": 0.2,
+  "empower": {
+    "aura": "Effekseer/Boss/Orc/boss_ki_white.efkefc",
+    "auraScale": 1,
+    "burst": "Effekseer/Boss/Orc/boss_ki_white_burst.efkefc",
+    "burstScale": 1
+  }
+}

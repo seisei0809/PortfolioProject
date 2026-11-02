@@ -1,0 +1,48 @@
+{
+  "name": "BossLeapStart",
+  "animation": "LeapStart",
+  "duration": 0.8667,
+  "windows": [
+    {
+      "type": "faceTarget",
+      "start": 0.0,
+      "end": 0.3,
+      "turnSpeed": 300
+    },
+    {
+      "type": "telegraph",
+      "start": 0.0,
+      "end": 0.8667
+    },
+    {
+      "type": "superArmor",
+      "start": 0.0,
+      "end": 0.8667
+    }
+  ],
+  "events": [
+    {
+      "type": "effekseer",
+      "time": 0.7333,
+      "effect": "Effekseer/Boss/Orc/boss_leap_takeoff.efkefc",
+      "offset": [
+        0,
+        0.1,
+        0
+      ],
+      "faceAttack": false,
+      "scale": 3.0
+    },
+    {
+      "type": "camera",
+      "time": 0.7333,
+      "duration": 0.3,
+      "shake": 0.15
+    },
+    {
+      "time": 0.7333,
+      "type": "sound",
+      "cue": "orc_jump"
+    }
+  ]
+}

@@ -1,0 +1,114 @@
+{
+  "name": "fairy_void",
+  "loop": true,
+  "emitter": {
+    "count": 24,
+    "phaseSpread": true
+  },
+  "render": {
+    "color": [
+      0.05,
+      0.0,
+      1.0,
+      1.0
+    ],
+    "texture": "Textures/fairy.png",
+    "headSize": 0.05,
+    "headBrightness": 5.0,
+    "trailEnabled": true,
+    "trailSampleCount": 18,
+    "trailSize": 0.04,
+    "trailBrightness": 2.5
+  },
+  "states": [
+    {
+      "name": "hover",
+      "motion": "sphere",
+      "ease": "linear",
+      "loop": true,
+      "localPosition": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "radius": 0.1,
+      "angularSpeed": 5.0,
+      "noiseStrength": 0.05,
+      "noiseSpeed": 1.5,
+      "transitions": [
+        {
+          "flag": "strike",
+          "next": "dash"
+        }
+      ]
+    },
+    {
+      "name": "dash",
+      "motion": "sphere",
+      "ease": "linear",
+      "loop": true,
+      "localPosition": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "radius": 0.05,
+      "angularSpeed": 20.0,
+      "noiseStrength": 0.0,
+      "noiseSpeed": 1.0,
+      "transitions": [
+        {
+          "flag": "arrive",
+          "next": "burst"
+        },
+        {
+          "flag": "strike",
+          "next": "dash"
+        }
+      ]
+    },
+    {
+      "name": "burst",
+      "motion": "relative",
+      "ease": "easeOutExpo",
+      "duration": 0.15,
+      "next": "gather",
+      "localPosition": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "spread": 0.5,
+      "noiseStrength": 0.1,
+      "noiseSpeed": 4.0,
+      "transitions": [
+        {
+          "flag": "strike",
+          "next": "dash"
+        }
+      ]
+    },
+    {
+      "name": "gather",
+      "motion": "sphere",
+      "ease": "easeOutCubic",
+      "duration": 0.4,
+      "next": "hover",
+      "localPosition": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "radius": 0.1,
+      "angularSpeed": 8.0,
+      "noiseStrength": 0.05,
+      "noiseSpeed": 2.0,
+      "transitions": [
+        {
+          "flag": "strike",
+          "next": "dash"
+        }
+      ]
+    }
+  ]
+}

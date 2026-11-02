@@ -36,9 +36,9 @@ enum class AudioPlaybackState {
 struct AudioSourceSettings {
 
 	// Positionを保持する。
-	DirectX::XMFLOAT3 position = { 0.0f, 0.0f, 0.0f };
+	DirectX::XMFLOAT3 position = {0.0f, 0.0f, 0.0f};
 	// Velocityを保持する。
-	DirectX::XMFLOAT3 velocity = { 0.0f, 0.0f, 0.0f };
+	DirectX::XMFLOAT3 velocity = {0.0f, 0.0f, 0.0f};
 	// Gainを保持する。
 	float gain = 1.0f;
 	// Pitchを保持する。
@@ -72,12 +72,12 @@ public:
 	/// <summary>
 	/// Audio SystemのCopyを禁止する。
 	/// </summary>
-	AudioSystem(const AudioSystem&) = delete;
+	AudioSystem(const AudioSystem &) = delete;
 	/// <summary>
 	/// Audio SystemのCopy代入を禁止する。
 	/// </summary>
 	/// <returns>この関数はdeleteされており呼び出せない。</returns>
-	AudioSystem& operator=(const AudioSystem&) = delete;
+	AudioSystem &operator=(const AudioSystem &) = delete;
 	/// <summary>
 	/// 使用するResourceと初期状態を構築する。
 	/// </summary>
@@ -116,7 +116,12 @@ public:
 	/// </summary>
 	/// <param name="deviceName">切替先Audio Device名</param>
 	/// <returns>条件を満たす場合はtrueを返す。</returns>
-	bool SetOutputDevice(const std::string& deviceName);
+	bool SetOutputDevice(const std::string &deviceName);
+	/// <summary>
+	/// 最後に切替が成功した指定名を返す。空ならシステム既定へ追従する。
+	/// </summary>
+	/// <returns>選択中の指定名</returns>
+	std::string GetRequestedOutputDeviceName() const;
 
 	// 音声ファイルをPCMへデコードしてCPU Cacheへ保持する。
 	// OpenAL Bufferは作らないため、AssetManagerのWorker Threadから呼べる。
@@ -125,18 +130,16 @@ public:
 	/// </summary>
 	/// <param name="filePath">対象FileのPath</param>
 	/// <param name="channelMode">Audio Channelの変換方法</param>
-	void PrepareBuffer(
-		const std::filesystem::path& filePath,
-		AudioChannelMode channelMode = AudioChannelMode::Preserve);
+	void PrepareBuffer(const std::filesystem::path &filePath,
+	                   AudioChannelMode channelMode = AudioChannelMode::Preserve);
 	/// <summary>
 	/// Bufferを読み込む。
 	/// </summary>
 	/// <param name="filePath">対象FileのPath</param>
 	/// <param name="channelMode">Audio Channelの変換方法</param>
 	/// <returns>読み込んだBufferを返す。</returns>
-	AudioBufferHandle LoadBuffer(
-		const std::filesystem::path& filePath,
-		AudioChannelMode channelMode = AudioChannelMode::Preserve);
+	AudioBufferHandle LoadBuffer(const std::filesystem::path &filePath,
+	                             AudioChannelMode channelMode = AudioChannelMode::Preserve);
 	/// <summary>
 	/// Bufferを破棄する。
 	/// </summary>
@@ -148,9 +151,7 @@ public:
 	/// <param name="bufferHandle">対象Audio BufferのHandle</param>
 	/// <param name="settings">CreateSourceへ適用する設定Data</param>
 	/// <returns>生成したSourceを返す。</returns>
-	AudioSourceHandle CreateSource(
-		AudioBufferHandle bufferHandle,
-		const AudioSourceSettings& settings = {});
+	AudioSourceHandle CreateSource(AudioBufferHandle bufferHandle, const AudioSourceSettings &settings = {});
 	/// <summary>
 	/// Sourceを破棄する。
 	/// </summary>
@@ -206,17 +207,13 @@ public:
 	/// </summary>
 	/// <param name="sourceHandle">対象Audio SourceのHandle</param>
 	/// <param name="position">対象のPosition</param>
-	void SetSourcePosition(
-		AudioSourceHandle sourceHandle,
-		const DirectX::XMFLOAT3& position);
+	void SetSourcePosition(AudioSourceHandle sourceHandle, const DirectX::XMFLOAT3 &position);
 	/// <summary>
 	/// Source Velocityを設定する。
 	/// </summary>
 	/// <param name="sourceHandle">対象Audio SourceのHandle</param>
 	/// <param name="velocity">PhysicsまたはAudioへ適用する速度</param>
-	void SetSourceVelocity(
-		AudioSourceHandle sourceHandle,
-		const DirectX::XMFLOAT3& velocity);
+	void SetSourceVelocity(AudioSourceHandle sourceHandle, const DirectX::XMFLOAT3 &velocity);
 	/// <summary>
 	/// Listenerを設定する。
 	/// </summary>
@@ -224,11 +221,8 @@ public:
 	/// <param name="forward">CameraまたはListenerの前方向Vector</param>
 	/// <param name="up">CameraまたはListenerの上方向Vector</param>
 	/// <param name="velocity">PhysicsまたはAudioへ適用する速度</param>
-	void SetListener(
-		const DirectX::XMFLOAT3& position,
-		const DirectX::XMFLOAT3& forward,
-		const DirectX::XMFLOAT3& up,
-		const DirectX::XMFLOAT3& velocity);
+	void SetListener(const DirectX::XMFLOAT3 &position, const DirectX::XMFLOAT3 &forward, const DirectX::XMFLOAT3 &up,
+	                 const DirectX::XMFLOAT3 &velocity);
 
 private:
 	struct Implementation;

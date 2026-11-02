@@ -1,0 +1,1236 @@
+{
+  "name": "OrcBattle",
+  "gameObjects": [
+    // 床の材質に対応する足音の設定
+    {
+      "name": "FootstepSurface",
+      "components": [
+        {
+          "type": "FootstepSurface",
+          "cue": "player_step_soil"
+        }
+      ]
+    },
+    // 戦闘シーンで必要な素材の先読み
+    {
+      "name": "AssetLoader",
+      "components": [
+        {
+          "type": "AssetPreloader",
+          "models": [
+            {
+              "path": "Models/Ground.json",
+              "skinning": false,
+              "morphTargets": false
+            },
+            {
+              "path": "Models/UnityChanSSU/Model.json",
+              "skinning": true,
+              "morphTargets": true
+            },
+            {
+              "path": "Models/OrcBoss/Model.json",
+              "skinning": true,
+              "morphTargets": false
+            },
+            {
+              "path": "Models/Forest/ForestArena.json",
+              "skinning": false,
+              "morphTargets": false
+            },
+            {
+              "path": "Models/Forest/CommonTree1.json",
+              "skinning": false,
+              "morphTargets": false
+            },
+            {
+              "path": "Models/Forest/CommonTree3.json",
+              "skinning": false,
+              "morphTargets": false
+            },
+            {
+              "path": "Models/Forest/CommonTree5.json",
+              "skinning": false,
+              "morphTargets": false
+            },
+            {
+              "path": "Models/Forest/Pine2.json",
+              "skinning": false,
+              "morphTargets": false
+            },
+            {
+              "path": "Models/Forest/GrassCommonShort.json",
+              "skinning": false,
+              "morphTargets": false
+            },
+            {
+              "path": "Models/Forest/Fern1.json",
+              "skinning": false,
+              "morphTargets": false
+            },
+            {
+              "path": "Models/Forest/BushCommon.json",
+              "skinning": false,
+              "morphTargets": false
+            },
+            {
+              "path": "Models/Forest/RockMedium2.json",
+              "skinning": false,
+              "morphTargets": false
+            }
+          ],
+          "audio": [],
+          "decalMaterials": [
+            "Materials/Decals/CircleOutline.material.json",
+            "Materials/Decals/CircleFill.material.json",
+            "Materials/Decals/CircleImpact.material.json",
+            "Materials/Decals/FanOutline.material.json",
+            "Materials/Decals/FanFill.material.json",
+            "Materials/Decals/FanImpact.material.json",
+            "Materials/Decals/LineOutline.material.json",
+            "Materials/Decals/LineFill.material.json",
+            "Materials/Decals/LineImpact.material.json"
+          ],
+          "textures": [
+            "Textures/fairy.png",
+            "Textures/UI/ui_emblem_disc.png",
+            "Textures/qte_note_ring.png",
+            "Textures/QteTimer/track.png",
+            "Textures/QteTimer/ring.png",
+            "Textures/UI/debuff_burn.png",
+            "Textures/UI/debuff_gravity.png",
+            "Textures/UI/debuff_black_hole.png",
+            "Textures/Sky/forest_sky.png"
+          ],
+          "fonts": [
+            "Fonts/Default.font.json"
+          ],
+          "effekseer": [
+            "Effekseer/Boss/Orc/boss_sweep_slash.efkefc",
+            "Effekseer/Boss/Orc/boss_overhead_slash.efkefc",
+            "Effekseer/Boss/Orc/boss_smash_impact.efkefc",
+            "Effekseer/Boss/Orc/boss_crack_line.efkefc",
+            "Effekseer/Boss/Orc/boss_leap_takeoff.efkefc",
+            "Effekseer/Boss/Orc/boss_leap_landing.efkefc",
+            "Effekseer/Boss/Orc/boss_axe_glow.efkefc",
+            "Effekseer/Boss/Orc/boss_spin_wind.efkefc",
+            "Effekseer/Boss/Orc/boss_stomp_wave.efkefc",
+            "Effekseer/Boss/Orc/boss_burst_pillar.efkefc",
+            "Effekseer/Boss/Orc/boss_roar_wave.efkefc",
+            "Effekseer/Boss/Orc/boss_ki_white.efkefc",
+            "Effekseer/Boss/Orc/boss_ki_white_burst.efkefc",
+            "Effekseer/Boss/Orc/boss_ki_red.efkefc",
+            "Effekseer/Boss/Orc/boss_ki_red_burst.efkefc",
+            "Effekseer/Boss/Orc/boss_charge_hold.efkefc",
+            "Effekseer/Boss/Orc/boss_clash_sparks.efkefc",
+            "Effekseer/Boss/Orc/boss_wave_charge.efkefc",
+            "Effekseer/Boss/Orc/boss_wave_charge_ground.efkefc",
+            "Effekseer/Boss/Orc/boss_flying_slash.efkefc",
+            "Effekseer/Boss/Orc/boss_clash_burst.efkefc",
+            "Effekseer/Boss/Orc/boss_death_burst.efkefc",
+            "Effekseer/Boss/Orc/boss_area_band.efkefc",
+            "Effekseer/Boss/Orc/boss_clash_press.efkefc",
+            "Effekseer/Boss/Orc/boss_charge_dust.efkefc",
+            "Effekseer/Boss/Orc/boss_clash_shock.efkefc",
+            "Effekseer/Boss/Orc/boss_wave_wall.efkefc",
+            "Effekseer/Boss/Orc/boss_sweep_wave.efkefc",
+            "Effekseer/Boss/Orc/boss_hit_heavy.efkefc"
+          ]
+        }
+      ]
+    },
+    // プレイヤーを追従し、ロックオンと演出にも使うカメラ
+    {
+      "id": "main-camera",
+      "name": "MainCamera",
+      "transform": {
+        "position": [
+          0,
+          2.5,
+          -6
+        ],
+        "rotation": [
+          15,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "components": [
+        {
+          "type": "Camera",
+          "fovY": 55,
+          "near": 0.1,
+          "far": 220
+        },
+        {
+          "type": "Raycast",
+          "collisionLayer": 1,
+          "collisionMask": 1,
+          "collisionId": 0,
+          "ignoredCollisionIds": 0,
+          "hitTriggers": false,
+          "hitStatic": true,
+          "hitDynamic": true
+        },
+        {
+          "type": "CameraCollision",
+          "collisionOffset": 0.5,
+          "returnSharpness": 6
+        },
+        {
+          "type": "PlayerCameraRig",
+          "target": "player",
+          "actionMap": "Camera",
+          "lookAction": "Look",
+          "zoomAction": "Zoom",
+          "pivotHeight": 1.1,
+          "distance": 11,
+          "minDistance": 1.5,
+          "maxDistance": 20,
+          "zoomSpeed": 6,
+          "initialPitch": 15,
+          "minPitch": -30,
+          "maxPitch": 70,
+          "mouseSensitivity": 0.1,
+          "gamepadLookSpeed": 140,
+          "followSharpness": 14,
+          "lockDistance": 8.5,
+          "lockHeight": 2.2,
+          "lockSide": 2.4,
+          "lockSharpness": 7,
+          "lockMaxPullBack": 16,
+          "lockHeightPerPull": 0.4,
+          "lockFrameMargin": 0.65,
+          "lockMinHorizontal": 2,
+          "lockTurnSpeed": 200,
+          "rumbleEnabled": true,
+          "rumbleMinimumAmplitude": 0.1,
+          "rumbleFullAmplitude": 0.3,
+          "rumbleHighRatio": 0.6
+        }
+      ]
+    },
+    // 太陽に相当する平行光
+    {
+      "name": "DirectionalLight",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          49.39,
+          -90.17,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "components": [
+        {
+          "type": "DirectionalLight",
+          "color": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "intensity": 1.5,
+          "ambient": [
+            1,
+            1,
+            1,
+            1
+          ]
+        }
+      ]
+    },
+    // 戦闘エリアの床の当たり判定
+    {
+      "name": "Floor",
+      "transform": {
+        "position": [
+          0,
+          -0.1,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          56,
+          0.2,
+          56
+        ]
+      },
+      "components": [
+        {
+          "type": "BoxCollider",
+          "size": [
+            1,
+            1,
+            1
+          ],
+          "debugDraw": true,
+          "collisionId": 1
+        },
+        {
+          "type": "Rigidbody",
+          "bodyType": "Static"
+        }
+      ]
+    },
+    // UnityChanの本体：描画・操作・足音
+    {
+      "id": "player",
+      "name": "UnityChanSSU",
+      "transform": {
+        "position": [
+          0,
+          1.5,
+          -12
+        ],
+        "rotation": [
+          0,
+          180,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "components": [
+        {
+          "type": "RiggedModelRenderer",
+          "model": "Models/UnityChanSSU/Model.json",
+          "receivesDecals": false,
+          "animation": "Idle",
+          "morphTargets": true,
+          "sway": true
+        },
+        {
+          "type": "Raycast",
+          "collisionLayer": 1,
+          "collisionMask": 1,
+          "collisionId": 0,
+          "ignoredCollisionIds": 0,
+          "hitTriggers": false,
+          "hitStatic": true,
+          "hitDynamic": false
+        },
+        {
+          "type": "PlayerController",
+          "profile": "Characters/Player.profile.json",
+          "movementReference": "main-camera",
+          "hurtbox": "player-hurtbox",
+          "arenaRadius": 22
+        },
+        {
+          "type": "CharacterFootsteps"
+        }
+      ]
+    },
+    // プレイヤーが攻撃を受ける判定
+    {
+      "id": "player-hurtbox",
+      "name": "PlayerHurtbox",
+      "transform": {
+        "position": [
+          0,
+          0.9,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "components": [
+        {
+          "type": "CapsuleCollider",
+          "size": [
+            0.3,
+            0.9,
+            0.3
+          ],
+          "debugDraw": true,
+          "collisionLayer": 2,
+          "collisionMask": 8
+        },
+        {
+          "type": "Rigidbody",
+          "bodyType": "Kinematic",
+          "disableGravity": true
+        }
+      ]
+    },
+    // 粒子と外部エフェクトの再生窓口
+    {
+      "id": "effects",
+      "name": "Effects",
+      "components": [
+        {
+          "type": "EffectSpawner",
+          "preload": [],
+          "maximumActive": 64
+        },
+        {
+          "type": "EffekseerSpawner",
+          "preload": [],
+          "maximumActive": 48
+        }
+      ]
+    },
+    // 戦闘時間と勝敗を記録する進行制御
+    {
+      "id": "session",
+      "name": "CombatSession",
+      "components": [
+        {
+          "type": "CombatSession",
+          "player": "player"
+        }
+      ]
+    },
+    // 対象ごとの時間倍率と停止の制御
+    {
+      "id": "world-time",
+      "name": "WorldTime",
+      "components": [
+        {
+          "type": "WorldTime"
+        }
+      ]
+    },
+    // 戦闘エリアの外へ出さない外周の壁の判定 1
+    {
+      "name": "Wall00",
+      "transform": {
+        "position": [
+          0,
+          5,
+          25
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          10.4,
+          10,
+          2
+        ]
+      },
+      "components": [
+        {
+          "type": "BoxCollider",
+          "size": [
+            1,
+            1,
+            1
+          ],
+          "debugDraw": true,
+          "collisionId": 1
+        },
+        {
+          "type": "Rigidbody",
+          "bodyType": "Static"
+        }
+      ]
+    },
+    // 戦闘エリアの外へ出さない外周の壁の判定 2
+    {
+      "name": "Wall01",
+      "transform": {
+        "position": [
+          9.567,
+          5,
+          23.097
+        ],
+        "rotation": [
+          0,
+          22.5,
+          0
+        ],
+        "scale": [
+          10.4,
+          10,
+          2
+        ]
+      },
+      "components": [
+        {
+          "type": "BoxCollider",
+          "size": [
+            1,
+            1,
+            1
+          ],
+          "debugDraw": true,
+          "collisionId": 1
+        },
+        {
+          "type": "Rigidbody",
+          "bodyType": "Static"
+        }
+      ]
+    },
+    // 戦闘エリアの外へ出さない外周の壁の判定 3
+    {
+      "name": "Wall02",
+      "transform": {
+        "position": [
+          17.678,
+          5,
+          17.678
+        ],
+        "rotation": [
+          0,
+          45,
+          0
+        ],
+        "scale": [
+          10.4,
+          10,
+          2
+        ]
+      },
+      "components": [
+        {
+          "type": "BoxCollider",
+          "size": [
+            1,
+            1,
+            1
+          ],
+          "debugDraw": true,
+          "collisionId": 1
+        },
+        {
+          "type": "Rigidbody",
+          "bodyType": "Static"
+        }
+      ]
+    },
+    // 戦闘エリアの外へ出さない外周の壁の判定 4
+    {
+      "name": "Wall03",
+      "transform": {
+        "position": [
+          23.097,
+          5,
+          9.567
+        ],
+        "rotation": [
+          0,
+          67.5,
+          0
+        ],
+        "scale": [
+          10.4,
+          10,
+          2
+        ]
+      },
+      "components": [
+        {
+          "type": "BoxCollider",
+          "size": [
+            1,
+            1,
+            1
+          ],
+          "debugDraw": true,
+          "collisionId": 1
+        },
+        {
+          "type": "Rigidbody",
+          "bodyType": "Static"
+        }
+      ]
+    },
+    // 戦闘エリアの外へ出さない外周の壁の判定 5
+    {
+      "name": "Wall04",
+      "transform": {
+        "position": [
+          25,
+          5,
+          0
+        ],
+        "rotation": [
+          0,
+          90,
+          0
+        ],
+        "scale": [
+          10.4,
+          10,
+          2
+        ]
+      },
+      "components": [
+        {
+          "type": "BoxCollider",
+          "size": [
+            1,
+            1,
+            1
+          ],
+          "debugDraw": true,
+          "collisionId": 1
+        },
+        {
+          "type": "Rigidbody",
+          "bodyType": "Static"
+        }
+      ]
+    },
+    // 戦闘エリアの外へ出さない外周の壁の判定 6
+    {
+      "name": "Wall05",
+      "transform": {
+        "position": [
+          23.097,
+          5,
+          -9.567
+        ],
+        "rotation": [
+          0,
+          112.5,
+          0
+        ],
+        "scale": [
+          10.4,
+          10,
+          2
+        ]
+      },
+      "components": [
+        {
+          "type": "BoxCollider",
+          "size": [
+            1,
+            1,
+            1
+          ],
+          "debugDraw": true,
+          "collisionId": 1
+        },
+        {
+          "type": "Rigidbody",
+          "bodyType": "Static"
+        }
+      ]
+    },
+    // 戦闘エリアの外へ出さない外周の壁の判定 7
+    {
+      "name": "Wall06",
+      "transform": {
+        "position": [
+          17.678,
+          5,
+          -17.678
+        ],
+        "rotation": [
+          0,
+          135,
+          0
+        ],
+        "scale": [
+          10.4,
+          10,
+          2
+        ]
+      },
+      "components": [
+        {
+          "type": "BoxCollider",
+          "size": [
+            1,
+            1,
+            1
+          ],
+          "debugDraw": true,
+          "collisionId": 1
+        },
+        {
+          "type": "Rigidbody",
+          "bodyType": "Static"
+        }
+      ]
+    },
+    // 戦闘エリアの外へ出さない外周の壁の判定 8
+    {
+      "name": "Wall07",
+      "transform": {
+        "position": [
+          9.567,
+          5,
+          -23.097
+        ],
+        "rotation": [
+          0,
+          157.5,
+          0
+        ],
+        "scale": [
+          10.4,
+          10,
+          2
+        ]
+      },
+      "components": [
+        {
+          "type": "BoxCollider",
+          "size": [
+            1,
+            1,
+            1
+          ],
+          "debugDraw": true,
+          "collisionId": 1
+        },
+        {
+          "type": "Rigidbody",
+          "bodyType": "Static"
+        }
+      ]
+    },
+    // 戦闘エリアの外へ出さない外周の壁の判定 9
+    {
+      "name": "Wall08",
+      "transform": {
+        "position": [
+          0,
+          5,
+          -25
+        ],
+        "rotation": [
+          0,
+          180,
+          0
+        ],
+        "scale": [
+          10.4,
+          10,
+          2
+        ]
+      },
+      "components": [
+        {
+          "type": "BoxCollider",
+          "size": [
+            1,
+            1,
+            1
+          ],
+          "debugDraw": true,
+          "collisionId": 1
+        },
+        {
+          "type": "Rigidbody",
+          "bodyType": "Static"
+        }
+      ]
+    },
+    // 戦闘エリアの外へ出さない外周の壁の判定 10
+    {
+      "name": "Wall09",
+      "transform": {
+        "position": [
+          -9.567,
+          5,
+          -23.097
+        ],
+        "rotation": [
+          0,
+          202.5,
+          0
+        ],
+        "scale": [
+          10.4,
+          10,
+          2
+        ]
+      },
+      "components": [
+        {
+          "type": "BoxCollider",
+          "size": [
+            1,
+            1,
+            1
+          ],
+          "debugDraw": true,
+          "collisionId": 1
+        },
+        {
+          "type": "Rigidbody",
+          "bodyType": "Static"
+        }
+      ]
+    },
+    // 戦闘エリアの外へ出さない外周の壁の判定 11
+    {
+      "name": "Wall10",
+      "transform": {
+        "position": [
+          -17.678,
+          5,
+          -17.678
+        ],
+        "rotation": [
+          0,
+          225,
+          0
+        ],
+        "scale": [
+          10.4,
+          10,
+          2
+        ]
+      },
+      "components": [
+        {
+          "type": "BoxCollider",
+          "size": [
+            1,
+            1,
+            1
+          ],
+          "debugDraw": true,
+          "collisionId": 1
+        },
+        {
+          "type": "Rigidbody",
+          "bodyType": "Static"
+        }
+      ]
+    },
+    // 戦闘エリアの外へ出さない外周の壁の判定 12
+    {
+      "name": "Wall11",
+      "transform": {
+        "position": [
+          -23.097,
+          5,
+          -9.567
+        ],
+        "rotation": [
+          0,
+          247.5,
+          0
+        ],
+        "scale": [
+          10.4,
+          10,
+          2
+        ]
+      },
+      "components": [
+        {
+          "type": "BoxCollider",
+          "size": [
+            1,
+            1,
+            1
+          ],
+          "debugDraw": true,
+          "collisionId": 1
+        },
+        {
+          "type": "Rigidbody",
+          "bodyType": "Static"
+        }
+      ]
+    },
+    // 戦闘エリアの外へ出さない外周の壁の判定 13
+    {
+      "name": "Wall12",
+      "transform": {
+        "position": [
+          -25,
+          5,
+          0
+        ],
+        "rotation": [
+          0,
+          270,
+          0
+        ],
+        "scale": [
+          10.4,
+          10,
+          2
+        ]
+      },
+      "components": [
+        {
+          "type": "BoxCollider",
+          "size": [
+            1,
+            1,
+            1
+          ],
+          "debugDraw": true,
+          "collisionId": 1
+        },
+        {
+          "type": "Rigidbody",
+          "bodyType": "Static"
+        }
+      ]
+    },
+    // 戦闘エリアの外へ出さない外周の壁の判定 14
+    {
+      "name": "Wall13",
+      "transform": {
+        "position": [
+          -23.097,
+          5,
+          9.567
+        ],
+        "rotation": [
+          0,
+          292.5,
+          0
+        ],
+        "scale": [
+          10.4,
+          10,
+          2
+        ]
+      },
+      "components": [
+        {
+          "type": "BoxCollider",
+          "size": [
+            1,
+            1,
+            1
+          ],
+          "debugDraw": true,
+          "collisionId": 1
+        },
+        {
+          "type": "Rigidbody",
+          "bodyType": "Static"
+        }
+      ]
+    },
+    // 戦闘エリアの外へ出さない外周の壁の判定 15
+    {
+      "name": "Wall14",
+      "transform": {
+        "position": [
+          -17.678,
+          5,
+          17.678
+        ],
+        "rotation": [
+          0,
+          315,
+          0
+        ],
+        "scale": [
+          10.4,
+          10,
+          2
+        ]
+      },
+      "components": [
+        {
+          "type": "BoxCollider",
+          "size": [
+            1,
+            1,
+            1
+          ],
+          "debugDraw": true,
+          "collisionId": 1
+        },
+        {
+          "type": "Rigidbody",
+          "bodyType": "Static"
+        }
+      ]
+    },
+    // 戦闘エリアの外へ出さない外周の壁の判定 16
+    {
+      "name": "Wall15",
+      "transform": {
+        "position": [
+          -9.567,
+          5,
+          23.097
+        ],
+        "rotation": [
+          0,
+          337.5,
+          0
+        ],
+        "scale": [
+          10.4,
+          10,
+          2
+        ]
+      },
+      "components": [
+        {
+          "type": "BoxCollider",
+          "size": [
+            1,
+            1,
+            1
+          ],
+          "debugDraw": true,
+          "collisionId": 1
+        },
+        {
+          "type": "Rigidbody",
+          "bodyType": "Static"
+        }
+      ]
+    },
+    // オークの本体：描画・行動・攻撃・足音
+    {
+      "id": "boss",
+      "name": "OrcBoss",
+      "transform": {
+        "position": [
+          0,
+          2.55,
+          8
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          4.4,
+          4.4,
+          4.4
+        ]
+      },
+      "components": [
+        {
+          "type": "RiggedModelRenderer",
+          "model": "Models/OrcBoss/Model.json",
+          "receivesDecals": false,
+          "animation": "Idle",
+          "morphTargets": false,
+          "sway": false
+        },
+        {
+          "type": "Raycast",
+          "collisionLayer": 1,
+          "collisionMask": 1,
+          "collisionId": 0,
+          "ignoredCollisionIds": 0,
+          "hitTriggers": false,
+          "hitStatic": true,
+          "hitDynamic": false
+        },
+        {
+          "type": "OrcBossController",
+          "profile": "Characters/OrcBoss.profile.json",
+          "target": "player",
+          "cameraRig": "main-camera",
+          "effects": "effects",
+          "hurtbox": "boss-hurtbox",
+          "arenaRadius": 21,
+          "encounter": "Cinematics/OrcBattle/Encounter.json"
+        },
+        {
+          "type": "OrcIntro"
+        },
+        {
+          "type": "OrcPhaseBreak"
+        },
+        {
+          "type": "OrcClashQte"
+        },
+        {
+          "type": "OrcFinisher"
+        },
+        {
+          "type": "LockOnTarget"
+        },
+        {
+          "type": "CharacterFootsteps"
+        }
+      ]
+    },
+    // オークが攻撃を受ける判定
+    {
+      "id": "boss-hurtbox",
+      "name": "BossHurtbox",
+      "transform": {
+        "position": [
+          0,
+          2.75,
+          8
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "components": [
+        {
+          "type": "BoxCollider",
+          "size": [
+            3.4,
+            5.4,
+            3.4
+          ],
+          "debugDraw": true,
+          "collisionLayer": 16,
+          "collisionMask": 4
+        },
+        {
+          "type": "Rigidbody",
+          "bodyType": "Kinematic",
+          "disableGravity": true
+        }
+      ]
+    },
+    // プレイヤーの属性色で周囲を照らす光
+    {
+      "id": "player-element-light",
+      "name": "PlayerElementLight",
+      "components": [
+        {
+          "type": "PointLight",
+          "color": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "intensity": 0.5,
+          "lightRange": 2
+        },
+        {
+          "type": "PlayerElementLight",
+          "player": "player",
+          "height": 0.5
+        }
+      ]
+    },
+    // せめぎ合いの接点を照らす光
+    {
+      "id": "boss-clash-light",
+      "name": "BossClashLight",
+      "components": [
+        {
+          "type": "PointLight",
+          "color": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "intensity": 1.5,
+          "lightRange": 6
+        },
+        {
+          "type": "BossClashLight",
+          "boss": "boss"
+        }
+      ]
+    },
+    // 森林の空・霧と草木の配置
+    {
+      "id": "forest-stage",
+      "name": "ForestStage",
+      "components": [
+        {
+          "type": "SceneEnvironment",
+          "settings": "Environments/ForestArena.environment.json"
+        },
+        {
+          "type": "StaticModelInstances",
+          "layout": "Environments/ForestArena.instances.json",
+          "staticTransform": true,
+          "positionOffset": [
+            0,
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    // 森林の地面の見た目
+    {
+      "id": "forest-ground",
+      "name": "ForestGround",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "components": [
+        {
+          "type": "StaticModelRenderer",
+          "model": "Models/Forest/ForestArena.json",
+          "staticTransform": true
+        }
+      ]
+    },
+    // この戦闘の相手とカメラを共通の戦闘UIへ接続する
+    {
+      "id": "battle-ui",
+      "name": "BattleUI",
+      "components": [
+        {
+          "type": "BattleHudScene",
+          "sceneAsset": "Scenes/BattleUI.scene.json",
+          "player": "player",
+          "enemy": "boss",
+          "camera": "main-camera"
+        }
+      ]
+    }
+  ]
+}

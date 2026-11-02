@@ -40,7 +40,7 @@
       "time": 0.185,
       "type": "fairy",
       "action": "strike",
-      "effect": "Effects/fairy_hit.json",
+      "effect": "Effects/FairyHit.json",
       "fairies": [
         1,
         4
@@ -63,7 +63,7 @@
       "shake": 0.02,
       "duration": 0.12,
       "finalEvents": [
-        {"type":"camera","duration":0.2,"shake":0.06}
+        {"type":"camera", "rumble": 0.15,"duration":0.2,"shake":0.06}
       ]
     },
     {"time":0.111,"type":"camera","duration":0.333,"distance":-0.3,"side":-0.3,"fov":-2}

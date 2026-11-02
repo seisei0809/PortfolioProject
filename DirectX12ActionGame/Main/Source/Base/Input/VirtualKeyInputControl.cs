@@ -1,14 +1,14 @@
-﻿using System.Numerics;
+using System.Numerics;
 
 namespace Seisei3DActionGame.Framework;
 
 /// <summary>
-/// Keyboard KeyとMouse Buttonのように、Win32 Virtual-Key Codeで押下を読む Controlを表す。
+/// Keyboard KeyとMouse Buttonのように、Win32の仮想キーコードで押下を読む Controlを表す。
 /// </summary>
 internal sealed class VirtualKeyInputControl : IInputControl {
 
     /// <summary>
-    /// 読み取るWin32 Virtual-Key Codeを保持する。
+    /// 読み取るWin32の仮想キーコードを保持する。
     /// </summary>
     private readonly int _virtualKey;
 
@@ -25,7 +25,7 @@ internal sealed class VirtualKeyInputControl : IInputControl {
     /// Virtual-Key Controlを生成する。
     /// </summary>
     /// <param name = "device">Keyboard または Mouse</param>
-    /// <param name = "virtualKey">Win32 Virtual-Key Code</param>
+    /// <param name = "virtualKey">Win32の仮想キーコード</param>
     internal VirtualKeyInputControl(InputDevice device, int virtualKey) {
 
         Device = device;
@@ -41,7 +41,8 @@ internal sealed class VirtualKeyInputControl : IInputControl {
     public InputControlSample Read(IInputDeviceReader reader) {
 
         bool down = reader.IsKeyDown(_virtualKey);
-        return new InputControlSample(down ? 1.0f : 0.0f, Vector2.Zero, down, reader.IsKeyPressed(_virtualKey), reader.IsKeyReleased(_virtualKey));
+        return new InputControlSample(down ? 1.0f : 0.0f, Vector2.Zero, down, reader.IsKeyPressed(_virtualKey),
+            reader.IsKeyReleased(_virtualKey));
 
     }
 

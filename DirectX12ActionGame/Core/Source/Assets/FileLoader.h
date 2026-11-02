@@ -10,5 +10,6 @@ public:
 	/// </summary>
 	/// <param name="path">対象ResourceのPath</param>
 	/// <returns>読み込んだBinary Fileを返す。</returns>
-	static std::vector<std::uint8_t> LoadBinaryFile(const std::filesystem::path& path);
+	static std::vector<std::uint8_t> LoadBinaryFile(const std::filesystem::path &path);
+
 };

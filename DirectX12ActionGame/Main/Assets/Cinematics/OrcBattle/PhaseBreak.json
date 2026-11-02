@@ -1,0 +1,45 @@
+{
+  "readySeconds": 0.9,
+  "readyClip": "PhaseBreakReady",
+  "approachChinOffset": 0.35,
+  "playerClip": "PhaseBreakUppercut",
+  "approachSeconds": 0.27,
+  "releaseSeconds": 0.4,
+  "takeoffSeconds": 0.26666666666666666,
+  "apexSeconds": 0.6666666666666666,
+  "landSeconds": 1.1333333333333333,
+  "hopHeight": 1.6,
+  "chinOffsetY": -0.25,
+  "fairyStream": {
+    "$ref": "Cinematics/OrcBattle/Player/Uppercut/FairyStream.json"
+  },
+  "impactEffects": {
+    "$ref": "Cinematics/OrcBattle/Player/Uppercut/ImpactEffects.json"
+  },
+  "impactElementEffects": {
+    "$ref": "Cinematics/OrcBattle/Player/Uppercut/ImpactElementEffects.json"
+  },
+  "fistGlowEffects": {
+    "$ref": "Cinematics/OrcBattle/Player/Uppercut/FistGlowEffects.json"
+  },
+  "fistGlowAfterHitSeconds": 0.3,
+  "impactScreenEffect": "ScreenEffects/Boss/Orc/PhaseBreakFlash.screen.json",
+  "hitStopSeconds": 0.2,
+  "impactSlowScale": 0.3,
+  "impactSlowSeconds": 0.4,
+  "impactSlowExemptGroups": [
+    "player"
+  ],
+  "knockbackDistance": 1.0,
+  "recoilSeconds": 0.1,
+  "promptHeight": 0.6,
+  "shakeAmplitude": 0.3,
+  "shakeFrequency": 18,
+  "shakeSeconds": 0.5,
+  "camera": {
+    "$ref": "Cinematics/OrcBattle/PhaseBreak/Camera.json"
+  },
+  "crouchExpression": "fierce",
+  "releaseExpression": "roar",
+  "releasePoseHoldSeconds": 0.08
+}

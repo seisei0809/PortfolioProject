@@ -1,0 +1,5 @@
+{
+  "aerial": {
+    "$ref": "Cinematics/OrcBattle/Finisher/Aerial.json"
+  }
+}

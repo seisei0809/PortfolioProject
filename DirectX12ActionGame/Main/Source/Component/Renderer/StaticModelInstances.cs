@@ -1,33 +1,7 @@
-﻿using Seisei3DActionGame.Data;
-using Seisei3DActionGame.Gameplay;
-using System.Text.Json;
+using Seisei3DActionGame.Data;
 using Seisei3DActionGame.Framework;
 
 namespace Seisei3DActionGame.Rendering;
-
-/// <summary>
-/// 共通Modelを参照する1個の配置情報を保持する。
-/// </summary>
-public sealed class ModelInstancePlacement {
-
-    /// <summary>
-    /// Model設定のPack内Pathを取得または設定する。
-    /// </summary>
-    public string Model { get; set; } = string.Empty;
-    /// <summary>
-    /// Slot順のMaterial一覧を取得または設定する。
-    /// </summary>
-    public List<string> Materials { get; set; } = [];
-    /// <summary>
-    /// この配置が投影デカールを受けるかを取得または設定する。
-    /// </summary>
-    public bool ReceivesDecals { get; set; } = true;
-    /// <summary>
-    /// 配置Transformを取得または設定する。
-    /// </summary>
-    public Transform Transform { get; set; } = new();
-
-}
 
 /// <summary>
 /// 明示的な配置Assetから個別のGameObjectを作り、Nativeの同一Model描画をInstancingへまとめる。
@@ -61,17 +35,18 @@ public sealed class StaticModelInstances : Component {
     /// </summary>
     public override void Start() {
 
-        SettingsValidation.Require(positionOffset is { Length: 3 } && positionOffset.All(value => float.IsFinite(value)), "Instance.positionOffset", "three finite values required");
-        List<ModelInstancePlacement> placements = DataValidation.Required(JsonSerializer.Deserialize<List<ModelInstancePlacement>>(Assets.ReadText(layout), new JsonSerializerOptions { PropertyNameCaseInsensitive = true }), "Instance layout is empty.");
+        SettingsValidation.Require(positionOffset is { Length: 3 } && positionOffset.All(value => float.IsFinite(value)),
+            "Instance.positionOffset", "三つの有限値を指定してください。");
+        List<ModelInstancePlacement> placements = DataSerializer.Load<List<ModelInstancePlacement>>(Assets, layout);
         foreach (ModelInstancePlacement placement in placements) {
 
             SettingsValidation.Text(placement.Model, "Instance.layout.model");
-            SettingsValidation.NotNull(placement.Materials, "Instance.layout.materials", "materials required");
-            SettingsValidation.NotNull(placement.Transform, "Instance.layout.transform", "transform required");
+            SettingsValidation.NotNull(placement.Materials, "Instance.layout.materials", "マテリアルを指定してください。");
+            SettingsValidation.NotNull(placement.Transform, "Instance.layout.transform", "Transformを指定してください。");
             placement.Transform.Validate();
             if (placement.Materials.Any(string.IsNullOrWhiteSpace)) {
 
-                throw new InvalidDataException("Instance material paths must not be empty.");
+                throw new InvalidDataException("インスタンスのマテリアルパスは空にできません。");
 
             }
         }

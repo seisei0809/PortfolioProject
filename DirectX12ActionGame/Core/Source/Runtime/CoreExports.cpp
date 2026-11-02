@@ -18,8 +18,8 @@ constexpr std::uint32_t CoreVersionMajor = 1;
 constexpr std::uint32_t CoreVersionMinor = 0;
 // Core Version Patchを保持する。
 constexpr std::uint32_t CoreVersionPatch = 0;
-// Current public C ABI generation.
-constexpr std::uint32_t CoreApiVersion = 30;
+// 現在の公開C言語APIの互換性番号。
+constexpr std::uint32_t CoreApiVersion = 38;
 // Minimum Compatible Api Versionを保持する。
 constexpr std::uint32_t MinimumCompatibleApiVersion = CoreApiVersion;
 
@@ -39,7 +39,7 @@ struct CoreBuilderState {
 struct ModelHandleState {
 
 	// Coreを保持する。
-	CoreRuntime* core = nullptr;
+	CoreRuntime *core = nullptr;
 	// Idを保持する。
 	std::uint64_t id = 0;
 
@@ -51,7 +51,7 @@ struct ModelHandleState {
 struct MaterialHandleState {
 
 	// Coreを保持する。
-	CoreRuntime* core = nullptr;
+	CoreRuntime *core = nullptr;
 	// Idを保持する。
 	std::uint64_t id = 0;
 
@@ -63,7 +63,7 @@ struct MaterialHandleState {
 struct SpriteHandleState {
 
 	// Coreを保持する。
-	CoreRuntime* core = nullptr;
+	CoreRuntime *core = nullptr;
 	// Idを保持する。
 	std::uint64_t id = 0;
 
@@ -75,7 +75,7 @@ struct SpriteHandleState {
 struct FontHandleState {
 
 	// Coreを保持する。
-	CoreRuntime* core = nullptr;
+	CoreRuntime *core = nullptr;
 	// Idを保持する。
 	std::uint64_t id = 0;
 
@@ -87,7 +87,7 @@ struct FontHandleState {
 struct TextHandleState {
 
 	// Coreを保持する。
-	CoreRuntime* core = nullptr;
+	CoreRuntime *core = nullptr;
 	// Idを保持する。
 	std::uint64_t id = 0;
 
@@ -99,7 +99,7 @@ struct TextHandleState {
 struct AudioSourceHandleState {
 
 	// Coreを保持する。
-	CoreRuntime* core = nullptr;
+	CoreRuntime *core = nullptr;
 	// Idを保持する。
 	std::uint64_t id = 0;
 
@@ -111,7 +111,7 @@ struct AudioSourceHandleState {
 struct LightHandleState {
 
 	// Coreを保持する。
-	CoreRuntime* core = nullptr;
+	CoreRuntime *core = nullptr;
 	// Idを保持する。
 	std::uint64_t id = 0;
 
@@ -123,7 +123,7 @@ struct LightHandleState {
 struct PhysicsBodyHandleState {
 
 	// Coreを保持する。
-	CoreRuntime* core = nullptr;
+	CoreRuntime *core = nullptr;
 	// Idを保持する。
 	std::uint64_t id = 0;
 
@@ -135,7 +135,7 @@ struct PhysicsBodyHandleState {
 struct ParticleEffectHandleState {
 
 	// Coreを保持する。
-	CoreRuntime* core = nullptr;
+	CoreRuntime *core = nullptr;
 	// Effect Handleを保持する。
 	int effectHandle = -1;
 
@@ -147,8 +147,8 @@ struct ParticleEffectHandleState {
 struct EffekseerEffectHandleState {
 
 	// Coreを保持する。
-	CoreRuntime* core = nullptr;
-	// Effect Asset IDを保持する。
+	CoreRuntime *core = nullptr;
+	// エフェクト素材の識別子を保持する。
 	std::uint32_t effectId = 0;
 
 };
@@ -159,7 +159,7 @@ struct EffekseerEffectHandleState {
 struct EffekseerInstanceHandleState {
 
 	// Coreを保持する。
-	CoreRuntime* core = nullptr;
+	CoreRuntime *core = nullptr;
 	// Effekseer再生Instance IDを保持する。
 	std::int32_t instanceId = -1;
 
@@ -170,31 +170,31 @@ thread_local std::string g_lastError;
 // Handle Mutexを保持する。
 std::mutex g_handleMutex;
 // Builder Handlesを保持する。
-std::unordered_set<CoreBuilderState*> g_builderHandles;
+std::unordered_set<CoreBuilderState *> g_builderHandles;
 // Core Handlesを保持する。
-std::unordered_set<CoreRuntime*> g_coreHandles;
+std::unordered_set<CoreRuntime *> g_coreHandles;
 // Model Handlesを保持する。
-std::unordered_set<ModelHandleState*> g_modelHandles;
+std::unordered_set<ModelHandleState *> g_modelHandles;
 // Material Handlesを保持する。
-std::unordered_set<MaterialHandleState*> g_materialHandles;
+std::unordered_set<MaterialHandleState *> g_materialHandles;
 // Sprite Handlesを保持する。
-std::unordered_set<SpriteHandleState*> g_spriteHandles;
+std::unordered_set<SpriteHandleState *> g_spriteHandles;
 // Font Handlesを保持する。
-std::unordered_set<FontHandleState*> g_fontHandles;
+std::unordered_set<FontHandleState *> g_fontHandles;
 // Text Handlesを保持する。
-std::unordered_set<TextHandleState*> g_textHandles;
+std::unordered_set<TextHandleState *> g_textHandles;
 // Audio Source Handlesを保持する。
-std::unordered_set<AudioSourceHandleState*> g_audioSourceHandles;
+std::unordered_set<AudioSourceHandleState *> g_audioSourceHandles;
 // Light Handlesを保持する。
-std::unordered_set<LightHandleState*> g_lightHandles;
+std::unordered_set<LightHandleState *> g_lightHandles;
 // Physics Body Handlesを保持する。
-std::unordered_set<PhysicsBodyHandleState*> g_physicsBodyHandles;
+std::unordered_set<PhysicsBodyHandleState *> g_physicsBodyHandles;
 // Particle Effect Handlesを保持する。
-std::unordered_set<ParticleEffectHandleState*> g_particleEffectHandles;
+std::unordered_set<ParticleEffectHandleState *> g_particleEffectHandles;
 // Effekseer Effect Handlesを保持する。
-std::unordered_set<EffekseerEffectHandleState*> g_effekseerEffectHandles;
+std::unordered_set<EffekseerEffectHandleState *> g_effekseerEffectHandles;
 // Effekseer Instance Handlesを保持する。
-std::unordered_set<EffekseerInstanceHandleState*> g_effekseerInstanceHandles;
+std::unordered_set<EffekseerInstanceHandleState *> g_effekseerInstanceHandles;
 // Core Build In Progressかどうかを保持する。
 bool g_coreBuildInProgress = false;
 
@@ -227,28 +227,29 @@ CoreResult TranslateCurrentException() {
 
 		throw;
 
-	}
-	catch (const std::invalid_argument& exception) {
+	} catch (const std::invalid_argument &exception) {
 
 		SetLastError(exception.what());
 		return CoreResult_InvalidArgument;
 
-	}
-	catch (const AssetNotFoundError& exception) {
+	} catch (const AssetNotFoundError &exception) {
 
 		SetLastError(exception.what());
 		return CoreResult_FileNotFound;
 
-	}
-	catch (const std::exception& exception) {
+	} catch (const nlohmann::json::exception &exception) {
+
+		SetLastError(std::string("JSONの読み込みまたは変換に失敗しました。詳細: ") + exception.what());
+		return CoreResult_NativeError;
+
+	} catch (const std::exception &exception) {
 
 		SetLastError(exception.what());
 		return CoreResult_NativeError;
 
-	}
-	catch (...) {
+	} catch (...) {
 
-		SetLastError("An unknown native exception occurred.");
+		SetLastError("Coreで原因を特定できない例外が発生しました。");
 		return CoreResult_NativeError;
 
 	}
@@ -260,7 +261,7 @@ CoreResult TranslateCurrentException() {
 /// </summary>
 /// <param name="builderHandle">設定対象CoreBuilderのOpaque Handle</param>
 /// <returns>検索したBuilderを返す。</returns>
-CoreBuilderState* FindBuilder(CoreBuilderHandle builderHandle) {
+CoreBuilderState *FindBuilder(CoreBuilderHandle builderHandle) {
 
 	if (builderHandle == nullptr) {
 
@@ -268,7 +269,7 @@ CoreBuilderState* FindBuilder(CoreBuilderHandle builderHandle) {
 
 	}
 
-	CoreBuilderState* builder = static_cast<CoreBuilderState*>(builderHandle);
+	CoreBuilderState *builder = static_cast<CoreBuilderState *>(builderHandle);
 	std::scoped_lock lock(g_handleMutex);
 	return g_builderHandles.contains(builder) ? builder : nullptr;
 
@@ -279,7 +280,7 @@ CoreBuilderState* FindBuilder(CoreBuilderHandle builderHandle) {
 /// </summary>
 /// <param name="coreHandle">操作対象CoreのOpaque Handle</param>
 /// <returns>検索したCoreを返す。</returns>
-CoreRuntime* FindCore(CoreHandle coreHandle) {
+CoreRuntime *FindCore(CoreHandle coreHandle) {
 
 	if (coreHandle == nullptr) {
 
@@ -287,7 +288,7 @@ CoreRuntime* FindCore(CoreHandle coreHandle) {
 
 	}
 
-	CoreRuntime* core = static_cast<CoreRuntime*>(coreHandle);
+	CoreRuntime *core = static_cast<CoreRuntime *>(coreHandle);
 	std::scoped_lock lock(g_handleMutex);
 	return g_coreHandles.contains(core) ? core : nullptr;
 
@@ -298,7 +299,7 @@ CoreRuntime* FindCore(CoreHandle coreHandle) {
 /// </summary>
 /// <param name="modelHandle">操作対象ModelのOpaque Handle</param>
 /// <returns>検索したModel Handleを返す。</returns>
-ModelHandleState* FindModelHandle(ModelHandle modelHandle) {
+ModelHandleState *FindModelHandle(ModelHandle modelHandle) {
 
 	if (modelHandle == nullptr) {
 
@@ -306,7 +307,7 @@ ModelHandleState* FindModelHandle(ModelHandle modelHandle) {
 
 	}
 
-	ModelHandleState* model = static_cast<ModelHandleState*>(modelHandle);
+	ModelHandleState *model = static_cast<ModelHandleState *>(modelHandle);
 	std::scoped_lock lock(g_handleMutex);
 	return g_modelHandles.contains(model) ? model : nullptr;
 
@@ -317,14 +318,14 @@ ModelHandleState* FindModelHandle(ModelHandle modelHandle) {
 /// </summary>
 /// <param name="materialHandle">操作対象MaterialのOpaque Handle</param>
 /// <returns>検索したMaterial Handleを返す。</returns>
-MaterialHandleState* FindMaterialHandle(MaterialHandle materialHandle) {
+MaterialHandleState *FindMaterialHandle(MaterialHandle materialHandle) {
 
 	if (materialHandle == nullptr) {
 
 		return nullptr;
 
 	}
-	MaterialHandleState* material = static_cast<MaterialHandleState*>(materialHandle);
+	MaterialHandleState *material = static_cast<MaterialHandleState *>(materialHandle);
 	std::scoped_lock lock(g_handleMutex);
 	return g_materialHandles.contains(material) ? material : nullptr;
 
@@ -335,14 +336,14 @@ MaterialHandleState* FindMaterialHandle(MaterialHandle materialHandle) {
 /// </summary>
 /// <param name="spriteHandle">操作対象SpriteのOpaque Handle</param>
 /// <returns>検索したSprite Handleを返す。</returns>
-SpriteHandleState* FindSpriteHandle(SpriteHandle spriteHandle) {
+SpriteHandleState *FindSpriteHandle(SpriteHandle spriteHandle) {
 
 	if (spriteHandle == nullptr) {
 
 		return nullptr;
 
 	}
-	SpriteHandleState* sprite = static_cast<SpriteHandleState*>(spriteHandle);
+	SpriteHandleState *sprite = static_cast<SpriteHandleState *>(spriteHandle);
 	std::scoped_lock lock(g_handleMutex);
 	return g_spriteHandles.contains(sprite) ? sprite : nullptr;
 
@@ -353,14 +354,14 @@ SpriteHandleState* FindSpriteHandle(SpriteHandle spriteHandle) {
 /// </summary>
 /// <param name="fontHandle">操作対象FontのOpaque Handle</param>
 /// <returns>検索したFont Handleを返す。</returns>
-FontHandleState* FindFontHandle(CoreFontHandle fontHandle) {
+FontHandleState *FindFontHandle(CoreFontHandle fontHandle) {
 
 	if (fontHandle == nullptr) {
 
 		return nullptr;
 
 	}
-	FontHandleState* font = static_cast<FontHandleState*>(fontHandle);
+	FontHandleState *font = static_cast<FontHandleState *>(fontHandle);
 	std::scoped_lock lock(g_handleMutex);
 	return g_fontHandles.contains(font) ? font : nullptr;
 
@@ -371,14 +372,14 @@ FontHandleState* FindFontHandle(CoreFontHandle fontHandle) {
 /// </summary>
 /// <param name="textHandle">操作対象TextのOpaque Handle</param>
 /// <returns>検索したText Handleを返す。</returns>
-TextHandleState* FindTextHandle(CoreTextHandle textHandle) {
+TextHandleState *FindTextHandle(CoreTextHandle textHandle) {
 
 	if (textHandle == nullptr) {
 
 		return nullptr;
 
 	}
-	TextHandleState* text = static_cast<TextHandleState*>(textHandle);
+	TextHandleState *text = static_cast<TextHandleState *>(textHandle);
 	std::scoped_lock lock(g_handleMutex);
 	return g_textHandles.contains(text) ? text : nullptr;
 
@@ -389,14 +390,14 @@ TextHandleState* FindTextHandle(CoreTextHandle textHandle) {
 /// </summary>
 /// <param name="sourceHandle">対象Audio SourceのHandle</param>
 /// <returns>検索したAudio Source Handleを返す。</returns>
-AudioSourceHandleState* FindAudioSourceHandle(CoreAudioSourceHandle sourceHandle) {
+AudioSourceHandleState *FindAudioSourceHandle(CoreAudioSourceHandle sourceHandle) {
 
 	if (sourceHandle == nullptr) {
 
 		return nullptr;
 
 	}
-	AudioSourceHandleState* source = static_cast<AudioSourceHandleState*>(sourceHandle);
+	AudioSourceHandleState *source = static_cast<AudioSourceHandleState *>(sourceHandle);
 	std::scoped_lock lock(g_handleMutex);
 	return g_audioSourceHandles.contains(source) ? source : nullptr;
 
@@ -407,14 +408,14 @@ AudioSourceHandleState* FindAudioSourceHandle(CoreAudioSourceHandle sourceHandle
 /// </summary>
 /// <param name="lightHandle">操作対象LightのOpaque Handle</param>
 /// <returns>検索したLight Handleを返す。</returns>
-LightHandleState* FindLightHandle(CoreLightHandle lightHandle) {
+LightHandleState *FindLightHandle(CoreLightHandle lightHandle) {
 
 	if (lightHandle == nullptr) {
 
 		return nullptr;
 
 	}
-	LightHandleState* light = static_cast<LightHandleState*>(lightHandle);
+	LightHandleState *light = static_cast<LightHandleState *>(lightHandle);
 	std::scoped_lock lock(g_handleMutex);
 	return g_lightHandles.contains(light) ? light : nullptr;
 
@@ -425,14 +426,14 @@ LightHandleState* FindLightHandle(CoreLightHandle lightHandle) {
 /// </summary>
 /// <param name="bodyHandle">操作対象Physics BodyのOpaque Handle</param>
 /// <returns>検索したPhysics Body Handleを返す。</returns>
-PhysicsBodyHandleState* FindPhysicsBodyHandle(CorePhysicsBodyHandle bodyHandle) {
+PhysicsBodyHandleState *FindPhysicsBodyHandle(CorePhysicsBodyHandle bodyHandle) {
 
 	if (bodyHandle == nullptr) {
 
 		return nullptr;
 
 	}
-	PhysicsBodyHandleState* body = static_cast<PhysicsBodyHandleState*>(bodyHandle);
+	PhysicsBodyHandleState *body = static_cast<PhysicsBodyHandleState *>(bodyHandle);
 	std::scoped_lock lock(g_handleMutex);
 	return g_physicsBodyHandles.contains(body) ? body : nullptr;
 
@@ -443,14 +444,14 @@ PhysicsBodyHandleState* FindPhysicsBodyHandle(CorePhysicsBodyHandle bodyHandle) 
 /// </summary>
 /// <param name="effectHandle">対象Particle EffectのHandle</param>
 /// <returns>検索したParticle Effect Handleを返す。</returns>
-ParticleEffectHandleState* FindParticleEffectHandle(CoreParticleEffectHandle effectHandle) {
+ParticleEffectHandleState *FindParticleEffectHandle(CoreParticleEffectHandle effectHandle) {
 
 	if (effectHandle == nullptr) {
 
 		return nullptr;
 
 	}
-	ParticleEffectHandleState* effect = static_cast<ParticleEffectHandleState*>(effectHandle);
+	ParticleEffectHandleState *effect = static_cast<ParticleEffectHandleState *>(effectHandle);
 	std::scoped_lock lock(g_handleMutex);
 	return g_particleEffectHandles.contains(effect) ? effect : nullptr;
 
@@ -461,14 +462,14 @@ ParticleEffectHandleState* FindParticleEffectHandle(CoreParticleEffectHandle eff
 /// </summary>
 /// <param name="effectHandle">対象Effect Asset Handle</param>
 /// <returns>検索したHandle状態。無効ならnullptr</returns>
-EffekseerEffectHandleState* FindEffekseerEffectHandle(CoreEffekseerEffectHandle effectHandle) {
+EffekseerEffectHandleState *FindEffekseerEffectHandle(CoreEffekseerEffectHandle effectHandle) {
 
 	if (effectHandle == nullptr) {
 
 		return nullptr;
 
 	}
-	EffekseerEffectHandleState* effect = static_cast<EffekseerEffectHandleState*>(effectHandle);
+	EffekseerEffectHandleState *effect = static_cast<EffekseerEffectHandleState *>(effectHandle);
 	std::scoped_lock lock(g_handleMutex);
 	return g_effekseerEffectHandles.contains(effect) ? effect : nullptr;
 
@@ -479,14 +480,14 @@ EffekseerEffectHandleState* FindEffekseerEffectHandle(CoreEffekseerEffectHandle 
 /// </summary>
 /// <param name="instanceHandle">対象Instance Handle</param>
 /// <returns>検索したHandle状態。無効ならnullptr</returns>
-EffekseerInstanceHandleState* FindEffekseerInstanceHandle(CoreEffekseerInstanceHandle instanceHandle) {
+EffekseerInstanceHandleState *FindEffekseerInstanceHandle(CoreEffekseerInstanceHandle instanceHandle) {
 
 	if (instanceHandle == nullptr) {
 
 		return nullptr;
 
 	}
-	EffekseerInstanceHandleState* instance = static_cast<EffekseerInstanceHandleState*>(instanceHandle);
+	EffekseerInstanceHandleState *instance = static_cast<EffekseerInstanceHandleState *>(instanceHandle);
 	std::scoped_lock lock(g_handleMutex);
 	return g_effekseerInstanceHandles.contains(instance) ? instance : nullptr;
 
@@ -497,20 +498,14 @@ EffekseerInstanceHandleState* FindEffekseerInstanceHandle(CoreEffekseerInstanceH
 /// </summary>
 /// <param name="transform">対象Objectへ適用するTransform</param>
 /// <returns>対象Resourceの現在Transformを返す。</returns>
-Transform ToNativeTransform(const CoreTransformData& transform) {
+Transform ToNativeTransform(const CoreTransformData &transform) {
 
 	Transform nativeTransform;
-	nativeTransform.position = {
-		transform.position[0], transform.position[1], transform.position[2]
-	};
-	nativeTransform.rotation = {
-		DirectX::XMConvertToRadians(transform.rotation[0]),
-		DirectX::XMConvertToRadians(transform.rotation[1]),
-		DirectX::XMConvertToRadians(transform.rotation[2])
-	};
-	nativeTransform.scale = {
-		transform.scale[0], transform.scale[1], transform.scale[2]
-	};
+	nativeTransform.position = {transform.position[0], transform.position[1], transform.position[2]};
+	nativeTransform.rotation = {DirectX::XMConvertToRadians(transform.rotation[0]),
+	                            DirectX::XMConvertToRadians(transform.rotation[1]),
+	                            DirectX::XMConvertToRadians(transform.rotation[2])};
+	nativeTransform.scale = {transform.scale[0], transform.scale[1], transform.scale[2]};
 	return nativeTransform;
 
 }
@@ -520,7 +515,7 @@ Transform ToNativeTransform(const CoreTransformData& transform) {
 /// </summary>
 /// <param name="transform">対象Objectへ適用するTransform</param>
 /// <returns>対象Resourceの現在Transformを返す。</returns>
-CoreTransformData ToCoreTransform(const Transform& transform) {
+CoreTransformData ToCoreTransform(const Transform &transform) {
 
 	CoreTransformData result{};
 	result.position[0] = transform.position.x;
@@ -539,12 +534,8 @@ CoreTransformData ToCoreTransform(const Transform& transform) {
 		const float w = transform.rotationQuaternion.w;
 		const float pitchSin = std::clamp(2.0f * (w * x - y * z), -1.0f, 1.0f);
 		rotation.x = std::asin(pitchSin);
-		rotation.y = std::atan2(
-			2.0f * (w * y + x * z),
-			1.0f - 2.0f * (x * x + y * y));
-		rotation.z = std::atan2(
-			2.0f * (w * z + x * y),
-			1.0f - 2.0f * (x * x + z * z));
+		rotation.y = std::atan2(2.0f * (w * y + x * z), 1.0f - 2.0f * (x * x + y * y));
+		rotation.z = std::atan2(2.0f * (w * z + x * y), 1.0f - 2.0f * (x * x + z * z));
 
 	}
 	result.rotation[0] = DirectX::XMConvertToDegrees(rotation.x);
@@ -560,13 +551,12 @@ CoreTransformData ToCoreTransform(const Transform& transform) {
 /// <param name="coreHandle">操作対象CoreのOpaque Handle</param>
 /// <param name="function">Core Handle検証後に実行するNative操作</param>
 /// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
-template<typename Function>
-CoreResult InvokeCore(CoreHandle coreHandle, Function&& function) {
+template <typename Function> CoreResult InvokeCore(CoreHandle coreHandle, Function &&function) {
 
-	CoreRuntime* core = FindCore(coreHandle);
+	CoreRuntime *core = FindCore(coreHandle);
 	if (core == nullptr) {
 
-		SetLastError("The Core handle is invalid or already destroyed.");
+		SetLastError("Coreのハンドルが不正か、すでに破棄されています。");
 		return CoreResult_InvalidHandle;
 
 	}
@@ -577,8 +567,7 @@ CoreResult InvokeCore(CoreHandle coreHandle, Function&& function) {
 		ClearLastError();
 		return CoreResult_Success;
 
-	}
-	catch (...) {
+	} catch (...) {
 
 		return TranslateCurrentException();
 
@@ -586,7 +575,7 @@ CoreResult InvokeCore(CoreHandle coreHandle, Function&& function) {
 
 }
 
-}
+} // namespace
 
 /// <summary>
 /// CoreのVersion Majorを取得する。
@@ -635,8 +624,7 @@ uint32_t CORE_CALL Core_GetApiVersion(void) {
 /// <returns>条件を満たす場合はtrueを返す。</returns>
 int32_t CORE_CALL Core_IsApiCompatible(uint32_t requestedApiVersion) {
 
-	return requestedApiVersion >= MinimumCompatibleApiVersion &&
-		requestedApiVersion <= CoreApiVersion;
+	return requestedApiVersion >= MinimumCompatibleApiVersion && requestedApiVersion <= CoreApiVersion;
 
 }
 
@@ -646,23 +634,19 @@ int32_t CORE_CALL Core_IsApiCompatible(uint32_t requestedApiVersion) {
 /// <param name="destination">読込結果を書き込む領域</param>
 /// <param name="destinationSize">書込先領域のByte Size</param>
 /// <returns>Null終端を含めてLast Errorを格納するために必要なByte数を返す。</returns>
-uint32_t CORE_CALL Core_GetLastError(
-	char* destination,
-	uint32_t destinationSize) {
+uint32_t CORE_CALL Core_GetLastError(char *destination, uint32_t destinationSize) {
 
 	const std::size_t requiredSize = g_lastError.size() + 1;
-	const std::uint32_t requiredSize32 = requiredSize > UINT32_MAX
-		? UINT32_MAX
-		: static_cast<std::uint32_t>(requiredSize);
+	const std::uint32_t requiredSize32 =
+	    requiredSize > UINT32_MAX ? UINT32_MAX : static_cast<std::uint32_t>(requiredSize);
 	if (destination == nullptr || destinationSize == 0) {
 
 		return requiredSize32;
 
 	}
 
-	const std::size_t copySize = std::min<std::size_t>(
-		g_lastError.size(),
-		static_cast<std::size_t>(destinationSize - 1));
+	const std::size_t copySize =
+	    std::min<std::size_t>(g_lastError.size(), static_cast<std::size_t>(destinationSize - 1));
 	std::memcpy(destination, g_lastError.data(), copySize);
 	destination[copySize] = '\0';
 	return requiredSize32;
@@ -674,12 +658,11 @@ uint32_t CORE_CALL Core_GetLastError(
 /// </summary>
 /// <param name="outBuilderHandle">BuilderHandleの取得結果を書き込む出力先</param>
 /// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
-CoreResult CORE_CALL CoreBuilder_Create(
-	CoreBuilderHandle* outBuilderHandle) {
+CoreResult CORE_CALL CoreBuilder_Create(CoreBuilderHandle *outBuilderHandle) {
 
 	if (outBuilderHandle == nullptr) {
 
-		SetLastError("outBuilderHandle must not be null.");
+		SetLastError("outBuilderHandleにはnullを指定できません。");
 		return CoreResult_InvalidArgument;
 
 	}
@@ -687,7 +670,7 @@ CoreResult CORE_CALL CoreBuilder_Create(
 	try {
 
 		auto builder = std::make_unique<CoreBuilderState>();
-		CoreBuilderState* builderPointer = builder.get();
+		CoreBuilderState *builderPointer = builder.get();
 		{
 
 			std::scoped_lock lock(g_handleMutex);
@@ -698,8 +681,7 @@ CoreResult CORE_CALL CoreBuilder_Create(
 		ClearLastError();
 		return CoreResult_Success;
 
-	}
-	catch (...) {
+	} catch (...) {
 
 		*outBuilderHandle = nullptr;
 		return TranslateCurrentException();
@@ -714,20 +696,18 @@ CoreResult CORE_CALL CoreBuilder_Create(
 /// <param name="builderHandle">設定対象CoreBuilderのOpaque Handle</param>
 /// <param name="titleUtf8">UTF-8で渡すWindow Title</param>
 /// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
-CoreResult CORE_CALL CoreBuilder_SetWindowTitle(
-	CoreBuilderHandle builderHandle,
-	const char* titleUtf8) {
+CoreResult CORE_CALL CoreBuilder_SetWindowTitle(CoreBuilderHandle builderHandle, const char *titleUtf8) {
 
-	CoreBuilderState* builder = FindBuilder(builderHandle);
+	CoreBuilderState *builder = FindBuilder(builderHandle);
 	if (builder == nullptr) {
 
-		SetLastError("The CoreBuilder handle is invalid or already destroyed.");
+		SetLastError("CoreBuilderのハンドルが不正か、すでに破棄されています。");
 		return CoreResult_InvalidHandle;
 
 	}
 	if (titleUtf8 == nullptr || titleUtf8[0] == '\0') {
 
-		SetLastError("Window title must not be empty.");
+		SetLastError("ウィンドウのタイトルは空にできません。");
 		return CoreResult_InvalidArgument;
 
 	}
@@ -739,27 +719,71 @@ CoreResult CORE_CALL CoreBuilder_SetWindowTitle(
 }
 
 /// <summary>
+/// Window Iconに使うPack内PNGを指定する。空文字なら既定表示を使う。
+/// </summary>
+/// <param name="builderHandle">設定対象CoreBuilderのOpaque Handle</param>
+/// <param name="logicalPathUtf8">Pack内のPNG Path。nullptrは不可</param>
+/// <returns>成功時はSuccess、不正Handle/Pathなら対応するError</returns>
+CoreResult CORE_CALL CoreBuilder_SetWindowIcon(CoreBuilderHandle builderHandle, const char *logicalPathUtf8) {
+
+	CoreBuilderState *builder = FindBuilder(builderHandle);
+	if (builder == nullptr) {
+
+		SetLastError("CoreBuilderのハンドルが不正か、すでに破棄されています。");
+		return CoreResult_InvalidHandle;
+
+	}
+	if (logicalPathUtf8 == nullptr) {
+
+		SetLastError("ウィンドウアイコンのパスにはnullを指定できません。標準のアイコンを使う場合は空のパスを指定してください。");
+		return CoreResult_InvalidArgument;
+
+	}
+	try {
+
+		std::string path(logicalPathUtf8);
+		if (!path.empty()) {
+
+			path = AssetPack::NormalizeLogicalPath(path);
+			if (!path.ends_with(".png")) {
+
+				throw std::invalid_argument("ウィンドウアイコンにはパック内のPNG画像を指定してください。");
+
+			}
+			CoreUtilities::Utf8ToWideString(path);
+
+		}
+		builder->settings.windowIcon = std::move(path);
+		ClearLastError();
+		return CoreResult_Success;
+
+	} catch (...) {
+
+		return TranslateCurrentException();
+
+	}
+
+}
+
+/// <summary>
 /// Core BuilderのWindow Sizeを設定する。
 /// </summary>
 /// <param name="builderHandle">設定対象CoreBuilderのOpaque Handle</param>
 /// <param name="width">対象の横幅</param>
 /// <param name="height">対象の縦幅</param>
 /// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
-CoreResult CORE_CALL CoreBuilder_SetWindowSize(
-	CoreBuilderHandle builderHandle,
-	uint32_t width,
-	uint32_t height) {
+CoreResult CORE_CALL CoreBuilder_SetWindowSize(CoreBuilderHandle builderHandle, uint32_t width, uint32_t height) {
 
-	CoreBuilderState* builder = FindBuilder(builderHandle);
+	CoreBuilderState *builder = FindBuilder(builderHandle);
 	if (builder == nullptr) {
 
-		SetLastError("The CoreBuilder handle is invalid or already destroyed.");
+		SetLastError("CoreBuilderのハンドルが不正か、すでに破棄されています。");
 		return CoreResult_InvalidHandle;
 
 	}
 	if (width == 0 || height == 0) {
 
-		SetLastError("Window width and height must be greater than zero.");
+		SetLastError("ウィンドウの幅と高さには正の値を指定してください。");
 		return CoreResult_InvalidArgument;
 
 	}
@@ -777,21 +801,18 @@ CoreResult CORE_CALL CoreBuilder_SetWindowSize(
 /// <param name="builderHandle">設定対象CoreBuilderのOpaque Handle</param>
 /// <param name="windowMode">切り替えるWindowed / Fullscreen Mode</param>
 /// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
-CoreResult CORE_CALL CoreBuilder_SetWindowMode(
-	CoreBuilderHandle builderHandle,
-	CoreWindowMode windowMode) {
+CoreResult CORE_CALL CoreBuilder_SetWindowMode(CoreBuilderHandle builderHandle, CoreWindowMode windowMode) {
 
-	CoreBuilderState* builder = FindBuilder(builderHandle);
+	CoreBuilderState *builder = FindBuilder(builderHandle);
 	if (builder == nullptr) {
 
-		SetLastError("The CoreBuilder handle is invalid or already destroyed.");
+		SetLastError("CoreBuilderのハンドルが不正か、すでに破棄されています。");
 		return CoreResult_InvalidHandle;
 
 	}
-	if (windowMode != CoreWindowMode_Windowed &&
-		windowMode != CoreWindowMode_Fullscreen) {
+	if (windowMode != CoreWindowMode_Windowed && windowMode != CoreWindowMode_Fullscreen) {
 
-		SetLastError("Window mode is invalid.");
+		SetLastError("ウィンドウの表示モードが不正です。");
 		return CoreResult_InvalidArgument;
 
 	}
@@ -808,14 +829,12 @@ CoreResult CORE_CALL CoreBuilder_SetWindowMode(
 /// <param name="builderHandle">設定対象CoreBuilderのOpaque Handle</param>
 /// <param name="enabled">有効にする場合はtrue</param>
 /// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
-CoreResult CORE_CALL CoreBuilder_SetVSync(
-	CoreBuilderHandle builderHandle,
-	int32_t enabled) {
+CoreResult CORE_CALL CoreBuilder_SetVSync(CoreBuilderHandle builderHandle, int32_t enabled) {
 
-	CoreBuilderState* builder = FindBuilder(builderHandle);
+	CoreBuilderState *builder = FindBuilder(builderHandle);
 	if (builder == nullptr) {
 
-		SetLastError("The CoreBuilder handle is invalid or already destroyed.");
+		SetLastError("CoreBuilderのハンドルが不正か、すでに破棄されています。");
 		return CoreResult_InvalidHandle;
 
 	}
@@ -832,20 +851,18 @@ CoreResult CORE_CALL CoreBuilder_SetVSync(
 /// <param name="builderHandle">設定対象CoreBuilderのOpaque Handle</param>
 /// <param name="backBufferCount">backBufferの要素数</param>
 /// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
-CoreResult CORE_CALL CoreBuilder_SetBackBufferCount(
-	CoreBuilderHandle builderHandle,
-	uint32_t backBufferCount) {
+CoreResult CORE_CALL CoreBuilder_SetBackBufferCount(CoreBuilderHandle builderHandle, uint32_t backBufferCount) {
 
-	CoreBuilderState* builder = FindBuilder(builderHandle);
+	CoreBuilderState *builder = FindBuilder(builderHandle);
 	if (builder == nullptr) {
 
-		SetLastError("The CoreBuilder handle is invalid or already destroyed.");
+		SetLastError("CoreBuilderのハンドルが不正か、すでに破棄されています。");
 		return CoreResult_InvalidHandle;
 
 	}
 	if (backBufferCount < 2 || backBufferCount > 3) {
 
-		SetLastError("Back buffer count must be 2 or 3.");
+		SetLastError("バックバッファの数は2または3にしてください。");
 		return CoreResult_InvalidArgument;
 
 	}
@@ -862,20 +879,18 @@ CoreResult CORE_CALL CoreBuilder_SetBackBufferCount(
 /// <param name="builderHandle">設定対象CoreBuilderのOpaque Handle</param>
 /// <param name="shadowMapSize">shadowMapのSize</param>
 /// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
-CoreResult CORE_CALL CoreBuilder_SetShadowMapSize(
-	CoreBuilderHandle builderHandle,
-	uint32_t shadowMapSize) {
+CoreResult CORE_CALL CoreBuilder_SetShadowMapSize(CoreBuilderHandle builderHandle, uint32_t shadowMapSize) {
 
-	CoreBuilderState* builder = FindBuilder(builderHandle);
+	CoreBuilderState *builder = FindBuilder(builderHandle);
 	if (builder == nullptr) {
 
-		SetLastError("The CoreBuilder handle is invalid or already destroyed.");
+		SetLastError("CoreBuilderのハンドルが不正か、すでに破棄されています。");
 		return CoreResult_InvalidHandle;
 
 	}
 	if (shadowMapSize < 256 || shadowMapSize > 8192) {
 
-		SetLastError("Shadow map size must be between 256 and 8192.");
+		SetLastError("シャドウマップの大きさは256から8192の範囲で指定してください。");
 		return CoreResult_InvalidArgument;
 
 	}
@@ -895,32 +910,25 @@ CoreResult CORE_CALL CoreBuilder_SetShadowMapSize(
 /// <param name="gravityZ">World GravityのZ成分</param>
 /// <param name="fixedDeltaSeconds">Physics Simulationの固定更新間隔（秒）</param>
 /// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
-CoreResult CORE_CALL CoreBuilder_SetPhysicsSettings(
-	CoreBuilderHandle builderHandle,
-	float gravityX,
-	float gravityY,
-	float gravityZ,
-	float fixedDeltaSeconds) {
+CoreResult CORE_CALL CoreBuilder_SetPhysicsSettings(CoreBuilderHandle builderHandle, float gravityX, float gravityY,
+                                                    float gravityZ, float fixedDeltaSeconds) {
 
-	CoreBuilderState* builder = FindBuilder(builderHandle);
+	CoreBuilderState *builder = FindBuilder(builderHandle);
 	if (builder == nullptr) {
 
-		SetLastError("The CoreBuilder handle is invalid or already destroyed.");
+		SetLastError("CoreBuilderのハンドルが不正か、すでに破棄されています。");
 		return CoreResult_InvalidHandle;
 
 	}
-	if (!std::isfinite(gravityX) ||
-		!std::isfinite(gravityY) ||
-		!std::isfinite(gravityZ) ||
-		!std::isfinite(fixedDeltaSeconds) ||
-		fixedDeltaSeconds <= 0.0f) {
+	if (!std::isfinite(gravityX) || !std::isfinite(gravityY) || !std::isfinite(gravityZ) ||
+	    !std::isfinite(fixedDeltaSeconds) || fixedDeltaSeconds <= 0.0f) {
 
-		SetLastError("Physics gravity and fixed delta time must be valid finite values.");
+		SetLastError("物理の重力と固定更新の時間幅には有効な有限値を指定してください。");
 		return CoreResult_InvalidArgument;
 
 	}
 
-	builder->settings.gravity = { gravityX, gravityY, gravityZ };
+	builder->settings.gravity = {gravityX, gravityY, gravityZ};
 	builder->settings.physicsFixedDeltaSeconds = fixedDeltaSeconds;
 	ClearLastError();
 	return CoreResult_Success;
@@ -933,20 +941,19 @@ CoreResult CORE_CALL CoreBuilder_SetPhysicsSettings(
 /// <param name="builderHandle">設定対象CoreBuilderのOpaque Handle</param>
 /// <param name="renderSettings">描画へ反映する設定Data</param>
 /// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
-CoreResult CORE_CALL CoreBuilder_SetRenderSettings(
-	CoreBuilderHandle builderHandle,
-	const CoreRenderSettingsData* renderSettings) {
+CoreResult CORE_CALL CoreBuilder_SetRenderSettings(CoreBuilderHandle builderHandle,
+                                                   const CoreRenderSettingsData *renderSettings) {
 
-	CoreBuilderState* builder = FindBuilder(builderHandle);
+	CoreBuilderState *builder = FindBuilder(builderHandle);
 	if (builder == nullptr) {
 
-		SetLastError("The CoreBuilder handle is invalid or already destroyed.");
+		SetLastError("CoreBuilderのハンドルが不正か、すでに破棄されています。");
 		return CoreResult_InvalidHandle;
 
 	}
 	if (renderSettings == nullptr) {
 
-		SetLastError("Render settings must not be null.");
+		SetLastError("描画の設定にはnullを指定できません。");
 		return CoreResult_InvalidArgument;
 
 	}
@@ -963,20 +970,18 @@ CoreResult CORE_CALL CoreBuilder_SetRenderSettings(
 /// <param name="builderHandle">設定対象CoreBuilderのOpaque Handle</param>
 /// <param name="assetPackPathUtf8">UTF-8で渡すassetPackのLogical Path</param>
 /// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
-CoreResult CORE_CALL CoreBuilder_SetAssetPackPath(
-	CoreBuilderHandle builderHandle,
-	const char* assetPackPathUtf8) {
+CoreResult CORE_CALL CoreBuilder_SetAssetPackPath(CoreBuilderHandle builderHandle, const char *assetPackPathUtf8) {
 
-	CoreBuilderState* builder = FindBuilder(builderHandle);
+	CoreBuilderState *builder = FindBuilder(builderHandle);
 	if (builder == nullptr) {
 
-		SetLastError("The CoreBuilder handle is invalid or already destroyed.");
+		SetLastError("CoreBuilderのハンドルが不正か、すでに破棄されています。");
 		return CoreResult_InvalidHandle;
 
 	}
 	if (assetPackPathUtf8 == nullptr || assetPackPathUtf8[0] == '\0') {
 
-		SetLastError("Asset pack path must not be empty.");
+		SetLastError("アセットパックのパスは空にできません。");
 		return CoreResult_InvalidArgument;
 
 	}
@@ -994,29 +999,27 @@ CoreResult CORE_CALL CoreBuilder_SetAssetPackPath(
 /// <param name="requestedApiVersion">Main側が要求するC ABI Version</param>
 /// <param name="outCoreHandle">CoreHandleの取得結果を書き込む出力先</param>
 /// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
-CoreResult CORE_CALL CoreBuilder_Build(
-	CoreBuilderHandle builderHandle,
-	uint32_t requestedApiVersion,
-	CoreHandle* outCoreHandle) {
+CoreResult CORE_CALL CoreBuilder_Build(CoreBuilderHandle builderHandle, uint32_t requestedApiVersion,
+                                       CoreHandle *outCoreHandle) {
 
 	if (outCoreHandle == nullptr) {
 
-		SetLastError("outCoreHandle must not be null.");
+		SetLastError("outCoreHandleにはnullを指定できません。");
 		return CoreResult_InvalidArgument;
 
 	}
 	*outCoreHandle = nullptr;
 
-	CoreBuilderState* builder = FindBuilder(builderHandle);
+	CoreBuilderState *builder = FindBuilder(builderHandle);
 	if (builder == nullptr) {
 
-		SetLastError("The CoreBuilder handle is invalid or already destroyed.");
+		SetLastError("CoreBuilderのハンドルが不正か、すでに破棄されています。");
 		return CoreResult_InvalidHandle;
 
 	}
 	if (Core_IsApiCompatible(requestedApiVersion) == 0) {
 
-		SetLastError("The requested Core API version is incompatible.");
+		SetLastError("要求されたCoreのAPIバージョンに互換性がありません。");
 		return CoreResult_IncompatibleApi;
 
 	}
@@ -1025,7 +1028,7 @@ CoreResult CORE_CALL CoreBuilder_Build(
 		std::scoped_lock lock(g_handleMutex);
 		if (g_coreBuildInProgress || !g_coreHandles.empty()) {
 
-			SetLastError("Only one Core instance can exist in a process.");
+			SetLastError("一つのプロセスで作成できるCoreは一つだけです。");
 			return CoreResult_AlreadyInitialized;
 
 		}
@@ -1037,7 +1040,7 @@ CoreResult CORE_CALL CoreBuilder_Build(
 
 		auto core = std::make_unique<CoreRuntime>(builder->settings);
 		core->Initialize();
-		CoreRuntime* corePointer = core.get();
+		CoreRuntime *corePointer = core.get();
 		{
 
 			std::scoped_lock lock(g_handleMutex);
@@ -1049,8 +1052,7 @@ CoreResult CORE_CALL CoreBuilder_Build(
 		ClearLastError();
 		return CoreResult_Success;
 
-	}
-	catch (...) {
+	} catch (...) {
 
 		{
 
@@ -1070,7 +1072,7 @@ CoreResult CORE_CALL CoreBuilder_Build(
 /// <param name="builderHandle">設定対象CoreBuilderのOpaque Handle</param>
 void CORE_CALL CoreBuilder_Destroy(CoreBuilderHandle builderHandle) {
 
-	CoreBuilderState* builder = static_cast<CoreBuilderState*>(builderHandle);
+	CoreBuilderState *builder = static_cast<CoreBuilderState *>(builderHandle);
 	if (builder == nullptr) {
 
 		return;
@@ -1097,18 +1099,16 @@ void CORE_CALL CoreBuilder_Destroy(CoreBuilderHandle builderHandle) {
 /// <param name="coreHandle">操作対象CoreのOpaque Handle</param>
 /// <param name="outShouldContinue">ShouldContinueの取得結果を書き込む出力先</param>
 /// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
-CoreResult CORE_CALL Core_PumpEvents(
-	CoreHandle coreHandle,
-	int32_t* outShouldContinue) {
+CoreResult CORE_CALL Core_PumpEvents(CoreHandle coreHandle, int32_t *outShouldContinue) {
 
 	if (outShouldContinue == nullptr) {
 
-		SetLastError("outShouldContinue must not be null.");
+		SetLastError("outShouldContinueにはnullを指定できません。");
 		return CoreResult_InvalidArgument;
 
 	}
 
-	return InvokeCore(coreHandle, [outShouldContinue](CoreRuntime& core) {
+	return InvokeCore(coreHandle, [outShouldContinue](CoreRuntime &core) {
 
 		*outShouldContinue = core.PumpEvents() ? 1 : 0;
 
@@ -1122,11 +1122,9 @@ CoreResult CORE_CALL Core_PumpEvents(
 /// <param name="coreHandle">操作対象CoreのOpaque Handle</param>
 /// <param name="deltaSeconds">前Frameからの経過秒数</param>
 /// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
-CoreResult CORE_CALL Core_Update(
-	CoreHandle coreHandle,
-	float deltaSeconds) {
+CoreResult CORE_CALL Core_Update(CoreHandle coreHandle, float deltaSeconds) {
 
-	return InvokeCore(coreHandle, [deltaSeconds](CoreRuntime& core) {
+	return InvokeCore(coreHandle, [deltaSeconds](CoreRuntime &core) {
 
 		core.Update(deltaSeconds);
 
@@ -1141,7 +1139,7 @@ CoreResult CORE_CALL Core_Update(
 /// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
 CoreResult CORE_CALL Core_BeginFrame(CoreHandle coreHandle) {
 
-	return InvokeCore(coreHandle, [](CoreRuntime& core) {
+	return InvokeCore(coreHandle, [](CoreRuntime &core) {
 
 		core.BeginFrame();
 
@@ -1156,7 +1154,7 @@ CoreResult CORE_CALL Core_BeginFrame(CoreHandle coreHandle) {
 /// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
 CoreResult CORE_CALL Core_EndFrame(CoreHandle coreHandle) {
 
-	return InvokeCore(coreHandle, [](CoreRuntime& core) {
+	return InvokeCore(coreHandle, [](CoreRuntime &core) {
 
 		core.EndFrame();
 
@@ -1170,21 +1168,41 @@ CoreResult CORE_CALL Core_EndFrame(CoreHandle coreHandle) {
 /// <param name="coreHandle">操作対象CoreのOpaque Handle</param>
 /// <param name="windowMode">切り替えるWindowed / Fullscreen Mode</param>
 /// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
-CoreResult CORE_CALL Core_SetWindowMode(
-	CoreHandle coreHandle,
-	CoreWindowMode windowMode) {
+CoreResult CORE_CALL Core_SetWindowMode(CoreHandle coreHandle, CoreWindowMode windowMode) {
 
-	if (windowMode != CoreWindowMode_Windowed &&
-		windowMode != CoreWindowMode_Fullscreen) {
+	if (windowMode != CoreWindowMode_Windowed && windowMode != CoreWindowMode_Fullscreen) {
 
-		SetLastError("Window mode is invalid.");
+		SetLastError("ウィンドウの表示モードが不正です。");
 		return CoreResult_InvalidArgument;
 
 	}
 
-	return InvokeCore(coreHandle, [windowMode](CoreRuntime& core) {
+	return InvokeCore(coreHandle, [windowMode](CoreRuntime &core) {
 
 		core.SetWindowMode(windowMode);
+
+	});
+
+}
+
+/// <summary>
+/// Windowedの描画領域の大きさを変更し、SwapChainを同期する。
+/// </summary>
+/// <param name="coreHandle">操作するCore</param>
+/// <param name="width">Client領域の横幅</param>
+/// <param name="height">Client領域の縦幅</param>
+/// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
+CoreResult CORE_CALL Core_SetWindowSize(CoreHandle coreHandle, uint32_t width, uint32_t height) {
+
+	if (width < 640 || height < 360 || width > 7680 || height > 4320) {
+
+		SetLastError("ウィンドウの大きさが対応範囲外です。");
+		return CoreResult_InvalidArgument;
+
+	}
+	return InvokeCore(coreHandle, [width, height](CoreRuntime &core) {
+
+		core.SetWindowSize(width, height);
 
 	});
 
@@ -1197,19 +1215,16 @@ CoreResult CORE_CALL Core_SetWindowMode(
 /// <param name="outWidth">Widthの取得結果を書き込む出力先</param>
 /// <param name="outHeight">Heightの取得結果を書き込む出力先</param>
 /// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
-CoreResult CORE_CALL Core_GetClientSize(
-	CoreHandle coreHandle,
-	uint32_t* outWidth,
-	uint32_t* outHeight) {
+CoreResult CORE_CALL Core_GetClientSize(CoreHandle coreHandle, uint32_t *outWidth, uint32_t *outHeight) {
 
 	if (outWidth == nullptr || outHeight == nullptr) {
 
-		SetLastError("outWidth and outHeight must not be null.");
+		SetLastError("outWidthとoutHeightにはnullを指定できません。");
 		return CoreResult_InvalidArgument;
 
 	}
 
-	return InvokeCore(coreHandle, [outWidth, outHeight](CoreRuntime& core) {
+	return InvokeCore(coreHandle, [outWidth, outHeight](CoreRuntime &core) {
 
 		core.GetClientSize(*outWidth, *outHeight);
 
@@ -1223,11 +1238,9 @@ CoreResult CORE_CALL Core_GetClientSize(
 /// <param name="coreHandle">操作対象CoreのOpaque Handle</param>
 /// <param name="locked">Window内へ固定して非表示にする場合は1</param>
 /// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
-CoreResult CORE_CALL Core_SetCursorLocked(
-	CoreHandle coreHandle,
-	int32_t locked) {
+CoreResult CORE_CALL Core_SetCursorLocked(CoreHandle coreHandle, int32_t locked) {
 
-	return InvokeCore(coreHandle, [locked](CoreRuntime& core) {
+	return InvokeCore(coreHandle, [locked](CoreRuntime &core) {
 
 		core.SetCursorLocked(locked != 0);
 
@@ -1241,17 +1254,15 @@ CoreResult CORE_CALL Core_SetCursorLocked(
 /// <param name="coreHandle">操作対象CoreのOpaque Handle</param>
 /// <param name="outLocked">Cursor Lock要求中なら1を書き込む出力先</param>
 /// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
-CoreResult CORE_CALL Core_IsCursorLocked(
-	CoreHandle coreHandle,
-	int32_t* outLocked) {
+CoreResult CORE_CALL Core_IsCursorLocked(CoreHandle coreHandle, int32_t *outLocked) {
 
 	if (outLocked == nullptr) {
 
-		SetLastError("outLocked must not be null.");
+		SetLastError("outLockedにはnullを指定できません。");
 		return CoreResult_InvalidArgument;
 
 	}
-	return InvokeCore(coreHandle, [outLocked](CoreRuntime& core) {
+	return InvokeCore(coreHandle, [outLocked](CoreRuntime &core) {
 
 		*outLocked = core.IsCursorLocked() ? 1 : 0;
 
@@ -1265,17 +1276,15 @@ CoreResult CORE_CALL Core_IsCursorLocked(
 /// <param name="coreHandle">操作対象CoreのOpaque Handle</param>
 /// <param name="outVisible">Debug UIが表示中なら1を書き込む出力先</param>
 /// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
-CoreResult CORE_CALL Core_IsDebugUiVisible(
-	CoreHandle coreHandle,
-	int32_t* outVisible) {
+CoreResult CORE_CALL Core_IsDebugUiVisible(CoreHandle coreHandle, int32_t *outVisible) {
 
 	if (outVisible == nullptr) {
 
-		SetLastError("outVisible must not be null.");
+		SetLastError("outVisibleにはnullを指定できません。");
 		return CoreResult_InvalidArgument;
 
 	}
-	return InvokeCore(coreHandle, [outVisible](CoreRuntime& core) {
+	return InvokeCore(coreHandle, [outVisible](CoreRuntime &core) {
 
 		*outVisible = core.IsDebugUiVisible() ? 1 : 0;
 
@@ -1289,18 +1298,16 @@ CoreResult CORE_CALL Core_IsDebugUiVisible(
 /// <param name="coreHandle">操作対象CoreのOpaque Handle</param>
 /// <param name="outFps">Frames Per Secondの取得結果を書き込む出力先</param>
 /// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
-CoreResult CORE_CALL Core_GetFps(
-	CoreHandle coreHandle,
-	double* outFps) {
+CoreResult CORE_CALL Core_GetFps(CoreHandle coreHandle, double *outFps) {
 
 	if (outFps == nullptr) {
 
-		SetLastError("outFps must not be null.");
+		SetLastError("outFpsにはnullを指定できません。");
 		return CoreResult_InvalidArgument;
 
 	}
 
-	return InvokeCore(coreHandle, [outFps](CoreRuntime& core) {
+	return InvokeCore(coreHandle, [outFps](CoreRuntime &core) {
 
 		*outFps = core.GetFps();
 
@@ -1314,17 +1321,15 @@ CoreResult CORE_CALL Core_GetFps(
 /// <param name="coreHandle">操作対象CoreのOpaque Handle</param>
 /// <param name="camera">描画とAudio Listenerへ反映するCamera Data</param>
 /// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
-CoreResult CORE_CALL Core_SetCamera(
-	CoreHandle coreHandle,
-	const CoreCameraData* camera) {
+CoreResult CORE_CALL Core_SetCamera(CoreHandle coreHandle, const CoreCameraData *camera) {
 
 	if (camera == nullptr) {
 
-		SetLastError("camera must not be null.");
+		SetLastError("cameraにはnullを指定できません。");
 		return CoreResult_InvalidArgument;
 
 	}
-	return InvokeCore(coreHandle, [camera](CoreRuntime& core) {
+	return InvokeCore(coreHandle, [camera](CoreRuntime &core) {
 
 		core.SetCamera(*camera);
 
@@ -1338,15 +1343,15 @@ CoreResult CORE_CALL Core_SetCamera(
 /// <param name="coreHandle">操作対象Core</param>
 /// <param name="environment">SkyboxとFogの設定</param>
 /// <returns>成功時はCoreResult_Success。</returns>
-CoreResult CORE_CALL Core_SetEnvironment(CoreHandle coreHandle, const CoreEnvironmentData* environment) {
+CoreResult CORE_CALL Core_SetEnvironment(CoreHandle coreHandle, const CoreEnvironmentData *environment) {
 
 	if (environment == nullptr) {
 
-		SetLastError("environment must not be null.");
+		SetLastError("environmentにはnullを指定できません。");
 		return CoreResult_InvalidArgument;
 
 	}
-	return InvokeCore(coreHandle, [environment](CoreRuntime& core) {
+	return InvokeCore(coreHandle, [environment](CoreRuntime &core) {
 
 		core.SetEnvironment(*environment);
 
@@ -1361,29 +1366,30 @@ CoreResult CORE_CALL Core_SetEnvironment(CoreHandle coreHandle, const CoreEnviro
 /// <param name="decals">呼出し中だけ参照する配列</param>
 /// <param name="count">最大128件の要素数</param>
 /// <returns>処理の成否</returns>
-CoreResult CORE_CALL Core_SetDecals(CoreHandle coreHandle, const CoreDecalData* decals, uint32_t count) {
+CoreResult CORE_CALL Core_SetDecals(CoreHandle coreHandle, const CoreDecalData *decals, uint32_t count) {
 
 	if (count > 128 || (count > 0 && decals == nullptr)) {
 
-		SetLastError("Decal array must be non-null for 1..128 entries.");
+		SetLastError("デカールの数は1個から128個とし、配列にはnullを指定しないでください。");
 		return CoreResult_InvalidArgument;
 
 	}
-	return InvokeCore(coreHandle, [decals, count](CoreRuntime& core) {
+	return InvokeCore(coreHandle, [decals, count](CoreRuntime &core) {
 
 		std::vector<DecalDrawData> resolved;
 		resolved.reserve(count);
 		for (uint32_t index = 0; index < count; ++index) {
 
-			const auto& source = decals[index];
-			const auto* material = FindMaterialHandle(source.material);
+			const auto &source = decals[index];
+			const auto *material = FindMaterialHandle(source.material);
 			if (material == nullptr || material->core != &core) {
 
-				throw std::invalid_argument("Decal material must be valid and belong to the target Core.");
+				throw std::invalid_argument("対象のCoreに属する有効なデカールマテリアルを指定してください。");
 
 			}
-			resolved.push_back({ material->id, ToNativeTransform(source.transform), source.opacity, source.normalThreshold,
-				source.shape, source.sectorAngleDegrees, source.sectorDirectionDegrees, source.renderLayer });
+			resolved.push_back({material->id, ToNativeTransform(source.transform), source.opacity,
+			                    source.normalThreshold, source.shape, source.sectorAngleDegrees,
+			                    source.sectorDirectionDegrees, source.renderLayer});
 
 		}
 		core.SetDecals(resolved);
@@ -1398,17 +1404,15 @@ CoreResult CORE_CALL Core_SetDecals(CoreHandle coreHandle, const CoreDecalData* 
 /// <param name="coreHandle">操作対象CoreのOpaque Handle</param>
 /// <param name="renderSettings">描画へ反映する設定Data</param>
 /// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
-CoreResult CORE_CALL Core_SetRenderSettings(
-	CoreHandle coreHandle,
-	const CoreRenderSettingsData* renderSettings) {
+CoreResult CORE_CALL Core_SetRenderSettings(CoreHandle coreHandle, const CoreRenderSettingsData *renderSettings) {
 
 	if (renderSettings == nullptr) {
 
-		SetLastError("Render settings must not be null.");
+		SetLastError("描画の設定にはnullを指定できません。");
 		return CoreResult_InvalidArgument;
 
 	}
-	return InvokeCore(coreHandle, [renderSettings](CoreRuntime& core) {
+	return InvokeCore(coreHandle, [renderSettings](CoreRuntime &core) {
 
 		core.SetRenderSettings(*renderSettings);
 
@@ -1423,20 +1427,70 @@ CoreResult CORE_CALL Core_SetRenderSettings(
 /// <param name="assetPathUtf8">AssetPack内のPath</param>
 /// <param name="outExists">Existsの取得結果を書き込む出力先</param>
 /// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
-CoreResult CORE_CALL Core_AssetExists(
-	CoreHandle coreHandle,
-	const char* assetPathUtf8,
-	int32_t* outExists) {
+CoreResult CORE_CALL Core_AssetExists(CoreHandle coreHandle, const char *assetPathUtf8, int32_t *outExists) {
 
 	if (assetPathUtf8 == nullptr || outExists == nullptr) {
 
-		SetLastError("Asset path and output value must not be null.");
+		SetLastError("アセットのパスと出力値にはnullを指定できません。");
 		return CoreResult_InvalidArgument;
 
 	}
-	return InvokeCore(coreHandle, [assetPathUtf8, outExists](CoreRuntime& core) {
+	return InvokeCore(coreHandle, [assetPathUtf8, outExists](CoreRuntime &core) {
 
 		*outExists = core.AssetExists(assetPathUtf8) ? 1 : 0;
+
+	});
+
+}
+
+/// <summary>
+/// 指定フォルダ以下のPath一覧をUTF-8のNUL区切りで返す。空Buffer指定で必要Byte数を問い合わせる。
+/// </summary>
+/// <param name="coreHandle">操作対象CoreのOpaque Handle</param>
+/// <param name="directoryUtf8">UTF-8の基準フォルダ。空ならPack全体</param>
+/// <param name="destination">Path一覧の書込先。Size問い合わせ時はnull</param>
+/// <param name="capacity">書込先のByte数。Size問い合わせ時は0</param>
+/// <param name="outSize">末尾のNULを含む必要Byte数</param>
+/// <returns>成功時はSuccess、引数・Buffer不足時はInvalidArgument</returns>
+CoreResult CORE_CALL Core_AssetList(CoreHandle coreHandle, const char *directoryUtf8, uint8_t *destination,
+                                    uint64_t capacity, uint64_t *outSize) {
+
+	if (outSize != nullptr) {
+
+		*outSize = 0;
+
+	}
+	if (directoryUtf8 == nullptr || outSize == nullptr || (destination == nullptr && capacity != 0)) {
+
+		SetLastError("アセットのディレクトリ、出力サイズ、バッファ容量を正しく指定してください。");
+		return CoreResult_InvalidArgument;
+
+	}
+	return InvokeCore(coreHandle, [directoryUtf8, destination, capacity, outSize](CoreRuntime &core) {
+
+		std::string encoded;
+		for (const std::string &path : core.ListAssets(directoryUtf8)) {
+
+			encoded.append(path);
+			encoded.push_back('\0');
+
+		}
+		*outSize = static_cast<std::uint64_t>(encoded.size());
+		if (destination == nullptr) {
+
+			return;
+
+		}
+		if (capacity < encoded.size()) {
+
+			throw std::invalid_argument("アセット一覧のバッファが小さすぎます。");
+
+		}
+		if (!encoded.empty()) {
+
+			std::memcpy(destination, encoded.data(), encoded.size());
+
+		}
 
 	});
 
@@ -1449,18 +1503,15 @@ CoreResult CORE_CALL Core_AssetExists(
 /// <param name="assetPathUtf8">AssetPack内のPath</param>
 /// <param name="outSize">取得したByte数を書き込む出力先</param>
 /// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
-CoreResult CORE_CALL Core_AssetGetSize(
-	CoreHandle coreHandle,
-	const char* assetPathUtf8,
-	uint64_t* outSize) {
+CoreResult CORE_CALL Core_AssetGetSize(CoreHandle coreHandle, const char *assetPathUtf8, uint64_t *outSize) {
 
 	if (assetPathUtf8 == nullptr || outSize == nullptr) {
 
-		SetLastError("Asset path and output size must not be null.");
+		SetLastError("アセットのパスと出力サイズにはnullを指定できません。");
 		return CoreResult_InvalidArgument;
 
 	}
-	return InvokeCore(coreHandle, [assetPathUtf8, outSize](CoreRuntime& core) {
+	return InvokeCore(coreHandle, [assetPathUtf8, outSize](CoreRuntime &core) {
 
 		*outSize = static_cast<std::uint64_t>(core.ReadAsset(assetPathUtf8).size);
 
@@ -1476,31 +1527,26 @@ CoreResult CORE_CALL Core_AssetGetSize(
 /// <param name="destination">読込結果を書き込む領域</param>
 /// <param name="destinationSize">書込先領域のByte Size</param>
 /// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
-CoreResult CORE_CALL Core_AssetRead(
-	CoreHandle coreHandle,
-	const char* assetPathUtf8,
-	uint8_t* destination,
-	uint64_t destinationSize) {
+CoreResult CORE_CALL Core_AssetRead(CoreHandle coreHandle, const char *assetPathUtf8, uint8_t *destination,
+                                    uint64_t destinationSize) {
 
 	if (assetPathUtf8 == nullptr || destination == nullptr) {
 
-		SetLastError("Asset path and destination must not be null.");
+		SetLastError("アセットのパスと書き込み先にはnullを指定できません。");
 		return CoreResult_InvalidArgument;
 
 	}
-	return InvokeCore(
-		coreHandle,
-		[assetPathUtf8, destination, destinationSize](CoreRuntime& core) {
+	return InvokeCore(coreHandle, [assetPathUtf8, destination, destinationSize](CoreRuntime &core) {
 
-			const AssetView asset = core.ReadAsset(assetPathUtf8);
-			if (destinationSize < asset.size) {
+		const AssetView asset = core.ReadAsset(assetPathUtf8);
+		if (destinationSize < asset.size) {
 
-				throw std::invalid_argument("Asset destination buffer is too small.");
+			throw std::invalid_argument("アセットの書き込み先バッファが小さすぎます。");
 
-			}
-			std::memcpy(destination, asset.data, asset.size);
+		}
+		std::memcpy(destination, asset.data, asset.size);
 
-		});
+	});
 
 }
 
@@ -1512,28 +1558,21 @@ CoreResult CORE_CALL Core_AssetRead(
 /// <param name="useSkinning">Skinning機能を有効にする場合はtrue</param>
 /// <param name="useMorphTargets">MorphTargets機能を有効にする場合はtrue</param>
 /// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
-CoreResult CORE_CALL Core_AssetPrepareModel(
-	CoreHandle coreHandle,
-	const char* configAssetPathUtf8,
-	int32_t useSkinning,
-	int32_t useMorphTargets) {
+CoreResult CORE_CALL Core_AssetPrepareModel(CoreHandle coreHandle, const char *configAssetPathUtf8, int32_t useSkinning,
+                                            int32_t useMorphTargets) {
 
 	if (configAssetPathUtf8 == nullptr || configAssetPathUtf8[0] == '\0') {
 
-		SetLastError("Model asset path must not be empty.");
+		SetLastError("モデルのアセットパスは空にできません。");
 		return CoreResult_InvalidArgument;
 
 	}
-	return InvokeCore(
-		coreHandle,
-		[configAssetPathUtf8, useSkinning, useMorphTargets](CoreRuntime& core) {
+	return InvokeCore(coreHandle, [configAssetPathUtf8, useSkinning, useMorphTargets](CoreRuntime &core) {
 
-			core.PrepareModelAsset(
-				CoreUtilities::Utf8ToWideString(configAssetPathUtf8),
-				useSkinning != 0,
-				useMorphTargets != 0);
+		core.PrepareModelAsset(CoreUtilities::Utf8ToWideString(configAssetPathUtf8), useSkinning != 0,
+		                       useMorphTargets != 0);
 
-		});
+	});
 
 }
 
@@ -1543,17 +1582,15 @@ CoreResult CORE_CALL Core_AssetPrepareModel(
 /// <param name="coreHandle">操作対象CoreのOpaque Handle</param>
 /// <param name="textureAssetPathUtf8">UTF-8で渡すtextureAssetのLogical Path</param>
 /// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
-CoreResult CORE_CALL Core_AssetPrepareTexture(
-	CoreHandle coreHandle,
-	const char* textureAssetPathUtf8) {
+CoreResult CORE_CALL Core_AssetPrepareTexture(CoreHandle coreHandle, const char *textureAssetPathUtf8) {
 
 	if (textureAssetPathUtf8 == nullptr || textureAssetPathUtf8[0] == '\0') {
 
-		SetLastError("Texture asset path must not be empty.");
+		SetLastError("テクスチャアセットのパスは空にできません。");
 		return CoreResult_InvalidArgument;
 
 	}
-	return InvokeCore(coreHandle, [textureAssetPathUtf8](CoreRuntime& core) {
+	return InvokeCore(coreHandle, [textureAssetPathUtf8](CoreRuntime &core) {
 
 		core.PrepareTextureAsset(CoreUtilities::Utf8ToWideString(textureAssetPathUtf8));
 
@@ -1568,24 +1605,19 @@ CoreResult CORE_CALL Core_AssetPrepareTexture(
 /// <param name="audioAssetPathUtf8">UTF-8で渡すaudioAssetのLogical Path</param>
 /// <param name="spatial">3D距離減衰を有効にする場合はtrue</param>
 /// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
-CoreResult CORE_CALL Core_AssetPrepareAudio(
-	CoreHandle coreHandle,
-	const char* audioAssetPathUtf8,
-	int32_t spatial) {
+CoreResult CORE_CALL Core_AssetPrepareAudio(CoreHandle coreHandle, const char *audioAssetPathUtf8, int32_t spatial) {
 
 	if (audioAssetPathUtf8 == nullptr || audioAssetPathUtf8[0] == '\0') {
 
-		SetLastError("Audio asset path must not be empty.");
+		SetLastError("音声アセットのパスは空にできません。");
 		return CoreResult_InvalidArgument;
 
 	}
-	return InvokeCore(coreHandle, [audioAssetPathUtf8, spatial](CoreRuntime& core) {
+	return InvokeCore(coreHandle, [audioAssetPathUtf8, spatial](CoreRuntime &core) {
 
-		core.PrepareAudioAsset(
-			CoreUtilities::Utf8ToWideString(audioAssetPathUtf8),
-			spatial != 0);
+		core.PrepareAudioAsset(CoreUtilities::Utf8ToWideString(audioAssetPathUtf8), spatial != 0);
 
-		});
+	});
 
 }
 
@@ -1595,17 +1627,15 @@ CoreResult CORE_CALL Core_AssetPrepareAudio(
 /// <param name="coreHandle">操作対象CoreのOpaque Handle</param>
 /// <param name="fontData">Font生成に使用する設定Data</param>
 /// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
-CoreResult CORE_CALL Core_AssetPrepareFont(
-	CoreHandle coreHandle,
-	const CoreFontCreateData* fontData) {
+CoreResult CORE_CALL Core_AssetPrepareFont(CoreHandle coreHandle, const CoreFontCreateData *fontData) {
 
 	if (fontData == nullptr) {
 
-		SetLastError("Font prepare data must not be null.");
+		SetLastError("フォントの準備データにはnullを指定できません。");
 		return CoreResult_InvalidArgument;
 
 	}
-	return InvokeCore(coreHandle, [fontData](CoreRuntime& core) {
+	return InvokeCore(coreHandle, [fontData](CoreRuntime &core) {
 
 		core.PrepareFontAsset(*fontData);
 
@@ -1617,21 +1647,18 @@ CoreResult CORE_CALL Core_AssetPrepareFont(
 /// C ABIから現在のKeyboard押下状態をInputManagerへ問い合わせる。
 /// </summary>
 /// <param name="coreHandle">操作対象CoreのOpaque Handle</param>
-/// <param name="virtualKey">Win32 Virtual-Key Code</param>
+/// <param name="virtualKey">Win32の仮想キーコード</param>
 /// <param name="outIsDown">IsDownの取得結果を書き込む出力先</param>
 /// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
-CoreResult CORE_CALL Core_InputIsKeyDown(
-	CoreHandle coreHandle,
-	int32_t virtualKey,
-	int32_t* outIsDown) {
+CoreResult CORE_CALL Core_InputIsKeyDown(CoreHandle coreHandle, int32_t virtualKey, int32_t *outIsDown) {
 
 	if (outIsDown == nullptr) {
 
-		SetLastError("outIsDown must not be null.");
+		SetLastError("outIsDownにはnullを指定できません。");
 		return CoreResult_InvalidArgument;
 
 	}
-	return InvokeCore(coreHandle, [virtualKey, outIsDown](CoreRuntime& core) {
+	return InvokeCore(coreHandle, [virtualKey, outIsDown](CoreRuntime &core) {
 
 		*outIsDown = core.IsKeyDown(virtualKey) ? 1 : 0;
 
@@ -1643,21 +1670,18 @@ CoreResult CORE_CALL Core_InputIsKeyDown(
 /// C ABIからこのFrameのKeyboard押下開始をInputManagerへ問い合わせる。
 /// </summary>
 /// <param name="coreHandle">操作対象CoreのOpaque Handle</param>
-/// <param name="virtualKey">Win32 Virtual-Key Code</param>
+/// <param name="virtualKey">Win32の仮想キーコード</param>
 /// <param name="outIsPressed">IsPressedの取得結果を書き込む出力先</param>
 /// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
-CoreResult CORE_CALL Core_InputIsKeyPressed(
-	CoreHandle coreHandle,
-	int32_t virtualKey,
-	int32_t* outIsPressed) {
+CoreResult CORE_CALL Core_InputIsKeyPressed(CoreHandle coreHandle, int32_t virtualKey, int32_t *outIsPressed) {
 
 	if (outIsPressed == nullptr) {
 
-		SetLastError("outIsPressed must not be null.");
+		SetLastError("outIsPressedにはnullを指定できません。");
 		return CoreResult_InvalidArgument;
 
 	}
-	return InvokeCore(coreHandle, [virtualKey, outIsPressed](CoreRuntime& core) {
+	return InvokeCore(coreHandle, [virtualKey, outIsPressed](CoreRuntime &core) {
 
 		*outIsPressed = core.IsKeyPressed(virtualKey) ? 1 : 0;
 
@@ -1669,21 +1693,18 @@ CoreResult CORE_CALL Core_InputIsKeyPressed(
 /// C ABIからこのFrameのKeyboard押下終了をInputManagerへ問い合わせる。
 /// </summary>
 /// <param name="coreHandle">操作対象CoreのOpaque Handle</param>
-/// <param name="virtualKey">Win32 Virtual-Key Code</param>
+/// <param name="virtualKey">Win32の仮想キーコード</param>
 /// <param name="outIsReleased">IsReleasedの取得結果を書き込む出力先</param>
 /// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
-CoreResult CORE_CALL Core_InputIsKeyReleased(
-	CoreHandle coreHandle,
-	int32_t virtualKey,
-	int32_t* outIsReleased) {
+CoreResult CORE_CALL Core_InputIsKeyReleased(CoreHandle coreHandle, int32_t virtualKey, int32_t *outIsReleased) {
 
 	if (outIsReleased == nullptr) {
 
-		SetLastError("outIsReleased must not be null.");
+		SetLastError("outIsReleasedにはnullを指定できません。");
 		return CoreResult_InvalidArgument;
 
 	}
-	return InvokeCore(coreHandle, [virtualKey, outIsReleased](CoreRuntime& core) {
+	return InvokeCore(coreHandle, [virtualKey, outIsReleased](CoreRuntime &core) {
 
 		*outIsReleased = core.IsKeyReleased(virtualKey) ? 1 : 0;
 
@@ -1698,18 +1719,15 @@ CoreResult CORE_CALL Core_InputIsKeyReleased(
 /// <param name="outDeltaX">DeltaXの取得結果を書き込む出力先</param>
 /// <param name="outDeltaY">DeltaYの取得結果を書き込む出力先</param>
 /// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
-CoreResult CORE_CALL Core_InputGetMouseDelta(
-	CoreHandle coreHandle,
-	float* outDeltaX,
-	float* outDeltaY) {
+CoreResult CORE_CALL Core_InputGetMouseDelta(CoreHandle coreHandle, float *outDeltaX, float *outDeltaY) {
 
 	if (outDeltaX == nullptr || outDeltaY == nullptr) {
 
-		SetLastError("Mouse delta outputs must not be null.");
+		SetLastError("マウスの移動量の出力先にはnullを指定できません。");
 		return CoreResult_InvalidArgument;
 
 	}
-	return InvokeCore(coreHandle, [outDeltaX, outDeltaY](CoreRuntime& core) {
+	return InvokeCore(coreHandle, [outDeltaX, outDeltaY](CoreRuntime &core) {
 
 		const DirectX::XMFLOAT2 mouseDelta = core.GetMouseDelta();
 		*outDeltaX = mouseDelta.x;
@@ -1726,18 +1744,16 @@ CoreResult CORE_CALL Core_InputGetMouseDelta(
 /// <param name="gamepadIndex">0始まりのGamepad Slot</param>
 /// <param name="outState">Gamepad状態を書き込む出力先</param>
 /// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
-CoreResult CORE_CALL Core_InputGetGamepadState(
-	CoreHandle coreHandle,
-	int32_t gamepadIndex,
-	CoreGamepadState* outState) {
+CoreResult CORE_CALL Core_InputGetGamepadState(CoreHandle coreHandle, int32_t gamepadIndex,
+                                               CoreGamepadState *outState) {
 
 	if (outState == nullptr || gamepadIndex < 0 || gamepadIndex >= InputManager::MaxGamepadCount) {
 
-		SetLastError("Gamepad state output must not be null and gamepadIndex must be between 0 and 3.");
+		SetLastError("コントローラー状態の出力先にはnullを指定せず、gamepadIndexは0から3の範囲で指定してください。");
 		return CoreResult_InvalidArgument;
 
 	}
-	return InvokeCore(coreHandle, [gamepadIndex, outState](CoreRuntime& core) {
+	return InvokeCore(coreHandle, [gamepadIndex, outState](CoreRuntime &core) {
 
 		*outState = core.GetGamepadState(gamepadIndex);
 
@@ -1753,21 +1769,18 @@ CoreResult CORE_CALL Core_InputGetGamepadState(
 /// <param name="highFrequency">高周波モーターの強さ。0から1までの有限値</param>
 /// <param name="durationMilliseconds">振動の持続時間（ミリ秒）</param>
 /// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
-CoreResult CORE_CALL Core_InputSetGamepadRumble(
-	CoreHandle coreHandle,
-	float lowFrequency,
-	float highFrequency,
-	uint32_t durationMilliseconds) {
+CoreResult CORE_CALL Core_InputSetGamepadRumble(CoreHandle coreHandle, float lowFrequency, float highFrequency,
+                                                uint32_t durationMilliseconds) {
 
 	const bool lowValid = std::isfinite(lowFrequency) && lowFrequency >= 0.0f && lowFrequency <= 1.0f;
 	const bool highValid = std::isfinite(highFrequency) && highFrequency >= 0.0f && highFrequency <= 1.0f;
 	if (!lowValid || !highValid) {
 
-		SetLastError("Gamepad rumble intensities must be finite values from 0 to 1.");
+		SetLastError("コントローラーの振動の強さには0から1の有限値を指定してください。");
 		return CoreResult_InvalidArgument;
 
 	}
-	return InvokeCore(coreHandle, [lowFrequency, highFrequency, durationMilliseconds](CoreRuntime& core) {
+	return InvokeCore(coreHandle, [lowFrequency, highFrequency, durationMilliseconds](CoreRuntime &core) {
 
 		core.SetGamepadRumble(lowFrequency, highFrequency, durationMilliseconds);
 
@@ -1781,13 +1794,12 @@ CoreResult CORE_CALL Core_InputSetGamepadRumble(
 /// <param name="modelHandle">操作対象ModelのOpaque Handle</param>
 /// <param name="function">Core Handle検証後に実行するNative操作</param>
 /// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
-template<typename Function>
-CoreResult InvokeModel(ModelHandle modelHandle, Function&& function) {
+template <typename Function> CoreResult InvokeModel(ModelHandle modelHandle, Function &&function) {
 
-	ModelHandleState* model = FindModelHandle(modelHandle);
+	ModelHandleState *model = FindModelHandle(modelHandle);
 	if (model == nullptr || FindCore(model->core) == nullptr) {
 
-		SetLastError("The Model handle is invalid or its Core was destroyed.");
+		SetLastError("モデルのハンドルが不正か、所属するCoreが破棄されています。");
 		return CoreResult_InvalidHandle;
 
 	}
@@ -1797,8 +1809,7 @@ CoreResult InvokeModel(ModelHandle modelHandle, Function&& function) {
 		ClearLastError();
 		return CoreResult_Success;
 
-	}
-	catch (...) {
+	} catch (...) {
 
 		return TranslateCurrentException();
 
@@ -1813,24 +1824,21 @@ CoreResult InvokeModel(ModelHandle modelHandle, Function&& function) {
 /// <param name="createData">createへ適用するData</param>
 /// <param name="outModelHandle">ModelHandleの取得結果を書き込む出力先</param>
 /// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
-CoreResult CORE_CALL Model_Create(
-	CoreHandle coreHandle,
-	const CoreModelCreateData* createData,
-	ModelHandle* outModelHandle) {
+CoreResult CORE_CALL Model_Create(CoreHandle coreHandle, const CoreModelCreateData *createData,
+                                  ModelHandle *outModelHandle) {
 
-	if (outModelHandle == nullptr || createData == nullptr ||
-		createData->configAssetPathUtf8 == nullptr ||
-		createData->configAssetPathUtf8[0] == '\0') {
+	if (outModelHandle == nullptr || createData == nullptr || createData->configAssetPathUtf8 == nullptr ||
+	    createData->configAssetPathUtf8[0] == '\0') {
 
-		SetLastError("Model config path, create data, and output handle must be valid.");
+		SetLastError("モデル設定のパス、作成データ、ハンドルの出力先を正しく指定してください。");
 		return CoreResult_InvalidArgument;
 
 	}
 	*outModelHandle = nullptr;
-	CoreRuntime* core = FindCore(coreHandle);
+	CoreRuntime *core = FindCore(coreHandle);
 	if (core == nullptr) {
 
-		SetLastError("The Core handle is invalid or already destroyed.");
+		SetLastError("Coreのハンドルが不正か、すでに破棄されています。");
 		return CoreResult_InvalidHandle;
 
 	}
@@ -1840,7 +1848,7 @@ CoreResult CORE_CALL Model_Create(
 		auto model = std::make_unique<ModelHandleState>();
 		model->core = core;
 		model->id = core->CreateModel(*createData, ToNativeTransform(createData->transform));
-		ModelHandleState* modelPointer = model.get();
+		ModelHandleState *modelPointer = model.get();
 		{
 
 			std::scoped_lock lock(g_handleMutex);
@@ -1851,8 +1859,7 @@ CoreResult CORE_CALL Model_Create(
 		ClearLastError();
 		return CoreResult_Success;
 
-	}
-	catch (...) {
+	} catch (...) {
 
 		return TranslateCurrentException();
 
@@ -1866,20 +1873,18 @@ CoreResult CORE_CALL Model_Create(
 /// <param name="modelHandle">操作対象ModelのOpaque Handle</param>
 /// <param name="transform">対象Objectへ適用するTransform</param>
 /// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
-CoreResult CORE_CALL Model_SetTransform(
-	ModelHandle modelHandle,
-	const CoreTransformData* transform) {
+CoreResult CORE_CALL Model_SetTransform(ModelHandle modelHandle, const CoreTransformData *transform) {
 
 	if (transform == nullptr) {
 
-		SetLastError("transform must not be null.");
+		SetLastError("transformにはnullを指定できません。");
 		return CoreResult_InvalidArgument;
 
 	}
-	ModelHandleState* model = FindModelHandle(modelHandle);
+	ModelHandleState *model = FindModelHandle(modelHandle);
 	if (model == nullptr || FindCore(model->core) == nullptr) {
 
-		SetLastError("The Model handle is invalid or its Core was destroyed.");
+		SetLastError("モデルのハンドルが不正か、所属するCoreが破棄されています。");
 		return CoreResult_InvalidHandle;
 
 	}
@@ -1890,15 +1895,13 @@ CoreResult CORE_CALL Model_SetTransform(
 		ClearLastError();
 		return CoreResult_Success;
 
-	}
-	catch (...) {
+	} catch (...) {
 
 		return TranslateCurrentException();
 
 	}
 
 }
-
 
 /// <summary>
 /// ModelのMaterialを設定する。
@@ -1907,17 +1910,13 @@ CoreResult CORE_CALL Model_SetTransform(
 /// <param name="materialSlot">0始まりのModel Material Slot</param>
 /// <param name="materialHandle">操作対象MaterialのOpaque Handle</param>
 /// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
-CoreResult CORE_CALL Model_SetMaterial(
-	ModelHandle modelHandle,
-	uint32_t materialSlot,
-	MaterialHandle materialHandle) {
+CoreResult CORE_CALL Model_SetMaterial(ModelHandle modelHandle, uint32_t materialSlot, MaterialHandle materialHandle) {
 
-	ModelHandleState* model = FindModelHandle(modelHandle);
-	MaterialHandleState* material = FindMaterialHandle(materialHandle);
-	if (model == nullptr || material == nullptr ||
-		model->core != material->core || FindCore(model->core) == nullptr) {
+	ModelHandleState *model = FindModelHandle(modelHandle);
+	MaterialHandleState *material = FindMaterialHandle(materialHandle);
+	if (model == nullptr || material == nullptr || model->core != material->core || FindCore(model->core) == nullptr) {
 
-		SetLastError("Model and Material handles must be valid and belong to the same Core.");
+		SetLastError("モデルとマテリアルのハンドルは有効で、同じCoreに属している必要があります。");
 		return CoreResult_InvalidHandle;
 
 	}
@@ -1927,8 +1926,7 @@ CoreResult CORE_CALL Model_SetMaterial(
 		ClearLastError();
 		return CoreResult_Success;
 
-	}
-	catch (...) {
+	} catch (...) {
 
 		return TranslateCurrentException();
 
@@ -1942,14 +1940,12 @@ CoreResult CORE_CALL Model_SetMaterial(
 /// <param name="modelHandle">操作対象ModelのOpaque Handle</param>
 /// <param name="materialSlot">0始まりのModel Material Slot</param>
 /// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
-CoreResult CORE_CALL Model_ResetMaterial(
-	ModelHandle modelHandle,
-	uint32_t materialSlot) {
+CoreResult CORE_CALL Model_ResetMaterial(ModelHandle modelHandle, uint32_t materialSlot) {
 
-	ModelHandleState* model = FindModelHandle(modelHandle);
+	ModelHandleState *model = FindModelHandle(modelHandle);
 	if (model == nullptr || FindCore(model->core) == nullptr) {
 
-		SetLastError("The Model handle is invalid or its Core was destroyed.");
+		SetLastError("モデルのハンドルが不正か、所属するCoreが破棄されています。");
 		return CoreResult_InvalidHandle;
 
 	}
@@ -1959,8 +1955,7 @@ CoreResult CORE_CALL Model_ResetMaterial(
 		ClearLastError();
 		return CoreResult_Success;
 
-	}
-	catch (...) {
+	} catch (...) {
 
 		return TranslateCurrentException();
 
@@ -1974,14 +1969,12 @@ CoreResult CORE_CALL Model_ResetMaterial(
 /// <param name="modelHandle">操作対象ModelのOpaque Handle</param>
 /// <param name="enabled">有効にする場合はtrue</param>
 /// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
-CoreResult CORE_CALL Model_SetEnabled(
-	ModelHandle modelHandle,
-	int32_t enabled) {
+CoreResult CORE_CALL Model_SetEnabled(ModelHandle modelHandle, int32_t enabled) {
 
-	ModelHandleState* model = FindModelHandle(modelHandle);
+	ModelHandleState *model = FindModelHandle(modelHandle);
 	if (model == nullptr || FindCore(model->core) == nullptr) {
 
-		SetLastError("The Model handle is invalid or its Core was destroyed.");
+		SetLastError("モデルのハンドルが不正か、所属するCoreが破棄されています。");
 		return CoreResult_InvalidHandle;
 
 	}
@@ -1991,8 +1984,7 @@ CoreResult CORE_CALL Model_SetEnabled(
 		ClearLastError();
 		return CoreResult_Success;
 
-	}
-	catch (...) {
+	} catch (...) {
 
 		return TranslateCurrentException();
 
@@ -2007,16 +1999,12 @@ CoreResult CORE_CALL Model_SetEnabled(
 /// <param name="clipNameUtf8">UTF-8で渡すAnimation Clip名</param>
 /// <param name="restart">先頭から再開する場合はtrue</param>
 /// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
-CoreResult CORE_CALL Model_SetAnimation(
-	ModelHandle modelHandle,
-	const char* clipNameUtf8,
-	int32_t restart) {
+CoreResult CORE_CALL Model_SetAnimation(ModelHandle modelHandle, const char *clipNameUtf8, int32_t restart) {
 
-	ModelHandleState* model = FindModelHandle(modelHandle);
-	if (model == nullptr || clipNameUtf8 == nullptr || clipNameUtf8[0] == '\0' ||
-		FindCore(model->core) == nullptr) {
+	ModelHandleState *model = FindModelHandle(modelHandle);
+	if (model == nullptr || clipNameUtf8 == nullptr || clipNameUtf8[0] == '\0' || FindCore(model->core) == nullptr) {
 
-		SetLastError("Model handle and Animation clip name must be valid.");
+		SetLastError("モデルのハンドルとアニメーション名を正しく指定してください。");
 		return model == nullptr ? CoreResult_InvalidHandle : CoreResult_InvalidArgument;
 
 	}
@@ -2026,8 +2014,7 @@ CoreResult CORE_CALL Model_SetAnimation(
 		ClearLastError();
 		return CoreResult_Success;
 
-	}
-	catch (...) {
+	} catch (...) {
 
 		return TranslateCurrentException();
 
@@ -2042,18 +2029,15 @@ CoreResult CORE_CALL Model_SetAnimation(
 /// <param name="loop">Loop再生する場合はtrue</param>
 /// <param name="speed">再生または移動に使用するSpeed</param>
 /// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
-CoreResult CORE_CALL Model_SetAnimationPlayback(
-	ModelHandle modelHandle,
-	int32_t loop,
-	float speed) {
+CoreResult CORE_CALL Model_SetAnimationPlayback(ModelHandle modelHandle, int32_t loop, float speed) {
 
 	if (!std::isfinite(speed) || speed < 0.0f) {
 
-		SetLastError("Animation playback speed must be finite and non-negative.");
+		SetLastError("アニメーションの再生速度には0以上の有限値を指定してください。");
 		return CoreResult_InvalidArgument;
 
 	}
-	return InvokeModel(modelHandle, [loop, speed](CoreRuntime& core, std::uint64_t id) {
+	return InvokeModel(modelHandle, [loop, speed](CoreRuntime &core, std::uint64_t id) {
 
 		core.SetModelAnimationPlayback(id, loop != 0, speed);
 
@@ -2071,13 +2055,38 @@ CoreResult CORE_CALL Model_SetAnimationTime(ModelHandle modelHandle, float secon
 
 	if (!std::isfinite(seconds) || seconds < 0.0f) {
 
-		SetLastError("Animation time must be finite and non-negative.");
+		SetLastError("アニメーション時刻には0以上の有限値を指定してください。");
 		return CoreResult_InvalidArgument;
 
 	}
-	return InvokeModel(modelHandle, [seconds](CoreRuntime& core, std::uint64_t id) {
+	return InvokeModel(modelHandle, [seconds](CoreRuntime &core, std::uint64_t id) {
 
 		core.SetModelAnimationTime(id, seconds);
+
+	});
+
+}
+
+/// <summary>
+/// 再生中Clipの現在秒と全長を取得する。
+/// </summary>
+/// <param name="modelHandle">対象ModelのOpaque Handle</param>
+/// <param name="outClock">時刻と尺を書き込む出力先</param>
+/// <returns>Handleと出力先の検証結果</returns>
+CoreResult CORE_CALL Model_GetAnimationClock(ModelHandle modelHandle, CoreAnimationClock *outClock) {
+
+	if (outClock == nullptr) {
+
+		SetLastError("アニメーション時刻の出力先にはnullを指定できません。");
+		return CoreResult_InvalidArgument;
+
+	}
+	*outClock = {};
+	return InvokeModel(modelHandle, [outClock](CoreRuntime &core, std::uint64_t id) {
+
+		const auto [time, duration] = core.GetModelAnimationClock(id);
+		outClock->timeSeconds = time;
+		outClock->durationSeconds = duration;
 
 	});
 
@@ -2089,17 +2098,15 @@ CoreResult CORE_CALL Model_SetAnimationTime(ModelHandle modelHandle, float secon
 /// <param name="modelHandle">操作対象ModelのOpaque Handle</param>
 /// <param name="outFinished">Finishedの取得結果を書き込む出力先</param>
 /// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
-CoreResult CORE_CALL Model_IsAnimationFinished(
-	ModelHandle modelHandle,
-	int32_t* outFinished) {
+CoreResult CORE_CALL Model_IsAnimationFinished(ModelHandle modelHandle, int32_t *outFinished) {
 
 	if (outFinished == nullptr) {
 
-		SetLastError("Animation finished output must not be null.");
+		SetLastError("アニメーション完了状態の出力先にはnullを指定できません。");
 		return CoreResult_InvalidArgument;
 
 	}
-	return InvokeModel(modelHandle, [outFinished](CoreRuntime& core, std::uint64_t id) {
+	return InvokeModel(modelHandle, [outFinished](CoreRuntime &core, std::uint64_t id) {
 
 		*outFinished = core.IsModelAnimationFinished(id) ? 1 : 0;
 
@@ -2115,19 +2122,16 @@ CoreResult CORE_CALL Model_IsAnimationFinished(
 /// <param name="outPosition">X / Y / Zの3要素を書き込む出力先</param>
 /// <param name="outFound">見つかった場合は1、それ以外は0を書き込む出力先</param>
 /// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
-CoreResult CORE_CALL Model_TryGetNodePosition(
-	ModelHandle modelHandle,
-	const char* nodeNameUtf8,
-	float* outPosition,
-	int32_t* outFound) {
+CoreResult CORE_CALL Model_TryGetNodePosition(ModelHandle modelHandle, const char *nodeNameUtf8, float *outPosition,
+                                              int32_t *outFound) {
 
 	if (nodeNameUtf8 == nullptr || nodeNameUtf8[0] == '\0' || outPosition == nullptr || outFound == nullptr) {
 
-		SetLastError("Node name and output pointers must be valid.");
+		SetLastError("ノード名と出力先を正しく指定してください。");
 		return CoreResult_InvalidArgument;
 
 	}
-	return InvokeModel(modelHandle, [nodeNameUtf8, outPosition, outFound](CoreRuntime& core, std::uint64_t id) {
+	return InvokeModel(modelHandle, [nodeNameUtf8, outPosition, outFound](CoreRuntime &core, std::uint64_t id) {
 
 		DirectX::XMFLOAT3 position{};
 		const bool found = core.TryGetModelNodePosition(id, nodeNameUtf8, position);
@@ -2151,24 +2155,18 @@ CoreResult CORE_CALL Model_TryGetNodePosition(
 /// <param name="w">QuaternionのW成分</param>
 /// <param name="outFound">見つかった場合は1、それ以外は0を書き込む出力先</param>
 /// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
-CoreResult CORE_CALL Model_SetNodeRotationOffset(
-	ModelHandle modelHandle,
-	const char* nodeNameUtf8,
-	float x,
-	float y,
-	float z,
-	float w,
-	int32_t* outFound) {
+CoreResult CORE_CALL Model_SetNodeRotationOffset(ModelHandle modelHandle, const char *nodeNameUtf8, float x, float y,
+                                                 float z, float w, int32_t *outFound) {
 
 	const float lengthSquared = x * x + y * y + z * z + w * w;
-	if (nodeNameUtf8 == nullptr || nodeNameUtf8[0] == 0 || outFound == nullptr ||
-		!std::isfinite(lengthSquared) || lengthSquared < 0.000001f) {
+	if (nodeNameUtf8 == nullptr || nodeNameUtf8[0] == 0 || outFound == nullptr || !std::isfinite(lengthSquared) ||
+	    lengthSquared < 0.000001f) {
 
-		SetLastError("Node name, output pointer, and a non-zero finite quaternion are required.");
+		SetLastError("ノード名、出力先、および長さが0以外の有限なクォータニオンが必要です。");
 		return CoreResult_InvalidArgument;
 
 	}
-	return InvokeModel(modelHandle, [nodeNameUtf8, x, y, z, w, outFound](CoreRuntime& core, std::uint64_t id) {
+	return InvokeModel(modelHandle, [nodeNameUtf8, x, y, z, w, outFound](CoreRuntime &core, std::uint64_t id) {
 
 		*outFound = core.SetModelNodeRotationOffset(id, nodeNameUtf8, DirectX::XMFLOAT4(x, y, z, w)) ? 1 : 0;
 
@@ -2183,7 +2181,7 @@ CoreResult CORE_CALL Model_SetNodeRotationOffset(
 /// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
 CoreResult CORE_CALL Model_ClearNodeRotationOffsets(ModelHandle modelHandle) {
 
-	return InvokeModel(modelHandle, [](CoreRuntime& core, std::uint64_t id) {
+	return InvokeModel(modelHandle, [](CoreRuntime &core, std::uint64_t id) {
 
 		core.ClearModelNodeRotationOffsets(id);
 
@@ -2201,11 +2199,11 @@ CoreResult CORE_CALL Model_SetAnimationCrossfade(ModelHandle modelHandle, float 
 
 	if (!std::isfinite(seconds) || seconds < 0.0f) {
 
-		SetLastError("Animation crossfade seconds must be finite and not negative.");
+		SetLastError("アニメーションの切り替え時間には0以上の有限値を指定してください。");
 		return CoreResult_InvalidArgument;
 
 	}
-	return InvokeModel(modelHandle, [seconds](CoreRuntime& core, std::uint64_t id) {
+	return InvokeModel(modelHandle, [seconds](CoreRuntime &core, std::uint64_t id) {
 
 		core.SetModelAnimationCrossfade(id, seconds);
 
@@ -2221,24 +2219,24 @@ CoreResult CORE_CALL Model_SetAnimationCrossfade(ModelHandle modelHandle, float 
 /// <returns>成功または引数・Handle・Thread違反の結果</returns>
 CoreResult CORE_CALL Model_CopyPoseFrom(ModelHandle destinationHandle, ModelHandle sourceHandle) {
 
-	ModelHandleState* source = FindModelHandle(sourceHandle);
+	ModelHandleState *source = FindModelHandle(sourceHandle);
 	if (source == nullptr || FindCore(source->core) == nullptr) {
 
-		SetLastError("Source model handle is invalid or its Core was destroyed.");
+		SetLastError("元モデルのハンドルが不正か、所属するCoreが破棄されています。");
 		return CoreResult_InvalidHandle;
 
 	}
-	return InvokeModel(destinationHandle, [sourceHandle, destinationHandle](CoreRuntime& core, std::uint64_t id) {
+	return InvokeModel(destinationHandle, [sourceHandle, destinationHandle](CoreRuntime &core, std::uint64_t id) {
 
-		ModelHandleState* source = FindModelHandle(sourceHandle);
+		ModelHandleState *source = FindModelHandle(sourceHandle);
 		if (source == nullptr || FindCore(source->core) == nullptr) {
 
-			throw std::invalid_argument("Source model handle is invalid.");
+			throw std::invalid_argument("元モデルのハンドルが不正です。");
 
 		}
 		if (source->core != &core || destinationHandle == sourceHandle) {
 
-			throw std::invalid_argument("Pose source must be a distinct model in the same Core.");
+			throw std::invalid_argument("姿勢のコピー元には、同じCoreに属する別のモデルを指定してください。");
 
 		}
 		core.CopyModelPoseFrom(id, source->id);
@@ -2252,21 +2250,21 @@ CoreResult CORE_CALL Model_CopyPoseFrom(ModelHandle destinationHandle, ModelHand
 /// </summary>
 /// <param name="namesJsonUtf8">UTF-8の文字列配列</param>
 /// <returns>検証済みのSlot名</returns>
-static std::vector<std::string> ReadSourceSlotNames(const char* namesJsonUtf8) {
+static std::vector<std::string> ReadSourceSlotNames(const char *namesJsonUtf8) {
 
 	const auto names = nlohmann::json::parse(namesJsonUtf8, nullptr, false);
 	if (!names.is_array()) {
 
-		throw std::invalid_argument("Source slots must be a JSON string array.");
+		throw std::invalid_argument("元スロットにはJSONの文字列配列を指定してください。");
 
 	}
 	std::vector<std::string> slots;
-	for (const auto& name : names) {
+	for (const auto &name : names) {
 
-		if (!name.is_string() || name.get_ref<const std::string&>().empty()
-			|| name.get_ref<const std::string&>().find('\0') != std::string::npos) {
+		if (!name.is_string() || name.get_ref<const std::string &>().empty() ||
+		    name.get_ref<const std::string &>().find('\0') != std::string::npos) {
 
-			throw std::invalid_argument("Source slot names must be nonempty strings without NUL.");
+			throw std::invalid_argument("元スロットの名前は空にせず、NUL文字を含めないでください。");
 
 		}
 		slots.push_back(name.get<std::string>());
@@ -2282,15 +2280,15 @@ static std::vector<std::string> ReadSourceSlotNames(const char* namesJsonUtf8) {
 /// <param name="modelHandle">対象Model</param>
 /// <param name="slotsJsonUtf8">非表示にするSlot名のUTF-8 JSON配列。空配列で解除</param>
 /// <returns>成功または検証Error</returns>
-CoreResult CORE_CALL Model_SetHiddenSourceSlots(ModelHandle modelHandle, const char* slotsJsonUtf8) {
+CoreResult CORE_CALL Model_SetHiddenSourceSlots(ModelHandle modelHandle, const char *slotsJsonUtf8) {
 
 	if (slotsJsonUtf8 == nullptr) {
 
-		SetLastError("Hidden source slots require a JSON string array.");
+		SetLastError("非表示にする元スロットにはJSONの文字列配列を指定してください。");
 		return CoreResult_InvalidArgument;
 
 	}
-	return InvokeModel(modelHandle, [slotsJsonUtf8](CoreRuntime& core, std::uint64_t id) {
+	return InvokeModel(modelHandle, [slotsJsonUtf8](CoreRuntime &core, std::uint64_t id) {
 
 		core.SetModelHiddenSourceSlots(id, ReadSourceSlotNames(slotsJsonUtf8));
 
@@ -2306,15 +2304,15 @@ CoreResult CORE_CALL Model_SetHiddenSourceSlots(ModelHandle modelHandle, const c
 /// <returns>Handle・Main Thread検証の結果</returns>
 CoreResult CORE_CALL Model_SetMaterialForAllSlots(ModelHandle modelHandle, MaterialHandle materialHandle) {
 
-	ModelHandleState* model = FindModelHandle(modelHandle);
-	MaterialHandleState* material = materialHandle != nullptr ? FindMaterialHandle(materialHandle) : nullptr;
+	ModelHandleState *model = FindModelHandle(modelHandle);
+	MaterialHandleState *material = materialHandle != nullptr ? FindMaterialHandle(materialHandle) : nullptr;
 	if (model == nullptr || (materialHandle != nullptr && (material == nullptr || material->core != model->core))) {
 
-		SetLastError("Model and Material must be valid and belong to the same Core.");
+		SetLastError("モデルとマテリアルは有効で、同じCoreに属している必要があります。");
 		return CoreResult_InvalidHandle;
 
 	}
-	return InvokeModel(modelHandle, [material](CoreRuntime& core, std::uint64_t id) {
+	return InvokeModel(modelHandle, [material](CoreRuntime &core, std::uint64_t id) {
 
 		core.SetModelMaterialForAllSlots(id, material != nullptr ? material->id : 0);
 
@@ -2332,11 +2330,11 @@ CoreResult CORE_CALL Model_SetRenderLayer(ModelHandle modelHandle, CoreRenderLay
 
 	if (renderLayer != CoreRenderLayer_Scene && renderLayer != CoreRenderLayer_AfterPostProcess) {
 
-		SetLastError("Render layer must be Scene or AfterPostProcess.");
+		SetLastError("描画レイヤーにはSceneまたはAfterPostProcessを指定してください。");
 		return CoreResult_InvalidArgument;
 
 	}
-	return InvokeModel(modelHandle, [renderLayer](CoreRuntime& core, std::uint64_t id) {
+	return InvokeModel(modelHandle, [renderLayer](CoreRuntime &core, std::uint64_t id) {
 
 		core.SetModelRenderLayer(id, renderLayer);
 
@@ -2354,11 +2352,11 @@ CoreResult CORE_CALL Model_SetReceivesDecals(ModelHandle modelHandle, int32_t re
 
 	if (receivesDecals != 0 && receivesDecals != 1) {
 
-		SetLastError("ReceivesDecals must be 0 or 1.");
+		SetLastError("ReceivesDecalsには0または1を指定してください。");
 		return CoreResult_InvalidArgument;
 
 	}
-	return InvokeModel(modelHandle, [receivesDecals](CoreRuntime& core, std::uint64_t id) {
+	return InvokeModel(modelHandle, [receivesDecals](CoreRuntime &core, std::uint64_t id) {
 
 		core.SetModelReceivesDecals(id, receivesDecals != 0);
 
@@ -2376,19 +2374,19 @@ CoreResult CORE_CALL Model_SetReceivesDecals(ModelHandle modelHandle, int32_t re
 /// <param name="a">0〜1のAlpha倍率</param>
 /// <param name="blendMode">Opaque・Transparent・Additive</param>
 /// <returns>成功または引数・Handle・Thread違反の結果</returns>
-CoreResult CORE_CALL Model_SetTintOverride(ModelHandle modelHandle, float r, float g, float b, float a, CoreBlendMode blendMode) {
+CoreResult CORE_CALL Model_SetTintOverride(ModelHandle modelHandle, float r, float g, float b, float a,
+                                           CoreBlendMode blendMode) {
 
-	if (!std::isfinite(r) || !std::isfinite(g) || !std::isfinite(b) || !std::isfinite(a) ||
-		r < 0.0f || g < 0.0f || b < 0.0f || a < 0.0f || a > 1.0f ||
-		blendMode < CoreBlendMode_Opaque || blendMode > CoreBlendMode_Additive) {
+	if (!std::isfinite(r) || !std::isfinite(g) || !std::isfinite(b) || !std::isfinite(a) || r < 0.0f || g < 0.0f ||
+	    b < 0.0f || a < 0.0f || a > 1.0f || blendMode < CoreBlendMode_Opaque || blendMode > CoreBlendMode_Additive) {
 
-		SetLastError("Tint must be finite, RGB non-negative, Alpha in [0,1], and blend mode valid.");
+		SetLastError("色調整には有限値を指定してください。RGBは0以上、アルファ値は0から1、合成方法は定義済みの値が必要です。");
 		return CoreResult_InvalidArgument;
 
 	}
-	return InvokeModel(modelHandle, [r, g, b, a, blendMode](CoreRuntime& core, std::uint64_t id) {
+	return InvokeModel(modelHandle, [r, g, b, a, blendMode](CoreRuntime &core, std::uint64_t id) {
 
-		core.SetModelTintOverride(id, { r, g, b, a }, blendMode);
+		core.SetModelTintOverride(id, {r, g, b, a}, blendMode);
 
 	});
 
@@ -2401,11 +2399,12 @@ CoreResult CORE_CALL Model_SetTintOverride(ModelHandle modelHandle, float r, flo
 /// <param name="weights">入力配列</param>
 /// <param name="count">配列要素数</param>
 /// <returns>検証結果</returns>
-CoreResult CORE_CALL Model_SetMorphWeights(ModelHandle modelHandle, const CoreMorphWeightData* weights, uint32_t count) {
+CoreResult CORE_CALL Model_SetMorphWeights(ModelHandle modelHandle, const CoreMorphWeightData *weights,
+                                           uint32_t count) {
 
 	if (count > 8 || (count > 0 && weights == nullptr)) {
 
-		SetLastError("Morph weights require at most 8 targets and a valid array.");
+		SetLastError("モーフの重みには有効な配列を指定してください。対象は8個まで指定できます。");
 		return CoreResult_InvalidArgument;
 
 	}
@@ -2413,22 +2412,24 @@ CoreResult CORE_CALL Model_SetMorphWeights(ModelHandle modelHandle, const CoreMo
 	for (uint32_t i = 0; i < count; ++i) {
 
 		if (weights[i].targetNameUtf8 == nullptr || weights[i].targetNameUtf8[0] == '\0' ||
-			!std::isfinite(weights[i].weight) || weights[i].weight < 0 || weights[i].weight > 1) {
+		    !std::isfinite(weights[i].weight) || weights[i].weight < 0 || weights[i].weight > 1) {
 
-			SetLastError("Morph names and weights [0,1] must be valid.");
+			SetLastError("モーフ名と0から1の重みを正しく指定してください。");
 			return CoreResult_InvalidArgument;
 
 		}
-		if (std::any_of(requests.begin(), requests.end(), [&](const auto& value) { return value.first == weights[i].targetNameUtf8; })) {
+		if (std::any_of(requests.begin(), requests.end(),
+		                [&](const auto &value) { return value.first == weights[i].targetNameUtf8; })) {
 
-			SetLastError("Duplicate Morph name.");
+			SetLastError("モーフの名前が重複しています。");
 			return CoreResult_InvalidArgument;
 
 		}
 		requests.emplace_back(weights[i].targetNameUtf8, weights[i].weight);
 
 	}
-	return InvokeModel(modelHandle, [&](CoreRuntime& core, std::uint64_t id) { core.SetModelMorphWeights(id, requests); });
+	return InvokeModel(modelHandle,
+	                   [&](CoreRuntime &core, std::uint64_t id) { core.SetModelMorphWeights(id, requests); });
 
 }
 
@@ -2440,15 +2441,16 @@ CoreResult CORE_CALL Model_SetMorphWeights(ModelHandle modelHandle, const CoreMo
 /// <param name="capacity">容量Byte数</param>
 /// <param name="requiredBytes">必要Byte数</param>
 /// <returns>検証結果</returns>
-CoreResult CORE_CALL Model_GetMorphNames(ModelHandle modelHandle, char* buffer, uint32_t capacity, uint32_t* requiredBytes) {
+CoreResult CORE_CALL Model_GetMorphNames(ModelHandle modelHandle, char *buffer, uint32_t capacity,
+                                         uint32_t *requiredBytes) {
 
 	if (requiredBytes == nullptr || (capacity > 0 && buffer == nullptr)) {
 
-		SetLastError("Morph name output pointers must be valid.");
+		SetLastError("モーフ名の出力先を正しく指定してください。");
 		return CoreResult_InvalidArgument;
 
 	}
-	return InvokeModel(modelHandle, [&](CoreRuntime& core, std::uint64_t id) {
+	return InvokeModel(modelHandle, [&](CoreRuntime &core, std::uint64_t id) {
 
 		std::string names = core.GetModelMorphNames(id);
 		*requiredBytes = static_cast<uint32_t>(names.size() + 1);
@@ -2459,7 +2461,7 @@ CoreResult CORE_CALL Model_GetMorphNames(ModelHandle modelHandle, char* buffer, 
 		}
 		if (capacity < *requiredBytes) {
 
-			throw std::invalid_argument("Morph name buffer too small.");
+			throw std::invalid_argument("モーフ名のバッファが小さすぎます。");
 
 		}
 		std::memcpy(buffer, names.c_str(), names.size() + 1);
@@ -2475,16 +2477,13 @@ CoreResult CORE_CALL Model_GetMorphNames(ModelHandle modelHandle, char* buffer, 
 /// <param name="targetNameUtf8">UTF-8で渡すMorph Target名</param>
 /// <param name="weight">Morph Targetへ適用するWeight</param>
 /// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
-CoreResult CORE_CALL Model_SetMorph(
-	ModelHandle modelHandle,
-	const char* targetNameUtf8,
-	float weight) {
+CoreResult CORE_CALL Model_SetMorph(ModelHandle modelHandle, const char *targetNameUtf8, float weight) {
 
-	ModelHandleState* model = FindModelHandle(modelHandle);
-	if (model == nullptr || targetNameUtf8 == nullptr || targetNameUtf8[0] == '\0' ||
-		!std::isfinite(weight) || FindCore(model->core) == nullptr) {
+	ModelHandleState *model = FindModelHandle(modelHandle);
+	if (model == nullptr || targetNameUtf8 == nullptr || targetNameUtf8[0] == '\0' || !std::isfinite(weight) ||
+	    FindCore(model->core) == nullptr) {
 
-		SetLastError("Model handle, Morph Target name, and weight must be valid.");
+		SetLastError("モデルのハンドル、モーフの対象名、重みを正しく指定してください。");
 		return model == nullptr ? CoreResult_InvalidHandle : CoreResult_InvalidArgument;
 
 	}
@@ -2494,8 +2493,7 @@ CoreResult CORE_CALL Model_SetMorph(
 		ClearLastError();
 		return CoreResult_Success;
 
-	}
-	catch (...) {
+	} catch (...) {
 
 		return TranslateCurrentException();
 
@@ -2510,10 +2508,10 @@ CoreResult CORE_CALL Model_SetMorph(
 /// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
 CoreResult CORE_CALL Model_ClearMorphs(ModelHandle modelHandle) {
 
-	ModelHandleState* model = FindModelHandle(modelHandle);
+	ModelHandleState *model = FindModelHandle(modelHandle);
 	if (model == nullptr || FindCore(model->core) == nullptr) {
 
-		SetLastError("The Model handle is invalid or its Core was destroyed.");
+		SetLastError("モデルのハンドルが不正か、所属するCoreが破棄されています。");
 		return CoreResult_InvalidHandle;
 
 	}
@@ -2523,8 +2521,7 @@ CoreResult CORE_CALL Model_ClearMorphs(ModelHandle modelHandle) {
 		ClearLastError();
 		return CoreResult_Success;
 
-	}
-	catch (...) {
+	} catch (...) {
 
 		return TranslateCurrentException();
 
@@ -2538,21 +2535,19 @@ CoreResult CORE_CALL Model_ClearMorphs(ModelHandle modelHandle) {
 /// <param name="coreHandle">操作対象CoreのOpaque Handle</param>
 /// <param name="outMaterialHandle">MaterialHandleの取得結果を書き込む出力先</param>
 /// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
-CoreResult CORE_CALL Material_Create(
-	CoreHandle coreHandle,
-	MaterialHandle* outMaterialHandle) {
+CoreResult CORE_CALL Material_Create(CoreHandle coreHandle, MaterialHandle *outMaterialHandle) {
 
 	if (outMaterialHandle == nullptr) {
 
-		SetLastError("outMaterialHandle must not be null.");
+		SetLastError("outMaterialHandleにはnullを指定できません。");
 		return CoreResult_InvalidArgument;
 
 	}
 	*outMaterialHandle = nullptr;
-	CoreRuntime* core = FindCore(coreHandle);
+	CoreRuntime *core = FindCore(coreHandle);
 	if (core == nullptr) {
 
-		SetLastError("The Core handle is invalid or already destroyed.");
+		SetLastError("Coreのハンドルが不正か、すでに破棄されています。");
 		return CoreResult_InvalidHandle;
 
 	}
@@ -2561,7 +2556,7 @@ CoreResult CORE_CALL Material_Create(
 		auto material = std::make_unique<MaterialHandleState>();
 		material->core = core;
 		material->id = core->CreateMaterial();
-		MaterialHandleState* pointer = material.get();
+		MaterialHandleState *pointer = material.get();
 		{
 
 			std::scoped_lock lock(g_handleMutex);
@@ -2572,8 +2567,7 @@ CoreResult CORE_CALL Material_Create(
 		ClearLastError();
 		return CoreResult_Success;
 
-	}
-	catch (...) {
+	} catch (...) {
 
 		return TranslateCurrentException();
 
@@ -2587,13 +2581,12 @@ CoreResult CORE_CALL Material_Create(
 /// <param name="materialHandle">操作対象MaterialのOpaque Handle</param>
 /// <param name="function">Core Handle検証後に実行するNative操作</param>
 /// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
-template<typename Function>
-CoreResult InvokeMaterial(MaterialHandle materialHandle, Function&& function) {
+template <typename Function> CoreResult InvokeMaterial(MaterialHandle materialHandle, Function &&function) {
 
-	MaterialHandleState* material = FindMaterialHandle(materialHandle);
+	MaterialHandleState *material = FindMaterialHandle(materialHandle);
 	if (material == nullptr || FindCore(material->core) == nullptr) {
 
-		SetLastError("The Material handle is invalid or its Core was destroyed.");
+		SetLastError("マテリアルのハンドルが不正か、所属するCoreが破棄されています。");
 		return CoreResult_InvalidHandle;
 
 	}
@@ -2603,8 +2596,7 @@ CoreResult InvokeMaterial(MaterialHandle materialHandle, Function&& function) {
 		ClearLastError();
 		return CoreResult_Success;
 
-	}
-	catch (...) {
+	} catch (...) {
 
 		return TranslateCurrentException();
 
@@ -2618,17 +2610,15 @@ CoreResult InvokeMaterial(MaterialHandle materialHandle, Function&& function) {
 /// <param name="materialHandle">操作対象MaterialのOpaque Handle</param>
 /// <param name="shaderNameUtf8">UTF-8で渡すShader名</param>
 /// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
-CoreResult CORE_CALL Material_SetBuiltinShader(
-	MaterialHandle materialHandle,
-	const char* shaderNameUtf8) {
+CoreResult CORE_CALL Material_SetBuiltinShader(MaterialHandle materialHandle, const char *shaderNameUtf8) {
 
 	if (shaderNameUtf8 == nullptr || shaderNameUtf8[0] == '\0') {
 
-		SetLastError("Builtin Shader name must not be empty.");
+		SetLastError("組み込みシェーダー名は空にできません。");
 		return CoreResult_InvalidArgument;
 
 	}
-	return InvokeMaterial(materialHandle, [shaderNameUtf8](CoreRuntime& core, std::uint64_t id) {
+	return InvokeMaterial(materialHandle, [shaderNameUtf8](CoreRuntime &core, std::uint64_t id) {
 
 		core.SetMaterialBuiltinShader(id, shaderNameUtf8);
 
@@ -2642,17 +2632,15 @@ CoreResult CORE_CALL Material_SetBuiltinShader(
 /// <param name="materialHandle">操作対象MaterialのOpaque Handle</param>
 /// <param name="shaderAssetPathUtf8">UTF-8で渡すshaderAssetのLogical Path</param>
 /// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
-CoreResult CORE_CALL Material_SetCustomShader(
-	MaterialHandle materialHandle,
-	const char* shaderAssetPathUtf8) {
+CoreResult CORE_CALL Material_SetCustomShader(MaterialHandle materialHandle, const char *shaderAssetPathUtf8) {
 
 	if (shaderAssetPathUtf8 == nullptr || shaderAssetPathUtf8[0] == '\0') {
 
-		SetLastError("Custom Shader asset path must not be empty.");
+		SetLastError("独自シェーダーのアセットパスは空にできません。");
 		return CoreResult_InvalidArgument;
 
 	}
-	return InvokeMaterial(materialHandle, [shaderAssetPathUtf8](CoreRuntime& core, std::uint64_t id) {
+	return InvokeMaterial(materialHandle, [shaderAssetPathUtf8](CoreRuntime &core, std::uint64_t id) {
 
 		core.SetMaterialCustomShader(id, shaderAssetPathUtf8);
 
@@ -2667,18 +2655,15 @@ CoreResult CORE_CALL Material_SetCustomShader(
 /// <param name="parameterNameUtf8">UTF-8で渡すMaterial Parameter名</param>
 /// <param name="value">Material float Parameterへ設定する値</param>
 /// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
-CoreResult CORE_CALL Material_SetFloat(
-	MaterialHandle materialHandle,
-	const char* parameterNameUtf8,
-	float value) {
+CoreResult CORE_CALL Material_SetFloat(MaterialHandle materialHandle, const char *parameterNameUtf8, float value) {
 
 	if (parameterNameUtf8 == nullptr || parameterNameUtf8[0] == '\0' || !std::isfinite(value)) {
 
-		SetLastError("Material parameter name and value must be valid.");
+		SetLastError("マテリアルのパラメーター名と値を正しく指定してください。");
 		return CoreResult_InvalidArgument;
 
 	}
-	return InvokeMaterial(materialHandle, [parameterNameUtf8, value](CoreRuntime& core, std::uint64_t id) {
+	return InvokeMaterial(materialHandle, [parameterNameUtf8, value](CoreRuntime &core, std::uint64_t id) {
 
 		core.SetMaterialFloat(id, parameterNameUtf8, value);
 
@@ -2696,24 +2681,19 @@ CoreResult CORE_CALL Material_SetFloat(
 /// <param name="z">Z成分</param>
 /// <param name="w">float4 ParameterのW成分</param>
 /// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
-CoreResult CORE_CALL Material_SetVector4(
-	MaterialHandle materialHandle,
-	const char* parameterNameUtf8,
-	float x,
-	float y,
-	float z,
-	float w) {
+CoreResult CORE_CALL Material_SetVector4(MaterialHandle materialHandle, const char *parameterNameUtf8, float x, float y,
+                                         float z, float w) {
 
-	if (parameterNameUtf8 == nullptr || parameterNameUtf8[0] == '\0' ||
-		!std::isfinite(x) || !std::isfinite(y) || !std::isfinite(z) || !std::isfinite(w)) {
+	if (parameterNameUtf8 == nullptr || parameterNameUtf8[0] == '\0' || !std::isfinite(x) || !std::isfinite(y) ||
+	    !std::isfinite(z) || !std::isfinite(w)) {
 
-		SetLastError("Material vector parameter must be valid.");
+		SetLastError("マテリアルのベクトルパラメーターを正しく指定してください。");
 		return CoreResult_InvalidArgument;
 
 	}
-	return InvokeMaterial(materialHandle, [=](CoreRuntime& core, std::uint64_t id) {
+	return InvokeMaterial(materialHandle, [=](CoreRuntime &core, std::uint64_t id) {
 
-		core.SetMaterialVector4(id, parameterNameUtf8, { x, y, z, w });
+		core.SetMaterialVector4(id, parameterNameUtf8, {x, y, z, w});
 
 	});
 
@@ -2726,29 +2706,23 @@ CoreResult CORE_CALL Material_SetVector4(
 /// <param name="textureNameUtf8">UTF-8で渡すTexture Slot名</param>
 /// <param name="textureAssetPathUtf8">UTF-8で渡すtextureAssetのLogical Path</param>
 /// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
-CoreResult CORE_CALL Material_SetTexture(
-	MaterialHandle materialHandle,
-	const char* textureNameUtf8,
-	const char* textureAssetPathUtf8) {
+CoreResult CORE_CALL Material_SetTexture(MaterialHandle materialHandle, const char *textureNameUtf8,
+                                         const char *textureAssetPathUtf8) {
 
-	if (textureNameUtf8 == nullptr || textureNameUtf8[0] == '\0' ||
-		textureAssetPathUtf8 == nullptr || textureAssetPathUtf8[0] == '\0') {
+	if (textureNameUtf8 == nullptr || textureNameUtf8[0] == '\0' || textureAssetPathUtf8 == nullptr ||
+	    textureAssetPathUtf8[0] == '\0') {
 
-		SetLastError("Material texture slot and asset path must be valid.");
+		SetLastError("マテリアルのテクスチャスロットとアセットパスを正しく指定してください。");
 		return CoreResult_InvalidArgument;
 
 	}
-	return InvokeMaterial(materialHandle, [=](CoreRuntime& core, std::uint64_t id) {
+	return InvokeMaterial(materialHandle, [=](CoreRuntime &core, std::uint64_t id) {
 
-		core.SetMaterialTexture(
-			id,
-			textureNameUtf8,
-			CoreUtilities::PathFromUtf8(textureAssetPathUtf8));
+		core.SetMaterialTexture(id, textureNameUtf8, CoreUtilities::PathFromUtf8(textureAssetPathUtf8));
 
 	});
 
 }
-
 
 /// <summary>
 /// MaterialのVisibleを設定する。
@@ -2756,18 +2730,15 @@ CoreResult CORE_CALL Material_SetTexture(
 /// <param name="materialHandle">操作対象MaterialのOpaque Handle</param>
 /// <param name="visible">描画対象にする場合はtrue</param>
 /// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
-CoreResult CORE_CALL Material_SetVisible(
-	MaterialHandle materialHandle,
-	int32_t visible) {
+CoreResult CORE_CALL Material_SetVisible(MaterialHandle materialHandle, int32_t visible) {
 
-	return InvokeMaterial(materialHandle, [visible](CoreRuntime& core, std::uint64_t id) {
+	return InvokeMaterial(materialHandle, [visible](CoreRuntime &core, std::uint64_t id) {
 
 		core.SetMaterialVisible(id, visible != 0);
 
 	});
 
 }
-
 
 /// <summary>
 /// 元SlotのTextureとDiffuse色を引き継ぐか設定する。
@@ -2779,11 +2750,11 @@ CoreResult CORE_CALL Material_SetSurfaceInheritance(MaterialHandle materialHandl
 
 	if (enabled != 0 && enabled != 1) {
 
-		SetLastError("Surface inheritance expects 0 or 1.");
+		SetLastError("面の設定を継承するフラグには0または1を指定してください。");
 		return CoreResult_InvalidArgument;
 
 	}
-	return InvokeMaterial(materialHandle, [enabled](CoreRuntime& core, std::uint64_t id) {
+	return InvokeMaterial(materialHandle, [enabled](CoreRuntime &core, std::uint64_t id) {
 
 		core.SetMaterialSurfaceInheritance(id, enabled != 0);
 
@@ -2798,15 +2769,16 @@ CoreResult CORE_CALL Material_SetSurfaceInheritance(MaterialHandle materialHandl
 /// <param name="opaqueOnly">Opaqueだけを対象にする場合は1、全合成なら0</param>
 /// <param name="excludedSlotsJsonUtf8">除外名のUTF-8 JSON配列。空配列で解除</param>
 /// <returns>成功または検証Error</returns>
-CoreResult CORE_CALL Material_SetSurfaceSelection(MaterialHandle materialHandle, int32_t opaqueOnly, const char* excludedSlotsJsonUtf8) {
+CoreResult CORE_CALL Material_SetSurfaceSelection(MaterialHandle materialHandle, int32_t opaqueOnly,
+                                                  const char *excludedSlotsJsonUtf8) {
 
 	if ((opaqueOnly != 0 && opaqueOnly != 1) || excludedSlotsJsonUtf8 == nullptr) {
 
-		SetLastError("Surface selection expects a boolean flag and a JSON string array.");
+		SetLastError("面の選択には真偽値のフラグとJSONの文字列配列を指定してください。");
 		return CoreResult_InvalidArgument;
 
 	}
-	return InvokeMaterial(materialHandle, [opaqueOnly, excludedSlotsJsonUtf8](CoreRuntime& core, std::uint64_t id) {
+	return InvokeMaterial(materialHandle, [opaqueOnly, excludedSlotsJsonUtf8](CoreRuntime &core, std::uint64_t id) {
 
 		core.SetMaterialSurfaceSelection(id, opaqueOnly != 0, ReadSourceSlotNames(excludedSlotsJsonUtf8));
 
@@ -2823,15 +2795,16 @@ CoreResult CORE_CALL Material_SetSurfaceSelection(MaterialHandle materialHandle,
 /// <returns>成功または検証Error</returns>
 CoreResult CORE_CALL Material_Prepare(MaterialHandle materialHandle, int32_t useSkinning, CoreMaterialUsage usage) {
 
-	if ((useSkinning != 0 && useSkinning != 1)
-		|| (usage != CoreMaterialUsage_Model && usage != CoreMaterialUsage_Fullscreen && usage != CoreMaterialUsage_Decal)
-		|| (useSkinning != 0 && usage != CoreMaterialUsage_Model)) {
+	if ((useSkinning != 0 && useSkinning != 1) ||
+	    (usage != CoreMaterialUsage_Model && usage != CoreMaterialUsage_Fullscreen &&
+	     usage != CoreMaterialUsage_Decal) ||
+	    (useSkinning != 0 && usage != CoreMaterialUsage_Model)) {
 
-		SetLastError("Material preparation needs a valid usage and boolean skinning; only Model can use skinning.");
+		SetLastError("マテリアルの用途とスキニングの真偽値を正しく指定してください。スキニングを使えるのはModelだけです。");
 		return CoreResult_InvalidArgument;
 
 	}
-	return InvokeMaterial(materialHandle, [useSkinning, usage](CoreRuntime& core, std::uint64_t id) {
+	return InvokeMaterial(materialHandle, [useSkinning, usage](CoreRuntime &core, std::uint64_t id) {
 
 		core.PrepareMaterial(id, useSkinning != 0, usage);
 
@@ -2845,19 +2818,16 @@ CoreResult CORE_CALL Material_Prepare(MaterialHandle materialHandle, int32_t use
 /// <param name="materialHandle">対象Material</param>
 /// <param name="blendMode">合成方法</param>
 /// <returns>成功または検証Error</returns>
-CoreResult CORE_CALL Material_SetBlendMode(
-	MaterialHandle materialHandle,
-	CoreBlendMode blendMode) {
+CoreResult CORE_CALL Material_SetBlendMode(MaterialHandle materialHandle, CoreBlendMode blendMode) {
 
-	if (blendMode != CoreBlendMode_Opaque &&
-		blendMode != CoreBlendMode_Transparent &&
-		blendMode != CoreBlendMode_Additive) {
+	if (blendMode != CoreBlendMode_Opaque && blendMode != CoreBlendMode_Transparent &&
+	    blendMode != CoreBlendMode_Additive) {
 
-		SetLastError("Material BlendMode is invalid.");
+		SetLastError("MaterialのBlendModeが不正です。");
 		return CoreResult_InvalidArgument;
 
 	}
-	return InvokeMaterial(materialHandle, [blendMode](CoreRuntime& core, std::uint64_t id) {
+	return InvokeMaterial(materialHandle, [blendMode](CoreRuntime &core, std::uint64_t id) {
 
 		core.SetMaterialBlendMode(id, blendMode);
 
@@ -2871,7 +2841,7 @@ CoreResult CORE_CALL Material_SetBlendMode(
 /// <param name="materialHandle">操作対象MaterialのOpaque Handle</param>
 void CORE_CALL Material_Destroy(MaterialHandle materialHandle) {
 
-	MaterialHandleState* material = static_cast<MaterialHandleState*>(materialHandle);
+	MaterialHandleState *material = static_cast<MaterialHandleState *>(materialHandle);
 	if (material == nullptr) {
 
 		return;
@@ -2889,7 +2859,13 @@ void CORE_CALL Material_Destroy(MaterialHandle materialHandle) {
 	}
 	if (FindCore(material->core) != nullptr) {
 
-		try { material->core->DestroyMaterial(material->id); } catch (...) {}
+		try {
+
+			material->core->DestroyMaterial(material->id);
+
+		} catch (...) {
+
+		}
 
 	}
 	delete material;
@@ -2903,7 +2879,7 @@ void CORE_CALL Material_Destroy(MaterialHandle materialHandle) {
 /// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
 CoreResult CORE_CALL Core_PostProcessClear(CoreHandle coreHandle) {
 
-	return InvokeCore(coreHandle, [](CoreRuntime& core) { core.ClearPostProcess(); });
+	return InvokeCore(coreHandle, [](CoreRuntime &core) { core.ClearPostProcess(); });
 
 }
 
@@ -2913,15 +2889,13 @@ CoreResult CORE_CALL Core_PostProcessClear(CoreHandle coreHandle) {
 /// <param name="coreHandle">操作対象CoreのOpaque Handle</param>
 /// <param name="materialHandle">操作対象MaterialのOpaque Handle</param>
 /// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
-CoreResult CORE_CALL Core_PostProcessAdd(
-	CoreHandle coreHandle,
-	MaterialHandle materialHandle) {
+CoreResult CORE_CALL Core_PostProcessAdd(CoreHandle coreHandle, MaterialHandle materialHandle) {
 
-	CoreRuntime* core = FindCore(coreHandle);
-	MaterialHandleState* material = FindMaterialHandle(materialHandle);
+	CoreRuntime *core = FindCore(coreHandle);
+	MaterialHandleState *material = FindMaterialHandle(materialHandle);
 	if (core == nullptr || material == nullptr || material->core != core) {
 
-		SetLastError("PostProcess Material must belong to the target Core.");
+		SetLastError("ポストプロセスのマテリアルは対象のCoreに属している必要があります。");
 		return CoreResult_InvalidHandle;
 
 	}
@@ -2931,8 +2905,7 @@ CoreResult CORE_CALL Core_PostProcessAdd(
 		ClearLastError();
 		return CoreResult_Success;
 
-	}
-	catch (...) {
+	} catch (...) {
 
 		return TranslateCurrentException();
 
@@ -2946,7 +2919,7 @@ CoreResult CORE_CALL Core_PostProcessAdd(
 /// <param name="modelHandle">操作対象ModelのOpaque Handle</param>
 void CORE_CALL Model_Destroy(ModelHandle modelHandle) {
 
-	ModelHandleState* model = static_cast<ModelHandleState*>(modelHandle);
+	ModelHandleState *model = static_cast<ModelHandleState *>(modelHandle);
 	if (model == nullptr) {
 
 		return;
@@ -2968,8 +2941,7 @@ void CORE_CALL Model_Destroy(ModelHandle modelHandle) {
 
 			model->core->DestroyModel(model->id);
 
-		}
-		catch (...) {
+		} catch (...) {
 
 		}
 
@@ -2981,11 +2953,11 @@ void CORE_CALL Model_Destroy(ModelHandle modelHandle) {
 namespace {
 
 /// <summary>
-/// Spriteの扇形の切り取りに関するDataが有効かを検証する。
+/// Spriteの扇形と9分割の設定値・併用条件を検証する。
 /// </summary>
 /// <param name="spriteData">検証するSpriteの描画Data</param>
 /// <returns>有効ならtrueを返す。</returns>
-bool IsValidSpriteRadialFill(const CoreSpriteData& spriteData) {
+bool IsValidSpriteLayout(const CoreSpriteData &spriteData) {
 
 	// 切り取りの有効フラグは0か1だけを受け付ける。
 	if (spriteData.radialFillEnabled != 0 && spriteData.radialFillEnabled != 1) {
@@ -2993,19 +2965,50 @@ bool IsValidSpriteRadialFill(const CoreSpriteData& spriteData) {
 		return false;
 
 	}
+	// 画像に依存しない値を入口で検査し、画像寸法との比較はRendererで行う。
+	if (spriteData.sliced != 0 && spriteData.sliced != 1) {
+
+		return false;
+
+	}
+	if (spriteData.sliced != 0) {
+
+		if (spriteData.radialFillEnabled != 0) {
+
+			return false;
+
+		}
+		for (float border : spriteData.sliceBorders) {
+
+			if (!std::isfinite(border) || border < 0.0f) {
+
+				return false;
+
+			}
+
+		}
+		for (float scale : spriteData.sliceScale) {
+
+			if (!std::isfinite(scale) || scale <= 0.0f) {
+
+				return false;
+
+			}
+
+		}
+
+	}
 	// 無効な時は割合を参照しないため、有効な時だけ有限な0から1の範囲を確認する。
 	if (spriteData.radialFillEnabled == 1) {
 
-		return std::isfinite(spriteData.radialFill) &&
-			spriteData.radialFill >= 0.0f &&
-			spriteData.radialFill <= 1.0f;
+		return std::isfinite(spriteData.radialFill) && spriteData.radialFill >= 0.0f && spriteData.radialFill <= 1.0f;
 
 	}
 	return true;
 
 }
 
-}
+} // namespace
 
 /// <summary>
 /// Spriteの対象を生成する。
@@ -3015,29 +3018,26 @@ bool IsValidSpriteRadialFill(const CoreSpriteData& spriteData) {
 /// <param name="spriteData">Spriteへ適用する描画Data</param>
 /// <param name="outSpriteHandle">SpriteHandleの取得結果を書き込む出力先</param>
 /// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
-CoreResult CORE_CALL Sprite_Create(
-	CoreHandle coreHandle,
-	const char* textureAssetPathUtf8,
-	const CoreSpriteData* spriteData,
-	SpriteHandle* outSpriteHandle) {
+CoreResult CORE_CALL Sprite_Create(CoreHandle coreHandle, const char *textureAssetPathUtf8,
+                                   const CoreSpriteData *spriteData, SpriteHandle *outSpriteHandle) {
 
-	if (textureAssetPathUtf8 == nullptr || spriteData == nullptr ||
-		outSpriteHandle == nullptr) {
+	if (textureAssetPathUtf8 == nullptr || spriteData == nullptr || outSpriteHandle == nullptr) {
 
-		SetLastError("Sprite texture, data, and output handle must be valid.");
+		SetLastError("Spriteのテクスチャ、作成データ、ハンドルの出力先を正しく指定してください。");
 		return CoreResult_InvalidArgument;
 
 	}
-	if (!IsValidSpriteRadialFill(*spriteData)) {
+	if (!IsValidSpriteLayout(*spriteData)) {
 
-		SetLastError("Sprite radial fill settings must be 0 or 1, and a finite radial fill from 0 to 1 when enabled.");
+		SetLastError(
+		    "Spriteの配置には有効なフラグ、0以上の有限な境界幅、正の有限なスライス倍率が必要です。円形の塗りとスライスは併用できません。");
 		return CoreResult_InvalidArgument;
 
 	}
-	CoreRuntime* core = FindCore(coreHandle);
+	CoreRuntime *core = FindCore(coreHandle);
 	if (core == nullptr) {
 
-		SetLastError("The Core handle is invalid or already destroyed.");
+		SetLastError("Coreのハンドルが不正か、すでに破棄されています。");
 		return CoreResult_InvalidHandle;
 
 	}
@@ -3045,10 +3045,8 @@ CoreResult CORE_CALL Sprite_Create(
 
 		auto sprite = std::make_unique<SpriteHandleState>();
 		sprite->core = core;
-		sprite->id = core->CreateSprite(
-			CoreUtilities::Utf8ToWideString(textureAssetPathUtf8),
-			*spriteData);
-		SpriteHandleState* spritePointer = sprite.get();
+		sprite->id = core->CreateSprite(CoreUtilities::Utf8ToWideString(textureAssetPathUtf8), *spriteData);
+		SpriteHandleState *spritePointer = sprite.get();
 		{
 
 			std::scoped_lock lock(g_handleMutex);
@@ -3059,8 +3057,7 @@ CoreResult CORE_CALL Sprite_Create(
 		ClearLastError();
 		return CoreResult_Success;
 
-	}
-	catch (...) {
+	} catch (...) {
 
 		return TranslateCurrentException();
 
@@ -3074,20 +3071,19 @@ CoreResult CORE_CALL Sprite_Create(
 /// <param name="spriteHandle">操作対象SpriteのOpaque Handle</param>
 /// <param name="spriteData">Spriteへ適用する描画Data</param>
 /// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
-CoreResult CORE_CALL Sprite_SetData(
-	SpriteHandle spriteHandle,
-	const CoreSpriteData* spriteData) {
+CoreResult CORE_CALL Sprite_SetData(SpriteHandle spriteHandle, const CoreSpriteData *spriteData) {
 
-	SpriteHandleState* sprite = FindSpriteHandle(spriteHandle);
+	SpriteHandleState *sprite = FindSpriteHandle(spriteHandle);
 	if (sprite == nullptr || spriteData == nullptr || FindCore(sprite->core) == nullptr) {
 
-		SetLastError("The Sprite handle or data is invalid.");
+		SetLastError("Spriteのハンドルまたはデータが不正です。");
 		return CoreResult_InvalidHandle;
 
 	}
-	if (!IsValidSpriteRadialFill(*spriteData)) {
+	if (!IsValidSpriteLayout(*spriteData)) {
 
-		SetLastError("Sprite radial fill settings must be 0 or 1, and a finite radial fill from 0 to 1 when enabled.");
+		SetLastError(
+		    "Spriteの配置には有効なフラグ、0以上の有限な境界幅、正の有限なスライス倍率が必要です。円形の塗りとスライスは併用できません。");
 		return CoreResult_InvalidArgument;
 
 	}
@@ -3097,8 +3093,7 @@ CoreResult CORE_CALL Sprite_SetData(
 		ClearLastError();
 		return CoreResult_Success;
 
-	}
-	catch (...) {
+	} catch (...) {
 
 		return TranslateCurrentException();
 
@@ -3112,7 +3107,7 @@ CoreResult CORE_CALL Sprite_SetData(
 /// <param name="spriteHandle">操作対象SpriteのOpaque Handle</param>
 void CORE_CALL Sprite_Destroy(SpriteHandle spriteHandle) {
 
-	SpriteHandleState* sprite = static_cast<SpriteHandleState*>(spriteHandle);
+	SpriteHandleState *sprite = static_cast<SpriteHandleState *>(spriteHandle);
 	if (sprite == nullptr) {
 
 		return;
@@ -3130,7 +3125,13 @@ void CORE_CALL Sprite_Destroy(SpriteHandle spriteHandle) {
 	}
 	if (FindCore(sprite->core) != nullptr) {
 
-		try { sprite->core->DestroySprite(sprite->id); } catch (...) {}
+		try {
+
+			sprite->core->DestroySprite(sprite->id);
+
+		} catch (...) {
+
+		}
 
 	}
 	delete sprite;
@@ -3144,22 +3145,20 @@ void CORE_CALL Sprite_Destroy(SpriteHandle spriteHandle) {
 /// <param name="fontData">Font生成に使用する設定Data</param>
 /// <param name="outFontHandle">FontHandleの取得結果を書き込む出力先</param>
 /// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
-CoreResult CORE_CALL Font_Create(
-	CoreHandle coreHandle,
-	const CoreFontCreateData* fontData,
-	CoreFontHandle* outFontHandle) {
+CoreResult CORE_CALL Font_Create(CoreHandle coreHandle, const CoreFontCreateData *fontData,
+                                 CoreFontHandle *outFontHandle) {
 
 	if (fontData == nullptr || outFontHandle == nullptr) {
 
-		SetLastError("Font data and output handle must be valid.");
+		SetLastError("フォントデータとハンドルの出力先を正しく指定してください。");
 		return CoreResult_InvalidArgument;
 
 	}
 	*outFontHandle = nullptr;
-	CoreRuntime* core = FindCore(coreHandle);
+	CoreRuntime *core = FindCore(coreHandle);
 	if (core == nullptr) {
 
-		SetLastError("The Core handle is invalid or already destroyed.");
+		SetLastError("Coreのハンドルが不正か、すでに破棄されています。");
 		return CoreResult_InvalidHandle;
 
 	}
@@ -3168,7 +3167,7 @@ CoreResult CORE_CALL Font_Create(
 		auto font = std::make_unique<FontHandleState>();
 		font->core = core;
 		font->id = core->CreateFontResource(*fontData);
-		FontHandleState* fontPointer = font.get();
+		FontHandleState *fontPointer = font.get();
 		{
 
 			std::scoped_lock lock(g_handleMutex);
@@ -3179,8 +3178,7 @@ CoreResult CORE_CALL Font_Create(
 		ClearLastError();
 		return CoreResult_Success;
 
-	}
-	catch (...) {
+	} catch (...) {
 
 		return TranslateCurrentException();
 
@@ -3194,7 +3192,7 @@ CoreResult CORE_CALL Font_Create(
 /// <param name="fontHandle">操作対象FontのOpaque Handle</param>
 void CORE_CALL Font_Destroy(CoreFontHandle fontHandle) {
 
-	FontHandleState* font = static_cast<FontHandleState*>(fontHandle);
+	FontHandleState *font = static_cast<FontHandleState *>(fontHandle);
 	if (font == nullptr) {
 
 		return;
@@ -3216,8 +3214,7 @@ void CORE_CALL Font_Destroy(CoreFontHandle fontHandle) {
 
 			font->core->DestroyFont(font->id);
 
-		}
-		catch (...) {
+		} catch (...) {
 
 		}
 
@@ -3235,25 +3232,21 @@ void CORE_CALL Font_Destroy(CoreFontHandle fontHandle) {
 /// <param name="textData">Textへ適用する描画Data</param>
 /// <param name="outTextHandle">TextHandleの取得結果を書き込む出力先</param>
 /// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
-CoreResult CORE_CALL Text_Create(
-	CoreHandle coreHandle,
-	CoreFontHandle fontHandle,
-	const char* textUtf8,
-	const CoreTextData* textData,
-	CoreTextHandle* outTextHandle) {
+CoreResult CORE_CALL Text_Create(CoreHandle coreHandle, CoreFontHandle fontHandle, const char *textUtf8,
+                                 const CoreTextData *textData, CoreTextHandle *outTextHandle) {
 
 	if (textUtf8 == nullptr || textData == nullptr || outTextHandle == nullptr) {
 
-		SetLastError("Text content, data, and output handle must be valid.");
+		SetLastError("テキストの内容、作成データ、ハンドルの出力先を正しく指定してください。");
 		return CoreResult_InvalidArgument;
 
 	}
 	*outTextHandle = nullptr;
-	CoreRuntime* core = FindCore(coreHandle);
-	FontHandleState* font = FindFontHandle(fontHandle);
+	CoreRuntime *core = FindCore(coreHandle);
+	FontHandleState *font = FindFontHandle(fontHandle);
 	if (core == nullptr || font == nullptr || font->core != core) {
 
-		SetLastError("Text Font must belong to the target Core.");
+		SetLastError("テキストのフォントは対象のCoreに属している必要があります。");
 		return CoreResult_InvalidHandle;
 
 	}
@@ -3262,7 +3255,7 @@ CoreResult CORE_CALL Text_Create(
 		auto text = std::make_unique<TextHandleState>();
 		text->core = core;
 		text->id = core->CreateText(font->id, textUtf8, *textData);
-		TextHandleState* textPointer = text.get();
+		TextHandleState *textPointer = text.get();
 		{
 
 			std::scoped_lock lock(g_handleMutex);
@@ -3273,8 +3266,7 @@ CoreResult CORE_CALL Text_Create(
 		ClearLastError();
 		return CoreResult_Success;
 
-	}
-	catch (...) {
+	} catch (...) {
 
 		return TranslateCurrentException();
 
@@ -3288,20 +3280,18 @@ CoreResult CORE_CALL Text_Create(
 /// <param name="textHandle">操作対象TextのOpaque Handle</param>
 /// <param name="textUtf8">UTF-8で渡すText文字列</param>
 /// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
-CoreResult CORE_CALL Text_SetText(
-	CoreTextHandle textHandle,
-	const char* textUtf8) {
+CoreResult CORE_CALL Text_SetText(CoreTextHandle textHandle, const char *textUtf8) {
 
-	TextHandleState* text = FindTextHandle(textHandle);
+	TextHandleState *text = FindTextHandle(textHandle);
 	if (text == nullptr || FindCore(text->core) == nullptr) {
 
-		SetLastError("The Text handle is invalid or its Core was destroyed.");
+		SetLastError("テキストのハンドルが不正か、所属するCoreが破棄されています。");
 		return CoreResult_InvalidHandle;
 
 	}
 	if (textUtf8 == nullptr) {
 
-		SetLastError("Text content must not be null.");
+		SetLastError("テキストの内容にはnullを指定できません。");
 		return CoreResult_InvalidArgument;
 
 	}
@@ -3311,8 +3301,7 @@ CoreResult CORE_CALL Text_SetText(
 		ClearLastError();
 		return CoreResult_Success;
 
-	}
-	catch (...) {
+	} catch (...) {
 
 		return TranslateCurrentException();
 
@@ -3326,20 +3315,18 @@ CoreResult CORE_CALL Text_SetText(
 /// <param name="textHandle">操作対象TextのOpaque Handle</param>
 /// <param name="textData">Textへ適用する描画Data</param>
 /// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
-CoreResult CORE_CALL Text_SetData(
-	CoreTextHandle textHandle,
-	const CoreTextData* textData) {
+CoreResult CORE_CALL Text_SetData(CoreTextHandle textHandle, const CoreTextData *textData) {
 
-	TextHandleState* text = FindTextHandle(textHandle);
+	TextHandleState *text = FindTextHandle(textHandle);
 	if (text == nullptr || FindCore(text->core) == nullptr) {
 
-		SetLastError("The Text handle is invalid or its Core was destroyed.");
+		SetLastError("テキストのハンドルが不正か、所属するCoreが破棄されています。");
 		return CoreResult_InvalidHandle;
 
 	}
 	if (textData == nullptr) {
 
-		SetLastError("Text data must not be null.");
+		SetLastError("テキストのデータにはnullを指定できません。");
 		return CoreResult_InvalidArgument;
 
 	}
@@ -3349,8 +3336,7 @@ CoreResult CORE_CALL Text_SetData(
 		ClearLastError();
 		return CoreResult_Success;
 
-	}
-	catch (...) {
+	} catch (...) {
 
 		return TranslateCurrentException();
 
@@ -3364,7 +3350,7 @@ CoreResult CORE_CALL Text_SetData(
 /// <param name="textHandle">操作対象TextのOpaque Handle</param>
 void CORE_CALL Text_Destroy(CoreTextHandle textHandle) {
 
-	TextHandleState* text = static_cast<TextHandleState*>(textHandle);
+	TextHandleState *text = static_cast<TextHandleState *>(textHandle);
 	if (text == nullptr) {
 
 		return;
@@ -3386,8 +3372,7 @@ void CORE_CALL Text_Destroy(CoreTextHandle textHandle) {
 
 			text->core->DestroyText(text->id);
 
-		}
-		catch (...) {
+		} catch (...) {
 
 		}
 
@@ -3404,23 +3389,20 @@ void CORE_CALL Text_Destroy(CoreTextHandle textHandle) {
 /// <param name="sourceData">Audio Sourceへ適用する再生Data</param>
 /// <param name="outAudioSourceHandle">AudioSourceHandleの取得結果を書き込む出力先</param>
 /// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
-CoreResult CORE_CALL AudioSource_Create(
-	CoreHandle coreHandle,
-	const char* audioAssetPathUtf8,
-	const CoreAudioSourceData* sourceData,
-	CoreAudioSourceHandle* outAudioSourceHandle) {
+CoreResult CORE_CALL AudioSource_Create(CoreHandle coreHandle, const char *audioAssetPathUtf8,
+                                        const CoreAudioSourceData *sourceData,
+                                        CoreAudioSourceHandle *outAudioSourceHandle) {
 
-	if (audioAssetPathUtf8 == nullptr || sourceData == nullptr ||
-		outAudioSourceHandle == nullptr) {
+	if (audioAssetPathUtf8 == nullptr || sourceData == nullptr || outAudioSourceHandle == nullptr) {
 
-		SetLastError("Audio asset, data, and output handle must be valid.");
+		SetLastError("音声アセット、作成データ、ハンドルの出力先を正しく指定してください。");
 		return CoreResult_InvalidArgument;
 
 	}
-	CoreRuntime* core = FindCore(coreHandle);
+	CoreRuntime *core = FindCore(coreHandle);
 	if (core == nullptr) {
 
-		SetLastError("The Core handle is invalid or already destroyed.");
+		SetLastError("Coreのハンドルが不正か、すでに破棄されています。");
 		return CoreResult_InvalidHandle;
 
 	}
@@ -3428,10 +3410,8 @@ CoreResult CORE_CALL AudioSource_Create(
 
 		auto source = std::make_unique<AudioSourceHandleState>();
 		source->core = core;
-		source->id = core->CreateAudioSource(
-			CoreUtilities::Utf8ToWideString(audioAssetPathUtf8),
-			*sourceData);
-		AudioSourceHandleState* sourcePointer = source.get();
+		source->id = core->CreateAudioSource(CoreUtilities::Utf8ToWideString(audioAssetPathUtf8), *sourceData);
+		AudioSourceHandleState *sourcePointer = source.get();
 		{
 
 			std::scoped_lock lock(g_handleMutex);
@@ -3442,8 +3422,7 @@ CoreResult CORE_CALL AudioSource_Create(
 		ClearLastError();
 		return CoreResult_Success;
 
-	}
-	catch (...) {
+	} catch (...) {
 
 		return TranslateCurrentException();
 
@@ -3457,13 +3436,12 @@ CoreResult CORE_CALL AudioSource_Create(
 /// <param name="sourceHandle">対象Audio SourceのHandle</param>
 /// <param name="function">Core Handle検証後に実行するNative操作</param>
 /// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
-template<typename Function>
-CoreResult InvokeAudioSource(CoreAudioSourceHandle sourceHandle, Function&& function) {
+template <typename Function> CoreResult InvokeAudioSource(CoreAudioSourceHandle sourceHandle, Function &&function) {
 
-	AudioSourceHandleState* source = FindAudioSourceHandle(sourceHandle);
+	AudioSourceHandleState *source = FindAudioSourceHandle(sourceHandle);
 	if (source == nullptr || FindCore(source->core) == nullptr) {
 
-		SetLastError("The AudioSource handle is invalid.");
+		SetLastError("AudioSourceのハンドルが不正です。");
 		return CoreResult_InvalidHandle;
 
 	}
@@ -3473,8 +3451,7 @@ CoreResult InvokeAudioSource(CoreAudioSourceHandle sourceHandle, Function&& func
 		ClearLastError();
 		return CoreResult_Success;
 
-	}
-	catch (...) {
+	} catch (...) {
 
 		return TranslateCurrentException();
 
@@ -3489,7 +3466,7 @@ CoreResult InvokeAudioSource(CoreAudioSourceHandle sourceHandle, Function&& func
 /// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
 CoreResult CORE_CALL AudioSource_Play(CoreAudioSourceHandle sourceHandle) {
 
-	return InvokeAudioSource(sourceHandle, [](CoreRuntime& core, std::uint64_t id) {
+	return InvokeAudioSource(sourceHandle, [](CoreRuntime &core, std::uint64_t id) {
 
 		core.PlayAudioSource(id);
 
@@ -3504,7 +3481,7 @@ CoreResult CORE_CALL AudioSource_Play(CoreAudioSourceHandle sourceHandle) {
 /// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
 CoreResult CORE_CALL AudioSource_Pause(CoreAudioSourceHandle sourceHandle) {
 
-	return InvokeAudioSource(sourceHandle, [](CoreRuntime& core, std::uint64_t id) {
+	return InvokeAudioSource(sourceHandle, [](CoreRuntime &core, std::uint64_t id) {
 
 		core.PauseAudioSource(id);
 
@@ -3519,7 +3496,7 @@ CoreResult CORE_CALL AudioSource_Pause(CoreAudioSourceHandle sourceHandle) {
 /// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
 CoreResult CORE_CALL AudioSource_Stop(CoreAudioSourceHandle sourceHandle) {
 
-	return InvokeAudioSource(sourceHandle, [](CoreRuntime& core, std::uint64_t id) {
+	return InvokeAudioSource(sourceHandle, [](CoreRuntime &core, std::uint64_t id) {
 
 		core.StopAudioSource(id);
 
@@ -3533,23 +3510,19 @@ CoreResult CORE_CALL AudioSource_Stop(CoreAudioSourceHandle sourceHandle) {
 /// <param name="sourceHandle">対象Audio SourceのHandle</param>
 /// <param name="sourceData">Audio Sourceへ適用する再生Data</param>
 /// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
-CoreResult CORE_CALL AudioSource_SetData(
-	CoreAudioSourceHandle sourceHandle,
-	const CoreAudioSourceData* sourceData) {
+CoreResult CORE_CALL AudioSource_SetData(CoreAudioSourceHandle sourceHandle, const CoreAudioSourceData *sourceData) {
 
 	if (sourceData == nullptr) {
 
-		SetLastError("AudioSource data must not be null.");
+		SetLastError("AudioSourceのデータにはnullを指定できません。");
 		return CoreResult_InvalidArgument;
 
 	}
-	return InvokeAudioSource(
-		sourceHandle,
-		[sourceData](CoreRuntime& core, std::uint64_t id) {
+	return InvokeAudioSource(sourceHandle, [sourceData](CoreRuntime &core, std::uint64_t id) {
 
-			core.SetAudioSourceData(id, *sourceData);
+		core.SetAudioSourceData(id, *sourceData);
 
-		});
+	});
 
 }
 
@@ -3559,7 +3532,7 @@ CoreResult CORE_CALL AudioSource_SetData(
 /// <param name="sourceHandle">対象Audio SourceのHandle</param>
 void CORE_CALL AudioSource_Destroy(CoreAudioSourceHandle sourceHandle) {
 
-	AudioSourceHandleState* source = static_cast<AudioSourceHandleState*>(sourceHandle);
+	AudioSourceHandleState *source = static_cast<AudioSourceHandleState *>(sourceHandle);
 	if (source == nullptr) {
 
 		return;
@@ -3577,7 +3550,13 @@ void CORE_CALL AudioSource_Destroy(CoreAudioSourceHandle sourceHandle) {
 	}
 	if (FindCore(source->core) != nullptr) {
 
-		try { source->core->DestroyAudioSource(source->id); } catch (...) {}
+		try {
+
+			source->core->DestroyAudioSource(source->id);
+
+		} catch (...) {
+
+		}
 
 	}
 	delete source;
@@ -3591,21 +3570,19 @@ void CORE_CALL AudioSource_Destroy(CoreAudioSourceHandle sourceHandle) {
 /// <param name="lightData">Lightへ適用する描画Data</param>
 /// <param name="outLightHandle">LightHandleの取得結果を書き込む出力先</param>
 /// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
-CoreResult CORE_CALL Light_Create(
-	CoreHandle coreHandle,
-	const CoreLightData* lightData,
-	CoreLightHandle* outLightHandle) {
+CoreResult CORE_CALL Light_Create(CoreHandle coreHandle, const CoreLightData *lightData,
+                                  CoreLightHandle *outLightHandle) {
 
 	if (lightData == nullptr || outLightHandle == nullptr) {
 
-		SetLastError("Light data and output handle must be valid.");
+		SetLastError("ライトのデータとハンドルの出力先を正しく指定してください。");
 		return CoreResult_InvalidArgument;
 
 	}
-	CoreRuntime* core = FindCore(coreHandle);
+	CoreRuntime *core = FindCore(coreHandle);
 	if (core == nullptr) {
 
-		SetLastError("The Core handle is invalid or already destroyed.");
+		SetLastError("Coreのハンドルが不正か、すでに破棄されています。");
 		return CoreResult_InvalidHandle;
 
 	}
@@ -3614,7 +3591,7 @@ CoreResult CORE_CALL Light_Create(
 		auto light = std::make_unique<LightHandleState>();
 		light->core = core;
 		light->id = core->CreateLight(*lightData);
-		LightHandleState* lightPointer = light.get();
+		LightHandleState *lightPointer = light.get();
 		{
 
 			std::scoped_lock lock(g_handleMutex);
@@ -3625,8 +3602,7 @@ CoreResult CORE_CALL Light_Create(
 		ClearLastError();
 		return CoreResult_Success;
 
-	}
-	catch (...) {
+	} catch (...) {
 
 		*outLightHandle = nullptr;
 		return TranslateCurrentException();
@@ -3641,14 +3617,12 @@ CoreResult CORE_CALL Light_Create(
 /// <param name="lightHandle">操作対象LightのOpaque Handle</param>
 /// <param name="lightData">Lightへ適用する描画Data</param>
 /// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
-CoreResult CORE_CALL Light_SetData(
-	CoreLightHandle lightHandle,
-	const CoreLightData* lightData) {
+CoreResult CORE_CALL Light_SetData(CoreLightHandle lightHandle, const CoreLightData *lightData) {
 
-	LightHandleState* light = FindLightHandle(lightHandle);
+	LightHandleState *light = FindLightHandle(lightHandle);
 	if (light == nullptr || lightData == nullptr || FindCore(light->core) == nullptr) {
 
-		SetLastError("The Light handle or data is invalid.");
+		SetLastError("ライトのハンドルまたはデータが不正です。");
 		return CoreResult_InvalidHandle;
 
 	}
@@ -3658,8 +3632,7 @@ CoreResult CORE_CALL Light_SetData(
 		ClearLastError();
 		return CoreResult_Success;
 
-	}
-	catch (...) {
+	} catch (...) {
 
 		return TranslateCurrentException();
 
@@ -3673,14 +3646,12 @@ CoreResult CORE_CALL Light_SetData(
 /// <param name="lightHandle">操作対象LightのOpaque Handle</param>
 /// <param name="enabled">有効にする場合はtrue</param>
 /// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
-CoreResult CORE_CALL Light_SetEnabled(
-	CoreLightHandle lightHandle,
-	int32_t enabled) {
+CoreResult CORE_CALL Light_SetEnabled(CoreLightHandle lightHandle, int32_t enabled) {
 
-	LightHandleState* light = FindLightHandle(lightHandle);
+	LightHandleState *light = FindLightHandle(lightHandle);
 	if (light == nullptr || FindCore(light->core) == nullptr) {
 
-		SetLastError("The Light handle is invalid or its Core was destroyed.");
+		SetLastError("ライトのハンドルが不正か、所属するCoreが破棄されています。");
 		return CoreResult_InvalidHandle;
 
 	}
@@ -3690,8 +3661,7 @@ CoreResult CORE_CALL Light_SetEnabled(
 		ClearLastError();
 		return CoreResult_Success;
 
-	}
-	catch (...) {
+	} catch (...) {
 
 		return TranslateCurrentException();
 
@@ -3705,7 +3675,7 @@ CoreResult CORE_CALL Light_SetEnabled(
 /// <param name="lightHandle">操作対象LightのOpaque Handle</param>
 void CORE_CALL Light_Destroy(CoreLightHandle lightHandle) {
 
-	LightHandleState* light = static_cast<LightHandleState*>(lightHandle);
+	LightHandleState *light = static_cast<LightHandleState *>(lightHandle);
 	if (light == nullptr) {
 
 		return;
@@ -3723,7 +3693,13 @@ void CORE_CALL Light_Destroy(CoreLightHandle lightHandle) {
 	}
 	if (FindCore(light->core) != nullptr) {
 
-		try { light->core->DestroyLight(light->id); } catch (...) {}
+		try {
+
+			light->core->DestroyLight(light->id);
+
+		} catch (...) {
+
+		}
 
 	}
 	delete light;
@@ -3738,22 +3714,19 @@ void CORE_CALL Light_Destroy(CoreLightHandle lightHandle) {
 /// <param name="bodyData">Physics Bodyへ適用する設定Data</param>
 /// <param name="outBodyHandle">生成したPhysics Body Handleを書き込む出力先</param>
 /// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
-CoreResult CORE_CALL PhysicsBody_Create(
-	CoreHandle coreHandle,
-	const CoreTransformData* transform,
-	const CorePhysicsBodyData* bodyData,
-	CorePhysicsBodyHandle* outBodyHandle) {
+CoreResult CORE_CALL PhysicsBody_Create(CoreHandle coreHandle, const CoreTransformData *transform,
+                                        const CorePhysicsBodyData *bodyData, CorePhysicsBodyHandle *outBodyHandle) {
 
 	if (transform == nullptr || bodyData == nullptr || outBodyHandle == nullptr) {
 
-		SetLastError("PhysicsBody transform, data, and output handle must be valid.");
+		SetLastError("PhysicsBodyのTransform、作成データ、ハンドルの出力先を正しく指定してください。");
 		return CoreResult_InvalidArgument;
 
 	}
-	CoreRuntime* core = FindCore(coreHandle);
+	CoreRuntime *core = FindCore(coreHandle);
 	if (core == nullptr) {
 
-		SetLastError("The Core handle is invalid or already destroyed.");
+		SetLastError("Coreのハンドルが不正か、すでに破棄されています。");
 		return CoreResult_InvalidHandle;
 
 	}
@@ -3762,7 +3735,7 @@ CoreResult CORE_CALL PhysicsBody_Create(
 		auto body = std::make_unique<PhysicsBodyHandleState>();
 		body->core = core;
 		body->id = core->CreatePhysicsBody(ToNativeTransform(*transform), *bodyData);
-		PhysicsBodyHandleState* bodyPointer = body.get();
+		PhysicsBodyHandleState *bodyPointer = body.get();
 		{
 
 			std::scoped_lock lock(g_handleMutex);
@@ -3773,8 +3746,7 @@ CoreResult CORE_CALL PhysicsBody_Create(
 		ClearLastError();
 		return CoreResult_Success;
 
-	}
-	catch (...) {
+	} catch (...) {
 
 		*outBodyHandle = nullptr;
 		return TranslateCurrentException();
@@ -3789,13 +3761,12 @@ CoreResult CORE_CALL PhysicsBody_Create(
 /// <param name="bodyHandle">操作対象Physics BodyのOpaque Handle</param>
 /// <param name="function">Core Handle検証後に実行するNative操作</param>
 /// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
-template<typename Function>
-CoreResult InvokePhysicsBody(CorePhysicsBodyHandle bodyHandle, Function&& function) {
+template <typename Function> CoreResult InvokePhysicsBody(CorePhysicsBodyHandle bodyHandle, Function &&function) {
 
-	PhysicsBodyHandleState* body = FindPhysicsBodyHandle(bodyHandle);
+	PhysicsBodyHandleState *body = FindPhysicsBodyHandle(bodyHandle);
 	if (body == nullptr || FindCore(body->core) == nullptr) {
 
-		SetLastError("The PhysicsBody handle is invalid.");
+		SetLastError("PhysicsBodyのハンドルが不正です。");
 		return CoreResult_InvalidHandle;
 
 	}
@@ -3805,8 +3776,7 @@ CoreResult InvokePhysicsBody(CorePhysicsBodyHandle bodyHandle, Function&& functi
 		ClearLastError();
 		return CoreResult_Success;
 
-	}
-	catch (...) {
+	} catch (...) {
 
 		return TranslateCurrentException();
 
@@ -3820,18 +3790,16 @@ CoreResult InvokePhysicsBody(CorePhysicsBodyHandle bodyHandle, Function&& functi
 /// <param name="bodyHandle">操作対象Physics BodyのOpaque Handle</param>
 /// <param name="transform">対象Objectへ適用するTransform</param>
 /// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
-CoreResult CORE_CALL PhysicsBody_SetTransform(
-	CorePhysicsBodyHandle bodyHandle,
-	const CoreTransformData* transform) {
+CoreResult CORE_CALL PhysicsBody_SetTransform(CorePhysicsBodyHandle bodyHandle, const CoreTransformData *transform) {
 
 	if (transform == nullptr) {
 
-		SetLastError("PhysicsBody transform must not be null.");
+		SetLastError("PhysicsBodyのTransformにはnullを指定できません。");
 		return CoreResult_InvalidArgument;
 
 	}
 	const Transform nativeTransform = ToNativeTransform(*transform);
-	return InvokePhysicsBody(bodyHandle, [&nativeTransform](CoreRuntime& core, std::uint64_t id) {
+	return InvokePhysicsBody(bodyHandle, [&nativeTransform](CoreRuntime &core, std::uint64_t id) {
 
 		core.SetPhysicsBodyTransform(id, nativeTransform);
 
@@ -3845,18 +3813,16 @@ CoreResult CORE_CALL PhysicsBody_SetTransform(
 /// <param name="bodyHandle">操作対象Physics BodyのOpaque Handle</param>
 /// <param name="bodyData">Physics Bodyへ適用する設定Data</param>
 /// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
-CoreResult CORE_CALL PhysicsBody_SetData(
-	CorePhysicsBodyHandle bodyHandle,
-	const CorePhysicsBodyData* bodyData) {
+CoreResult CORE_CALL PhysicsBody_SetData(CorePhysicsBodyHandle bodyHandle, const CorePhysicsBodyData *bodyData) {
 
 	if (bodyData == nullptr) {
 
-		SetLastError("PhysicsBody data must not be null.");
+		SetLastError("PhysicsBodyのデータにはnullを指定できません。");
 		return CoreResult_InvalidArgument;
 
 	}
 	const CorePhysicsBodyData data = *bodyData;
-	return InvokePhysicsBody(bodyHandle, [&data](CoreRuntime& core, std::uint64_t id) {
+	return InvokePhysicsBody(bodyHandle, [&data](CoreRuntime &core, std::uint64_t id) {
 
 		core.SetPhysicsBodyData(id, data);
 
@@ -3870,11 +3836,9 @@ CoreResult CORE_CALL PhysicsBody_SetData(
 /// <param name="bodyHandle">操作対象Physics BodyのOpaque Handle</param>
 /// <param name="enabled">有効にする場合はtrue</param>
 /// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
-CoreResult CORE_CALL PhysicsBody_SetEnabled(
-	CorePhysicsBodyHandle bodyHandle,
-	int32_t enabled) {
+CoreResult CORE_CALL PhysicsBody_SetEnabled(CorePhysicsBodyHandle bodyHandle, int32_t enabled) {
 
-	return InvokePhysicsBody(bodyHandle, [enabled](CoreRuntime& core, std::uint64_t id) {
+	return InvokePhysicsBody(bodyHandle, [enabled](CoreRuntime &core, std::uint64_t id) {
 
 		core.SetPhysicsBodyEnabled(id, enabled != 0);
 
@@ -3888,18 +3852,17 @@ CoreResult CORE_CALL PhysicsBody_SetEnabled(
 /// <param name="bodyHandle">操作対象Physics BodyのOpaque Handle</param>
 /// <param name="transform">対象Objectへ適用するTransform</param>
 /// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
-CoreResult CORE_CALL PhysicsBody_SetKinematicTarget(
-	CorePhysicsBodyHandle bodyHandle,
-	const CoreTransformData* transform) {
+CoreResult CORE_CALL PhysicsBody_SetKinematicTarget(CorePhysicsBodyHandle bodyHandle,
+                                                    const CoreTransformData *transform) {
 
 	if (transform == nullptr) {
 
-		SetLastError("PhysicsBody kinematic target must not be null.");
+		SetLastError("PhysicsBodyのKinematicの移動先にはnullを指定できません。");
 		return CoreResult_InvalidArgument;
 
 	}
 	const Transform nativeTransform = ToNativeTransform(*transform);
-	return InvokePhysicsBody(bodyHandle, [&nativeTransform](CoreRuntime& core, std::uint64_t id) {
+	return InvokePhysicsBody(bodyHandle, [&nativeTransform](CoreRuntime &core, std::uint64_t id) {
 
 		core.SetPhysicsBodyKinematicTarget(id, nativeTransform);
 
@@ -3913,18 +3876,16 @@ CoreResult CORE_CALL PhysicsBody_SetKinematicTarget(
 /// <param name="bodyHandle">操作対象Physics BodyのOpaque Handle</param>
 /// <param name="transform">対象Objectへ適用するTransform</param>
 /// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
-CoreResult CORE_CALL PhysicsBody_ResetDynamic(
-	CorePhysicsBodyHandle bodyHandle,
-	const CoreTransformData* transform) {
+CoreResult CORE_CALL PhysicsBody_ResetDynamic(CorePhysicsBodyHandle bodyHandle, const CoreTransformData *transform) {
 
 	if (transform == nullptr) {
 
-		SetLastError("PhysicsBody reset transform must not be null.");
+		SetLastError("PhysicsBodyの復元先Transformにはnullを指定できません。");
 		return CoreResult_InvalidArgument;
 
 	}
 	const Transform nativeTransform = ToNativeTransform(*transform);
-	return InvokePhysicsBody(bodyHandle, [&nativeTransform](CoreRuntime& core, std::uint64_t id) {
+	return InvokePhysicsBody(bodyHandle, [&nativeTransform](CoreRuntime &core, std::uint64_t id) {
 
 		core.ResetDynamicPhysicsBody(id, nativeTransform);
 
@@ -3940,20 +3901,16 @@ CoreResult CORE_CALL PhysicsBody_ResetDynamic(
 /// <param name="y">Y成分</param>
 /// <param name="z">Z成分</param>
 /// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
-CoreResult CORE_CALL PhysicsBody_SetLinearVelocity(
-	CorePhysicsBodyHandle bodyHandle,
-	float x,
-	float y,
-	float z) {
+CoreResult CORE_CALL PhysicsBody_SetLinearVelocity(CorePhysicsBodyHandle bodyHandle, float x, float y, float z) {
 
 	if (!std::isfinite(x) || !std::isfinite(y) || !std::isfinite(z)) {
 
-		SetLastError("PhysicsBody linear velocity must contain finite values.");
+		SetLastError("PhysicsBodyの直線速度には有限値を指定してください。");
 		return CoreResult_InvalidArgument;
 
 	}
-	const DirectX::XMFLOAT3 velocity = { x, y, z };
-	return InvokePhysicsBody(bodyHandle, [&velocity](CoreRuntime& core, std::uint64_t id) {
+	const DirectX::XMFLOAT3 velocity = {x, y, z};
+	return InvokePhysicsBody(bodyHandle, [&velocity](CoreRuntime &core, std::uint64_t id) {
 
 		core.SetPhysicsBodyLinearVelocity(id, velocity);
 
@@ -3969,19 +3926,16 @@ CoreResult CORE_CALL PhysicsBody_SetLinearVelocity(
 /// <param name="outY">Yの取得結果を書き込む出力先</param>
 /// <param name="outZ">Zの取得結果を書き込む出力先</param>
 /// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
-CoreResult CORE_CALL PhysicsBody_GetLinearVelocity(
-	CorePhysicsBodyHandle bodyHandle,
-	float* outX,
-	float* outY,
-	float* outZ) {
+CoreResult CORE_CALL PhysicsBody_GetLinearVelocity(CorePhysicsBodyHandle bodyHandle, float *outX, float *outY,
+                                                   float *outZ) {
 
 	if (outX == nullptr || outY == nullptr || outZ == nullptr) {
 
-		SetLastError("PhysicsBody linear velocity output must not be null.");
+		SetLastError("PhysicsBodyの直線速度の出力先にはnullを指定できません。");
 		return CoreResult_InvalidArgument;
 
 	}
-	return InvokePhysicsBody(bodyHandle, [outX, outY, outZ](CoreRuntime& core, std::uint64_t id) {
+	return InvokePhysicsBody(bodyHandle, [outX, outY, outZ](CoreRuntime &core, std::uint64_t id) {
 
 		const DirectX::XMFLOAT3 velocity = core.GetPhysicsBodyLinearVelocity(id);
 		*outX = velocity.x;
@@ -4000,20 +3954,16 @@ CoreResult CORE_CALL PhysicsBody_GetLinearVelocity(
 /// <param name="y">Y成分</param>
 /// <param name="z">Z成分</param>
 /// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
-CoreResult CORE_CALL PhysicsBody_AddImpulse(
-	CorePhysicsBodyHandle bodyHandle,
-	float x,
-	float y,
-	float z) {
+CoreResult CORE_CALL PhysicsBody_AddImpulse(CorePhysicsBodyHandle bodyHandle, float x, float y, float z) {
 
 	if (!std::isfinite(x) || !std::isfinite(y) || !std::isfinite(z)) {
 
-		SetLastError("PhysicsBody impulse must contain finite values.");
+		SetLastError("PhysicsBodyの衝撃には有限値を指定してください。");
 		return CoreResult_InvalidArgument;
 
 	}
-	const DirectX::XMFLOAT3 impulse = { x, y, z };
-	return InvokePhysicsBody(bodyHandle, [&impulse](CoreRuntime& core, std::uint64_t id) {
+	const DirectX::XMFLOAT3 impulse = {x, y, z};
+	return InvokePhysicsBody(bodyHandle, [&impulse](CoreRuntime &core, std::uint64_t id) {
 
 		core.AddPhysicsBodyImpulse(id, impulse);
 
@@ -4027,17 +3977,15 @@ CoreResult CORE_CALL PhysicsBody_AddImpulse(
 /// <param name="bodyHandle">操作対象Physics BodyのOpaque Handle</param>
 /// <param name="outTransform">Transformの取得結果を書き込む出力先</param>
 /// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
-CoreResult CORE_CALL PhysicsBody_GetTransform(
-	CorePhysicsBodyHandle bodyHandle,
-	CoreTransformData* outTransform) {
+CoreResult CORE_CALL PhysicsBody_GetTransform(CorePhysicsBodyHandle bodyHandle, CoreTransformData *outTransform) {
 
 	if (outTransform == nullptr) {
 
-		SetLastError("PhysicsBody output transform must not be null.");
+		SetLastError("PhysicsBodyのTransformの出力先にはnullを指定できません。");
 		return CoreResult_InvalidArgument;
 
 	}
-	return InvokePhysicsBody(bodyHandle, [outTransform](CoreRuntime& core, std::uint64_t id) {
+	return InvokePhysicsBody(bodyHandle, [outTransform](CoreRuntime &core, std::uint64_t id) {
 
 		*outTransform = ToCoreTransform(core.GetPhysicsBodyTransform(id));
 
@@ -4052,38 +4000,30 @@ CoreResult CORE_CALL PhysicsBody_GetTransform(
 /// <param name="otherHandle">操作対象otherのOpaque Handle</param>
 /// <param name="outOverlapping">Overlap中なら1を書き込む出力先</param>
 /// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
-CoreResult CORE_CALL PhysicsBody_IsTriggerOverlapping(
-	CorePhysicsBodyHandle triggerHandle,
-	CorePhysicsBodyHandle otherHandle,
-	int32_t* outOverlapping) {
+CoreResult CORE_CALL PhysicsBody_IsTriggerOverlapping(CorePhysicsBodyHandle triggerHandle,
+                                                      CorePhysicsBodyHandle otherHandle, int32_t *outOverlapping) {
 
 	if (outOverlapping == nullptr) {
 
-		SetLastError("PhysicsBody overlap output must not be null.");
+		SetLastError("PhysicsBodyの重なり判定の出力先にはnullを指定できません。");
 		return CoreResult_InvalidArgument;
 
 	}
-	PhysicsBodyHandleState* trigger = FindPhysicsBodyHandle(triggerHandle);
-	PhysicsBodyHandleState* other = FindPhysicsBodyHandle(otherHandle);
-	if (trigger == nullptr || other == nullptr || trigger->core != other->core ||
-		FindCore(trigger->core) == nullptr) {
+	PhysicsBodyHandleState *trigger = FindPhysicsBodyHandle(triggerHandle);
+	PhysicsBodyHandleState *other = FindPhysicsBodyHandle(otherHandle);
+	if (trigger == nullptr || other == nullptr || trigger->core != other->core || FindCore(trigger->core) == nullptr) {
 
-		SetLastError("PhysicsBody overlap handles must belong to the same active Core.");
+		SetLastError("重なり判定のPhysicsBodyは、同じ有効なCoreに属している必要があります。");
 		return CoreResult_InvalidHandle;
 
 	}
 	try {
 
-		*outOverlapping = trigger->core->IsPhysicsBodyTriggerOverlapping(
-			trigger->id,
-			other->id)
-			? 1
-			: 0;
+		*outOverlapping = trigger->core->IsPhysicsBodyTriggerOverlapping(trigger->id, other->id) ? 1 : 0;
 		ClearLastError();
 		return CoreResult_Success;
 
-	}
-	catch (...) {
+	} catch (...) {
 
 		return TranslateCurrentException();
 
@@ -4101,21 +4041,20 @@ CoreResult CORE_CALL PhysicsBody_IsTriggerOverlapping(
 /// <returns>処理結果</returns>
 CoreResult CORE_CALL PhysicsBody_SetSize(CorePhysicsBodyHandle bodyHandle, float x, float y, float z) {
 
-	PhysicsBodyHandleState* body = FindPhysicsBodyHandle(bodyHandle);
+	PhysicsBodyHandleState *body = FindPhysicsBodyHandle(bodyHandle);
 	if (body == nullptr || FindCore(body->core) == nullptr) {
 
-		SetLastError("Physics body size handle is not active.");
+		SetLastError("大きさを変更する物理ボディのハンドルが無効です。");
 		return CoreResult_InvalidHandle;
 
 	}
 	try {
 
-		body->core->ResizePhysicsBody(body->id, { x, y, z });
+		body->core->ResizePhysicsBody(body->id, {x, y, z});
 		ClearLastError();
 		return CoreResult_Success;
 
-	}
-	catch (...) {
+	} catch (...) {
 
 		return TranslateCurrentException();
 
@@ -4134,34 +4073,32 @@ CoreResult CORE_CALL PhysicsBody_SetSize(CorePhysicsBodyHandle bodyHandle, float
 /// <param name="outFraction">最初の接触割合</param>
 /// <param name="outHit">接触時は1</param>
 /// <returns>処理結果</returns>
-CoreResult CORE_CALL PhysicsBody_Sweep(CorePhysicsBodyHandle triggerHandle, CorePhysicsBodyHandle otherHandle,
-	float x, float y, float z, float* outFraction, int32_t* outHit) {
+CoreResult CORE_CALL PhysicsBody_Sweep(CorePhysicsBodyHandle triggerHandle, CorePhysicsBodyHandle otherHandle, float x,
+                                       float y, float z, float *outFraction, int32_t *outHit) {
 
-	if (outFraction == nullptr || outHit == nullptr ||
-		!std::isfinite(x) || !std::isfinite(y) || !std::isfinite(z)) {
+	if (outFraction == nullptr || outHit == nullptr || !std::isfinite(x) || !std::isfinite(y) || !std::isfinite(z)) {
 
-		SetLastError("Sweep needs finite coordinates and non-null outputs.");
+		SetLastError("スイープ判定には有限の座標とnull以外の出力先が必要です。");
 		return CoreResult_InvalidArgument;
 
 	}
 	*outFraction = 1.0f;
 	*outHit = 0;
-	PhysicsBodyHandleState* a = FindPhysicsBodyHandle(triggerHandle);
-	PhysicsBodyHandleState* b = FindPhysicsBodyHandle(otherHandle);
+	PhysicsBodyHandleState *a = FindPhysicsBodyHandle(triggerHandle);
+	PhysicsBodyHandleState *b = FindPhysicsBodyHandle(otherHandle);
 	if (a == nullptr || b == nullptr || a->core != b->core || FindCore(a->core) == nullptr) {
 
-		SetLastError("Sweep bodies must belong to the same active Core.");
+		SetLastError("スイープ判定の物体は、同じ有効なCoreに属している必要があります。");
 		return CoreResult_InvalidHandle;
 
 	}
 	try {
 
-		*outHit = a->core->SweepPhysicsBody(a->id, b->id, { x, y, z }, *outFraction) ? 1 : 0;
+		*outHit = a->core->SweepPhysicsBody(a->id, b->id, {x, y, z}, *outFraction) ? 1 : 0;
 		ClearLastError();
 		return CoreResult_Success;
 
-	}
-	catch (...) {
+	} catch (...) {
 
 		return TranslateCurrentException();
 
@@ -4176,41 +4113,36 @@ CoreResult CORE_CALL PhysicsBody_Sweep(CorePhysicsBodyHandle triggerHandle, Core
 /// <param name="raycastData">RayとCollision Filter設定</param>
 /// <param name="outHit">Hit結果を書き込む出力先</param>
 /// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
-CoreResult CORE_CALL Core_PhysicsRaycast(
-	CoreHandle coreHandle,
-	const CorePhysicsRaycastData* raycastData,
-	CorePhysicsRaycastHit* outHit) {
+CoreResult CORE_CALL Core_PhysicsRaycast(CoreHandle coreHandle, const CorePhysicsRaycastData *raycastData,
+                                         CorePhysicsRaycastHit *outHit) {
 
 	if (raycastData == nullptr || outHit == nullptr) {
 
-		SetLastError("Physics raycast data and output must not be null.");
+		SetLastError("物理レイ判定のデータと出力先にはnullを指定できません。");
 		return CoreResult_InvalidArgument;
 
 	}
 	const std::array<float, 7> finiteValues = {
-		raycastData->origin[0],
-		raycastData->origin[1],
-		raycastData->origin[2],
-		raycastData->direction[0],
-		raycastData->direction[1],
-		raycastData->direction[2],
-		raycastData->distance
-	};
-	if (std::any_of(finiteValues.begin(), finiteValues.end(), [](float value) {
 
-		return !std::isfinite(value);
+	    raycastData->origin[0],    raycastData->origin[1],    raycastData->origin[2], raycastData->direction[0],
+	    raycastData->direction[1], raycastData->direction[2], raycastData->distance};
+	if (std::any_of(finiteValues.begin(), finiteValues.end(),
+	                [](float value) {
 
-	}) || raycastData->distance <= 0.0f) {
+		                return !std::isfinite(value);
 
-		SetLastError("Physics raycast data must be finite and distance must be positive.");
+	                }) ||
+	    raycastData->distance <= 0.0f) {
+
+		SetLastError("物理レイ判定のデータには有限値を、距離には正の値を指定してください。");
 		return CoreResult_InvalidArgument;
 
 	}
 
-	CoreRuntime* core = FindCore(coreHandle);
+	CoreRuntime *core = FindCore(coreHandle);
 	if (core == nullptr) {
 
-		SetLastError("Invalid Core handle.");
+		SetLastError("Coreのハンドルが不正です。");
 		return CoreResult_InvalidHandle;
 
 	}
@@ -4222,8 +4154,7 @@ CoreResult CORE_CALL Core_PhysicsRaycast(
 		ClearLastError();
 		return CoreResult_Success;
 
-	}
-	catch (...) {
+	} catch (...) {
 
 		return TranslateCurrentException();
 
@@ -4237,7 +4168,7 @@ CoreResult CORE_CALL Core_PhysicsRaycast(
 /// <param name="bodyHandle">操作対象Physics BodyのOpaque Handle</param>
 void CORE_CALL PhysicsBody_Destroy(CorePhysicsBodyHandle bodyHandle) {
 
-	PhysicsBodyHandleState* body = static_cast<PhysicsBodyHandleState*>(bodyHandle);
+	PhysicsBodyHandleState *body = static_cast<PhysicsBodyHandleState *>(bodyHandle);
 	if (body == nullptr) {
 
 		return;
@@ -4255,7 +4186,13 @@ void CORE_CALL PhysicsBody_Destroy(CorePhysicsBodyHandle bodyHandle) {
 	}
 	if (FindCore(body->core) != nullptr) {
 
-		try { body->core->DestroyPhysicsBody(body->id); } catch (...) {}
+		try {
+
+			body->core->DestroyPhysicsBody(body->id);
+
+		} catch (...) {
+
+		}
 
 	}
 	delete body;
@@ -4270,26 +4207,22 @@ void CORE_CALL PhysicsBody_Destroy(CorePhysicsBodyHandle bodyHandle) {
 /// <param name="effectData">effectへ適用するData</param>
 /// <param name="outEffectHandle">生成したParticle Effect Handleを書き込む出力先</param>
 /// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
-CoreResult CORE_CALL ParticleEffect_Play(
-	CoreHandle coreHandle,
-	const char* effectAssetPathUtf8,
-	const CoreParticleEffectData* effectData,
-	CoreParticleEffectHandle* outEffectHandle) {
+CoreResult CORE_CALL ParticleEffect_Play(CoreHandle coreHandle, const char *effectAssetPathUtf8,
+                                         const CoreParticleEffectData *effectData,
+                                         CoreParticleEffectHandle *outEffectHandle) {
 
-	if (effectAssetPathUtf8 == nullptr || effectAssetPathUtf8[0] == '\0' ||
-		effectData == nullptr || outEffectHandle == nullptr ||
-		!std::isfinite(effectData->position[0]) ||
-		!std::isfinite(effectData->position[1]) ||
-		!std::isfinite(effectData->position[2])) {
+	if (effectAssetPathUtf8 == nullptr || effectAssetPathUtf8[0] == '\0' || effectData == nullptr ||
+	    outEffectHandle == nullptr || !std::isfinite(effectData->position[0]) ||
+	    !std::isfinite(effectData->position[1]) || !std::isfinite(effectData->position[2])) {
 
-		SetLastError("Particle Effect asset, position, and output handle must be valid.");
+		SetLastError("パーティクルエフェクトのアセット、位置、ハンドルの出力先を正しく指定してください。");
 		return CoreResult_InvalidArgument;
 
 	}
-	CoreRuntime* core = FindCore(coreHandle);
+	CoreRuntime *core = FindCore(coreHandle);
 	if (core == nullptr) {
 
-		SetLastError("The Core handle is invalid or already destroyed.");
+		SetLastError("Coreのハンドルが不正か、すでに破棄されています。");
 		return CoreResult_InvalidHandle;
 
 	}
@@ -4297,14 +4230,10 @@ CoreResult CORE_CALL ParticleEffect_Play(
 
 		auto effect = std::make_unique<ParticleEffectHandleState>();
 		effect->core = core;
-		effect->effectHandle = core->PlayParticleEffect(
-			CoreUtilities::PathFromUtf8(effectAssetPathUtf8),
-			{
-				effectData->position[0],
-				effectData->position[1],
-				effectData->position[2]
-			});
-		ParticleEffectHandleState* effectPointer = effect.get();
+		effect->effectHandle =
+		    core->PlayParticleEffect(CoreUtilities::PathFromUtf8(effectAssetPathUtf8),
+		                             {effectData->position[0], effectData->position[1], effectData->position[2]});
+		ParticleEffectHandleState *effectPointer = effect.get();
 		{
 
 			std::scoped_lock lock(g_handleMutex);
@@ -4315,8 +4244,7 @@ CoreResult CORE_CALL ParticleEffect_Play(
 		ClearLastError();
 		return CoreResult_Success;
 
-	}
-	catch (...) {
+	} catch (...) {
 
 		*outEffectHandle = nullptr;
 		return TranslateCurrentException();
@@ -4331,13 +4259,13 @@ CoreResult CORE_CALL ParticleEffect_Play(
 /// <param name="effectHandle">対象Particle EffectのHandle</param>
 /// <param name="function">Core Handle検証後に実行するNative操作</param>
 /// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
-template<typename Function>
-CoreResult InvokeParticleEffect(CoreParticleEffectHandle effectHandle, Function&& function) {
+template <typename Function>
+CoreResult InvokeParticleEffect(CoreParticleEffectHandle effectHandle, Function &&function) {
 
-	ParticleEffectHandleState* effect = FindParticleEffectHandle(effectHandle);
+	ParticleEffectHandleState *effect = FindParticleEffectHandle(effectHandle);
 	if (effect == nullptr || FindCore(effect->core) == nullptr) {
 
-		SetLastError("The ParticleEffect handle is invalid.");
+		SetLastError("パーティクルエフェクトのハンドルが不正です。");
 		return CoreResult_InvalidHandle;
 
 	}
@@ -4347,8 +4275,7 @@ CoreResult InvokeParticleEffect(CoreParticleEffectHandle effectHandle, Function&
 		ClearLastError();
 		return CoreResult_Success;
 
-	}
-	catch (...) {
+	} catch (...) {
 
 		return TranslateCurrentException();
 
@@ -4364,21 +4291,17 @@ CoreResult InvokeParticleEffect(CoreParticleEffectHandle effectHandle, Function&
 /// <param name="y">Y成分</param>
 /// <param name="z">Z成分</param>
 /// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
-CoreResult CORE_CALL ParticleEffect_SetPosition(
-	CoreParticleEffectHandle effectHandle,
-	float x,
-	float y,
-	float z) {
+CoreResult CORE_CALL ParticleEffect_SetPosition(CoreParticleEffectHandle effectHandle, float x, float y, float z) {
 
 	if (!std::isfinite(x) || !std::isfinite(y) || !std::isfinite(z)) {
 
-		SetLastError("Particle Effect position must contain finite values.");
+		SetLastError("パーティクルエフェクトの位置には有限値を指定してください。");
 		return CoreResult_InvalidArgument;
 
 	}
-	return InvokeParticleEffect(effectHandle, [=](CoreRuntime& core, int handle) {
+	return InvokeParticleEffect(effectHandle, [=](CoreRuntime &core, int handle) {
 
-		core.SetParticleEffectPosition(handle, { x, y, z });
+		core.SetParticleEffectPosition(handle, {x, y, z});
 
 	});
 
@@ -4390,17 +4313,15 @@ CoreResult CORE_CALL ParticleEffect_SetPosition(
 /// <param name="effectHandle">対象Particle EffectのHandle</param>
 /// <param name="scale">倍率</param>
 /// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
-CoreResult CORE_CALL ParticleEffect_SetScale(
-	CoreParticleEffectHandle effectHandle,
-	float scale) {
+CoreResult CORE_CALL ParticleEffect_SetScale(CoreParticleEffectHandle effectHandle, float scale) {
 
 	if (!std::isfinite(scale) || scale <= 0.0f) {
 
-		SetLastError("Particle Effect scale must be finite and greater than zero.");
+		SetLastError("パーティクルエフェクトの拡大率には正の有限値を指定してください。");
 		return CoreResult_InvalidArgument;
 
 	}
-	return InvokeParticleEffect(effectHandle, [=](CoreRuntime& core, int handle) {
+	return InvokeParticleEffect(effectHandle, [=](CoreRuntime &core, int handle) {
 
 		core.SetParticleEffectScale(handle, scale);
 
@@ -4416,21 +4337,18 @@ CoreResult CORE_CALL ParticleEffect_SetScale(
 /// <param name="yDegrees">Y軸のEuler角、度</param>
 /// <param name="zDegrees">Z軸のEuler角、度</param>
 /// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
-CoreResult CORE_CALL ParticleEffect_SetRotation(
-	CoreParticleEffectHandle effectHandle,
-	float xDegrees,
-	float yDegrees,
-	float zDegrees) {
+CoreResult CORE_CALL ParticleEffect_SetRotation(CoreParticleEffectHandle effectHandle, float xDegrees, float yDegrees,
+                                                float zDegrees) {
 
 	if (!std::isfinite(xDegrees) || !std::isfinite(yDegrees) || !std::isfinite(zDegrees)) {
 
-		SetLastError("Particle Effect rotation must contain finite degree values.");
+		SetLastError("パーティクルエフェクトの回転角には有限値を度単位で指定してください。");
 		return CoreResult_InvalidArgument;
 
 	}
-	return InvokeParticleEffect(effectHandle, [=](CoreRuntime& core, int handle) {
+	return InvokeParticleEffect(effectHandle, [=](CoreRuntime &core, int handle) {
 
-		core.SetParticleEffectRotation(handle, { xDegrees, yDegrees, zDegrees });
+		core.SetParticleEffectRotation(handle, {xDegrees, yDegrees, zDegrees});
 
 	});
 
@@ -4442,17 +4360,15 @@ CoreResult CORE_CALL ParticleEffect_SetRotation(
 /// <param name="effectHandle">対象Particle EffectのHandle</param>
 /// <param name="timeScale">時間倍率</param>
 /// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
-CoreResult CORE_CALL ParticleEffect_SetTimeScale(
-	CoreParticleEffectHandle effectHandle,
-	float timeScale) {
+CoreResult CORE_CALL ParticleEffect_SetTimeScale(CoreParticleEffectHandle effectHandle, float timeScale) {
 
 	if (!std::isfinite(timeScale) || timeScale < 0.0f) {
 
-		SetLastError("Particle Effect time scale must be finite and zero or greater.");
+		SetLastError("パーティクルエフェクトの時間倍率には0以上の有限値を指定してください。");
 		return CoreResult_InvalidArgument;
 
 	}
-	return InvokeParticleEffect(effectHandle, [=](CoreRuntime& core, int handle) {
+	return InvokeParticleEffect(effectHandle, [=](CoreRuntime &core, int handle) {
 
 		core.SetParticleEffectTimeScale(handle, timeScale);
 
@@ -4467,18 +4383,16 @@ CoreResult CORE_CALL ParticleEffect_SetTimeScale(
 /// <param name="flagNameUtf8">UTF-8で渡すParticle Flag名</param>
 /// <param name="value">Particle Flagへ設定するbool値</param>
 /// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
-CoreResult CORE_CALL ParticleEffect_SetFlag(
-	CoreParticleEffectHandle effectHandle,
-	const char* flagNameUtf8,
-	int32_t value) {
+CoreResult CORE_CALL ParticleEffect_SetFlag(CoreParticleEffectHandle effectHandle, const char *flagNameUtf8,
+                                            int32_t value) {
 
 	if (flagNameUtf8 == nullptr || flagNameUtf8[0] == '\0') {
 
-		SetLastError("Particle Effect flag name must not be empty.");
+		SetLastError("パーティクルエフェクトのフラグ名は空にできません。");
 		return CoreResult_InvalidArgument;
 
 	}
-	return InvokeParticleEffect(effectHandle, [flagNameUtf8, value](CoreRuntime& core, int handle) {
+	return InvokeParticleEffect(effectHandle, [flagNameUtf8, value](CoreRuntime &core, int handle) {
 
 		core.SetParticleEffectFlag(handle, flagNameUtf8, value != 0);
 
@@ -4492,17 +4406,15 @@ CoreResult CORE_CALL ParticleEffect_SetFlag(
 /// <param name="effectHandle">対象Particle EffectのHandle</param>
 /// <param name="outIsPlaying">IsPlayingの取得結果を書き込む出力先</param>
 /// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
-CoreResult CORE_CALL ParticleEffect_IsPlaying(
-	CoreParticleEffectHandle effectHandle,
-	int32_t* outIsPlaying) {
+CoreResult CORE_CALL ParticleEffect_IsPlaying(CoreParticleEffectHandle effectHandle, int32_t *outIsPlaying) {
 
 	if (outIsPlaying == nullptr) {
 
-		SetLastError("Particle Effect playing output must not be null.");
+		SetLastError("パーティクルエフェクトの再生状態の出力先にはnullを指定できません。");
 		return CoreResult_InvalidArgument;
 
 	}
-	return InvokeParticleEffect(effectHandle, [outIsPlaying](CoreRuntime& core, int handle) {
+	return InvokeParticleEffect(effectHandle, [outIsPlaying](CoreRuntime &core, int handle) {
 
 		*outIsPlaying = core.IsParticleEffectPlaying(handle) ? 1 : 0;
 
@@ -4517,7 +4429,7 @@ CoreResult CORE_CALL ParticleEffect_IsPlaying(
 /// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
 CoreResult CORE_CALL ParticleEffect_Stop(CoreParticleEffectHandle effectHandle) {
 
-	return InvokeParticleEffect(effectHandle, [](CoreRuntime& core, int handle) {
+	return InvokeParticleEffect(effectHandle, [](CoreRuntime &core, int handle) {
 
 		core.StopParticleEffect(handle);
 
@@ -4531,7 +4443,7 @@ CoreResult CORE_CALL ParticleEffect_Stop(CoreParticleEffectHandle effectHandle) 
 /// <param name="effectHandle">対象Particle EffectのHandle</param>
 void CORE_CALL ParticleEffect_Destroy(CoreParticleEffectHandle effectHandle) {
 
-	ParticleEffectHandleState* effect = static_cast<ParticleEffectHandleState*>(effectHandle);
+	ParticleEffectHandleState *effect = static_cast<ParticleEffectHandleState *>(effectHandle);
 	if (effect == nullptr) {
 
 		return;
@@ -4549,7 +4461,13 @@ void CORE_CALL ParticleEffect_Destroy(CoreParticleEffectHandle effectHandle) {
 	}
 	if (FindCore(effect->core) != nullptr) {
 
-		try { effect->core->StopParticleEffect(effect->effectHandle); } catch (...) {}
+		try {
+
+			effect->core->StopParticleEffect(effect->effectHandle);
+
+		} catch (...) {
+
+		}
 
 	}
 	delete effect;
@@ -4564,24 +4482,21 @@ void CORE_CALL ParticleEffect_Destroy(CoreParticleEffectHandle effectHandle) {
 /// <param name="magnification">読込時にEffect全体へ掛ける拡大率（0より大きい値）</param>
 /// <param name="outEffectHandle">生成したEffect Asset Handleを書き込む出力先</param>
 /// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
-CoreResult CORE_CALL EffekseerEffect_Load(
-	CoreHandle coreHandle,
-	const char* effectAssetPathUtf8,
-	float magnification,
-	CoreEffekseerEffectHandle* outEffectHandle) {
+CoreResult CORE_CALL EffekseerEffect_Load(CoreHandle coreHandle, const char *effectAssetPathUtf8, float magnification,
+                                          CoreEffekseerEffectHandle *outEffectHandle) {
 
 	if (effectAssetPathUtf8 == nullptr || effectAssetPathUtf8[0] == '\0' || outEffectHandle == nullptr ||
-		!std::isfinite(magnification) || magnification <= 0.0f) {
+	    !std::isfinite(magnification) || magnification <= 0.0f) {
 
-		SetLastError("Effekseer effect path, magnification, and output handle must be valid.");
+		SetLastError("Effekseerのエフェクトパス、倍率、ハンドルの出力先を正しく指定してください。");
 		return CoreResult_InvalidArgument;
 
 	}
 	*outEffectHandle = nullptr;
-	CoreRuntime* core = FindCore(coreHandle);
+	CoreRuntime *core = FindCore(coreHandle);
 	if (core == nullptr) {
 
-		SetLastError("The Core handle is invalid or already destroyed.");
+		SetLastError("Coreのハンドルが不正か、すでに破棄されています。");
 		return CoreResult_InvalidHandle;
 
 	}
@@ -4589,10 +4504,9 @@ CoreResult CORE_CALL EffekseerEffect_Load(
 
 		auto effect = std::make_unique<EffekseerEffectHandleState>();
 		effect->core = core;
-		effect->effectId = core->Effekseer().LoadEffect(
-			CoreUtilities::PathFromUtf8(effectAssetPathUtf8),
-			magnification);
-		EffekseerEffectHandleState* effectPointer = effect.get();
+		effect->effectId =
+		    core->Effekseer().LoadEffect(CoreUtilities::PathFromUtf8(effectAssetPathUtf8), magnification);
+		EffekseerEffectHandleState *effectPointer = effect.get();
 		{
 
 			std::scoped_lock lock(g_handleMutex);
@@ -4603,8 +4517,7 @@ CoreResult CORE_CALL EffekseerEffect_Load(
 		ClearLastError();
 		return CoreResult_Success;
 
-	}
-	catch (...) {
+	} catch (...) {
 
 		return TranslateCurrentException();
 
@@ -4619,14 +4532,12 @@ CoreResult CORE_CALL EffekseerEffect_Load(
 /// <param name="playData">再生位置・回転・拡大率・速度</param>
 /// <param name="outInstanceHandle">再生Instance Handleを書き込む出力先</param>
 /// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
-CoreResult CORE_CALL EffekseerEffect_Play(
-	CoreEffekseerEffectHandle effectHandle,
-	const CoreEffekseerPlayData* playData,
-	CoreEffekseerInstanceHandle* outInstanceHandle) {
+CoreResult CORE_CALL EffekseerEffect_Play(CoreEffekseerEffectHandle effectHandle, const CoreEffekseerPlayData *playData,
+                                          CoreEffekseerInstanceHandle *outInstanceHandle) {
 
 	if (playData == nullptr || outInstanceHandle == nullptr) {
 
-		SetLastError("Effekseer play data and output handle must not be null.");
+		SetLastError("Effekseerの再生データとハンドルの出力先にはnullを指定できません。");
 		return CoreResult_InvalidArgument;
 
 	}
@@ -4634,9 +4545,9 @@ CoreResult CORE_CALL EffekseerEffect_Play(
 	for (int index = 0; index < 3; ++index) {
 
 		if (!std::isfinite(playData->position[index]) || !std::isfinite(playData->rotationDegrees[index]) ||
-			!std::isfinite(playData->scale[index]) || playData->scale[index] <= 0.0f) {
+		    !std::isfinite(playData->scale[index]) || playData->scale[index] <= 0.0f) {
 
-			SetLastError("Effekseer position and rotation must be finite, and scale must be greater than zero.");
+			SetLastError("Effekseerの位置と回転には有限値を、拡大率には正の値を指定してください。");
 			return CoreResult_InvalidArgument;
 
 		}
@@ -4644,14 +4555,14 @@ CoreResult CORE_CALL EffekseerEffect_Play(
 	}
 	if (!std::isfinite(playData->speed) || playData->speed < 0.0f) {
 
-		SetLastError("Effekseer speed must be finite and zero or greater.");
+		SetLastError("Effekseerの再生速度には0以上の有限値を指定してください。");
 		return CoreResult_InvalidArgument;
 
 	}
-	EffekseerEffectHandleState* effect = FindEffekseerEffectHandle(effectHandle);
+	EffekseerEffectHandleState *effect = FindEffekseerEffectHandle(effectHandle);
 	if (effect == nullptr || FindCore(effect->core) == nullptr) {
 
-		SetLastError("The Effekseer effect handle is invalid.");
+		SetLastError("Effekseerエフェクトのハンドルが不正です。");
 		return CoreResult_InvalidHandle;
 
 	}
@@ -4660,12 +4571,10 @@ CoreResult CORE_CALL EffekseerEffect_Play(
 		auto instance = std::make_unique<EffekseerInstanceHandleState>();
 		instance->core = effect->core;
 		instance->instanceId = effect->core->Effekseer().Play(
-			effect->effectId,
-			{ playData->position[0], playData->position[1], playData->position[2] },
-			{ playData->rotationDegrees[0], playData->rotationDegrees[1], playData->rotationDegrees[2] },
-			{ playData->scale[0], playData->scale[1], playData->scale[2] },
-			playData->speed);
-		EffekseerInstanceHandleState* instancePointer = instance.get();
+		    effect->effectId, {playData->position[0], playData->position[1], playData->position[2]},
+		    {playData->rotationDegrees[0], playData->rotationDegrees[1], playData->rotationDegrees[2]},
+		    {playData->scale[0], playData->scale[1], playData->scale[2]}, playData->speed);
+		EffekseerInstanceHandleState *instancePointer = instance.get();
 		{
 
 			std::scoped_lock lock(g_handleMutex);
@@ -4676,8 +4585,7 @@ CoreResult CORE_CALL EffekseerEffect_Play(
 		ClearLastError();
 		return CoreResult_Success;
 
-	}
-	catch (...) {
+	} catch (...) {
 
 		return TranslateCurrentException();
 
@@ -4691,7 +4599,7 @@ CoreResult CORE_CALL EffekseerEffect_Play(
 /// <param name="effectHandle">対象Effect Asset Handle</param>
 void CORE_CALL EffekseerEffect_Destroy(CoreEffekseerEffectHandle effectHandle) {
 
-	EffekseerEffectHandleState* effect = static_cast<EffekseerEffectHandleState*>(effectHandle);
+	EffekseerEffectHandleState *effect = static_cast<EffekseerEffectHandleState *>(effectHandle);
 	if (effect == nullptr) {
 
 		return;
@@ -4709,7 +4617,13 @@ void CORE_CALL EffekseerEffect_Destroy(CoreEffekseerEffectHandle effectHandle) {
 	}
 	if (FindCore(effect->core) != nullptr) {
 
-		try { effect->core->Effekseer().ReleaseEffect(effect->effectId); } catch (...) {}
+		try {
+
+			effect->core->Effekseer().ReleaseEffect(effect->effectId);
+
+		} catch (...) {
+
+		}
 
 	}
 	delete effect;
@@ -4722,13 +4636,13 @@ void CORE_CALL EffekseerEffect_Destroy(CoreEffekseerEffectHandle effectHandle) {
 /// <param name="instanceHandle">対象Instance Handle</param>
 /// <param name="function">Core Handle検証後に実行するNative操作</param>
 /// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
-template<typename Function>
-CoreResult InvokeEffekseerInstance(CoreEffekseerInstanceHandle instanceHandle, Function&& function) {
+template <typename Function>
+CoreResult InvokeEffekseerInstance(CoreEffekseerInstanceHandle instanceHandle, Function &&function) {
 
-	EffekseerInstanceHandleState* instance = FindEffekseerInstanceHandle(instanceHandle);
+	EffekseerInstanceHandleState *instance = FindEffekseerInstanceHandle(instanceHandle);
 	if (instance == nullptr || FindCore(instance->core) == nullptr) {
 
-		SetLastError("The Effekseer instance handle is invalid.");
+		SetLastError("Effekseerの再生ハンドルが不正です。");
 		return CoreResult_InvalidHandle;
 
 	}
@@ -4738,8 +4652,7 @@ CoreResult InvokeEffekseerInstance(CoreEffekseerInstanceHandle instanceHandle, F
 		ClearLastError();
 		return CoreResult_Success;
 
-	}
-	catch (...) {
+	} catch (...) {
 
 		return TranslateCurrentException();
 
@@ -4755,21 +4668,18 @@ CoreResult InvokeEffekseerInstance(CoreEffekseerInstanceHandle instanceHandle, F
 /// <param name="y">Y成分</param>
 /// <param name="z">Z成分</param>
 /// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
-CoreResult CORE_CALL EffekseerInstance_SetPosition(
-	CoreEffekseerInstanceHandle instanceHandle,
-	float x,
-	float y,
-	float z) {
+CoreResult CORE_CALL EffekseerInstance_SetPosition(CoreEffekseerInstanceHandle instanceHandle, float x, float y,
+                                                   float z) {
 
 	if (!std::isfinite(x) || !std::isfinite(y) || !std::isfinite(z)) {
 
-		SetLastError("Effekseer position must contain finite values.");
+		SetLastError("Effekseerの位置には有限値を指定してください。");
 		return CoreResult_InvalidArgument;
 
 	}
-	return InvokeEffekseerInstance(instanceHandle, [=](EffekseerSystem& effekseer, std::int32_t id) {
+	return InvokeEffekseerInstance(instanceHandle, [=](EffekseerSystem &effekseer, std::int32_t id) {
 
-		effekseer.SetLocation(id, { x, y, z });
+		effekseer.SetLocation(id, {x, y, z});
 
 	});
 
@@ -4783,21 +4693,18 @@ CoreResult CORE_CALL EffekseerInstance_SetPosition(
 /// <param name="yDegrees">Y軸のEuler角、度</param>
 /// <param name="zDegrees">Z軸のEuler角、度</param>
 /// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
-CoreResult CORE_CALL EffekseerInstance_SetRotation(
-	CoreEffekseerInstanceHandle instanceHandle,
-	float xDegrees,
-	float yDegrees,
-	float zDegrees) {
+CoreResult CORE_CALL EffekseerInstance_SetRotation(CoreEffekseerInstanceHandle instanceHandle, float xDegrees,
+                                                   float yDegrees, float zDegrees) {
 
 	if (!std::isfinite(xDegrees) || !std::isfinite(yDegrees) || !std::isfinite(zDegrees)) {
 
-		SetLastError("Effekseer rotation must contain finite degree values.");
+		SetLastError("Effekseerの回転角には有限値を度単位で指定してください。");
 		return CoreResult_InvalidArgument;
 
 	}
-	return InvokeEffekseerInstance(instanceHandle, [=](EffekseerSystem& effekseer, std::int32_t id) {
+	return InvokeEffekseerInstance(instanceHandle, [=](EffekseerSystem &effekseer, std::int32_t id) {
 
-		effekseer.SetRotation(id, { xDegrees, yDegrees, zDegrees });
+		effekseer.SetRotation(id, {xDegrees, yDegrees, zDegrees});
 
 	});
 
@@ -4811,21 +4718,17 @@ CoreResult CORE_CALL EffekseerInstance_SetRotation(
 /// <param name="y">Y方向の拡大率（0より大きい値）</param>
 /// <param name="z">Z方向の拡大率（0より大きい値）</param>
 /// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
-CoreResult CORE_CALL EffekseerInstance_SetScale(
-	CoreEffekseerInstanceHandle instanceHandle,
-	float x,
-	float y,
-	float z) {
+CoreResult CORE_CALL EffekseerInstance_SetScale(CoreEffekseerInstanceHandle instanceHandle, float x, float y, float z) {
 
 	if (!std::isfinite(x) || !std::isfinite(y) || !std::isfinite(z) || x <= 0.0f || y <= 0.0f || z <= 0.0f) {
 
-		SetLastError("Effekseer scale must be finite and greater than zero.");
+		SetLastError("Effekseerの拡大率には正の有限値を指定してください。");
 		return CoreResult_InvalidArgument;
 
 	}
-	return InvokeEffekseerInstance(instanceHandle, [=](EffekseerSystem& effekseer, std::int32_t id) {
+	return InvokeEffekseerInstance(instanceHandle, [=](EffekseerSystem &effekseer, std::int32_t id) {
 
-		effekseer.SetScale(id, { x, y, z });
+		effekseer.SetScale(id, {x, y, z});
 
 	});
 
@@ -4837,17 +4740,15 @@ CoreResult CORE_CALL EffekseerInstance_SetScale(
 /// <param name="instanceHandle">対象Instance Handle</param>
 /// <param name="speed">再生速度（有限で0以上）</param>
 /// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
-CoreResult CORE_CALL EffekseerInstance_SetSpeed(
-	CoreEffekseerInstanceHandle instanceHandle,
-	float speed) {
+CoreResult CORE_CALL EffekseerInstance_SetSpeed(CoreEffekseerInstanceHandle instanceHandle, float speed) {
 
 	if (!std::isfinite(speed) || speed < 0.0f) {
 
-		SetLastError("Effekseer speed must be finite and zero or greater.");
+		SetLastError("Effekseerの再生速度には0以上の有限値を指定してください。");
 		return CoreResult_InvalidArgument;
 
 	}
-	return InvokeEffekseerInstance(instanceHandle, [=](EffekseerSystem& effekseer, std::int32_t id) {
+	return InvokeEffekseerInstance(instanceHandle, [=](EffekseerSystem &effekseer, std::int32_t id) {
 
 		effekseer.SetSpeed(id, speed);
 
@@ -4861,17 +4762,15 @@ CoreResult CORE_CALL EffekseerInstance_SetSpeed(
 /// <param name="instanceHandle">対象Instance Handle</param>
 /// <param name="outIsPlaying">再生中なら1を書き込む出力先</param>
 /// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
-CoreResult CORE_CALL EffekseerInstance_IsPlaying(
-	CoreEffekseerInstanceHandle instanceHandle,
-	int32_t* outIsPlaying) {
+CoreResult CORE_CALL EffekseerInstance_IsPlaying(CoreEffekseerInstanceHandle instanceHandle, int32_t *outIsPlaying) {
 
 	if (outIsPlaying == nullptr) {
 
-		SetLastError("Effekseer playing output must not be null.");
+		SetLastError("Effekseerの再生状態の出力先にはnullを指定できません。");
 		return CoreResult_InvalidArgument;
 
 	}
-	return InvokeEffekseerInstance(instanceHandle, [outIsPlaying](EffekseerSystem& effekseer, std::int32_t id) {
+	return InvokeEffekseerInstance(instanceHandle, [outIsPlaying](EffekseerSystem &effekseer, std::int32_t id) {
 
 		*outIsPlaying = effekseer.IsPlaying(id) ? 1 : 0;
 
@@ -4886,7 +4785,7 @@ CoreResult CORE_CALL EffekseerInstance_IsPlaying(
 /// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
 CoreResult CORE_CALL EffekseerInstance_Stop(CoreEffekseerInstanceHandle instanceHandle) {
 
-	return InvokeEffekseerInstance(instanceHandle, [](EffekseerSystem& effekseer, std::int32_t id) {
+	return InvokeEffekseerInstance(instanceHandle, [](EffekseerSystem &effekseer, std::int32_t id) {
 
 		effekseer.Stop(id);
 
@@ -4900,7 +4799,7 @@ CoreResult CORE_CALL EffekseerInstance_Stop(CoreEffekseerInstanceHandle instance
 /// <param name="instanceHandle">対象Instance Handle</param>
 void CORE_CALL EffekseerInstance_Destroy(CoreEffekseerInstanceHandle instanceHandle) {
 
-	EffekseerInstanceHandleState* instance = static_cast<EffekseerInstanceHandleState*>(instanceHandle);
+	EffekseerInstanceHandleState *instance = static_cast<EffekseerInstanceHandleState *>(instanceHandle);
 	if (instance == nullptr) {
 
 		return;
@@ -4927,10 +4826,10 @@ void CORE_CALL EffekseerInstance_Destroy(CoreEffekseerInstanceHandle instanceHan
 /// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
 CoreResult CORE_CALL Effekseer_StopAll(CoreHandle coreHandle) {
 
-	CoreRuntime* core = FindCore(coreHandle);
+	CoreRuntime *core = FindCore(coreHandle);
 	if (core == nullptr) {
 
-		SetLastError("The Core handle is invalid or already destroyed.");
+		SetLastError("Coreのハンドルが不正か、すでに破棄されています。");
 		return CoreResult_InvalidHandle;
 
 	}
@@ -4940,8 +4839,7 @@ CoreResult CORE_CALL Effekseer_StopAll(CoreHandle coreHandle) {
 		ClearLastError();
 		return CoreResult_Success;
 
-	}
-	catch (...) {
+	} catch (...) {
 
 		return TranslateCurrentException();
 
@@ -4957,10 +4855,10 @@ CoreResult CORE_CALL Effekseer_StopAll(CoreHandle coreHandle) {
 /// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
 CoreResult CORE_CALL Effekseer_SetAllPaused(CoreHandle coreHandle, int32_t paused) {
 
-	CoreRuntime* core = FindCore(coreHandle);
+	CoreRuntime *core = FindCore(coreHandle);
 	if (core == nullptr) {
 
-		SetLastError("The Core handle is invalid or already destroyed.");
+		SetLastError("Coreのハンドルが不正か、すでに破棄されています。");
 		return CoreResult_InvalidHandle;
 
 	}
@@ -4970,8 +4868,7 @@ CoreResult CORE_CALL Effekseer_SetAllPaused(CoreHandle coreHandle, int32_t pause
 		ClearLastError();
 		return CoreResult_Success;
 
-	}
-	catch (...) {
+	} catch (...) {
 
 		return TranslateCurrentException();
 
@@ -4985,24 +4882,24 @@ CoreResult CORE_CALL Effekseer_SetAllPaused(CoreHandle coreHandle, int32_t pause
 /// <param name="coreHandle">操作対象CoreのOpaque Handle</param>
 void CORE_CALL Core_Destroy(CoreHandle coreHandle) {
 
-	CoreRuntime* core = static_cast<CoreRuntime*>(coreHandle);
+	CoreRuntime *core = static_cast<CoreRuntime *>(coreHandle);
 	if (core == nullptr) {
 
 		return;
 
 	}
 
-	std::vector<ModelHandleState*> modelsToDelete;
-	std::vector<MaterialHandleState*> materialsToDelete;
-	std::vector<SpriteHandleState*> spritesToDelete;
-	std::vector<FontHandleState*> fontsToDelete;
-	std::vector<TextHandleState*> textsToDelete;
-	std::vector<AudioSourceHandleState*> audioSourcesToDelete;
-	std::vector<LightHandleState*> lightsToDelete;
-	std::vector<PhysicsBodyHandleState*> physicsBodiesToDelete;
-	std::vector<ParticleEffectHandleState*> particleEffectsToDelete;
-	std::vector<EffekseerEffectHandleState*> effekseerEffectsToDelete;
-	std::vector<EffekseerInstanceHandleState*> effekseerInstancesToDelete;
+	std::vector<ModelHandleState *> modelsToDelete;
+	std::vector<MaterialHandleState *> materialsToDelete;
+	std::vector<SpriteHandleState *> spritesToDelete;
+	std::vector<FontHandleState *> fontsToDelete;
+	std::vector<TextHandleState *> textsToDelete;
+	std::vector<AudioSourceHandleState *> audioSourcesToDelete;
+	std::vector<LightHandleState *> lightsToDelete;
+	std::vector<PhysicsBodyHandleState *> physicsBodiesToDelete;
+	std::vector<ParticleEffectHandleState *> particleEffectsToDelete;
+	std::vector<EffekseerEffectHandleState *> effekseerEffectsToDelete;
+	std::vector<EffekseerInstanceHandleState *> effekseerInstancesToDelete;
 	{
 
 		std::scoped_lock lock(g_handleMutex);
@@ -5013,14 +4910,13 @@ void CORE_CALL Core_Destroy(CoreHandle coreHandle) {
 		}
 		for (auto iterator = g_modelHandles.begin(); iterator != g_modelHandles.end();) {
 
-			ModelHandleState* model = *iterator;
+			ModelHandleState *model = *iterator;
 			if (model->core == core) {
 
 				modelsToDelete.push_back(model);
 				iterator = g_modelHandles.erase(iterator);
 
-			}
-			else {
+			} else {
 
 				++iterator;
 
@@ -5029,14 +4925,13 @@ void CORE_CALL Core_Destroy(CoreHandle coreHandle) {
 		}
 		for (auto iterator = g_materialHandles.begin(); iterator != g_materialHandles.end();) {
 
-			MaterialHandleState* material = *iterator;
+			MaterialHandleState *material = *iterator;
 			if (material->core == core) {
 
 				materialsToDelete.push_back(material);
 				iterator = g_materialHandles.erase(iterator);
 
-			}
-			else {
+			} else {
 
 				++iterator;
 
@@ -5045,14 +4940,13 @@ void CORE_CALL Core_Destroy(CoreHandle coreHandle) {
 		}
 		for (auto iterator = g_spriteHandles.begin(); iterator != g_spriteHandles.end();) {
 
-			SpriteHandleState* sprite = *iterator;
+			SpriteHandleState *sprite = *iterator;
 			if (sprite->core == core) {
 
 				spritesToDelete.push_back(sprite);
 				iterator = g_spriteHandles.erase(iterator);
 
-			}
-			else {
+			} else {
 
 				++iterator;
 
@@ -5061,14 +4955,13 @@ void CORE_CALL Core_Destroy(CoreHandle coreHandle) {
 		}
 		for (auto iterator = g_fontHandles.begin(); iterator != g_fontHandles.end();) {
 
-			FontHandleState* font = *iterator;
+			FontHandleState *font = *iterator;
 			if (font->core == core) {
 
 				fontsToDelete.push_back(font);
 				iterator = g_fontHandles.erase(iterator);
 
-			}
-			else {
+			} else {
 
 				++iterator;
 
@@ -5077,176 +4970,418 @@ void CORE_CALL Core_Destroy(CoreHandle coreHandle) {
 		}
 		for (auto iterator = g_textHandles.begin(); iterator != g_textHandles.end();) {
 
-			TextHandleState* text = *iterator;
+			TextHandleState *text = *iterator;
 			if (text->core == core) {
 
 				textsToDelete.push_back(text);
 				iterator = g_textHandles.erase(iterator);
 
-			}
-			else {
+			} else {
 
 				++iterator;
 
 			}
 
 		}
-		for (auto iterator = g_audioSourceHandles.begin();
-			iterator != g_audioSourceHandles.end();) {
+		for (auto iterator = g_audioSourceHandles.begin(); iterator != g_audioSourceHandles.end();) {
 
-			AudioSourceHandleState* source = *iterator;
+			AudioSourceHandleState *source = *iterator;
 			if (source->core == core) {
 
 				audioSourcesToDelete.push_back(source);
 				iterator = g_audioSourceHandles.erase(iterator);
 
-			}
-			else {
+			} else {
 
-					++iterator;
-
-				}
+				++iterator;
 
 			}
-			for (auto iterator = g_lightHandles.begin(); iterator != g_lightHandles.end();) {
 
-			LightHandleState* light = *iterator;
+		}
+		for (auto iterator = g_lightHandles.begin(); iterator != g_lightHandles.end();) {
+
+			LightHandleState *light = *iterator;
 			if (light->core == core) {
 
 				lightsToDelete.push_back(light);
 				iterator = g_lightHandles.erase(iterator);
 
-			}
-			else {
+			} else {
 
 				++iterator;
 
 			}
 
 		}
-		for (auto iterator = g_physicsBodyHandles.begin();
-			iterator != g_physicsBodyHandles.end();) {
+		for (auto iterator = g_physicsBodyHandles.begin(); iterator != g_physicsBodyHandles.end();) {
 
-			PhysicsBodyHandleState* body = *iterator;
+			PhysicsBodyHandleState *body = *iterator;
 			if (body->core == core) {
 
 				physicsBodiesToDelete.push_back(body);
 				iterator = g_physicsBodyHandles.erase(iterator);
 
-			}
-			else {
+			} else {
 
 				++iterator;
 
 			}
 
 		}
-		for (auto iterator = g_effekseerEffectHandles.begin();
-			iterator != g_effekseerEffectHandles.end();) {
+		for (auto iterator = g_effekseerEffectHandles.begin(); iterator != g_effekseerEffectHandles.end();) {
 
 			if ((*iterator)->core == core) {
 
 				effekseerEffectsToDelete.push_back(*iterator);
 				iterator = g_effekseerEffectHandles.erase(iterator);
 
-			}
-			else {
+			} else {
 
 				++iterator;
 
 			}
 
 		}
-		for (auto iterator = g_effekseerInstanceHandles.begin();
-			iterator != g_effekseerInstanceHandles.end();) {
+		for (auto iterator = g_effekseerInstanceHandles.begin(); iterator != g_effekseerInstanceHandles.end();) {
 
 			if ((*iterator)->core == core) {
 
 				effekseerInstancesToDelete.push_back(*iterator);
 				iterator = g_effekseerInstanceHandles.erase(iterator);
 
-			}
-			else {
+			} else {
 
 				++iterator;
 
 			}
 
 		}
-		for (auto iterator = g_particleEffectHandles.begin();
-			iterator != g_particleEffectHandles.end();) {
+		for (auto iterator = g_particleEffectHandles.begin(); iterator != g_particleEffectHandles.end();) {
 
-			ParticleEffectHandleState* effect = *iterator;
+			ParticleEffectHandleState *effect = *iterator;
 			if (effect->core == core) {
 
 				particleEffectsToDelete.push_back(effect);
 				iterator = g_particleEffectHandles.erase(iterator);
 
-			}
-			else {
+			} else {
 
 				++iterator;
 
 			}
 
-			}
-
 		}
-		for (ModelHandleState* model : modelsToDelete) {
+
+	}
+	for (ModelHandleState *model : modelsToDelete) {
 
 		delete model;
 
 	}
-	for (MaterialHandleState* material : materialsToDelete) {
+	for (MaterialHandleState *material : materialsToDelete) {
 
 		delete material;
 
 	}
-		for (SpriteHandleState* sprite : spritesToDelete) {
+	for (SpriteHandleState *sprite : spritesToDelete) {
 
-			delete sprite;
+		delete sprite;
 
-		}
-		for (TextHandleState* text : textsToDelete) {
+	}
+	for (TextHandleState *text : textsToDelete) {
 
-			delete text;
+		delete text;
 
-		}
-		for (FontHandleState* font : fontsToDelete) {
+	}
+	for (FontHandleState *font : fontsToDelete) {
 
-			delete font;
+		delete font;
 
-		}
-		for (AudioSourceHandleState* source : audioSourcesToDelete) {
+	}
+	for (AudioSourceHandleState *source : audioSourcesToDelete) {
 
 		delete source;
 
 	}
-	for (LightHandleState* light : lightsToDelete) {
+	for (LightHandleState *light : lightsToDelete) {
 
 		delete light;
 
 	}
-	for (PhysicsBodyHandleState* body : physicsBodiesToDelete) {
+	for (PhysicsBodyHandleState *body : physicsBodiesToDelete) {
 
 		delete body;
 
 	}
-	for (ParticleEffectHandleState* effect : particleEffectsToDelete) {
+	for (ParticleEffectHandleState *effect : particleEffectsToDelete) {
 
 		delete effect;
 
 	}
-	for (EffekseerEffectHandleState* effect : effekseerEffectsToDelete) {
+	for (EffekseerEffectHandleState *effect : effekseerEffectsToDelete) {
 
 		delete effect;
 
 	}
-	for (EffekseerInstanceHandleState* instance : effekseerInstancesToDelete) {
+	for (EffekseerInstanceHandleState *instance : effekseerInstancesToDelete) {
 
 		delete instance;
 
 	}
 	delete core;
+
+}
+
+/// <summary>
+/// Client領域の左上を基準にしたマウス位置を取得する。
+/// </summary>
+/// <param name="coreHandle">操作対象CoreのOpaque Handle</param>
+/// <param name="outX">X座標の書込先</param>
+/// <param name="outY">Y座標の書込先</param>
+/// <returns>成功時はSuccess、null出力時はInvalidArgument</returns>
+CoreResult CORE_CALL Core_InputGetMousePosition(CoreHandle coreHandle, float *outX, float *outY) {
+
+	if (outX == nullptr || outY == nullptr) {
+
+		SetLastError("マウスの位置の出力先にはnullを指定できません。");
+		return CoreResult_InvalidArgument;
+
+	}
+	return InvokeCore(coreHandle, [outX, outY](CoreRuntime &core) {
+
+		const auto position = core.GetMousePosition();
+		*outX = position.x;
+		*outY = position.y;
+
+	});
+
+}
+
+/// <summary>
+/// 物理Slotの機器情報を検証して返す。
+/// </summary>
+/// <param name="coreHandle">操作対象Core</param>
+/// <param name="gamepadIndex">物理Slot</param>
+/// <param name="outInfo">機器情報の出力先</param>
+/// <returns>処理結果</returns>
+CoreResult CORE_CALL Core_InputGetGamepadInfo(CoreHandle coreHandle, int32_t gamepadIndex, CoreGamepadInfo *outInfo) {
+
+	if (outInfo == nullptr || gamepadIndex < 0 || gamepadIndex >= 4) {
+
+		SetLastError("有効なコントローラー番号と情報の出力先が必要です。");
+		return CoreResult_InvalidArgument;
+
+	}
+	return InvokeCore(coreHandle, [=](CoreRuntime &core) {
+
+		*outInfo = core.GetGamepadInfo(gamepadIndex);
+
+	});
+
+}
+
+/// <summary>
+/// 物理的な識別子で選択を維持し、接続順の変化による乗っ取りを防ぐ。
+/// </summary>
+/// <param name="coreHandle">操作対象Core</param>
+/// <param name="identityUtf8">UTF-8識別子</param>
+/// <returns>処理結果</returns>
+CoreResult CORE_CALL Core_InputSelectGamepad(CoreHandle coreHandle, const char *identityUtf8) {
+
+	if (identityUtf8 == nullptr || std::strlen(identityUtf8) >= 1024) {
+
+		SetLastError("コントローラーの識別子がUTF-8の識別子バッファに収まりません。");
+		return CoreResult_InvalidArgument;
+
+	}
+	return InvokeCore(coreHandle, [=](CoreRuntime &core) {
+
+		core.SelectGamepad(identityUtf8);
+
+	});
+
+}
+
+/// <summary>
+/// 選択中の機器の接続先だけを返す。
+/// </summary>
+/// <param name="coreHandle">操作対象Core</param>
+/// <param name="outIndex">現在のSlotまたは-1</param>
+/// <returns>処理結果</returns>
+CoreResult CORE_CALL Core_InputGetSelectedGamepadIndex(CoreHandle coreHandle, int32_t *outIndex) {
+
+	if (outIndex == nullptr) {
+
+		SetLastError("選択中のコントローラー番号の出力先が必要です。");
+		return CoreResult_InvalidArgument;
+
+	}
+	return InvokeCore(coreHandle, [=](CoreRuntime &core) {
+
+		*outIndex = core.GetSelectedGamepadIndex();
+
+	});
+
+}
+
+/// <summary>
+/// 0/1を検証して垂直同期へ反映する。
+/// </summary>
+/// <param name="coreHandle">操作対象Core</param>
+/// <param name="enabled">0か1</param>
+/// <returns>処理結果</returns>
+CoreResult CORE_CALL Core_SetVSync(CoreHandle coreHandle, int32_t enabled) {
+
+	if (enabled != 0 && enabled != 1) {
+
+		SetLastError("VSyncには0または1を指定してください。");
+		return CoreResult_InvalidArgument;
+
+	}
+	return InvokeCore(coreHandle, [=](CoreRuntime &core) {
+
+		core.SetVSync(enabled != 0);
+
+	});
+
+}
+
+/// <summary>
+/// 現在の垂直同期を返す。
+/// </summary>
+/// <param name="coreHandle">操作対象Core</param>
+/// <param name="outEnabled">有効なら1</param>
+/// <returns>処理結果</returns>
+CoreResult CORE_CALL Core_GetVSync(CoreHandle coreHandle, int32_t *outEnabled) {
+
+	if (outEnabled == nullptr) {
+
+		SetLastError("VSyncの出力先が必要です。");
+		return CoreResult_InvalidArgument;
+
+	}
+	return InvokeCore(coreHandle, [=](CoreRuntime &core) {
+
+		*outEnabled = core.GetVSync() ? 1 : 0;
+
+	});
+
+}
+
+namespace {
+
+/// <summary>
+/// Main ThreadとHandleを検証し、機器名を呼出側Bufferへ複写する。
+/// </summary>
+/// <param name="coreHandle">操作対象Core</param>
+/// <param name="destination">UTF-8文字列の書込先、問い合わせならnull</param>
+/// <param name="capacity">書込先Byte数</param>
+/// <param name="outSize">必要Byte数の出力先</param>
+/// <param name="list">接続一覧ならtrue、使用中の名前だけならfalse</param>
+/// <returns>検証と処理の結果</returns>
+CoreResult CopyAudioOutputText(CoreHandle coreHandle, uint8_t *destination, uint64_t capacity, uint64_t *outSize,
+                               bool list) {
+
+	if (outSize != nullptr) {
+
+		*outSize = 0;
+
+	}
+	if (outSize == nullptr || (destination == nullptr && capacity != 0)) {
+
+		SetLastError("音声出力のサイズとバッファ容量を正しく指定してください。");
+		return CoreResult_InvalidArgument;
+
+	}
+	return InvokeCore(coreHandle, [=](CoreRuntime &core) {
+
+		std::string encoded;
+		if (list) {
+
+			for (const auto &name : core.GetAudioOutputDevices()) {
+
+				encoded.append(name);
+				encoded.push_back('\0');
+
+			}
+
+		} else {
+
+			encoded = core.GetCurrentAudioOutputDevice();
+			encoded.push_back('\0');
+
+		}
+		*outSize = static_cast<uint64_t>(encoded.size());
+		if (destination == nullptr) {
+
+			return;
+
+		}
+		if (capacity < encoded.size()) {
+
+			throw std::invalid_argument("音声デバイスのバッファが小さすぎます。");
+
+		}
+		if (!encoded.empty()) {
+
+			std::memcpy(destination, encoded.data(), encoded.size());
+
+		}
+
+	});
+
+}
+
+} // namespace
+
+/// <summary>
+/// 接続中の機器名一覧を呼出側へ返す。
+/// </summary>
+/// <param name="coreHandle">操作対象Core</param>
+/// <param name="destination">UTF-8文字列の書込先、問い合わせならnull</param>
+/// <param name="capacity">書込先Byte数</param>
+/// <param name="outSize">必要Byte数の出力先</param>
+/// <returns>検証と処理の結果</returns>
+CoreResult CORE_CALL Core_AudioGetOutputDevices(CoreHandle coreHandle, uint8_t *destination, uint64_t capacity,
+                                                uint64_t *outSize) {
+
+	return CopyAudioOutputText(coreHandle, destination, capacity, outSize, true);
+
+}
+
+/// <summary>
+/// 実際に使用中の機器名を呼出側へ返す。
+/// </summary>
+/// <param name="coreHandle">操作対象Core</param>
+/// <param name="destination">UTF-8文字列の書込先、問い合わせならnull</param>
+/// <param name="capacity">書込先Byte数</param>
+/// <param name="outSize">必要Byte数の出力先</param>
+/// <returns>検証と処理の結果</returns>
+CoreResult CORE_CALL Core_AudioGetCurrentOutputDevice(CoreHandle coreHandle, uint8_t *destination, uint64_t capacity,
+                                                      uint64_t *outSize) {
+
+	return CopyAudioOutputText(coreHandle, destination, capacity, outSize, false);
+
+}
+
+/// <summary>
+/// 機器名と所有Coreを検証して出力切替を実行する。
+/// </summary>
+/// <param name="coreHandle">操作対象Core</param>
+/// <param name="deviceNameUtf8">UTF-8名。空ならシステム既定</param>
+/// <returns>検証と処理の結果</returns>
+CoreResult CORE_CALL Core_AudioSetOutputDevice(CoreHandle coreHandle, const char *deviceNameUtf8) {
+
+	if (deviceNameUtf8 == nullptr || std::strlen(deviceNameUtf8) >= 4096) {
+
+		SetLastError("音声出力名が終端NULを含むUTF-8バッファに収まりません。");
+		return CoreResult_InvalidArgument;
+
+	}
+	return InvokeCore(coreHandle, [=](CoreRuntime &core) {
+
+		core.SetAudioOutputDevice(deviceNameUtf8);
+
+	});
 
 }

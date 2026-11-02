@@ -1,0 +1,45 @@
+{
+  "id": "ride",
+  "type": "ride",
+  "visualGroups": {
+    "main": "ride",
+    "projectiles": "funnel",
+    "counter": "justDodgeFunnel"
+  },
+  "allowInAir": true,
+  "duration": 8,
+  "cooldown": 5,
+  "speed": 12,
+  "height": 0.6,
+  "animation": "Ride",
+  "shotInterval": 0.08,
+  "shotSeconds": 0.9,
+  "shotEffect": "Effects/FunnelHit.json",
+  "aimFallbackDistance": 8,
+  "funnelStartRadius": 1.5,
+  "funnelStartHeight": 1.2,
+  "funnelStartHeightRange": 0.8,
+  "funnelArcSide": 7,
+  "funnelArcUp": 4,
+  "swarmHeightRatio": 0.5,
+  "funnelLaunchAngleStep": 2.39996,
+  "funnelHeightWaveFrequency": 1.7,
+  "justDodgeCounter": {
+    "count": 10,
+    "flightSeconds": 0.65,
+    "rearArcDistance": 3,
+    "rearArcHeightRatio": 0.4,
+    "hitEffect": "Effects/FairyCounterHit.json",
+    "backDistance": 2,
+    "forwardControlRatio": 0.7,
+    "startHeight": 1,
+    "arcSide": 7,
+    "arcUp": 5,
+    "range": 30
+  },
+  "expression": "grin",
+  "damage": {
+    "shot": 3,
+    "counter": 3
+  }
+}

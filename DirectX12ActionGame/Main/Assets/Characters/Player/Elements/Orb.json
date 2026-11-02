@@ -1,0 +1,53 @@
+{
+  "id": "orb",
+  "lightColor": [
+    0,
+    0,
+    1
+  ],
+  "skillId": "orb",
+  "displayName": "蒼",
+  "skillDescription": "攻撃でゲージ増加、チャージで溜めた妖精を一斉放出",
+  "justDodgeDescription": "スキルゲージ増加",
+  "usageDifficulty": "A",
+  "fairyEffect": "Effects/FairyCyan.json",
+  "heavyTrailEffect": "Effects/ClawBlue.json",
+  "heavyChargeEffect": "Effects/HeavyChargeOrb.json",
+  "heavyChargeFullEffect": "Effects/HeavyChargeFullOrb.json",
+  "heavyHitEvents": [
+    {
+      "type": "effect",
+      "effect": "Effects/HeavyHitOrb.json",
+      "atTarget": true,
+      "faceAttack": true
+    },
+    {
+      "type": "effect",
+      "effect": "Effects/HitVoidRing.json",
+      "atTarget": true,
+      "faceAttack": true
+    }
+  ],
+  "attackSpeed": 1,
+  "damageScale": 1,
+  "heavyCombo": [
+    "Timelines/Player/Heavy1Orb.json",
+    "Timelines/Player/Heavy2Orb.json"
+  ],
+  "stamina": 180,
+  "aimRange": 9,
+  "hitEvents": [
+    {
+      "type": "effect",
+      "effect": "Effects/HitOrbSplash.json",
+      "atTarget": true,
+      "faceAttack": true
+    },
+    {
+      "type": "effect",
+      "effect": "Effects/HitOrbDrops.json",
+      "atTarget": true,
+      "faceAttack": true
+    }
+  ]
+}

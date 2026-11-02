@@ -1,5 +1,5 @@
 {
-  "path": "Models/Forest/ForestArena.fbx",
+  "path": "Models/Forest/forest_arena.fbx",
   "sourceUnitScale": 0.01,
   "materials": {
     "ForestGround": {
@@ -11,7 +11,7 @@
       ],
       "specularStrength": 0,
       "textures": {
-        "base": "Textures/ForestFloor.png"
+        "base": "Textures/forest_floor.png"
       }
     }
   }

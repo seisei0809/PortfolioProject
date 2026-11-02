@@ -1,0 +1,18 @@
+{
+  "nearDistance": 8,
+  "farDistance": 14,
+  "maxRepeat": 2,
+  "repeatWeightScale": 0.3,
+  "approachMaxSeconds": 1.2,
+  "farStaySeconds": 0.6,
+  "gapClosers": [
+    "leap",
+    "charge"
+  ],
+  "leapAttack": "leap",
+  "leapNoHitSeconds": 5,
+  "stompAttack": "stomp",
+  "stompDistance": 5,
+  "stompBehindDegrees": 100,
+  "stompHoldSeconds": 1.2
+}

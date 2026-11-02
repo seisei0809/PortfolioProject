@@ -1,0 +1,64 @@
+{
+  "name": "orb_dome",
+  "loop": false,
+  "emitter": {
+    "count": 96,
+    "phaseSpread": true
+  },
+  "render": {
+    "color": [
+      0.0,
+      1.0,
+      1.0,
+      1.0
+    ],
+    "texture": "Textures/fairy.png",
+    "headSize": 0.1,
+    "headBrightness": 7.0,
+    "trailEnabled": true,
+    "trailSampleCount": 10,
+    "trailSize": 0.07,
+    "trailBrightness": 5.0
+  },
+  "states": [
+    {
+      "name": "wait",
+      "motion": "sphere",
+      "ease": "linear",
+      "duration": 0.27,
+      "next": "expand",
+      "localPosition": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "radius": 0.3,
+      "angularSpeed": 0.0,
+      "noiseStrength": 0.0,
+      "noiseSpeed": 1.0
+    },
+    {
+      "name": "expand",
+      "motion": "orbit",
+      "ease": "easeOutCubic",
+      "duration": 1.4,
+      "localPosition": [
+        0.0,
+        -1.0,
+        0.0
+      ],
+      "direction": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "radius": 0.5,
+      "radiusTo": 7.0,
+      "heightFrom": 0.0,
+      "heightTo": 1.5,
+      "angularSpeed": 0.6,
+      "noiseStrength": 0.05,
+      "noiseSpeed": 2.0
+    }
+  ]
+}

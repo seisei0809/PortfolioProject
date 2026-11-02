@@ -59,13 +59,17 @@
       "action": "sweep",
       "sweep": {
         "radius": 3,
-        "hitboxSize": [6, 1.2, 1.2],
+        "hitboxSize": [
+          6,
+          1.2,
+          1.2
+        ],
         "degrees": 160,
         "entrySeconds": 0.04,
         "seconds": 0.3,
         "spacing": 0.2
       },
-      "effect": "Effects/fairy_hit.json",
+      "effect": "Effects/FairyHit.json",
       "faceAttack": true,
       "fairies": [
         0,
@@ -99,9 +103,19 @@
       "type": "face",
       "time": 0.24,
       "expression": "shout"
+    },
+    {
+      "time": 0.24,
+      "type": "sound",
+      "cue": "heavy_release"
     }
   ],
   "hitEvents": [
+    {
+      "type": "camera",
+      "duration": 0.3,
+      "rumble": 0.5
+    },
     {
       "type": "camera",
       "duration": 0.2,

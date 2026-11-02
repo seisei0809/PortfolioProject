@@ -1,0 +1,26 @@
+{
+  "animations": [
+    {
+      "clip": "Walk",
+      "contacts": [
+        0.3333333333,
+        0.8
+      ]
+    },
+    {
+      "clip": "Sprint",
+      "contacts": [
+        0.0,
+        0.3333333333
+      ]
+    },
+    {
+      "clip": "OrbChargeWalk",
+      "contacts": [
+        0.3,
+        0.8
+      ]
+    }
+  ],
+  "airJumpCue": "player_double_jump"
+}

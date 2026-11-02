@@ -4,7 +4,7 @@ using Seisei3DActionGame.Data;
 namespace Seisei3DActionGame.Rendering;
 
 /// <summary>
-/// 独立した画面効果の再生をPathごとに所有する窓口。同じPathは先頭へ戻す。
+/// 画面効果をPathごとに所有する窓口。Playは先頭へ戻し、SetProgressは指定した進捗を保持する。
 /// </summary>
 [SceneComponent("ScreenEffectController")]
 public sealed class ScreenEffectController : Component {
@@ -43,10 +43,16 @@ public sealed class ScreenEffectController : Component {
 
         if (preload is null) {
 
-            throw new InvalidDataException("ScreenEffectController.preload must not be null.");
+            throw new InvalidDataException("ScreenEffectController.preloadにはnullを指定できません。");
 
         }
 
+        if (Context.ScreenEffects is not null && Context.ScreenEffects != this) {
+
+            throw new InvalidOperationException("共通のScreenEffectControllerは一つだけ配置してください。");
+
+        }
+        Context.ScreenEffects = this;
         foreach (string path in preload) {
 
             Prepare(path);
@@ -80,7 +86,7 @@ public sealed class ScreenEffectController : Component {
 
         foreach (ScreenEffectPlayback playback in _playing.Values) {
 
-            playback.Update(deltaSeconds);
+            playback.Update(Context.SimulationPaused ? 0.0f : deltaSeconds);
 
         }
 
@@ -106,7 +112,16 @@ public sealed class ScreenEffectController : Component {
     /// <summary>
     /// 破棄時に全再生を解除する。
     /// </summary>
-    public override void OnDestroy() => Stop();
+    public override void OnDestroy() {
+
+        Stop();
+        if (Context.ScreenEffects == this) {
+
+            Context.ScreenEffects = null;
+
+        }
+
+    }
     /// <summary>
     /// 画面効果を読み込み、所有者と指定期間で再生する。
     /// </summary>
@@ -118,11 +133,12 @@ public sealed class ScreenEffectController : Component {
         ScreenEffectDefinition definition = Resolve(path);
         if (durationSeconds.HasValue && (!float.IsFinite(durationSeconds.Value) || durationSeconds.Value <= 0)) {
 
-            throw new ArgumentOutOfRangeException(nameof(durationSeconds));
+            throw new ArgumentOutOfRangeException(nameof(durationSeconds), "指定された値が許容範囲外です。");
 
         }
 
-        foreach (string existing in _playing.Keys.Where(p => string.Equals(_definitions[p].Material, definition.Material, StringComparison.OrdinalIgnoreCase)).ToArray()) {
+        foreach (string existing in _playing.Keys.Where(p => string.Equals(_definitions[p].Material,
+            definition.Material, StringComparison.OrdinalIgnoreCase)).ToArray()) {
 
             Stop(existing);
 
@@ -132,6 +148,27 @@ public sealed class ScreenEffectController : Component {
         ScreenEffectPlayback playback = _prepared[path];
         playback.Play(path: path, definition: definition, subject: subject, durationSeconds: durationSeconds);
         _playing[path] = playback;
+
+    }
+    /// <summary>
+    /// 画面効果の進捗をゲーム側から指定する。初回だけ開始し、更新や終端で自動停止しない。
+    /// </summary>
+    /// <param name="path">Pack内の演出Path</param>
+    /// <param name="progress">0から1の有限な進捗</param>
+    /// <param name="subject">画面効果の中心を投影する対象Object</param>
+    public void SetProgress(string path, float progress, GameObject? subject = null) {
+
+        if (!float.IsFinite(progress) || progress < 0.0f || progress > 1.0f) {
+
+            throw new ArgumentOutOfRangeException(nameof(progress), "画面効果の進捗には0から1の有限値を指定してください。");
+
+        }
+        if (!IsPlayingPath(path)) {
+
+            Play(path, subject);
+
+        }
+        _playing[path].SetProgress(progress);
 
     }
     /// <summary>
@@ -191,7 +228,7 @@ public sealed class ScreenEffectController : Component {
 
         if (string.IsNullOrWhiteSpace(path)) {
 
-            throw new InvalidDataException("Screen effect path must not be empty.");
+            throw new InvalidDataException("画面効果のパスは空にできません。");
 
         }
 

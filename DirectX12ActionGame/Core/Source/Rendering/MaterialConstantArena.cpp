@@ -7,12 +7,12 @@
 /// </summary>
 /// <param name="device">使用するDevice</param>
 /// <param name="frameCount">Back Buffer数</param>
-void MaterialConstantArena::Initialize(ID3D12Device* device, UINT frameCount) {
+void MaterialConstantArena::Initialize(ID3D12Device *device, UINT frameCount) {
 
 	static_assert(sizeof(MaterialConstants) <= ConstantStride);
 	if (frameCount == 0 || frameCount > m_buffers.size()) {
 
-		throw std::invalid_argument("Material constant frame count is invalid.");
+		throw std::invalid_argument("マテリアル定数のフレーム数が不正です。");
 
 	}
 	D3D12_HEAP_PROPERTIES heap{};
@@ -28,9 +28,12 @@ void MaterialConstantArena::Initialize(ID3D12Device* device, UINT frameCount) {
 	for (UINT index = 0; index < frameCount; ++index) {
 
 		CoreUtilities::CheckHResult(device->CreateCommittedResource(&heap, D3D12_HEAP_FLAG_NONE, &description,
-			D3D12_RESOURCE_STATE_GENERIC_READ, nullptr, IID_PPV_ARGS(&m_buffers[index])), "Create material constant upload");
-		D3D12_RANGE noRead{ 0, 0 };
-		CoreUtilities::CheckHResult(m_buffers[index]->Map(0, &noRead, reinterpret_cast<void**>(&m_mapped[index])), "Map material constant upload");
+		                                                            D3D12_RESOURCE_STATE_GENERIC_READ, nullptr,
+		                                                            IID_PPV_ARGS(&m_buffers[index])),
+		                            "Create material constant upload");
+		D3D12_RANGE noRead{0, 0};
+		CoreUtilities::CheckHResult(m_buffers[index]->Map(0, &noRead, reinterpret_cast<void **>(&m_mapped[index])),
+		                            "Map material constant upload");
 
 	}
 
@@ -44,7 +47,7 @@ void MaterialConstantArena::BeginFrame(UINT frameIndex) {
 
 	if (frameIndex >= m_buffers.size() || !m_buffers[frameIndex]) {
 
-		throw std::out_of_range("Material constant frame is not allocated.");
+		throw std::out_of_range("マテリアル定数のフレーム領域が確保されていません。");
 
 	}
 	m_frameIndex = frameIndex;
@@ -57,7 +60,7 @@ void MaterialConstantArena::BeginFrame(UINT frameIndex) {
 /// </summary>
 /// <param name="commands">記録先Command List</param>
 /// <param name="constants">転送するMaterial値</param>
-void MaterialConstantArena::Bind(ID3D12GraphicsCommandList* commands, const MaterialConstants& constants) {
+void MaterialConstantArena::Bind(ID3D12GraphicsCommandList *commands, const MaterialConstants &constants) {
 
 	BindData(commands, &constants, sizeof(constants));
 
@@ -70,20 +73,22 @@ void MaterialConstantArena::Bind(ID3D12GraphicsCommandList* commands, const Mate
 /// <param name="data">転送元</param>
 /// <param name="size">転送Byte数</param>
 /// <param name="rootParameter">定数を設定するRoot Parameter番号</param>
-void MaterialConstantArena::BindData(ID3D12GraphicsCommandList* commands, const void* data, size_t size, UINT rootParameter) {
+void MaterialConstantArena::BindData(ID3D12GraphicsCommandList *commands, const void *data, size_t size,
+                                     UINT rootParameter) {
 
 	if (data == nullptr || size == 0 || size > ConstantStride) {
 
-		throw std::invalid_argument("Draw constants must occupy between 1 and 256 bytes.");
+		throw std::invalid_argument("描画定数の大きさは1バイトから256バイトにしてください。");
 
 	}
 	if (m_drawCount >= DrawCapacity) {
 
-		throw std::runtime_error("Material constant draw capacity exceeded.");
+		throw std::runtime_error("マテリアルの描画定数の容量を超えました。");
 
 	}
 	const UINT offset = m_drawCount++ * ConstantStride;
 	std::memcpy(m_mapped[m_frameIndex] + offset, data, size);
-	commands->SetGraphicsRootConstantBufferView(rootParameter, m_buffers[m_frameIndex]->GetGPUVirtualAddress() + offset);
+	commands->SetGraphicsRootConstantBufferView(rootParameter,
+	                                            m_buffers[m_frameIndex]->GetGPUVirtualAddress() + offset);
 
 }

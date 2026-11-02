@@ -1,13 +1,12 @@
 ﻿using System.Numerics;
 using Seisei3DActionGame.Framework;
-using Seisei3DActionGame.Physics;
 using Seisei3DActionGame.Rendering;
 
 namespace Seisei3DActionGame.Gameplay;
 
 /// <summary>
 /// Player用のCamera。通常時はMouse / Right StickでOrbitし、Lock-on中は敵を画面中央、Playerを左下に置く。TimelineのCameraイベントから一時的な寄り・画角・揺れを受け取り、壁際ではRaycastで手前へ寄せる。
-/// 入力・Lock-on構図・壁・体の押し出し・演出・書き込みは専用の部品へ委ね、このクラスは順序と受け渡しを担当する。
+/// 入力・Lock-on構図・壁・演出・書き込みは専用の部品へ委ね、このクラスは順序と受け渡しを担当する。
 /// </summary>
 [SceneComponent("PlayerCameraRig")]
 public sealed class PlayerCameraRig : Component, ICameraImpulseSink, ICombatRestartable {
@@ -46,7 +45,7 @@ public sealed class PlayerCameraRig : Component, ICameraImpulseSink, ICombatRest
     /// Zoomの最小距離を保持する。
     /// </summary>
     [SerializeField]
-    private float minDistance = 2.0f;
+    private float minDistance = 1.5f;
     /// <summary>
     /// Zoomの最大距離を保持する。
     /// </summary>
@@ -128,11 +127,6 @@ public sealed class PlayerCameraRig : Component, ICameraImpulseSink, ICombatRest
     [SerializeField]
     private float lockMinHorizontal = 2.0f;
     /// <summary>
-    /// 敵の体の半径の外側に、Cameraを離しておく余白の距離を保持する。体の高さより上へ出ている間は対象外。
-    /// </summary>
-    [SerializeField]
-    private float lockBodyClearance = 0.0f;
-    /// <summary>
     /// 敵の頭を画角のどこまで上側へ置いてよいかを、縦画角の半分に対する割合で保持する。1で画面の上端。
     /// </summary>
     [SerializeField]
@@ -143,41 +137,6 @@ public sealed class PlayerCameraRig : Component, ICameraImpulseSink, ICombatRest
     /// </summary>
     [SerializeField]
     private float lockTurnSpeed = 0.0f;
-    /// <summary>
-    /// 壁に当たった時に手前へ残す距離を保持する。
-    /// </summary>
-    [SerializeField]
-    private float collisionOffset = 0.3f;
-    /// <summary>
-    /// Lock-on中に後ろへ壁があった時、壁に沿って回り込む最大の角度（度）を保持する。
-    /// </summary>
-    [SerializeField]
-    private float lockWallSwingMaxDegrees = 120.0f;
-    /// <summary>
-    /// 壁沿いの回り込み角を探す刻み（度）を保持する。
-    /// </summary>
-    [SerializeField]
-    private float lockWallSwingStepDegrees = 15.0f;
-    /// <summary>
-    /// 壁沿いの回り込み角を目標へ近づける速さを保持する。大きいほど速い。
-    /// </summary>
-    [SerializeField]
-    private float lockWallSwingSharpness = 4.0f;
-    /// <summary>
-    /// 壁沿いに反対側へ切り替えるために必要な、空き距離の差（m）を保持する。左右のパタつきを防ぐ。
-    /// </summary>
-    [SerializeField]
-    private float lockWallSideHysteresis = 2.0f;
-    /// <summary>
-    /// 今の側の空き距離が必要距離の何割以上あれば、壁沿いの左右の切替を行わないかを保持する。
-    /// </summary>
-    [SerializeField]
-    private float lockWallSwitchGateRatio = 0.7f;
-    /// <summary>
-    /// 壁で寄せたCameraの距離が、壁から離れた時に戻る速さを保持する。大きいほど速く戻る。
-    /// </summary>
-    [SerializeField]
-    private float obstructionReturnSharpness = 6.0f;
     /// <summary>
     /// カメラの揺れに合わせてGamepadを振動させるかを保持する。実行中はRumbleEnabledで切り替える。
     /// </summary>
@@ -202,7 +161,7 @@ public sealed class PlayerCameraRig : Component, ICameraImpulseSink, ICombatRest
     /// <summary>
     /// Start時に解決した参照と部品をまとめて保持する。Start前はnullのまま。
     /// </summary>
-    private CameraRigBound? _bound;
+    private PlayerCameraRigBindings? _bound;
     /// <summary>
     /// 演出を加える前の縦画角（度）を保持する。
     /// </summary>
@@ -216,7 +175,15 @@ public sealed class PlayerCameraRig : Component, ICameraImpulseSink, ICombatRest
     /// </summary>
     private ICameraDirector? _director;
     /// <summary>
-    /// 平滑化したCamera位置を保持する。
+    /// 任意地点への注視を要求した所有者を保持する。
+    /// </summary>
+    private object? _pointFocusOwner;
+    /// <summary>
+    /// 所有者が指定したWorld空間の注視位置を保持する。
+    /// </summary>
+    private Vector3? _pointFocus;
+    /// <summary>
+    /// 壁の距離補正を掛ける前の平滑化したCamera位置を保持する。
     /// </summary>
     private Vector3 _position;
     /// <summary>
@@ -235,12 +202,13 @@ public sealed class PlayerCameraRig : Component, ICameraImpulseSink, ICombatRest
     /// <summary>
     /// 移動入力の基準にする、現在のCamera Forwardを取得する。
     /// </summary>
-    public Vector3 Forward => Camera.CalculateForward([_smoothPitch, _smoothYaw, 0.0f]);
+    public Vector3 Forward => GameMath.DirectionFromEuler(_smoothPitch, _smoothYaw);
 
     /// <summary>
     /// 演出へ引き継ぐ、実際に表示中の位置・向き・画角を取得する。
     /// </summary>
-    internal CameraView CurrentView => new(_position, _position + Forward, _bound is { } bound ? bound.ViewCamera.FieldOfView : _baseFieldOfView);
+    internal CameraView CurrentView => new(GameObject.Transform.GetPosition(),
+        GameObject.Transform.GetPosition() + Forward, _bound is { } bound ? bound.ViewCamera.FieldOfView : _baseFieldOfView);
 
     /// <summary>
     /// カメラの揺れに合わせたGamepadの振動を送るかを取得または設定する。falseにすると送っている振動をすぐ止める。カメラの揺れ自体は止めない。
@@ -267,36 +235,28 @@ public sealed class PlayerCameraRig : Component, ICameraImpulseSink, ICombatRest
     /// </summary>
     public override void Start() {
 
-        SettingsValidation.NotNull(target, "PlayerCameraRig.target", "target required");
+        SettingsValidation.NotNull(target, "PlayerCameraRig.target", "対象を指定してください。");
         SettingsValidation.Finite(distance, "PlayerCameraRig.distance");
         SettingsValidation.Number(minDistance, "PlayerCameraRig.minDistance", 0.0f, float.PositiveInfinity, false);
         SettingsValidation.Number(maxDistance, "PlayerCameraRig.maxDistance", minDistance);
-        SettingsValidation.Require(!(minPitch >= maxPitch), "PlayerCameraRig.minPitch", "must be less than maxPitch");
-        SettingsValidation.Require(!(followSharpness <= 0.0f), "PlayerCameraRig.followSharpness", "must be greater than 0");
-        SettingsValidation.Require(!(lockSharpness <= 0.0f), "PlayerCameraRig.lockSharpness", "must be greater than 0");
-        SettingsValidation.Require(!(lockDistance <= 0.0f), "PlayerCameraRig.lockDistance", "must be greater than 0");
+        SettingsValidation.Require(!(minPitch >= maxPitch), "PlayerCameraRig.minPitch", "maxPitchより小さい値を指定してください。");
+        SettingsValidation.Require(!(followSharpness <= 0.0f), "PlayerCameraRig.followSharpness", "0より大きい値を指定してください。");
+        SettingsValidation.Require(!(lockSharpness <= 0.0f), "PlayerCameraRig.lockSharpness", "0より大きい値を指定してください。");
+        SettingsValidation.Require(!(lockDistance <= 0.0f), "PlayerCameraRig.lockDistance", "0より大きい値を指定してください。");
         SettingsValidation.Number(lockMaxPullBack, "PlayerCameraRig.lockMaxPullBack");
         SettingsValidation.Number(lockHeightPerPull, "PlayerCameraRig.lockHeightPerPull");
         SettingsValidation.Number(lockFrameMargin, "PlayerCameraRig.lockFrameMargin", 0.0f, 1.0f, false);
         SettingsValidation.Number(lockMinHorizontal, "PlayerCameraRig.lockMinHorizontal");
-        SettingsValidation.Number(lockBodyClearance, "PlayerCameraRig.lockBodyClearance");
         SettingsValidation.Number(lockHeadMargin, "PlayerCameraRig.lockHeadMargin", 0.0f, 1.0f, false);
         SettingsValidation.Number(lockTurnSpeed, "PlayerCameraRig.lockTurnSpeed");
-        SettingsValidation.Require(!(collisionOffset < 0.0f), "PlayerCameraRig.collisionOffset", "must be 0 or more");
-        SettingsValidation.Number(lockWallSwingStepDegrees, "PlayerCameraRig.lockWallSwingStepDegrees", 0.0f, float.PositiveInfinity, false);
-        SettingsValidation.Number(lockWallSwingMaxDegrees, "PlayerCameraRig.lockWallSwingMaxDegrees", lockWallSwingStepDegrees);
-        SettingsValidation.Number(lockWallSwingSharpness, "PlayerCameraRig.lockWallSwingSharpness", 0.0f, float.PositiveInfinity, false);
-        SettingsValidation.Number(lockWallSideHysteresis, "PlayerCameraRig.lockWallSideHysteresis");
-        SettingsValidation.Number(lockWallSwitchGateRatio, "PlayerCameraRig.lockWallSwitchGateRatio", 0.0f, 1.0f, true);
-        SettingsValidation.Number(obstructionReturnSharpness, "PlayerCameraRig.obstructionReturnSharpness", 0.0f, float.PositiveInfinity, false);
         SettingsValidation.Number(rumbleMinimumAmplitude, "PlayerCameraRig.rumbleMinimumAmplitude");
         SettingsValidation.Number(rumbleFullAmplitude, "PlayerCameraRig.rumbleFullAmplitude", 0.0f, float.PositiveInfinity, false);
-        SettingsValidation.Require(!(rumbleMinimumAmplitude >= rumbleFullAmplitude), "PlayerCameraRig.rumbleMinimumAmplitude", "must be less than rumbleFullAmplitude");
+        SettingsValidation.Require(!(rumbleMinimumAmplitude >= rumbleFullAmplitude),
+            "PlayerCameraRig.rumbleMinimumAmplitude", "rumbleFullAmplitudeより小さい値を指定してください。");
         SettingsValidation.Number(rumbleHighRatio, "PlayerCameraRig.rumbleHighRatio", 0.0f, 1.0f, true);
 
-        PlayerController player = target.RequireComponent<PlayerController>("PlayerCameraRig.target must implement PlayerController.");
-        Camera camera = GameObject.RequireComponent<Camera>("PlayerCameraRig requires a Camera on the same GameObject.");
-        Raycast raycast = GameObject.RequireComponent<Raycast>("PlayerCameraRig requires a Raycast on the same GameObject.");
+        PlayerController player = target.RequireComponent<PlayerController>("PlayerCameraRig.targetにはPlayerControllerが必要です。");
+        Camera camera = GameObject.RequireComponent<Camera>("PlayerCameraRigと同じGameObjectへCameraを付けてください。");
         InputActionMap map = Input.GetActionMap(actionMap);
         _baseFieldOfView = camera.FieldOfView;
         CameraOrbitInput orbit = new CameraOrbitInput(
@@ -311,10 +271,8 @@ public sealed class PlayerCameraRig : Component, ICameraImpulseSink, ICombatRest
             },
             map.GetAction(lookAction),
             map.GetAction(zoomAction),
-            () => Core.CursorLocked ? Input.MouseDelta : Vector2.Zero,
+            () => Core.CursorLocked && !Core.DebugUiVisible ? map.GetAction(lookAction).ReadVector2(InputDevice.Mouse) : Vector2.Zero,
             distance);
-        CameraObstruction obstruction = new CameraObstruction(raycast, collisionOffset, obstructionReturnSharpness);
-        CameraBodyClearance bodies = new CameraBodyClearance(lockBodyClearance);
         LockOnFramer lockOn = new LockOnFramer(
             new LockOnSettings {
                 Distance = lockDistance,
@@ -325,28 +283,20 @@ public sealed class PlayerCameraRig : Component, ICameraImpulseSink, ICombatRest
                 FrameMargin = lockFrameMargin,
                 MinHorizontal = lockMinHorizontal,
                 HeadMargin = lockHeadMargin,
-                TurnSpeed = lockTurnSpeed,
-                WallSwing = new LockOnWallSwingSettings {
-                    MaxDegrees = lockWallSwingMaxDegrees,
-                    StepDegrees = lockWallSwingStepDegrees,
-                    Sharpness = lockWallSwingSharpness,
-                    SideHysteresis = lockWallSideHysteresis,
-                    SwitchGateRatio = lockWallSwitchGateRatio
-                }
+                TurnSpeed = lockTurnSpeed
+
             },
-            obstruction,
-            bodies,
+            camera,
             _baseFieldOfView,
             () => Core.GetClientSize());
-        _bound = new CameraRigBound {
+        _bound = new PlayerCameraRigBindings {
             Player = player,
             ViewCamera = camera,
             Orbit = orbit,
-            Obstruction = obstruction,
-            Bodies = bodies,
             LockOn = lockOn,
-            PoseWriter = new CameraPoseWriter(GameObject, camera),
-            Rumble = new CameraRumble(Input, new CameraRumbleSettings(rumbleEnabled, rumbleMinimumAmplitude, rumbleFullAmplitude, rumbleHighRatio))
+            PoseWriter = new CameraPoseWriter(camera),
+            Rumble = new CameraRumble(Input, new CameraRumbleSettings(rumbleEnabled, rumbleMinimumAmplitude,
+                rumbleFullAmplitude, rumbleHighRatio))
         };
         ResetView();
         CombatRegistry.For(Scene).AddRestartable(this);
@@ -391,7 +341,7 @@ public sealed class PlayerCameraRig : Component, ICameraImpulseSink, ICombatRest
 
         }
 
-        bound.Orbit.Read(deltaSeconds, bound.Player.LockOnTarget is not null);
+        bound.Orbit.Read(deltaSeconds, bound.Player.LockOnTarget is not null || _pointFocus is not null);
 
     }
     /// <summary>
@@ -417,12 +367,13 @@ public sealed class PlayerCameraRig : Component, ICameraImpulseSink, ICombatRest
             ApplyDirectedView(bound, _director.Evaluate(deltaSeconds), deltaSeconds);
             if (_director.RumbleStrength is float strength) {
 
-                bound.Rumble.Apply(_director.RumbleFromTimeline ? _impulses.ShakeAmplitude : 0.0f, deltaSeconds, strength);
+                bound.Rumble.Apply(_director.RumbleFromTimeline ? _impulses.RumbleAmplitude : 0.0f, deltaSeconds,
+                    MathF.Max(strength, _director.RumbleFromTimeline ? _impulses.RumbleStrength : 0.0f));
 
             }
             else {
 
-                bound.Rumble.Apply(_impulses.ShakeAmplitude + _director.ShakeAmplitude, deltaSeconds);
+                bound.Rumble.Apply(MathF.Max(_impulses.RumbleAmplitude, _director.ShakeAmplitude), deltaSeconds, _impulses.RumbleStrength);
 
             }
             return;
@@ -436,9 +387,18 @@ public sealed class PlayerCameraRig : Component, ICameraImpulseSink, ICombatRest
         float desiredYaw;
         float desiredPitch;
         float sharpness;
-        if (lockTarget is not null) {
+        if (_pointFocus is Vector3 focus) {
 
-            (desiredPosition, desiredYaw, desiredPitch) = bound.LockOn.Frame(pivot, lockTarget.Character, bound.Player.Forward, deltaSeconds);
+            (desiredPosition, desiredYaw, desiredPitch) = bound.LockOn.Frame(pivot, focus, focus, bound.Player.Forward, deltaSeconds);
+            sharpness = lockSharpness;
+            bound.Orbit.Yaw = _smoothYaw;
+            bound.Orbit.Pitch = bound.Orbit.ClampPitch(_smoothPitch);
+
+        }
+        else if (lockTarget is not null) {
+
+            (desiredPosition, desiredYaw, desiredPitch) = bound.LockOn.Frame(pivot, lockTarget.Character,
+                bound.Player.Forward, deltaSeconds);
             sharpness = lockSharpness;
             // Lock解除時に視点が飛ばないよう、通常時の角度もLock構図へ合わせておく。
             bound.Orbit.Yaw = _smoothYaw;
@@ -447,35 +407,31 @@ public sealed class PlayerCameraRig : Component, ICameraImpulseSink, ICombatRest
         }
         else {
 
-            // Lock-onを外したら、壁沿いの回り込み角を0へ戻しておく。
-            bound.LockOn.ReleaseWallSwing();
             desiredYaw = bound.Orbit.Yaw;
             desiredPitch = bound.Orbit.Pitch;
-            desiredPosition = pivot - Camera.CalculateForward([bound.Orbit.Pitch, bound.Orbit.Yaw, 0.0f]) * bound.Orbit.Distance;
+            desiredPosition = pivot - GameMath.DirectionFromEuler(bound.Orbit.Pitch, bound.Orbit.Yaw) * bound.Orbit.Distance;
             sharpness = followSharpness;
 
         }
 
-        // 指数関数的に目標へ近づけ、Frame Rateに依存しない滑らかな追従にする。
+        // 壁で縮める前の位置と視線を追従させる。壁補正は最後に1回だけ掛け、補正位置を次の構図へ戻さない。
         float blend = GameMath.ExpBlend(sharpness, deltaSeconds);
         _position = Vector3.Lerp(_position, desiredPosition, blend);
         _smoothYaw += MathF.IEEERemainder(desiredYaw - _smoothYaw, 360.0f) * blend;
         _smoothPitch += (desiredPitch - _smoothPitch) * blend;
-        // 平滑化の途中でも、Cameraが敵の体の中へ入り込まないよう、体の外側へ沿わせて押し出す。壁は最終位置で扱う。
-        _position = PushOutOfBodies(bound, _position);
-        if (lockTarget is not null) {
+        if (lockTarget is not null || _pointFocus is not null) {
 
             // 追従の途中でも、Playerが画角の外へ出ないよう視線を寄せる。
             (_smoothYaw, _smoothPitch) = bound.LockOn.KeepPlayerInFrame(_position, pivot, _smoothYaw, _smoothPitch);
 
         }
 
-        Vector3 forward = Camera.CalculateForward([_smoothPitch, _smoothYaw, 0.0f]);
+        Vector3 forward = GameMath.DirectionFromEuler(_smoothPitch, _smoothYaw);
         Vector3 cameraRight = Vector3.Normalize(GameMath.RightOf(forward));
         Vector3 finalPosition = _position + _impulses.Evaluate(deltaSeconds, forward, cameraRight, out float fieldOfViewOffset);
-        finalPosition = ConstrainFinalPosition(bound, pivot, finalPosition, deltaSeconds);
+        finalPosition = bound.ViewCamera.ResolvePosition(pivot, finalPosition, deltaSeconds);
         bound.PoseWriter.Write(finalPosition, _smoothPitch, _smoothYaw, _baseFieldOfView + fieldOfViewOffset);
-        bound.Rumble.Apply(_impulses.ShakeAmplitude, deltaSeconds);
+        bound.Rumble.Apply(_impulses.RumbleAmplitude, deltaSeconds, _impulses.RumbleStrength);
 
     }
     /// <summary>
@@ -496,12 +452,14 @@ public sealed class PlayerCameraRig : Component, ICameraImpulseSink, ICombatRest
 
         bound.Orbit.Yaw = bound.Player.Yaw;
         bound.Orbit.Pitch = bound.Orbit.ClampPitch(initialPitch);
-        bound.Obstruction.ResetPull();
+        bound.ViewCamera.ResetPositionConstraints();
         _smoothYaw = bound.Orbit.Yaw;
         _smoothPitch = bound.Orbit.Pitch;
-        _position = bound.Player.Position + Vector3.UnitY * pivotHeight - Camera.CalculateForward([bound.Orbit.Pitch, bound.Orbit.Yaw, 0.0f]) * bound.Orbit.Distance;
+        _position = bound.Player.Position + Vector3.UnitY * pivotHeight - GameMath.DirectionFromEuler(bound.Orbit.Pitch, bound.Orbit.Yaw) * bound.Orbit.Distance;
         _impulses.Clear();
         _director = null;
+        _pointFocus = null;
+        _pointFocusOwner = null;
         bound.LockOn.Reset();
         _initialized = true;
 
@@ -517,12 +475,73 @@ public sealed class PlayerCameraRig : Component, ICameraImpulseSink, ICombatRest
     void ICombatRestartable.RestartCombat() => ResetView();
 
     /// <summary>
+    /// 所有者を指定して任意の地点へ注視する。地点の切り替え時には前の追従方向を解除する。
+    /// </summary>
+    /// <param name="owner">解除権限を持つ要求元</param>
+    /// <param name="point">注視するWorld位置</param>
+    internal void SetPointFocus(object owner, Vector3 point) {
+
+        ArgumentValidation.NotNull(owner);
+        SettingsValidation.Finite(point.X, "camera.focus.x");
+        SettingsValidation.Finite(point.Y, "camera.focus.y");
+        SettingsValidation.Finite(point.Z, "camera.focus.z");
+        if (!ReferenceEquals(_pointFocusOwner, owner) || _pointFocus != point) {
+
+            _bound?.LockOn.Reset();
+
+        }
+        _pointFocusOwner = owner;
+        _pointFocus = point;
+
+    }
+    /// <summary>
+    /// 自分が要求した地点注視だけを解除する。
+    /// </summary>
+    /// <param name="owner">注視を要求した所有者</param>
+    internal void ReleasePointFocus(object owner) {
+
+        if (ReferenceEquals(_pointFocusOwner, owner)) {
+
+            _pointFocus = null;
+            _pointFocusOwner = null;
+            _bound?.LockOn.Reset();
+
+        }
+
+    }
+    /// <summary>
     /// 通常の追従の代わりにCameraを動かす演出を設定する。nullを渡すと通常の追従へ戻り、演出が終わった時の位置と向きから滑らかに合流する。
     /// </summary>
     /// <param name="director">Cameraの位置・注視点・画角を毎Frame決める演出。nullで解除</param>
     internal void SetDirector(ICameraDirector? director) {
 
         _director = director;
+
+    }
+    /// <summary>
+    /// 自分が設定した演出だけを解除し、後から設定された演出を消さない。
+    /// </summary>
+    /// <param name="director">解放する演出の所有者</param>
+    internal void ReleaseDirector(ICameraDirector director) {
+
+        if (ReferenceEquals(_director, director)) {
+
+            SetDirector(null);
+
+        }
+
+    }
+    /// <summary>
+    /// 構図計算に使う現在の画面比を取得する。
+    /// </summary>
+    internal float ViewAspect {
+
+        get {
+
+            (uint width, uint height) = Core.GetClientSize();
+            return (float)width / Math.Max(1u, height);
+
+        }
 
     }
     /// <summary>
@@ -547,79 +566,23 @@ public sealed class PlayerCameraRig : Component, ICameraImpulseSink, ICombatRest
     /// <summary>
     /// 演出が決めた位置・注視点・画角をTransformとCameraへ反映し、演出が終わった時に滑らかに戻れるよう通常側の状態も同期する。
     /// </summary>
+    /// <param name="bound">開始時に解決したカメラ制御の参照</param>
     /// <param name="view">演出が決めたCameraの視点</param>
     /// <param name="deltaSeconds">このFrameで進める実時間の秒数</param>
-    private void ApplyDirectedView(CameraRigBound bound, CameraView view, float deltaSeconds) {
+    private void ApplyDirectedView(PlayerCameraRigBindings bound, CameraView view, float deltaSeconds) {
 
-        // 演出のカメラも壁の向こうへ回り込まないよう、注視点から壁までの手前へ寄せる。
-        Vector3 resolved = bound.Obstruction.Resolve(view.LookAt, view.Position);
-        (float yaw, float pitch) = CameraAngles.LookAngles(view.LookAt - resolved);
-        // 演出中もTimelineのCameraイベント（揺れなど）を重ねる。
-        Vector3 forward = Camera.CalculateForward([pitch, yaw, 0.0f]);
+        // 揺れを含む希望の構図を渡し、付けられた補正だけを共通Cameraで適用する。
+        (float yaw, float pitch) = CameraAngles.LookAngles(view.LookAt - view.Position);
+        Vector3 forward = GameMath.DirectionFromEuler(pitch, yaw);
         Vector3 right = Vector3.Normalize(GameMath.RightOf(forward));
-        Vector3 shaken = resolved + _impulses.Evaluate(deltaSeconds, forward, right, out float fieldOfViewOffset);
-        bound.PoseWriter.Write(shaken, pitch, yaw, view.FieldOfView + fieldOfViewOffset);
+        Vector3 shake = _impulses.Evaluate(deltaSeconds, forward, right, out float fieldOfViewOffset);
+        Vector3 resolved = bound.ViewCamera.SetView(view.Position + shake, view.LookAt + shake,
+            Math.Clamp(view.FieldOfView + fieldOfViewOffset, 20.0f, 100.0f), deltaSeconds);
         _position = resolved;
-        _smoothYaw = yaw;
-        _smoothPitch = pitch;
-        bound.Orbit.Yaw = yaw;
-        bound.Orbit.Pitch = bound.Orbit.ClampPitch(pitch);
-
-    }
-    /// <summary>
-    /// Cameraの位置が戦闘中の体へ入らないよう押し出す。押し出し時の後ろ向きは、Lock-on中の記録か、Playerの背後にする。
-    /// </summary>
-    /// <param name = "bound">Start時に解決した部品と参照</param>
-    /// <param name = "position">押し出す前のCameraのWorld座標</param>
-    /// <returns>体の外へ出したCameraのWorld座標</returns>
-    private Vector3 PushOutOfBodies(CameraRigBound bound, Vector3 position) => bound.Bodies.PushOut(position, CombatRegistry.For(Scene).Targets, bound.LockOn.BackOr(-bound.Player.Forward));
-    /// <summary>
-    /// Cameraの最終位置を、体の押し出しの後に壁の寄せ込みで決める。壁は最後に掛け、壁の外へ出さない。
-    /// </summary>
-    /// <param name = "bound">Start時に解決した部品と参照</param>
-    /// <param name = "pivot">Cameraの注視基準のWorld座標</param>
-    /// <param name = "position">演出の揺れを加えた、制約前のCameraのWorld座標</param>
-    /// <param name = "deltaSeconds">このFrameで進める実時間の秒数</param>
-    /// <returns>体と壁の制約を掛けたCameraのWorld座標</returns>
-    private Vector3 ConstrainFinalPosition(CameraRigBound bound, Vector3 pivot, Vector3 position, float deltaSeconds) => bound.Obstruction.ResolveSmoothed(pivot, PushOutOfBodies(bound, position), deltaSeconds);
-
-    /// <summary>
-    /// Start時に解決した追従対象・Camera・部品をまとめる。
-    /// </summary>
-    private sealed class CameraRigBound {
-
-        /// <summary>
-        /// 追従するPlayerを取得または設定する。
-        /// </summary>
-        internal required PlayerController Player { get; init; }
-        /// <summary>
-        /// 描画Cameraを取得または設定する。
-        /// </summary>
-        internal required Camera ViewCamera { get; init; }
-        /// <summary>
-        /// 通常時のYaw・Pitch・距離の目標値と、Zoom・回転の入力を担当する部品を取得または設定する。
-        /// </summary>
-        internal required CameraOrbitInput Orbit { get; init; }
-        /// <summary>
-        /// 壁の手前への寄せ込みを担当する部品を取得または設定する。
-        /// </summary>
-        internal required CameraObstruction Obstruction { get; init; }
-        /// <summary>
-        /// 敵の体の押し出しを担当する部品を取得または設定する。
-        /// </summary>
-        internal required CameraBodyClearance Bodies { get; init; }
-        /// <summary>
-        /// Lock-on構図を決める部品を取得または設定する。
-        /// </summary>
-        internal required LockOnFramer LockOn { get; init; }
-        /// <summary>
-        /// 位置・向き・画角をTransformとCameraへ書き込む部品を取得または設定する。
-        /// </summary>
-        internal required CameraPoseWriter PoseWriter { get; init; }
-        /// <summary>
-        /// カメラの揺れを振動へ変えて送る部品を保持する。
-        /// </summary>
-        internal required CameraRumble Rumble { get; init; }
+        _smoothYaw = GameObject.Transform.Rotation[1];
+        _smoothPitch = GameObject.Transform.Rotation[0];
+        bound.Orbit.Yaw = _smoothYaw;
+        bound.Orbit.Pitch = bound.Orbit.ClampPitch(_smoothPitch);
 
     }
 

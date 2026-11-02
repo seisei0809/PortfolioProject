@@ -1,0 +1,14 @@
+{
+  "footLocalY": -0.5794,
+  "anchorBone": "mixamorig:Hips",
+  "aimBone": "mixamorig:Spine1",
+  "axeBone": "BossAxeHead",
+  "faceBone": "mixamorig:Head",
+  "crossfadeSeconds": 0.15,
+  "idleClip": "Idle",
+  "walkClip": "Walk",
+  "breakLoopClip": "BreakLoop",
+  "clashLoopClip": "ClashLoop",
+  "leapAirClip": "LeapAir",
+  "clipFallbacks": {}
+}

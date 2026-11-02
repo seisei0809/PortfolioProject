@@ -1,4 +1,4 @@
-﻿using Seisei3DActionGame.Configuration;
+using Seisei3DActionGame.Configuration;
 
 namespace Seisei3DActionGame.Native;
 
@@ -10,7 +10,7 @@ public unsafe sealed class CoreBuilder : IDisposable {
     /// <summary>
     /// MainがBuildされた時点で要求するC ABI世代。 DLL自身から取得したVersionをそのまま戻すのではなく、Main側の期待値と照合する。
     /// </summary>
-    internal const uint ExpectedCoreApiVersion = 30;
+    internal const uint ExpectedCoreApiVersion = 38;
 
     /// <summary>
     /// Handleを保持する。
@@ -28,7 +28,7 @@ public unsafe sealed class CoreBuilder : IDisposable {
 
         get {
 
-            ObjectDisposedException.ThrowIf(_handle == null, this);
+            ArgumentValidation.NotDisposed(_handle == null, this);
             return _handle;
 
         }
@@ -46,24 +46,27 @@ public unsafe sealed class CoreBuilder : IDisposable {
 
     }
     /// <summary>
-    /// 対象を適用する。
+    /// Window・描画・物理・Asset Packの起動設定をBuilderへ渡す。
     /// </summary>
-    /// <param name = "settings">読み込み時に検証した行動または描画の設定</param>
+    /// <param name = "settings">検証済みのCore起動設定</param>
     /// <param name = "assetPackPath">読み込むAsset PackのFile Path</param>
     /// <returns>チェーンを続ける同じCoreBuilder</returns>
     public CoreBuilder Apply(BuildSettings settings, string assetPackPath) {
 
+        SetWindowIcon(settings.WindowIcon);
         using NativeUtf8String nativeWindowTitle = new(settings.WindowTitle);
         using NativeUtf8String nativeAssetPackPath = new(assetPackPath);
         CoreException.ThrowIfFailed(NativeMethods.CoreBuilder_SetWindowTitle(Handle, nativeWindowTitle.Pointer));
         CoreException.ThrowIfFailed(NativeMethods.CoreBuilder_SetWindowSize(Handle, settings.WindowWidth, settings.WindowHeight));
-        CoreWindowMode windowMode = settings.WindowMode.Equals("Fullscreen", StringComparison.OrdinalIgnoreCase) ? CoreWindowMode.CoreWindowMode_Fullscreen : CoreWindowMode.CoreWindowMode_Windowed;
+        CoreWindowMode windowMode = settings.WindowMode.Equals("Fullscreen",
+            StringComparison.OrdinalIgnoreCase) ? CoreWindowMode.CoreWindowMode_Fullscreen : CoreWindowMode.CoreWindowMode_Windowed;
         CoreException.ThrowIfFailed(NativeMethods.CoreBuilder_SetWindowMode(Handle, windowMode));
         _fullscreen = windowMode == CoreWindowMode.CoreWindowMode_Fullscreen;
         CoreException.ThrowIfFailed(NativeMethods.CoreBuilder_SetVSync(Handle, settings.VSync ? 1 : 0));
         CoreException.ThrowIfFailed(NativeMethods.CoreBuilder_SetBackBufferCount(Handle, settings.BackBufferCount));
         CoreException.ThrowIfFailed(NativeMethods.CoreBuilder_SetShadowMapSize(Handle, settings.ShadowMapSize));
-        CoreException.ThrowIfFailed(NativeMethods.CoreBuilder_SetPhysicsSettings(Handle, settings.Physics.Gravity[0], settings.Physics.Gravity[1], settings.Physics.Gravity[2], settings.Physics.FixedDeltaSeconds));
+        CoreException.ThrowIfFailed(NativeMethods.CoreBuilder_SetPhysicsSettings(Handle, settings.Physics.Gravity[0],
+            settings.Physics.Gravity[1], settings.Physics.Gravity[2], settings.Physics.FixedDeltaSeconds));
         CoreRenderSettingsData renderSettings = CoreRuntime.ToNativeRenderSettings(settings.Rendering);
         CoreException.ThrowIfFailed(NativeMethods.CoreBuilder_SetRenderSettings(Handle, &renderSettings));
         CoreException.ThrowIfFailed(NativeMethods.CoreBuilder_SetAssetPackPath(Handle, nativeAssetPackPath.Pointer));
@@ -71,16 +74,34 @@ public unsafe sealed class CoreBuilder : IDisposable {
 
     }
     /// <summary>
-    /// 対象を構築する。
+    /// Window Iconに使うPack内PNGを指定する。空文字なら既定表示へ戻す。
     /// </summary>
-    /// <returns>構築した値を返す。</returns>
+    /// <param name="logicalPath">Pack内のPNG Path</param>
+    /// <returns>チェーンを続ける同じCoreBuilder</returns>
+    public CoreBuilder SetWindowIcon(string logicalPath) {
+
+        ArgumentValidation.NotNull(logicalPath);
+        if (logicalPath.Contains('\0')) {
+
+            throw new ArgumentException("ウィンドウアイコンのパスにNUL文字を含めることはできません。", nameof(logicalPath));
+
+        }
+        using NativeUtf8String path = new(logicalPath);
+        CoreException.ThrowIfFailed(NativeMethods.CoreBuilder_SetWindowIcon(Handle, path.Pointer));
+        return this;
+
+    }
+    /// <summary>
+    /// Core APIの互換性を確認し、Native Runtimeを生成する。
+    /// </summary>
+    /// <returns>生成したCore Runtime</returns>
     public CoreRuntime Build() {
 
         // 生成に必要な設定を確定し、Runtime Resourceを組み立てる。
         uint loadedApiVersion = NativeMethods.Core_GetApiVersion();
         if (NativeMethods.Core_IsApiCompatible(ExpectedCoreApiVersion) == 0) {
 
-            throw new InvalidOperationException($"The loaded Core API is incompatible with Main. " + $"Main requires API {ExpectedCoreApiVersion}, loaded Core reports API {loadedApiVersion}.");
+            throw new InvalidOperationException($"読み込まれたCoreのAPIにMainとの互換性がありません。" + $"Mainが必要とするAPIは{ExpectedCoreApiVersion}ですが、読み込まれたCoreのAPIは{loadedApiVersion}です。");
 
         }
 

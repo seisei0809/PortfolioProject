@@ -1,4 +1,3 @@
-﻿using Seisei3DActionGame.Gameplay;
 using System.Numerics;
 using System.Runtime.CompilerServices;
 
@@ -36,6 +35,20 @@ public enum InputDevice {
 }
 
 /// <summary>
+/// Bindingを許可する機器の組合せを表す。
+/// </summary>
+[Flags]
+public enum InputDevices {
+
+    None = 0,
+    Keyboard = 1,
+    Mouse = 2,
+    Gamepad = 4,
+    All = Keyboard | Mouse | Gamepad
+
+}
+
+/// <summary>
 /// 関連するInput Actionを名前付きの有効化単位としてまとめる。
 /// </summary>
 public sealed class InputActionMap {
@@ -48,6 +61,10 @@ public sealed class InputActionMap {
     /// 名前で検索できるAction一覧を保持する。
     /// </summary>
     private readonly Dictionary<string, InputAction> _actions;
+    /// <summary>
+    /// 所有者ごとの許可Action名を保持する。空集合はこのMap全体の禁止を表す。
+    /// </summary>
+    private readonly Dictionary<object, HashSet<string>> restrictions = new(ReferenceEqualityComparer.Instance);
 
     /// <summary>
     /// Action Map名を取得する。
@@ -61,7 +78,68 @@ public sealed class InputActionMap {
     /// Action一覧を取得する。
     /// </summary>
     public IReadOnlyCollection<InputAction> Actions => _actions.Values;
+    /// <summary>
+    /// 読み取りを許可する機器の組合せを取得または設定する。
+    /// </summary>
+    public InputDevices AllowedDevices { get; set; } = InputDevices.All;
+    /// <summary>
+    /// 選択した操作端末だけへBindingを限定するMapかを取得する。
+    /// </summary>
+    public bool FollowsSelectedDevice { get; }
+    /// <summary>
+    /// 指定機器のBindingが許可されているかを返す。
+    /// </summary>
+    /// <param name="device">Bindingの機器</param>
+    /// <returns>許可されていればtrue</returns>
+    internal bool AllowsDevice(InputDevice device) => (AllowedDevices & (InputDevices)(1 << (int)device)) != 0;
 
+    /// <summary>
+    /// この所有者が許可するActionを設定する。nullならこの所有者の制限を解除する。
+    /// </summary>
+    /// <param name="owner">制限を解除する責任を持つ所有者</param>
+    /// <param name="allowedActions">許可するAction名。空なら全禁止、nullなら制限解除</param>
+    public void Restrict(object owner, IEnumerable<string>? allowedActions) {
+
+        ArgumentValidation.NotNull(owner);
+        if (allowedActions is null) {
+
+            restrictions.Remove(owner);
+            return;
+
+        }
+        HashSet<string> allowed = new(allowedActions, StringComparer.OrdinalIgnoreCase);
+        if (allowed.Any(name => !_actions.ContainsKey(name))) {
+
+            throw new ArgumentException("入力制限に未登録のアクションが含まれています。", nameof(allowedActions));
+
+        }
+        restrictions[owner] = allowed;
+
+    }
+    /// <summary>
+    /// Mapの基本状態と全所有者の制限を合わせて、Actionを受け付けるか調べる。
+    /// </summary>
+    /// <param name="name">Action名</param>
+    /// <returns>すべての制限で許可されていればtrue</returns>
+    internal bool AllowsAction(string name) {
+
+        if (!Enabled) {
+
+            return false;
+
+        }
+        foreach (HashSet<string> allowed in restrictions.Values) {
+
+            if (!allowed.Contains(name)) {
+
+                return false;
+
+            }
+
+        }
+        return true;
+
+    }
     /// <summary>
     /// Action Mapを有効化する。
     /// </summary>
@@ -78,7 +156,8 @@ public sealed class InputActionMap {
     public InputAction GetAction(string name) {
 
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
-        return _actions.TryGetValue(name, out InputAction? action) ? action : throw new KeyNotFoundException($"Input Action was not found in {Name}: {name}");
+        return _actions.TryGetValue(name,
+            out InputAction? action) ? action : throw new KeyNotFoundException($"入力アクションマップ{Name}にアクションが見つかりません: {name}");
 
     }
 
@@ -89,21 +168,22 @@ public sealed class InputActionMap {
     /// <param name = "definition">Action Map定義</param>
     internal InputActionMap(IInputDeviceReader reader, InputActionMapDefinition definition) {
 
-        _reader = reader ?? throw new ArgumentNullException(nameof(reader));
-        ArgumentNullException.ThrowIfNull(definition);
+        _reader = reader ?? throw new ArgumentNullException(nameof(reader), "参照にはnullを指定できません。");
+        ArgumentValidation.NotNull(definition);
         SettingsValidation.Text(definition.Name, "actionMap.name");
-        SettingsValidation.NotNull(definition.Actions, "actionMap.actions", "at least one action required");
-        SettingsValidation.Require(definition.Actions.Count > 0, "actionMap.actions", "at least one action required");
+        SettingsValidation.NotNull(definition.Actions, "actionMap.actions", "アクションを少なくとも一つ指定してください。");
+        SettingsValidation.Require(definition.Actions.Count > 0, "actionMap.actions", "アクションを少なくとも一つ指定してください。");
 
         Name = definition.Name;
         Enabled = definition.Enabled;
+        FollowsSelectedDevice = definition.FollowsSelectedDevice;
         _actions = new Dictionary<string, InputAction>(StringComparer.OrdinalIgnoreCase);
         foreach (InputActionDefinition actionDefinition in definition.Actions) {
 
             InputAction action = new(this, _reader, actionDefinition);
             if (!_actions.TryAdd(action.Name, action)) {
 
-                throw new InvalidDataException($"Duplicate input action in {Name}: {action.Name}");
+                throw new InvalidDataException($"{Name}の入力アクション名が重複しています: {action.Name}");
 
             }
 
@@ -140,9 +220,17 @@ public sealed class InputAction {
     /// </summary>
     public string Name { get; }
     /// <summary>
+    /// このActionだけを許可するかを取得または設定する。Map全体の有効化とは独立する。
+    /// </summary>
+    public bool Enabled { get; set; } = true;
+    /// <summary>
     /// Action Value Typeを取得する。
     /// </summary>
     public InputActionValueType Type { get; }
+    /// <summary>
+    /// 実際の読み取りと同じBinding定義を、操作表示用に取得する。
+    /// </summary>
+    public IReadOnlyList<InputBindingInfo> Bindings { get; }
 
     /// <summary>
     /// Axis2D Actionの現在値を取得する。
@@ -184,7 +272,7 @@ public sealed class InputAction {
 
         }
 
-        throw new NotSupportedException($"InputAction.ReadValue does not support {typeof(T).Name}.");
+        throw new NotSupportedException($"InputAction.ReadValueは{typeof(T).Name}に対応していません。");
 
     }
     /// <summary>
@@ -194,7 +282,7 @@ public sealed class InputAction {
     public float ReadFloat() {
 
         RequireType(InputActionValueType.Axis1D);
-        if (!_actionMap.Enabled) {
+        if (!_actionMap.AllowsAction(Name) || !Enabled) {
 
             return 0.0f;
 
@@ -202,6 +290,12 @@ public sealed class InputAction {
 
         float value = 0.0f;
         foreach (InputBinding binding in _bindings) {
+
+            if (!_actionMap.AllowsDevice(binding.Device)) {
+
+                continue;
+
+            }
 
             value += binding.ReadAxis1D(_reader);
 
@@ -217,7 +311,7 @@ public sealed class InputAction {
     public bool IsPressed() {
 
         RequireType(InputActionValueType.Button);
-        return _actionMap.Enabled && ReadButtonState().Current;
+        return _actionMap.AllowsAction(Name) && Enabled && ReadButtonState().Current;
 
     }
     /// <summary>
@@ -229,7 +323,7 @@ public sealed class InputAction {
 
         RequireType(InputActionValueType.Button);
         InputDevice target = RequireDevice(device);
-        return _actionMap.Enabled && ReadButtonState(device: target).Current;
+        return _actionMap.AllowsAction(Name) && Enabled && ReadButtonState(device: target).Current;
 
     }
     /// <summary>
@@ -250,7 +344,7 @@ public sealed class InputAction {
     internal bool WasPressedThisFrame(bool includeMouse) {
 
         RequireType(InputActionValueType.Button);
-        if (!_actionMap.Enabled) {
+        if (!_actionMap.AllowsAction(Name) || !Enabled) {
 
             return false;
 
@@ -269,14 +363,15 @@ public sealed class InputAction {
     /// <param name = "definition">Action定義</param>
     internal InputAction(InputActionMap actionMap, IInputDeviceReader reader, InputActionDefinition definition) {
 
-        _actionMap = actionMap ?? throw new ArgumentNullException(nameof(actionMap));
-        _reader = reader ?? throw new ArgumentNullException(nameof(reader));
-        ArgumentNullException.ThrowIfNull(definition);
+        _actionMap = actionMap ?? throw new ArgumentNullException(nameof(actionMap), "参照にはnullを指定できません。");
+        _reader = reader ?? throw new ArgumentNullException(nameof(reader), "参照にはnullを指定できません。");
+        ArgumentValidation.NotNull(definition);
         SettingsValidation.Text(definition.Name, "action.name");
-        SettingsValidation.NotNull(definition.Bindings, "action.bindings", "at least one binding required");
-        SettingsValidation.Require(definition.Bindings.Count > 0, "action.bindings", "at least one binding required");
-        SettingsValidation.Require(Enum.IsDefined(definition.Type), "action.type", "defined value type required");
-        SettingsValidation.Require(!(definition.Normalize && definition.Type != InputActionValueType.Axis2D), "action.normalize", "normalize is only allowed for Axis2D");
+        SettingsValidation.NotNull(definition.Bindings, "action.bindings", "入力の割り当てを少なくとも一つ指定してください。");
+        SettingsValidation.Require(definition.Bindings.Count > 0, "action.bindings", "入力の割り当てを少なくとも一つ指定してください。");
+        SettingsValidation.Require(Enum.IsDefined(definition.Type), "action.type", "定義済みの値の型を指定してください。");
+        SettingsValidation.Require(!(definition.Normalize && definition.Type != InputActionValueType.Axis2D),
+            "action.normalize", "normalizeはAxis2Dでのみ指定できます。");
 
         _bindings = new InputBinding[definition.Bindings.Count];
         for (int index = 0; index < definition.Bindings.Count; ++index) {
@@ -284,13 +379,16 @@ public sealed class InputAction {
             InputBindingDefinition bindingDefinition = definition.Bindings[index];
             SettingsValidation.Text(bindingDefinition.Path, $"{definition.Name}.bindings.path");
             SettingsValidation.Finite(bindingDefinition.Scale, $"{definition.Name}.bindings.scale");
-            SettingsValidation.Number(bindingDefinition.Deadzone, $"{definition.Name}.bindings.deadzone", 0.0f, 1.0f, inclusiveMaximum: false);
-            SettingsValidation.Require(bindingDefinition.Gamepad is >= 0 and <= 3, $"{definition.Name}.bindings.gamepad", "gamepad index must be 0 to 3");
+            SettingsValidation.Number(bindingDefinition.Deadzone, $"{definition.Name}.bindings.deadzone", 0.0f, 1.0f,
+                inclusiveMaximum: false);
+            SettingsValidation.Require(bindingDefinition.Gamepad is >= 0 and <= 3,
+                $"{definition.Name}.bindings.gamepad", "コントローラーの番号は0から3の範囲で指定してください。");
 
             _bindings[index] = new InputBinding(bindingDefinition, definition.Type);
 
         }
 
+        Bindings = Array.AsReadOnly(_bindings.Select(binding => binding.Info).ToArray());
         Name = definition.Name;
         Type = definition.Type;
         _normalize = definition.Normalize;
@@ -305,7 +403,7 @@ public sealed class InputAction {
     private Vector2 ReadVector2ForDevice(InputDevice? device) {
 
         RequireType(InputActionValueType.Axis2D);
-        if (!_actionMap.Enabled) {
+        if (!_actionMap.AllowsAction(Name) || !Enabled) {
 
             return Vector2.Zero;
 
@@ -313,6 +411,12 @@ public sealed class InputAction {
 
         Vector2 value = Vector2.Zero;
         foreach (InputBinding binding in _bindings) {
+
+            if (!_actionMap.AllowsDevice(binding.Device)) {
+
+                continue;
+
+            }
 
             if (device is not null && binding.Device != device) {
 
@@ -345,6 +449,12 @@ public sealed class InputAction {
         bool previous = false;
         foreach (InputBinding binding in _bindings) {
 
+            if (!_actionMap.AllowsDevice(binding.Device)) {
+
+                continue;
+
+            }
+
             if (device is not null && binding.Device != device) {
 
                 continue;
@@ -375,7 +485,7 @@ public sealed class InputAction {
 
         if (!Enum.IsDefined(device)) {
 
-            throw new ArgumentOutOfRangeException(nameof(device));
+            throw new ArgumentOutOfRangeException(nameof(device), "指定された値が許容範囲外です。");
 
         }
 
@@ -390,7 +500,7 @@ public sealed class InputAction {
 
         if (Type != requiredType) {
 
-            throw new InvalidOperationException($"Input Action '{Name}' is {Type}, not {requiredType}.");
+            throw new InvalidOperationException($"入力アクション'{Name}'の型は{Type}です。必要な型は{requiredType}です。");
 
         }
 

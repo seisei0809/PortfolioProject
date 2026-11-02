@@ -1,0 +1,15 @@
+{
+  "skyboxTexture": "Textures/Sky/tutorial_sky.png",
+  "skyboxYawDegrees": 0,
+  "skyboxExposure": 1,
+  "fogEnabled": false,
+  "fogStart": 35,
+  "fogEnd": 60,
+  "fogColor": [
+    0.5,
+    0.6,
+    0.7
+  ],
+  "fogMaximumOpacity": 1.0,
+  "directionalShadowStrength": 0.5
+}

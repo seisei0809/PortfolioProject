@@ -5,7 +5,7 @@
 // 近景・中景・遠景の影を独立したTexture Sliceへ描く。
 constexpr UINT DirectionalShadowCascadeCount = 3;
 // 近景を基準解像度、中景・遠景を半分の縦横解像度で描く。
-constexpr std::array<float, DirectionalShadowCascadeCount> DirectionalShadowResolutionScales{ 1.0f, 0.5f, 0.5f };
+constexpr std::array<float, DirectionalShadowCascadeCount> DirectionalShadowResolutionScales{1.0f, 0.5f, 0.5f};
 
 /// <summary>
 /// Cameraに合わせる受信範囲と、Light側の投影設定を保持する。
@@ -56,7 +56,7 @@ struct DirectionalShadowConstants {
 /// </summary>
 struct DirectionalShadowFrame {
 
-	// 転置前の各CascadeのView Projectionを保持する。
+	// 転置前の各Cascadeの視点と投影を合成した行列を保持する。
 	std::array<DirectX::XMMATRIX, DirectionalShadowCascadeCount> projections{};
 	// GPUへ1回転送する影定数を保持する。
 	DirectionalShadowConstants constants{};
@@ -76,7 +76,7 @@ public:
 	/// <param name="aspect">実際の画面の横縦比</param>
 	/// <param name="settings">描画距離と投影設定</param>
 	/// <returns>カリング用行列とGPU定数</returns>
-	static DirectionalShadowFrame Create(const Camera& camera, const DirectX::XMFLOAT3& lightDirection,
-		float aspect, const DirectionalShadowSettings& settings);
+	static DirectionalShadowFrame Create(const Camera &camera, const DirectX::XMFLOAT3 &lightDirection, float aspect,
+	                                     const DirectionalShadowSettings &settings);
 
 };

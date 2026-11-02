@@ -21,17 +21,17 @@ public:
 	/// <summary>
 	/// Window SystemのCopyを禁止する。
 	/// </summary>
-	WindowSystem(const WindowSystem&) = delete;
+	WindowSystem(const WindowSystem &) = delete;
 	/// <summary>
 	/// Window SystemのCopy代入を禁止する。
 	/// </summary>
 	/// <returns>この関数はdeleteされており呼び出せない。</returns>
-	WindowSystem& operator=(const WindowSystem&) = delete;
+	WindowSystem &operator=(const WindowSystem &) = delete;
 	/// <summary>
 	/// 使用するResourceと初期状態を構築する。
 	/// </summary>
 	/// <param name="settings">Initializeへ適用する設定Data</param>
-	void Initialize(const CoreBuildSettings& settings);
+	void Initialize(const CoreBuildSettings &settings);
 	/// <summary>
 	/// 所有するResourceを終了処理して解放する。
 	/// </summary>
@@ -68,18 +68,24 @@ public:
 	/// </summary>
 	void ShowAfterFirstPresent();
 	/// <summary>
+	/// WindowedのClient Sizeを変更する。
+	/// </summary>
+	/// <param name="width">Client領域の横幅</param>
+	/// <param name="height">Client領域の縦幅</param>
+	void SetWindowSize(std::uint32_t width, std::uint32_t height);
+	/// <summary>
 	/// Client Sizeを取得する。
 	/// 最小化への遷移中は、UI計算用に直前の非Zero Sizeを返す。
 	/// </summary>
 	/// <param name="width">対象の横幅</param>
 	/// <param name="height">対象の縦幅</param>
-	void GetClientSize(std::uint32_t& width, std::uint32_t& height) const;
+	void GetClientSize(std::uint32_t &width, std::uint32_t &height) const;
 	/// <summary>
 	/// Borderless Fullscreenへ遷移し、必要なRuntime状態を設定する。
 	/// </summary>
 	void EnterBorderlessFullscreen();
 	/// <summary>
-	/// Borderless Fullscreenを終了し、遷移前の状態へ戻す。
+	/// 現在の表示状態を保ち、Borderless遷移前の枠と位置へ戻す。
 	/// </summary>
 	void ExitBorderlessFullscreen();
 	/// <summary>
@@ -92,6 +98,7 @@ public:
 	/// </summary>
 	/// <returns>所有中WindowのHWNDを返す。</returns>
 	HWND Handle() const;
+
 private:
 	/// <summary>
 	/// Window Focusに応じてCursor Lockの実状態を更新する。
@@ -100,6 +107,12 @@ private:
 
 	// Windowを保持する。
 	HWND m_window = nullptr;
+	// このWindow専用に登録したClass名を保持する。
+	std::wstring m_windowClassName;
+	// Windowが参照する大きいIconを所有する。
+	HICON m_largeIcon = nullptr;
+	// Title Bar用の小さいIconを所有する。
+	HICON m_smallIcon = nullptr;
 	// Windowed Rectを保持する。
 	RECT m_windowedRect{};
 	// Windowed Styleを保持する。

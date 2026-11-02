@@ -6,4 +6,7 @@
   <Project Path="Core/Core.vcxproj" Id="6cb36067-d68b-421a-a08e-4366fcb71a50" />
   <Project Path="MainShaders/MainShaders.vcxproj" Id="c5e7b7f0-7e12-4d8c-9a31-2a5d9e6d410a" />
   <Project Path="Main/Main.csproj" />
+  <Folder Name="/Tools/">
+    <Project Path="Tools/SceneComponentGenerator/SceneComponentGenerator.csproj" />
+  </Folder>
 </Solution>

@@ -1,0 +1,49 @@
+{
+  "id": "burn",
+  "lightColor": [
+    1,
+    0,
+    0
+  ],
+  "skillId": "burn",
+  "displayName": "熱",
+  "skillDescription": "蓄積した炎を起爆、10個まで蓄積可能",
+  "justDodgeDescription": "全速度アップ",
+  "usageDifficulty": "S",
+  "fairyEffect": "Effects/FairyRed.json",
+  "heavyTrailEffect": "Effects/ClawRed.json",
+  "heavyChargeEffect": "Effects/HeavyChargeBurn.json",
+  "heavyChargeFullEffect": "Effects/HeavyChargeFullBurn.json",
+  "heavyHitEvents": [
+    {
+      "type": "effect",
+      "effect": "Effects/HeavyHitBurn.json",
+      "atTarget": true,
+      "faceAttack": true
+    },
+    {
+      "type": "effect",
+      "effect": "Effects/HitVoidRing.json",
+      "atTarget": true,
+      "faceAttack": true
+    }
+  ],
+  "attackSpeed": 1,
+  "damageScale": 1.3,
+  "aimRange": 4,
+  "stamina": 100,
+  "hitEvents": [
+    {
+      "type": "effect",
+      "effect": "Effects/HitBurnBlast.json",
+      "atTarget": true,
+      "faceAttack": true
+    },
+    {
+      "type": "effect",
+      "effect": "Effects/HitBurnEmbers.json",
+      "atTarget": true,
+      "faceAttack": true
+    }
+  ]
+}

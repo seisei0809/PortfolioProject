@@ -23,7 +23,7 @@ std::string ToLowerString(std::string text) {
 /// <param name="key">検索するJSON Key</param>
 /// <param name="destination">読込結果を書き込む領域</param>
 /// <returns>条件を満たす場合はtrueを返す。</returns>
-bool TryReadString(const nlohmann::json& json, const char* key, std::string& destination) {
+bool TryReadString(const nlohmann::json &json, const char *key, std::string &destination) {
 
 	const auto iterator = json.find(key);
 	if (iterator == json.end() || !iterator->is_string()) {
@@ -44,7 +44,7 @@ bool TryReadString(const nlohmann::json& json, const char* key, std::string& des
 /// <param name="key">検索するJSON Key</param>
 /// <param name="destination">読込結果を書き込む領域</param>
 /// <returns>条件を満たす場合はtrueを返す。</returns>
-bool TryReadFloat(const nlohmann::json& json, const char* key, float& destination) {
+bool TryReadFloat(const nlohmann::json &json, const char *key, float &destination) {
 
 	const auto iterator = json.find(key);
 	if (iterator == json.end() || !iterator->is_number()) {
@@ -65,7 +65,7 @@ bool TryReadFloat(const nlohmann::json& json, const char* key, float& destinatio
 /// <param name="key">検索するJSON Key</param>
 /// <param name="destination">読込結果を書き込む領域</param>
 /// <returns>条件を満たす場合はtrueを返す。</returns>
-bool TryReadUnsignedInt(const nlohmann::json& json, const char* key, UINT& destination) {
+bool TryReadUnsignedInt(const nlohmann::json &json, const char *key, UINT &destination) {
 
 	const auto iterator = json.find(key);
 	if (iterator == json.end() || !iterator->is_number_integer()) {
@@ -93,7 +93,7 @@ bool TryReadUnsignedInt(const nlohmann::json& json, const char* key, UINT& desti
 /// <param name="key">検索するJSON Key</param>
 /// <param name="destination">読込結果を書き込む領域</param>
 /// <returns>条件を満たす場合はtrueを返す。</returns>
-bool TryReadBool(const nlohmann::json& json, const char* key, bool& destination) {
+bool TryReadBool(const nlohmann::json &json, const char *key, bool &destination) {
 
 	const auto iterator = json.find(key);
 	if (iterator == json.end() || !iterator->is_boolean()) {
@@ -115,11 +115,7 @@ bool TryReadBool(const nlohmann::json& json, const char* key, bool& destination)
 /// <param name="destination">読込結果を書き込む領域</param>
 /// <param name="destinationCount">destinationの要素数</param>
 /// <returns>条件を満たす場合はtrueを返す。</returns>
-bool TryReadFloatArray(
-	const nlohmann::json& json,
-	const char* key,
-	float* destination,
-	size_t destinationCount) {
+bool TryReadFloatArray(const nlohmann::json &json, const char *key, float *destination, size_t destinationCount) {
 
 	const auto iterator = json.find(key);
 	if (iterator == json.end() || !iterator->is_array()) {
@@ -129,8 +125,7 @@ bool TryReadFloatArray(
 	}
 
 	const size_t count = std::min<size_t>(iterator->size(), destinationCount);
-	if (count != destinationCount &&
-		!(destinationCount == 4 && count == 3)) {
+	if (count != destinationCount && !(destinationCount == 4 && count == 3)) {
 
 		return false;
 
@@ -165,7 +160,7 @@ bool TryReadFloatArray(
 /// <param name="key">検索するJSON Key</param>
 /// <param name="destination">読込結果を書き込む領域</param>
 /// <returns>条件を満たす場合はtrueを返す。</returns>
-bool TryReadFloat3(const nlohmann::json& json, const char* key, DirectX::XMFLOAT3& destination) {
+bool TryReadFloat3(const nlohmann::json &json, const char *key, DirectX::XMFLOAT3 &destination) {
 
 	float values[3] = {};
 	if (!TryReadFloatArray(json, key, values, 3)) {
@@ -174,7 +169,7 @@ bool TryReadFloat3(const nlohmann::json& json, const char* key, DirectX::XMFLOAT
 
 	}
 
-	destination = { values[0], values[1], values[2] };
+	destination = {values[0], values[1], values[2]};
 	return true;
 
 }
@@ -186,7 +181,7 @@ bool TryReadFloat3(const nlohmann::json& json, const char* key, DirectX::XMFLOAT
 /// <param name="key">検索するJSON Key</param>
 /// <param name="destination">読込結果を書き込む領域</param>
 /// <returns>条件を満たす場合はtrueを返す。</returns>
-bool TryReadFloat4(const nlohmann::json& json, const char* key, DirectX::XMFLOAT4& destination) {
+bool TryReadFloat4(const nlohmann::json &json, const char *key, DirectX::XMFLOAT4 &destination) {
 
 	const auto iterator = json.find(key);
 	if (iterator == json.end() || !iterator->is_array()) {
@@ -202,7 +197,7 @@ bool TryReadFloat4(const nlohmann::json& json, const char* key, DirectX::XMFLOAT
 
 	}
 
-	float values[4] = { destination.x, destination.y, destination.z, destination.w };
+	float values[4] = {destination.x, destination.y, destination.z, destination.w};
 	for (size_t i = 0; i < count; ++i) {
 
 		if (!iterator->at(i).is_number()) {
@@ -221,9 +216,9 @@ bool TryReadFloat4(const nlohmann::json& json, const char* key, DirectX::XMFLOAT
 
 	}
 
-	destination = { values[0], values[1], values[2], values[3] };
+	destination = {values[0], values[1], values[2], values[3]};
 	return true;
 
 }
 
-}
+} // namespace JsonHelpers

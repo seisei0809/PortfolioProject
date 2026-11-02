@@ -38,9 +38,7 @@ struct PreparedAudioData {
 /// <param name="filePath">対象FileのPath</param>
 /// <param name="channelMode">Audio Channelの変換方法</param>
 /// <returns>構築したPrepared Audio Keyを返す。</returns>
-std::string BuildPreparedAudioKey(
-	const std::filesystem::path& filePath,
-	AudioChannelMode channelMode) {
+std::string BuildPreparedAudioKey(const std::filesystem::path &filePath, AudioChannelMode channelMode) {
 
 	const std::u8string utf8Path = filePath.lexically_normal().generic_u8string();
 	std::string key(utf8Path.begin(), utf8Path.end());
@@ -55,74 +53,55 @@ std::string BuildPreparedAudioKey(
 /// <param name="filePath">対象FileのPath</param>
 /// <param name="channelMode">Audio Channelの変換方法</param>
 /// <returns>DecodeしたAudio Dataを返す。</returns>
-PreparedAudioData DecodeAudioData(
-	const std::filesystem::path& filePath,
-	AudioChannelMode channelMode) {
+PreparedAudioData DecodeAudioData(const std::filesystem::path &filePath, AudioChannelMode channelMode) {
 
-	const ma_uint32 requestedChannelCount =
-		channelMode == AudioChannelMode::Mono ? 1 : 0;
-	const ma_decoder_config decoderConfig = ma_decoder_config_init(
-		ma_format_s16,
-		requestedChannelCount,
-		0);
+	const ma_uint32 requestedChannelCount = channelMode == AudioChannelMode::Mono ? 1 : 0;
+	const ma_decoder_config decoderConfig = ma_decoder_config_init(ma_format_s16, requestedChannelCount, 0);
 
 	ma_decoder decoder{};
 	const AssetView audioAsset = AssetStore::Read(filePath);
-	const ma_result initializeResult = ma_decoder_init_memory(
-		audioAsset.data,
-		audioAsset.size,
-		&decoderConfig,
-		&decoder);
+	const ma_result initializeResult =
+	    ma_decoder_init_memory(audioAsset.data, audioAsset.size, &decoderConfig, &decoder);
 	if (initializeResult != MA_SUCCESS) {
 
 		std::ostringstream message;
-		message
-			<< "ma_decoder_init_memory failed: "
-			<< ma_result_description(initializeResult);
+		message << "ma_decoder_init_memoryに失敗しました: " << ma_result_description(initializeResult);
 		throw std::runtime_error(message.str());
 
 	}
 
 	ma_uint64 frameCount = 0;
-	const ma_result lengthResult = ma_decoder_get_length_in_pcm_frames(
-		&decoder,
-		&frameCount);
+	const ma_result lengthResult = ma_decoder_get_length_in_pcm_frames(&decoder, &frameCount);
 	if (lengthResult != MA_SUCCESS || frameCount == 0) {
 
 		ma_decoder_uninit(&decoder);
-		throw std::runtime_error("Audio frame count could not be read.");
+		throw std::runtime_error("音声のフレーム数を読み取れませんでした。");
 
 	}
 
-	if (decoder.outputChannels == 0 ||
-		frameCount > std::numeric_limits<size_t>::max() / decoder.outputChannels) {
+	if (decoder.outputChannels == 0 || frameCount > std::numeric_limits<size_t>::max() / decoder.outputChannels) {
 
 		ma_decoder_uninit(&decoder);
-		throw std::runtime_error("Decoded audio is too large.");
+		throw std::runtime_error("復号した音声が大きすぎます。");
 
 	}
 
 	PreparedAudioData preparedAudio;
-	preparedAudio.samples.resize(
-		static_cast<size_t>(frameCount) * decoder.outputChannels);
+	preparedAudio.samples.resize(static_cast<size_t>(frameCount) * decoder.outputChannels);
 	ma_uint64 framesRead = 0;
-	const ma_result readResult = ma_decoder_read_pcm_frames(
-		&decoder,
-		preparedAudio.samples.data(),
-		frameCount,
-		&framesRead);
+	const ma_result readResult =
+	    ma_decoder_read_pcm_frames(&decoder, preparedAudio.samples.data(), frameCount, &framesRead);
 	preparedAudio.channelCount = decoder.outputChannels;
 	preparedAudio.sampleRate = decoder.outputSampleRate;
 	ma_decoder_uninit(&decoder);
 
 	if ((readResult != MA_SUCCESS && readResult != MA_AT_END) || framesRead == 0) {
 
-		throw std::runtime_error("Audio PCM frames could not be decoded.");
+		throw std::runtime_error("音声のPCMフレームを復号できませんでした。");
 
 	}
 
-	preparedAudio.samples.resize(
-		static_cast<size_t>(framesRead) * preparedAudio.channelCount);
+	preparedAudio.samples.resize(static_cast<size_t>(framesRead) * preparedAudio.channelCount);
 	return preparedAudio;
 
 }
@@ -138,8 +117,7 @@ std::string WideStringToUtf8(std::wstring_view text) {
 
 		return CoreUtilities::WideStringToUtf8(text);
 
-	}
-	catch (...) {
+	} catch (...) {
 
 		return "";
 
@@ -156,11 +134,8 @@ DefaultRenderEndpointInfo GetDefaultRenderEndpointInfo() {
 	DefaultRenderEndpointInfo endpointInfo;
 
 	ComPtr<IMMDeviceEnumerator> deviceEnumerator;
-	const HRESULT createEnumeratorResult = CoCreateInstance(
-		__uuidof(MMDeviceEnumerator),
-		nullptr,
-		CLSCTX_INPROC_SERVER,
-		IID_PPV_ARGS(&deviceEnumerator));
+	const HRESULT createEnumeratorResult =
+	    CoCreateInstance(__uuidof(MMDeviceEnumerator), nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&deviceEnumerator));
 	if (FAILED(createEnumeratorResult)) {
 
 		return endpointInfo;
@@ -168,10 +143,7 @@ DefaultRenderEndpointInfo GetDefaultRenderEndpointInfo() {
 	}
 
 	ComPtr<IMMDevice> defaultEndpoint;
-	const HRESULT getEndpointResult = deviceEnumerator->GetDefaultAudioEndpoint(
-		eRender,
-		eConsole,
-		&defaultEndpoint);
+	const HRESULT getEndpointResult = deviceEnumerator->GetDefaultAudioEndpoint(eRender, eConsole, &defaultEndpoint);
 	if (FAILED(getEndpointResult)) {
 
 		return endpointInfo;
@@ -190,17 +162,12 @@ DefaultRenderEndpointInfo GetDefaultRenderEndpointInfo() {
 	CoTaskMemFree(endpointId);
 
 	ComPtr<IPropertyStore> propertyStore;
-	if (SUCCEEDED(defaultEndpoint->OpenPropertyStore(
-		STGM_READ,
-		&propertyStore))) {
+	if (SUCCEEDED(defaultEndpoint->OpenPropertyStore(STGM_READ, &propertyStore))) {
 
 		PROPVARIANT friendlyName;
 		PropVariantInit(&friendlyName);
-		if (SUCCEEDED(propertyStore->GetValue(
-			PKEY_Device_FriendlyName,
-			&friendlyName)) &&
-			friendlyName.vt == VT_LPWSTR &&
-			friendlyName.pwszVal != nullptr) {
+		if (SUCCEEDED(propertyStore->GetValue(PKEY_Device_FriendlyName, &friendlyName)) &&
+		    friendlyName.vt == VT_LPWSTR && friendlyName.pwszVal != nullptr) {
 
 			endpointInfo.friendlyName = friendlyName.pwszVal;
 
@@ -234,14 +201,9 @@ bool ClearOpenAlError() {
 /// </summary>
 /// <param name="directXCoordinates">DirectX左手座標系として解釈する場合はtrue</param>
 /// <returns>現在状態から求めたベクトル値を返す。</returns>
-DirectX::XMFLOAT3 ConvertToOpenAlCoordinates(
-	const DirectX::XMFLOAT3& directXCoordinates) {
+DirectX::XMFLOAT3 ConvertToOpenAlCoordinates(const DirectX::XMFLOAT3 &directXCoordinates) {
 
-	return {
-		directXCoordinates.x,
-		directXCoordinates.y,
-		-directXCoordinates.z
-	};
+	return {directXCoordinates.x, directXCoordinates.y, -directXCoordinates.z};
 
 }
 
@@ -249,7 +211,7 @@ DirectX::XMFLOAT3 ConvertToOpenAlCoordinates(
 /// 直前のOpenAL Errorを確認し、操作名を含む例外へ変換する。
 /// </summary>
 /// <param name="operation">失敗時Messageへ表示する操作名</param>
-void ThrowIfOpenAlError(const char* operation) {
+void ThrowIfOpenAlError(const char *operation) {
 
 	const ALenum error = alGetError();
 	if (error == AL_NO_ERROR) {
@@ -259,11 +221,7 @@ void ThrowIfOpenAlError(const char* operation) {
 	}
 
 	std::ostringstream message;
-	message
-		<< operation
-		<< " failed with OpenAL error 0x"
-		<< std::hex
-		<< error;
+	message << operation << "が失敗しました。OpenALエラー: 0x" << std::hex << error;
 	throw std::runtime_error(message.str());
 
 }
@@ -287,7 +245,7 @@ ALenum GetOpenAlFormat(ma_uint32 channelCount) {
 
 	}
 
-	throw std::runtime_error("OpenAL playback supports one or two decoded channels.");
+	throw std::runtime_error("OpenALで再生できる復号後の音声は1チャンネルまたは2チャンネルです。");
 
 }
 
@@ -297,46 +255,23 @@ ALenum GetOpenAlFormat(ma_uint32 channelCount) {
 /// <param name="sourceId">操作対象sourceのRuntime ID</param>
 /// <param name="settings">ApplySourceSettingsへ適用する設定Data</param>
 /// <param name="openAlLooping">OpenAL SourceへLoop設定を反映する場合はtrue</param>
-void ApplySourceSettings(
-	ALuint sourceId,
-	const AudioSourceSettings& settings,
-	bool openAlLooping) {
+void ApplySourceSettings(ALuint sourceId, const AudioSourceSettings &settings, bool openAlLooping) {
 
-	const DirectX::XMFLOAT3 openAlPosition = ConvertToOpenAlCoordinates(
-		settings.spatial ? settings.position : DirectX::XMFLOAT3{});
-	const DirectX::XMFLOAT3 openAlVelocity = ConvertToOpenAlCoordinates(
-		settings.spatial ? settings.velocity : DirectX::XMFLOAT3{});
+	const DirectX::XMFLOAT3 openAlPosition =
+	    ConvertToOpenAlCoordinates(settings.spatial ? settings.position : DirectX::XMFLOAT3{});
+	const DirectX::XMFLOAT3 openAlVelocity =
+	    ConvertToOpenAlCoordinates(settings.spatial ? settings.velocity : DirectX::XMFLOAT3{});
 
 	alSourcei(sourceId, AL_LOOPING, openAlLooping ? AL_TRUE : AL_FALSE);
 	alSourcef(sourceId, AL_GAIN, std::max(settings.gain, 0.0f));
 	alSourcef(sourceId, AL_PITCH, std::max(settings.pitch, 0.01f));
-	alSourcei(
-		sourceId,
-		AL_SOURCE_RELATIVE,
-		settings.spatial ? AL_FALSE : AL_TRUE);
-	alSource3f(
-		sourceId,
-		AL_POSITION,
-		openAlPosition.x,
-		openAlPosition.y,
-		openAlPosition.z);
-	alSource3f(
-		sourceId,
-		AL_VELOCITY,
-		openAlVelocity.x,
-		openAlVelocity.y,
-		openAlVelocity.z);
-	alSourcef(
-		sourceId,
-		AL_ROLLOFF_FACTOR,
-		settings.spatial ? std::max(settings.rolloffFactor, 0.0f) : 0.0f);
-	const float referenceDistance =
-		std::max(settings.referenceDistance, 0.01f);
+	alSourcei(sourceId, AL_SOURCE_RELATIVE, settings.spatial ? AL_FALSE : AL_TRUE);
+	alSource3f(sourceId, AL_POSITION, openAlPosition.x, openAlPosition.y, openAlPosition.z);
+	alSource3f(sourceId, AL_VELOCITY, openAlVelocity.x, openAlVelocity.y, openAlVelocity.z);
+	alSourcef(sourceId, AL_ROLLOFF_FACTOR, settings.spatial ? std::max(settings.rolloffFactor, 0.0f) : 0.0f);
+	const float referenceDistance = std::max(settings.referenceDistance, 0.01f);
 	alSourcef(sourceId, AL_REFERENCE_DISTANCE, referenceDistance);
-	alSourcef(
-		sourceId,
-		AL_MAX_DISTANCE,
-		std::max(settings.maximumDistance, referenceDistance));
+	alSourcef(sourceId, AL_MAX_DISTANCE, std::max(settings.maximumDistance, referenceDistance));
 
 }
 
@@ -345,7 +280,7 @@ void ApplySourceSettings(
 /// </summary>
 /// <param name="deviceNames">列挙したAudio Output Device名一覧</param>
 /// <returns>解析したDevice Name Listを返す。</returns>
-std::vector<std::string> ParseDeviceNameList(const ALCchar* deviceNames) {
+std::vector<std::string> ParseDeviceNameList(const ALCchar *deviceNames) {
 
 	std::vector<std::string> names;
 	if (deviceNames == nullptr) {
@@ -354,9 +289,7 @@ std::vector<std::string> ParseDeviceNameList(const ALCchar* deviceNames) {
 
 	}
 
-	for (const ALCchar* name = deviceNames;
-		*name != '\0';
-		name += std::strlen(name) + 1) {
+	for (const ALCchar *name = deviceNames; *name != '\0'; name += std::strlen(name) + 1) {
 
 		if (std::find(names.begin(), names.end(), name) == names.end()) {
 
@@ -370,7 +303,7 @@ std::vector<std::string> ParseDeviceNameList(const ALCchar* deviceNames) {
 
 }
 
-}
+} // namespace
 
 /// <summary>
 /// AudioSystemで受け渡すDataをまとめる構造体。
@@ -388,61 +321,57 @@ struct AudioSystem::Implementation {
 		AudioBufferHandle bufferHandle = InvalidAudioBufferHandle;
 
 	};
-
 	/// <summary>
 	/// Buffer Idを取得する。
 	/// </summary>
 	/// <param name="bufferHandle">対象Audio BufferのHandle</param>
 	/// <returns>取得したBufferIdを返す。</returns>
-	ALuint GetBufferId(AudioBufferHandle bufferHandle) const{
+	ALuint GetBufferId(AudioBufferHandle bufferHandle) const {
 
 		const auto iterator = buffers.find(bufferHandle);
 		if (iterator == buffers.end()) {
 
-			throw std::runtime_error("Audio buffer handle was not found.");
+			throw std::runtime_error("音声バッファのハンドルが見つかりません。");
 
 		}
 
 		return iterator->second;
 
 	}
-
 	/// <summary>
 	/// Sourceを取得する。
 	/// </summary>
 	/// <param name="sourceHandle">対象Audio SourceのHandle</param>
 	/// <returns>取得したSourceを返す。</returns>
-	SourceRecord& GetSource(AudioSourceHandle sourceHandle) {
+	SourceRecord &GetSource(AudioSourceHandle sourceHandle) {
 
 		const auto iterator = sources.find(sourceHandle);
 		if (iterator == sources.end()) {
 
-			throw std::runtime_error("Audio source handle was not found.");
+			throw std::runtime_error("音源のハンドルが見つかりません。");
 
 		}
 
 		return iterator->second;
 
 	}
-
 	/// <summary>
 	/// Sourceを取得する。
 	/// </summary>
 	/// <param name="sourceHandle">対象Audio SourceのHandle</param>
 	/// <returns>取得したSourceを返す。</returns>
-	const SourceRecord& GetSource(AudioSourceHandle sourceHandle) const{
+	const SourceRecord &GetSource(AudioSourceHandle sourceHandle) const {
 
 		const auto iterator = sources.find(sourceHandle);
 		if (iterator == sources.end()) {
 
-			throw std::runtime_error("Audio source handle was not found.");
+			throw std::runtime_error("音源のハンドルが見つかりません。");
 
 		}
 
 		return iterator->second;
 
 	}
-
 	/// <summary>
 	/// Audio Output Device消失時にOS Default Deviceへの復帰を要求する。
 	/// </summary>
@@ -453,12 +382,11 @@ struct AudioSystem::Implementation {
 		defaultDeviceCheckElapsedSeconds = 0.5f;
 
 	}
-
 	/// <summary>
 	/// OpenAL Sourceを停止・削除し、Handleを無効化する。
 	/// </summary>
 	/// <param name="source">変換または再生元となるSource Resource</param>
-	void DeleteSource(SourceRecord& source) {
+	void DeleteSource(SourceRecord &source) {
 
 		alSourceStop(source.sourceId);
 		alDeleteSources(1, &source.sourceId);
@@ -466,9 +394,9 @@ struct AudioSystem::Implementation {
 	}
 
 	// deviceを保持する。
-	ALCdevice* device = nullptr;
+	ALCdevice *device = nullptr;
 	// contextを保持する。
-	ALCcontext* context = nullptr;
+	ALCcontext *context = nullptr;
 	// buffersを保持する。
 	std::unordered_map<AudioBufferHandle, ALuint> buffers;
 	// sourcesを保持する。
@@ -495,8 +423,7 @@ struct AudioSystem::Implementation {
 /// <summary>
 /// Audio Systemを初期化する。
 /// </summary>
-AudioSystem::AudioSystem()
-	: m_implementation(std::make_unique<Implementation>()) {
+AudioSystem::AudioSystem() : m_implementation(std::make_unique<Implementation>()) {
 
 }
 
@@ -523,30 +450,20 @@ void AudioSystem::Initialize() {
 	m_implementation->device = alcOpenDevice(nullptr);
 	if (m_implementation->device == nullptr) {
 
-		throw std::runtime_error("alcOpenDevice failed.");
+		throw std::runtime_error("alcOpenDeviceに失敗しました。");
 
 	}
 
-	if (alcIsExtensionPresent(
-		m_implementation->device,
-		"ALC_SOFT_HRTF") == ALC_TRUE) {
+	if (alcIsExtensionPresent(m_implementation->device, "ALC_SOFT_HRTF") == ALC_TRUE) {
 
-		const ALCint contextAttributes[] = {
-			ALC_HRTF_SOFT,
-			ALC_TRUE,
-			0
-		};
-		m_implementation->context = alcCreateContext(
-			m_implementation->device,
-			contextAttributes);
+		const ALCint contextAttributes[] = {ALC_HRTF_SOFT, ALC_TRUE, 0};
+		m_implementation->context = alcCreateContext(m_implementation->device, contextAttributes);
 
 	}
 
 	if (m_implementation->context == nullptr) {
 
-		m_implementation->context = alcCreateContext(
-			m_implementation->device,
-			nullptr);
+		m_implementation->context = alcCreateContext(m_implementation->device, nullptr);
 
 	}
 
@@ -554,7 +471,7 @@ void AudioSystem::Initialize() {
 
 		alcCloseDevice(m_implementation->device);
 		m_implementation->device = nullptr;
-		throw std::runtime_error("alcCreateContext failed.");
+		throw std::runtime_error("alcCreateContextに失敗しました。");
 
 	}
 
@@ -564,7 +481,7 @@ void AudioSystem::Initialize() {
 		alcCloseDevice(m_implementation->device);
 		m_implementation->context = nullptr;
 		m_implementation->device = nullptr;
-		throw std::runtime_error("alcMakeContextCurrent failed.");
+		throw std::runtime_error("alcMakeContextCurrentに失敗しました。");
 
 	}
 
@@ -578,8 +495,7 @@ void AudioSystem::Initialize() {
 		alSpeedOfSound(343.0f);
 		ThrowIfOpenAlError("OpenAL global setup");
 
-	}
-	catch (...) {
+	} catch (...) {
 
 		Shutdown();
 		throw;
@@ -605,7 +521,7 @@ void AudioSystem::Shutdown() {
 
 	}
 
-	for (auto& [sourceHandle, source] : m_implementation->sources) {
+	for (auto &[sourceHandle, source] : m_implementation->sources) {
 
 		static_cast<void>(sourceHandle);
 		m_implementation->DeleteSource(source);
@@ -613,7 +529,7 @@ void AudioSystem::Shutdown() {
 	}
 	m_implementation->sources.clear();
 
-	for (const auto& [bufferHandle, bufferId] : m_implementation->buffers) {
+	for (const auto &[bufferHandle, bufferId] : m_implementation->buffers) {
 
 		static_cast<void>(bufferHandle);
 		alDeleteBuffers(1, &bufferId);
@@ -652,7 +568,7 @@ void AudioSystem::Shutdown() {
 /// Initializedかどうかを確認する。
 /// </summary>
 /// <returns>条件を満たす場合はtrueを返す。</returns>
-bool AudioSystem::IsInitialized() const{
+bool AudioSystem::IsInitialized() const {
 
 	return m_implementation->initialized;
 
@@ -666,15 +582,12 @@ void AudioSystem::Update(float deltaSeconds) {
 
 	if (m_implementation->requestedDeviceName.empty()) {
 
-		m_implementation->defaultDeviceCheckElapsedSeconds +=
-			std::max(deltaSeconds, 0.0f);
+		m_implementation->defaultDeviceCheckElapsedSeconds += std::max(deltaSeconds, 0.0f);
 		if (m_implementation->defaultDeviceCheckElapsedSeconds >= 0.5f) {
 
 			m_implementation->defaultDeviceCheckElapsedSeconds = 0.0f;
-			const std::wstring defaultEndpointId =
-				GetDefaultRenderEndpointInfo().id;
-			if (!defaultEndpointId.empty() &&
-				defaultEndpointId != m_implementation->lastDefaultEndpointId) {
+			const std::wstring defaultEndpointId = GetDefaultRenderEndpointInfo().id;
+			if (!defaultEndpointId.empty() && defaultEndpointId != m_implementation->lastDefaultEndpointId) {
 
 				SetOutputDevice("");
 
@@ -690,13 +603,10 @@ void AudioSystem::Update(float deltaSeconds) {
 /// Output Device Namesを取得する。
 /// </summary>
 /// <returns>取得したOutput Device Namesを返す。</returns>
-std::vector<std::string> AudioSystem::GetOutputDeviceNames() const{
+std::vector<std::string> AudioSystem::GetOutputDeviceNames() const {
 
-	const bool enumerateAllSupported =
-		alcIsExtensionPresent(nullptr, "ALC_ENUMERATE_ALL_EXT") == ALC_TRUE;
-	const ALCenum deviceSpecifier = enumerateAllSupported
-		? ALC_ALL_DEVICES_SPECIFIER
-		: ALC_DEVICE_SPECIFIER;
+	const bool enumerateAllSupported = alcIsExtensionPresent(nullptr, "ALC_ENUMERATE_ALL_EXT") == ALC_TRUE;
+	const ALCenum deviceSpecifier = enumerateAllSupported ? ALC_ALL_DEVICES_SPECIFIER : ALC_DEVICE_SPECIFIER;
 	return ParseDeviceNameList(alcGetString(nullptr, deviceSpecifier));
 
 }
@@ -705,10 +615,9 @@ std::vector<std::string> AudioSystem::GetOutputDeviceNames() const{
 /// Default Output Device Nameを取得する。
 /// </summary>
 /// <returns>取得したDefault Output Device Nameを返す。</returns>
-std::string AudioSystem::GetDefaultOutputDeviceName() const{
+std::string AudioSystem::GetDefaultOutputDeviceName() const {
 
-	const DefaultRenderEndpointInfo endpointInfo =
-		GetDefaultRenderEndpointInfo();
+	const DefaultRenderEndpointInfo endpointInfo = GetDefaultRenderEndpointInfo();
 	return WideStringToUtf8(endpointInfo.friendlyName);
 
 }
@@ -717,7 +626,7 @@ std::string AudioSystem::GetDefaultOutputDeviceName() const{
 /// Current Output Device Nameを取得する。
 /// </summary>
 /// <returns>取得したCurrent Output Device Nameを返す。</returns>
-std::string AudioSystem::GetCurrentOutputDeviceName() const{
+std::string AudioSystem::GetCurrentOutputDeviceName() const {
 
 	if (!m_implementation->initialized) {
 
@@ -725,15 +634,10 @@ std::string AudioSystem::GetCurrentOutputDeviceName() const{
 
 	}
 
-	const bool enumerateAllSupported = alcIsExtensionPresent(
-		m_implementation->device,
-		"ALC_ENUMERATE_ALL_EXT") == ALC_TRUE;
-	const ALCenum deviceSpecifier = enumerateAllSupported
-		? ALC_ALL_DEVICES_SPECIFIER
-		: ALC_DEVICE_SPECIFIER;
-	const ALCchar* deviceName = alcGetString(
-		m_implementation->device,
-		deviceSpecifier);
+	const bool enumerateAllSupported =
+	    alcIsExtensionPresent(m_implementation->device, "ALC_ENUMERATE_ALL_EXT") == ALC_TRUE;
+	const ALCenum deviceSpecifier = enumerateAllSupported ? ALC_ALL_DEVICES_SPECIFIER : ALC_DEVICE_SPECIFIER;
+	const ALCchar *deviceName = alcGetString(m_implementation->device, deviceSpecifier);
 	return deviceName != nullptr ? deviceName : "";
 
 }
@@ -743,28 +647,22 @@ std::string AudioSystem::GetCurrentOutputDeviceName() const{
 /// </summary>
 /// <param name="deviceName">切替先Audio Device名</param>
 /// <returns>条件を満たす場合はtrueを返す。</returns>
-bool AudioSystem::SetOutputDevice(const std::string& deviceName) {
+bool AudioSystem::SetOutputDevice(const std::string &deviceName) {
 
 	if (!m_implementation->initialized) {
 
 		return false;
 
 	}
-	m_implementation->requestedDeviceName = deviceName;
-	m_implementation->defaultDeviceCheckElapsedSeconds = 0.0f;
 
-	if (alcIsExtensionPresent(
-		m_implementation->device,
-		"ALC_SOFT_reopen_device") != ALC_TRUE) {
+	if (alcIsExtensionPresent(m_implementation->device, "ALC_SOFT_reopen_device") != ALC_TRUE) {
 
 		return false;
 
 	}
 
-	const auto reopenDevice = reinterpret_cast<LPALCREOPENDEVICESOFT>(
-		alcGetProcAddress(
-			m_implementation->device,
-			"alcReopenDeviceSOFT"));
+	const auto reopenDevice =
+	    reinterpret_cast<LPALCREOPENDEVICESOFT>(alcGetProcAddress(m_implementation->device, "alcReopenDeviceSOFT"));
 	if (reopenDevice == nullptr) {
 
 		return false;
@@ -774,19 +672,28 @@ bool AudioSystem::SetOutputDevice(const std::string& deviceName) {
 	while (alcGetError(m_implementation->device) != ALC_NO_ERROR) {
 
 	}
-	const ALCchar* requestedDeviceName =
-		deviceName.empty() ? nullptr : deviceName.c_str();
-	if (reopenDevice(
-		m_implementation->device,
-		requestedDeviceName,
-		nullptr) == ALC_FALSE) {
+	const ALCchar *requestedDeviceName = deviceName.empty() ? nullptr : deviceName.c_str();
+	if (reopenDevice(m_implementation->device, requestedDeviceName, nullptr) == ALC_FALSE) {
 
 		return false;
 
 	}
 
+	// 失敗時は旧出力と自動追従の設定を保ち、成功後に選択を確定する。
+	m_implementation->requestedDeviceName = deviceName;
+	m_implementation->defaultDeviceCheckElapsedSeconds = 0.0f;
 	m_implementation->lastDefaultEndpointId = GetDefaultRenderEndpointInfo().id;
 	return true;
+
+}
+
+/// <summary>
+/// 最後に切替が成功した指定名を返す。空ならシステム既定へ追従する。
+/// </summary>
+/// <returns>選択中の指定名</returns>
+std::string AudioSystem::GetRequestedOutputDeviceName() const {
+
+	return m_implementation->requestedDeviceName;
 
 }
 
@@ -795,9 +702,7 @@ bool AudioSystem::SetOutputDevice(const std::string& deviceName) {
 /// </summary>
 /// <param name="filePath">対象FileのPath</param>
 /// <param name="channelMode">Audio Channelの変換方法</param>
-void AudioSystem::PrepareBuffer(
-	const std::filesystem::path& filePath,
-	AudioChannelMode channelMode) {
+void AudioSystem::PrepareBuffer(const std::filesystem::path &filePath, AudioChannelMode channelMode) {
 
 	const std::string cacheKey = BuildPreparedAudioKey(filePath, channelMode);
 	{
@@ -812,8 +717,7 @@ void AudioSystem::PrepareBuffer(
 	}
 
 	// DecodeはOpenAL Contextへ触れないため、Main Thread外で実行できる。
-	auto preparedAudio = std::make_shared<PreparedAudioData>(
-		DecodeAudioData(filePath, channelMode));
+	auto preparedAudio = std::make_shared<PreparedAudioData>(DecodeAudioData(filePath, channelMode));
 	{
 
 		std::scoped_lock lock(m_implementation->preparedAudioMutex);
@@ -829,13 +733,11 @@ void AudioSystem::PrepareBuffer(
 /// <param name="filePath">対象FileのPath</param>
 /// <param name="channelMode">Audio Channelの変換方法</param>
 /// <returns>読み込んだBufferを返す。</returns>
-AudioBufferHandle AudioSystem::LoadBuffer(
-	const std::filesystem::path& filePath,
-	AudioChannelMode channelMode) {
+AudioBufferHandle AudioSystem::LoadBuffer(const std::filesystem::path &filePath, AudioChannelMode channelMode) {
 
 	if (!m_implementation->initialized) {
 
-		throw std::runtime_error("AudioSystem is not initialized.");
+		throw std::runtime_error("AudioSystemは初期化されていません。");
 
 	}
 
@@ -863,7 +765,7 @@ AudioBufferHandle AudioSystem::LoadBuffer(
 	const size_t byteCount = preparedAudio->samples.size() * sizeof(ma_int16);
 	if (byteCount > static_cast<size_t>(std::numeric_limits<ALsizei>::max())) {
 
-		throw std::runtime_error("Decoded audio exceeds the OpenAL buffer size.");
+		throw std::runtime_error("復号した音声がOpenALのバッファ容量を超えています。");
 
 	}
 
@@ -874,24 +776,18 @@ AudioBufferHandle AudioSystem::LoadBuffer(
 
 	try {
 
-			alBufferData(
-				bufferId,
-				GetOpenAlFormat(preparedAudio->channelCount),
-				preparedAudio->samples.data(),
-				static_cast<ALsizei>(byteCount),
-				static_cast<ALsizei>(preparedAudio->sampleRate));
+		alBufferData(bufferId, GetOpenAlFormat(preparedAudio->channelCount), preparedAudio->samples.data(),
+		             static_cast<ALsizei>(byteCount), static_cast<ALsizei>(preparedAudio->sampleRate));
 		ThrowIfOpenAlError("alBufferData");
 
-	}
-	catch (...) {
+	} catch (...) {
 
 		alDeleteBuffers(1, &bufferId);
 		throw;
 
 	}
 
-	const AudioBufferHandle bufferHandle =
-		m_implementation->nextBufferHandle++;
+	const AudioBufferHandle bufferHandle = m_implementation->nextBufferHandle++;
 	m_implementation->buffers.emplace(bufferHandle, bufferId);
 	return bufferHandle;
 
@@ -903,8 +799,7 @@ AudioBufferHandle AudioSystem::LoadBuffer(
 /// <param name="bufferHandle">対象Audio BufferのHandle</param>
 void AudioSystem::DestroyBuffer(AudioBufferHandle bufferHandle) {
 
-	for (auto iterator = m_implementation->sources.begin();
-		iterator != m_implementation->sources.end();) {
+	for (auto iterator = m_implementation->sources.begin(); iterator != m_implementation->sources.end();) {
 
 		if (iterator->second.bufferHandle != bufferHandle) {
 
@@ -936,9 +831,7 @@ void AudioSystem::DestroyBuffer(AudioBufferHandle bufferHandle) {
 /// <param name="bufferHandle">対象Audio BufferのHandle</param>
 /// <param name="settings">CreateSourceへ適用する設定Data</param>
 /// <returns>生成したSourceを返す。</returns>
-AudioSourceHandle AudioSystem::CreateSource(
-	AudioBufferHandle bufferHandle,
-	const AudioSourceSettings& settings) {
+AudioSourceHandle AudioSystem::CreateSource(AudioBufferHandle bufferHandle, const AudioSourceSettings &settings) {
 
 	const ALuint bufferId = m_implementation->GetBufferId(bufferHandle);
 
@@ -953,16 +846,14 @@ AudioSourceHandle AudioSystem::CreateSource(
 		ApplySourceSettings(sourceId, settings, settings.loop);
 		ThrowIfOpenAlError("OpenAL source setup");
 
-	}
-	catch (...) {
+	} catch (...) {
 
 		alDeleteSources(1, &sourceId);
 		throw;
 
 	}
 
-	const AudioSourceHandle sourceHandle =
-		m_implementation->nextSourceHandle++;
+	const AudioSourceHandle sourceHandle = m_implementation->nextSourceHandle++;
 	Implementation::SourceRecord source;
 	source.sourceId = sourceId;
 	source.bufferHandle = bufferHandle;
@@ -996,8 +887,7 @@ void AudioSystem::DestroySource(AudioSourceHandle sourceHandle) {
 void AudioSystem::Play(AudioSourceHandle sourceHandle) {
 
 	ClearOpenAlError();
-	Implementation::SourceRecord& source =
-		m_implementation->GetSource(sourceHandle);
+	Implementation::SourceRecord &source = m_implementation->GetSource(sourceHandle);
 	alSourcePlay(source.sourceId);
 	if (ClearOpenAlError()) {
 
@@ -1014,8 +904,7 @@ void AudioSystem::Play(AudioSourceHandle sourceHandle) {
 void AudioSystem::Pause(AudioSourceHandle sourceHandle) {
 
 	ClearOpenAlError();
-	Implementation::SourceRecord& source =
-		m_implementation->GetSource(sourceHandle);
+	Implementation::SourceRecord &source = m_implementation->GetSource(sourceHandle);
 	alSourcePause(source.sourceId);
 	if (ClearOpenAlError()) {
 
@@ -1032,8 +921,7 @@ void AudioSystem::Pause(AudioSourceHandle sourceHandle) {
 void AudioSystem::Stop(AudioSourceHandle sourceHandle) {
 
 	ClearOpenAlError();
-	Implementation::SourceRecord& source =
-		m_implementation->GetSource(sourceHandle);
+	Implementation::SourceRecord &source = m_implementation->GetSource(sourceHandle);
 	alSourceStop(source.sourceId);
 	if (ClearOpenAlError()) {
 
@@ -1048,7 +936,7 @@ void AudioSystem::Stop(AudioSourceHandle sourceHandle) {
 /// </summary>
 /// <param name="sourceHandle">対象Audio SourceのHandle</param>
 /// <returns>条件を満たす場合はtrueを返す。</returns>
-bool AudioSystem::IsPlaying(AudioSourceHandle sourceHandle) const{
+bool AudioSystem::IsPlaying(AudioSourceHandle sourceHandle) const {
 
 	return GetPlaybackState(sourceHandle) == AudioPlaybackState::Playing;
 
@@ -1059,12 +947,10 @@ bool AudioSystem::IsPlaying(AudioSourceHandle sourceHandle) const{
 /// </summary>
 /// <param name="sourceHandle">対象Audio SourceのHandle</param>
 /// <returns>取得したPlaybackStateを返す。</returns>
-AudioPlaybackState AudioSystem::GetPlaybackState(
-	AudioSourceHandle sourceHandle) const{
+AudioPlaybackState AudioSystem::GetPlaybackState(AudioSourceHandle sourceHandle) const {
 
 	ClearOpenAlError();
-	const Implementation::SourceRecord& source =
-		m_implementation->GetSource(sourceHandle);
+	const Implementation::SourceRecord &source = m_implementation->GetSource(sourceHandle);
 	ALint sourceState = AL_STOPPED;
 	alGetSourcei(source.sourceId, AL_SOURCE_STATE, &sourceState);
 	if (ClearOpenAlError()) {
@@ -1097,8 +983,7 @@ AudioPlaybackState AudioSystem::GetPlaybackState(
 void AudioSystem::SetLoop(AudioSourceHandle sourceHandle, bool loop) {
 
 	ClearOpenAlError();
-	Implementation::SourceRecord& source =
-		m_implementation->GetSource(sourceHandle);
+	Implementation::SourceRecord &source = m_implementation->GetSource(sourceHandle);
 	alSourcei(source.sourceId, AL_LOOPING, loop ? AL_TRUE : AL_FALSE);
 	if (ClearOpenAlError()) {
 
@@ -1149,20 +1034,12 @@ void AudioSystem::SetPitch(AudioSourceHandle sourceHandle, float pitch) {
 /// </summary>
 /// <param name="sourceHandle">対象Audio SourceのHandle</param>
 /// <param name="position">対象のPosition</param>
-void AudioSystem::SetSourcePosition(
-	AudioSourceHandle sourceHandle,
-	const DirectX::XMFLOAT3& position) {
+void AudioSystem::SetSourcePosition(AudioSourceHandle sourceHandle, const DirectX::XMFLOAT3 &position) {
 
 	ClearOpenAlError();
 	const ALuint sourceId = m_implementation->GetSource(sourceHandle).sourceId;
-	const DirectX::XMFLOAT3 openAlPosition =
-		ConvertToOpenAlCoordinates(position);
-	alSource3f(
-		sourceId,
-		AL_POSITION,
-		openAlPosition.x,
-		openAlPosition.y,
-		openAlPosition.z);
+	const DirectX::XMFLOAT3 openAlPosition = ConvertToOpenAlCoordinates(position);
+	alSource3f(sourceId, AL_POSITION, openAlPosition.x, openAlPosition.y, openAlPosition.z);
 	if (ClearOpenAlError()) {
 
 		m_implementation->RequestDefaultDeviceRecovery();
@@ -1176,20 +1053,12 @@ void AudioSystem::SetSourcePosition(
 /// </summary>
 /// <param name="sourceHandle">対象Audio SourceのHandle</param>
 /// <param name="velocity">PhysicsまたはAudioへ適用する速度</param>
-void AudioSystem::SetSourceVelocity(
-	AudioSourceHandle sourceHandle,
-	const DirectX::XMFLOAT3& velocity) {
+void AudioSystem::SetSourceVelocity(AudioSourceHandle sourceHandle, const DirectX::XMFLOAT3 &velocity) {
 
 	ClearOpenAlError();
 	const ALuint sourceId = m_implementation->GetSource(sourceHandle).sourceId;
-	const DirectX::XMFLOAT3 openAlVelocity =
-		ConvertToOpenAlCoordinates(velocity);
-	alSource3f(
-		sourceId,
-		AL_VELOCITY,
-		openAlVelocity.x,
-		openAlVelocity.y,
-		openAlVelocity.z);
+	const DirectX::XMFLOAT3 openAlVelocity = ConvertToOpenAlCoordinates(velocity);
+	alSource3f(sourceId, AL_VELOCITY, openAlVelocity.x, openAlVelocity.y, openAlVelocity.z);
 	if (ClearOpenAlError()) {
 
 		m_implementation->RequestDefaultDeviceRecovery();
@@ -1205,39 +1074,19 @@ void AudioSystem::SetSourceVelocity(
 /// <param name="forward">CameraまたはListenerの前方向Vector</param>
 /// <param name="up">CameraまたはListenerの上方向Vector</param>
 /// <param name="velocity">PhysicsまたはAudioへ適用する速度</param>
-void AudioSystem::SetListener(
-	const DirectX::XMFLOAT3& position,
-	const DirectX::XMFLOAT3& forward,
-	const DirectX::XMFLOAT3& up,
-	const DirectX::XMFLOAT3& velocity) {
+void AudioSystem::SetListener(const DirectX::XMFLOAT3 &position, const DirectX::XMFLOAT3 &forward,
+                              const DirectX::XMFLOAT3 &up, const DirectX::XMFLOAT3 &velocity) {
 
-	const DirectX::XMFLOAT3 openAlPosition =
-		ConvertToOpenAlCoordinates(position);
-	const DirectX::XMFLOAT3 openAlForward =
-		ConvertToOpenAlCoordinates(forward);
+	const DirectX::XMFLOAT3 openAlPosition = ConvertToOpenAlCoordinates(position);
+	const DirectX::XMFLOAT3 openAlForward = ConvertToOpenAlCoordinates(forward);
 	const DirectX::XMFLOAT3 openAlUp = ConvertToOpenAlCoordinates(up);
-	const DirectX::XMFLOAT3 openAlVelocity =
-		ConvertToOpenAlCoordinates(velocity);
-	const ALfloat orientation[] = {
-		openAlForward.x,
-		openAlForward.y,
-		openAlForward.z,
-		openAlUp.x,
-		openAlUp.y,
-		openAlUp.z
-	};
+	const DirectX::XMFLOAT3 openAlVelocity = ConvertToOpenAlCoordinates(velocity);
+	const ALfloat orientation[] = {openAlForward.x, openAlForward.y, openAlForward.z,
+	                               openAlUp.x,      openAlUp.y,      openAlUp.z};
 
 	ClearOpenAlError();
-	alListener3f(
-		AL_POSITION,
-		openAlPosition.x,
-		openAlPosition.y,
-		openAlPosition.z);
-	alListener3f(
-		AL_VELOCITY,
-		openAlVelocity.x,
-		openAlVelocity.y,
-		openAlVelocity.z);
+	alListener3f(AL_POSITION, openAlPosition.x, openAlPosition.y, openAlPosition.z);
+	alListener3f(AL_VELOCITY, openAlVelocity.x, openAlVelocity.y, openAlVelocity.z);
 	alListenerfv(AL_ORIENTATION, orientation);
 	if (ClearOpenAlError()) {
 

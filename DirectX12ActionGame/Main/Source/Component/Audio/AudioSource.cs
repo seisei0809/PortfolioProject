@@ -35,6 +35,11 @@ public sealed class AudioSource : Component {
     [SerializeField]
     private float gain = 1.0f;
     /// <summary>
+    /// 音量を合成する再生グループを保持する。
+    /// </summary>
+    [SerializeField]
+    private AudioBus bus = AudioBus.Effects;
+    /// <summary>
     /// Pitchを保持する。
     /// </summary>
     [SerializeField]
@@ -74,9 +79,10 @@ public sealed class AudioSource : Component {
     /// </summary>
     public override void Start() {
 
+        Context.Audio.Changed += RefreshGain;
         if (string.IsNullOrWhiteSpace(clip)) {
 
-            throw new InvalidDataException("AudioSource needs a clip asset path.");
+            throw new InvalidDataException("AudioSourceには音声アセットのパスが必要です。");
 
         }
 
@@ -151,6 +157,7 @@ public sealed class AudioSource : Component {
     /// </summary>
     public override void OnDestroy() {
 
+        Context.Audio.Changed -= RefreshGain;
         // 二重解放を避けながら、所有しているResourceを安全に破棄する。
         _nativeSource?.Dispose();
         _nativeSource = null;
@@ -186,15 +193,23 @@ public sealed class AudioSource : Component {
     }
 
     /// <summary>
-    /// Native Dataを生成する。
+    /// 共通音量の変更を再生中のSourceへ即時反映する。
     /// </summary>
-    /// <param name = "playOnStart">Native Source生成直後に再生する場合はtrue</param>
-    /// <returns>現在状態が条件を満たす場合はtrueを返す。</returns>
+    private void RefreshGain() {
+
+        _nativeSource?.SetData(CreateNativeData());
+
+    }
+    /// <summary>
+    /// Sourceの再生設定へ共通音量を合成してNativeへ渡す。
+    /// </summary>
+    /// <param name="playOnStart">生成直後に再生するか</param>
+    /// <returns>NativeのSource設定</returns>
     private CoreAudioSourceData CreateNativeData(bool playOnStart = false) {
 
         CoreAudioSourceData data = new() {
 
-            gain = gain,
+            gain = Context.Audio.ResolveGain(bus, gain),
             pitch = pitch,
             referenceDistance = referenceDistance,
             maximumDistance = maximumDistance,

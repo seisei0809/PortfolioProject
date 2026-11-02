@@ -1,0 +1,6 @@
+{
+  "turnSpeed": 360,
+  "attackTurnSpeed": 720,
+  "stopDistance": 3.2,
+  "walkClipSpeed": 1.3
+}

@@ -6,9 +6,7 @@
 namespace {
 
 // Asset Pack Magicを保持する。
-constexpr std::array<char, 8> AssetPackMagic = {
-	'S', '3', 'D', 'P', 'A', 'C', 'K', '\0'
-};
+constexpr std::array<char, 8> AssetPackMagic = {'S', '3', 'D', 'P', 'A', 'C', 'K', '\0'};
 // Asset Pack Versionを保持する。
 constexpr std::uint32_t AssetPackVersion = 1;
 // Legacy Path Separatorを保持する。
@@ -21,16 +19,12 @@ constexpr std::wstring_view LegacyPathSeparator = L"__S3DSEP__";
 /// <param name="cursor">AssetPack Byte列内の現在読取Offset</param>
 /// <param name="fieldName">対象を識別するfield名</param>
 /// <returns>読み取ったValueを返す。</returns>
-template<typename ValueType>
-ValueType ReadValue(
-	const std::vector<std::uint8_t>& bytes,
-	std::size_t& cursor,
-	const char* fieldName) {
+template <typename ValueType>
+ValueType ReadValue(const std::vector<std::uint8_t> &bytes, std::size_t &cursor, const char *fieldName) {
 
 	if (cursor > bytes.size() || bytes.size() - cursor < sizeof(ValueType)) {
 
-		throw std::runtime_error(
-			std::string("AssetPack is truncated while reading ") + fieldName + ".");
+		throw std::runtime_error(std::string("アセットパックが読み込み途中で途切れています。読み込み対象: ") + fieldName + ".");
 
 	}
 
@@ -59,67 +53,60 @@ std::string DecodeLegacyLogicalPath(std::wstring logicalPath) {
 
 }
 
-}
+} // namespace
 
 // Asset Packを保持する。
-const AssetPack* AssetStore::s_assetPack = nullptr;
+const AssetPack *AssetStore::s_assetPack = nullptr;
 
 /// <summary>
 /// 対象を読み込む。
 /// </summary>
 /// <param name="path">対象ResourceのPath</param>
-void AssetPack::Load(const std::filesystem::path& path) {
+void AssetPack::Load(const std::filesystem::path &path) {
 
 	std::ifstream file(path, std::ios::binary | std::ios::ate);
 	if (!file) {
 
-		throw std::runtime_error("Failed to open AssetPack: " + CoreUtilities::PathToUtf8(path));
+		throw std::runtime_error("アセットパックを開けませんでした: " + CoreUtilities::PathToUtf8(path));
 
 	}
 
 	const std::streamsize fileSize = file.tellg();
 	if (fileSize <= 0) {
 
-		throw std::runtime_error("AssetPack is empty: " + CoreUtilities::PathToUtf8(path));
+		throw std::runtime_error("アセットパックが空です: " + CoreUtilities::PathToUtf8(path));
 
 	}
 
 	m_data.resize(static_cast<std::size_t>(fileSize));
 	file.seekg(0, std::ios::beg);
-	if (!file.read(reinterpret_cast<char*>(m_data.data()), fileSize)) {
+	if (!file.read(reinterpret_cast<char *>(m_data.data()), fileSize)) {
 
-		throw std::runtime_error("Failed to read AssetPack: " + CoreUtilities::PathToUtf8(path));
+		throw std::runtime_error("アセットパックの読み取りに失敗しました: " + CoreUtilities::PathToUtf8(path));
 
 	}
 
 	m_entries.clear();
 
 	const bool currentFormat =
-		m_data.size() >= AssetPackMagic.size() &&
-		std::equal(
-			AssetPackMagic.begin(),
-			AssetPackMagic.end(),
-			reinterpret_cast<const char*>(m_data.data()));
+	    m_data.size() >= AssetPackMagic.size() &&
+	    std::equal(AssetPackMagic.begin(), AssetPackMagic.end(), reinterpret_cast<const char *>(m_data.data()));
 	if (!currentFormat) {
 
 		std::size_t cursor = 0;
 		while (cursor < m_data.size()) {
 
-			const std::uint32_t nameLength = ReadValue<std::uint32_t>(
-				m_data,
-				cursor,
-				"legacy file name length");
+			const std::uint32_t nameLength = ReadValue<std::uint32_t>(m_data, cursor, "legacy file name length");
 			if (nameLength == 0) {
 
-				throw std::runtime_error("Legacy AssetPack contains an empty file name.");
+				throw std::runtime_error("旧形式のアセットパックに空のファイル名があります。");
 
 			}
 
-			const std::size_t nameByteSize =
-				static_cast<std::size_t>(nameLength) * sizeof(wchar_t);
+			const std::size_t nameByteSize = static_cast<std::size_t>(nameLength) * sizeof(wchar_t);
 			if (cursor > m_data.size() || m_data.size() - cursor < nameByteSize) {
 
-				throw std::runtime_error("Legacy AssetPack is truncated while reading a file name.");
+				throw std::runtime_error("旧形式のアセットパックがファイル名の読み込み途中で途切れています。");
 
 			}
 
@@ -127,22 +114,17 @@ void AssetPack::Load(const std::filesystem::path& path) {
 			std::memcpy(encodedName.data(), m_data.data() + cursor, nameByteSize);
 			cursor += nameByteSize;
 
-			const std::uint32_t dataSize = ReadValue<std::uint32_t>(
-				m_data,
-				cursor,
-				"legacy data size");
+			const std::uint32_t dataSize = ReadValue<std::uint32_t>(m_data, cursor, "legacy data size");
 			if (cursor > m_data.size() || m_data.size() - cursor < dataSize) {
 
-				throw std::runtime_error("Legacy AssetPack is truncated while reading asset data.");
+				throw std::runtime_error("旧形式のアセットパックがアセットの読み込み途中で途切れています。");
 
 			}
 
-			const std::string logicalPath = NormalizeLogicalPath(
-				DecodeLegacyLogicalPath(std::move(encodedName)));
-			if (!m_entries.emplace(logicalPath, Entry{ cursor, dataSize }).second) {
+			const std::string logicalPath = NormalizeLogicalPath(DecodeLegacyLogicalPath(std::move(encodedName)));
+			if (!m_entries.emplace(logicalPath, Entry{cursor, dataSize}).second) {
 
-				throw std::runtime_error(
-					"Legacy AssetPack contains a duplicate logical path: " + logicalPath);
+				throw std::runtime_error("旧形式のアセットパックの論理パスが重複しています: " + logicalPath);
 
 			}
 			cursor += dataSize;
@@ -157,7 +139,7 @@ void AssetPack::Load(const std::filesystem::path& path) {
 	const std::uint32_t version = ReadValue<std::uint32_t>(m_data, cursor, "version");
 	if (version != AssetPackVersion) {
 
-		throw std::runtime_error("AssetPack version is unsupported.");
+		throw std::runtime_error("アセットパックのバージョンに対応していません。");
 
 	}
 
@@ -170,25 +152,22 @@ void AssetPack::Load(const std::filesystem::path& path) {
 		const std::uint64_t size = ReadValue<std::uint64_t>(m_data, cursor, "asset size");
 		if (pathLength == 0 || cursor > m_data.size() || m_data.size() - cursor < pathLength) {
 
-			throw std::runtime_error("AssetPack contains an invalid logical path.");
+			throw std::runtime_error("アセットパックに不正な論理パスがあります。");
 
 		}
 
-		const std::string logicalPath(
-			reinterpret_cast<const char*>(m_data.data() + cursor),
-			pathLength);
+		const std::string logicalPath(reinterpret_cast<const char *>(m_data.data() + cursor), pathLength);
 		cursor += pathLength;
 		if (offset > m_data.size() || size > m_data.size() - offset) {
 
-			throw std::runtime_error("AssetPack contains an out-of-range asset entry.");
+			throw std::runtime_error("アセットパックに範囲外のデータを参照する項目があります。");
 
 		}
 
 		const std::string normalizedPath = NormalizeLogicalPath(logicalPath);
-		if (!m_entries.emplace(normalizedPath, Entry{ offset, size }).second) {
+		if (!m_entries.emplace(normalizedPath, Entry{offset, size}).second) {
 
-			throw std::runtime_error(
-				"AssetPack contains a duplicate logical path: " + logicalPath);
+			throw std::runtime_error("アセットパックの論理パスが重複しています: " + logicalPath);
 
 		}
 
@@ -201,7 +180,7 @@ void AssetPack::Load(const std::filesystem::path& path) {
 /// </summary>
 /// <param name="logicalPath">AssetPack内で参照する正規化対象Logical Path</param>
 /// <returns>条件を満たす場合はtrueを返す。</returns>
-bool AssetPack::Contains(std::string_view logicalPath) const{
+bool AssetPack::Contains(std::string_view logicalPath) const {
 
 	return m_entries.contains(NormalizeLogicalPath(logicalPath));
 
@@ -212,20 +191,17 @@ bool AssetPack::Contains(std::string_view logicalPath) const{
 /// </summary>
 /// <param name="logicalPath">AssetPack内で参照する正規化対象Logical Path</param>
 /// <returns>AssetPack内部Dataを参照するAssetViewを返す。</returns>
-AssetView AssetPack::Read(std::string_view logicalPath) const{
+AssetView AssetPack::Read(std::string_view logicalPath) const {
 
 	const std::string normalizedPath = NormalizeLogicalPath(logicalPath);
 	const auto iterator = m_entries.find(normalizedPath);
 	if (iterator == m_entries.end()) {
 
-		throw AssetNotFoundError("Asset was not found in AssetPack: " + normalizedPath);
+		throw AssetNotFoundError("アセットパックにアセットが見つかりません: " + normalizedPath);
 
 	}
 
-	return {
-		m_data.data() + iterator->second.offset,
-		static_cast<std::size_t>(iterator->second.size)
-	};
+	return {m_data.data() + iterator->second.offset, static_cast<std::size_t>(iterator->second.size)};
 
 }
 
@@ -235,9 +211,7 @@ AssetView AssetPack::Read(std::string_view logicalPath) const{
 /// <param name="logicalDirectory">AssetPack内の基準Logical Directory</param>
 /// <param name="fileName">読込対象File名</param>
 /// <returns>検索したFileを返す。</returns>
-std::optional<std::string> AssetPack::FindFile(
-	std::string_view logicalDirectory,
-	std::string_view fileName) const{
+std::optional<std::string> AssetPack::FindFile(std::string_view logicalDirectory, std::string_view fileName) const {
 
 	std::string directory = NormalizeLogicalPath(logicalDirectory);
 	if (!directory.ends_with('/')) {
@@ -246,10 +220,10 @@ std::optional<std::string> AssetPack::FindFile(
 
 	}
 	const std::string normalizedFileName = NormalizeLogicalPath(fileName);
-	for (const auto& entry : m_entries) {
+	for (const auto &entry : m_entries) {
 
 		if (entry.first.starts_with(directory) &&
-			std::filesystem::path(entry.first).filename().generic_string() == normalizedFileName) {
+		    std::filesystem::path(entry.first).filename().generic_string() == normalizedFileName) {
 
 			return entry.first;
 
@@ -257,6 +231,39 @@ std::optional<std::string> AssetPack::FindFile(
 
 	}
 	return std::nullopt;
+
+}
+
+/// <summary>
+/// 指定フォルダ以下のPack内Pathを、名前順で取得する。
+/// </summary>
+/// <param name="directory">基準フォルダ。空ならPack全体</param>
+/// <returns>下位フォルダを含む正規化Path一覧</returns>
+std::vector<std::string> AssetPack::ListFiles(std::string_view directory) const {
+
+	std::string prefix = directory.empty() || directory == "." ? std::string{} : NormalizeLogicalPath(directory);
+	if (prefix == ".." || prefix.find(':') != std::string::npos || prefix.find('\0') != std::string::npos) {
+
+		throw std::invalid_argument("アセットのディレクトリが不正です。");
+
+	}
+	if (!prefix.empty() && prefix.back() != '/') {
+
+		prefix.push_back('/');
+
+	}
+	std::vector<std::string> paths;
+	for (const auto &[path, entry] : m_entries) {
+
+		if (path.starts_with(prefix)) {
+
+			paths.push_back(path);
+
+		}
+
+	}
+	std::sort(paths.begin(), paths.end());
+	return paths;
 
 }
 
@@ -272,8 +279,7 @@ std::string AssetPack::NormalizeLogicalPath(std::string_view logicalPath) {
 	for (const char character : logicalPath) {
 
 		const char separatorNormalized = character == '\\' ? '/' : character;
-		normalized.push_back(static_cast<char>(std::tolower(
-			static_cast<unsigned char>(separatorNormalized))));
+		normalized.push_back(static_cast<char>(std::tolower(static_cast<unsigned char>(separatorNormalized))));
 
 	}
 	while (normalized.starts_with("./")) {
@@ -283,7 +289,7 @@ std::string AssetPack::NormalizeLogicalPath(std::string_view logicalPath) {
 	}
 	if (normalized.empty() || normalized.front() == '/' || normalized.find("../") != std::string::npos) {
 
-		throw std::invalid_argument("Asset logical path is invalid.");
+		throw std::invalid_argument("アセットの論理パスが不正です。");
 
 	}
 
@@ -295,11 +301,11 @@ std::string AssetPack::NormalizeLogicalPath(std::string_view logicalPath) {
 /// 読み込み済みAssetPackをAssetStoreの現在Sourceとして接続する。
 /// </summary>
 /// <param name="assetPack">読込済みAssetPack</param>
-void AssetStore::Attach(const AssetPack& assetPack) {
+void AssetStore::Attach(const AssetPack &assetPack) {
 
 	if (s_assetPack != nullptr) {
 
-		throw std::runtime_error("Only one AssetPack can be attached at a time.");
+		throw std::runtime_error("同時に接続できるアセットパックは一つだけです。");
 
 	}
 	s_assetPack = &assetPack;
@@ -310,7 +316,7 @@ void AssetStore::Attach(const AssetPack& assetPack) {
 /// AssetStoreから指定AssetPackの参照を外し、無効なGlobal参照を残さない。
 /// </summary>
 /// <param name="assetPack">読込済みAssetPack</param>
-void AssetStore::Detach(const AssetPack& assetPack) {
+void AssetStore::Detach(const AssetPack &assetPack) {
 
 	if (s_assetPack == &assetPack) {
 
@@ -325,7 +331,7 @@ void AssetStore::Detach(const AssetPack& assetPack) {
 /// </summary>
 /// <param name="logicalPath">AssetPack内で参照する正規化対象Logical Path</param>
 /// <returns>条件を満たす場合はtrueを返す。</returns>
-bool AssetStore::Contains(const std::filesystem::path& logicalPath) {
+bool AssetStore::Contains(const std::filesystem::path &logicalPath) {
 
 	return s_assetPack != nullptr && s_assetPack->Contains(logicalPath.generic_string());
 
@@ -336,11 +342,11 @@ bool AssetStore::Contains(const std::filesystem::path& logicalPath) {
 /// </summary>
 /// <param name="logicalPath">AssetPack内で参照する正規化対象Logical Path</param>
 /// <returns>AssetPack内部Dataを参照するAssetViewを返す。</returns>
-AssetView AssetStore::Read(const std::filesystem::path& logicalPath) {
+AssetView AssetStore::Read(const std::filesystem::path &logicalPath) {
 
 	if (s_assetPack == nullptr) {
 
-		throw std::runtime_error("AssetPack is not attached.");
+		throw std::runtime_error("アセットパックが接続されていません。");
 
 	}
 	return s_assetPack->Read(logicalPath.generic_string());
@@ -353,21 +359,17 @@ AssetView AssetStore::Read(const std::filesystem::path& logicalPath) {
 /// <param name="logicalDirectory">AssetPack内の基準Logical Directory</param>
 /// <param name="fileName">読込対象File名</param>
 /// <returns>検索したFileを返す。</returns>
-std::optional<std::filesystem::path> AssetStore::FindFile(
-	const std::filesystem::path& logicalDirectory,
-	const std::filesystem::path& fileName) {
+std::optional<std::filesystem::path> AssetStore::FindFile(const std::filesystem::path &logicalDirectory,
+                                                          const std::filesystem::path &fileName) {
 
 	if (s_assetPack == nullptr) {
 
-		throw std::runtime_error("AssetPack is not attached.");
+		throw std::runtime_error("アセットパックが接続されていません。");
 
 	}
-	const std::optional<std::string> path = s_assetPack->FindFile(
-		logicalDirectory.generic_string(),
-		fileName.filename().generic_string());
-	return path.has_value()
-		? std::optional<std::filesystem::path>(*path)
-		: std::nullopt;
+	const std::optional<std::string> path =
+	    s_assetPack->FindFile(logicalDirectory.generic_string(), fileName.filename().generic_string());
+	return path.has_value() ? std::optional<std::filesystem::path>(*path) : std::nullopt;
 
 }
 
@@ -376,8 +378,7 @@ std::optional<std::filesystem::path> AssetStore::FindFile(
 /// </summary>
 /// <param name="logicalPath">AssetPack内で参照する正規化対象Logical Path</param>
 /// <returns>読み取ったBinaryを返す。</returns>
-std::vector<std::uint8_t> AssetStore::ReadBinary(
-	const std::filesystem::path& logicalPath) {
+std::vector<std::uint8_t> AssetStore::ReadBinary(const std::filesystem::path &logicalPath) {
 
 	const AssetView asset = Read(logicalPath);
 	return std::vector<std::uint8_t>(asset.data, asset.data + asset.size);
@@ -389,11 +390,9 @@ std::vector<std::uint8_t> AssetStore::ReadBinary(
 /// </summary>
 /// <param name="logicalPath">AssetPack内で参照する正規化対象Logical Path</param>
 /// <returns>読み取ったTextを返す。</returns>
-std::string AssetStore::ReadText(const std::filesystem::path& logicalPath) {
+std::string AssetStore::ReadText(const std::filesystem::path &logicalPath) {
 
 	const AssetView asset = Read(logicalPath);
-	return std::string(
-		reinterpret_cast<const char*>(asset.data),
-		asset.size);
+	return std::string(reinterpret_cast<const char *>(asset.data), asset.size);
 
 }

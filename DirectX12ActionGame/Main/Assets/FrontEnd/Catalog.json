@@ -1,0 +1,48 @@
+{
+  "title": "ECREVIA",
+  "previewScene": "Scenes/BattlePreview.scene.json",
+  "playerProfile": "Characters/Player.profile.json",
+  "stages": [
+    {
+      "id": "tutorial",
+      "name": "チュートリアル",
+      "kind": "tutorial",
+      "scene": "Scenes/Tutorial.scene.json",
+      "difficulty": "C",
+      "preview": "tutorial",
+      "music": ""
+    },
+    {
+      "id": "forest",
+      "name": "森林",
+      "scene": "Scenes/Boss/Orc/OrcBattle.scene.json",
+      "difficulty": "B",
+      "preview": "forest",
+      "music": "orc_battle"
+    },
+    {
+      "id": "stage-2",
+      "name": "ComingSoon...",
+      "scene": "",
+      "difficulty": "C",
+      "preview": "",
+      "music": ""
+    },
+    {
+      "id": "stage-3",
+      "name": "ComingSoon...",
+      "scene": "",
+      "difficulty": "C",
+      "preview": "",
+      "music": ""
+    }
+  ],
+  "elementPanel": {
+    "rowIndent": 10,
+    "dotSelectedSize": 18,
+    "unselectedAlpha": 0.5,
+    "underlineAlpha": 0.9,
+    "revealSeconds": 0.15,
+    "revealRise": 8
+  }
+}

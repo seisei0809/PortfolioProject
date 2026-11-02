@@ -28,7 +28,7 @@ internal unsafe sealed class NativeSprite : IDisposable {
     /// <param name = "handle">対象Native ResourceのHandle</param>
     internal NativeSprite(void* handle) {
 
-        _handle = handle != null ? handle : throw new ArgumentException("Sprite handle must not be null.", nameof(handle));
+        _handle = handle != null ? handle : throw new ArgumentException("Spriteのハンドルにはnullを指定できません。", nameof(handle));
 
     }
     /// <summary>
@@ -49,7 +49,7 @@ internal unsafe sealed class NativeSprite : IDisposable {
 
         get {
 
-            ObjectDisposedException.ThrowIf(_handle == null, this);
+            ArgumentValidation.NotDisposed(_handle == null, this);
             return _handle;
 
         }

@@ -1,0 +1,8 @@
+{
+  "material": "Materials/TimeStopGrid.material.json",
+  "radius": 12,
+  "projectionHeightAbove": 4,
+  "projectionDepthBelow": 2,
+  "expandSeconds": 0.25,
+  "fadeSeconds": 0.2
+}

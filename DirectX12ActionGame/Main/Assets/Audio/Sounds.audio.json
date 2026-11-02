@@ -1,0 +1,380 @@
+{
+  "menu": {
+    "path": "Audio/BGM/menu.mp3",
+    "voices": 1,
+    "loop": true,
+    "music": true,
+    "gain": 1.0
+  },
+  "orc_battle": {
+    "path": "Audio/BGM/orc_battle.mp3",
+    "voices": 1,
+    "loop": true,
+    "music": true,
+    "gain": 1.0
+  },
+  "player_down": {
+    "path": "Audio/BGM/player_down.mp3",
+    "voices": 1,
+    "loop": true,
+    "music": true,
+    "gain": 1.0
+  },
+  "ui_select": {
+    "path": "Audio/SE/UI/ui_select.mp3",
+    "voices": 4,
+    "loop": false,
+    "music": false,
+    "gain": 1.0
+  },
+  "ui_confirm": {
+    "path": "Audio/SE/UI/ui_confirm.mp3",
+    "voices": 4,
+    "loop": false,
+    "music": false,
+    "gain": 1.0
+  },
+  "ui_cancel": {
+    "path": "Audio/SE/UI/ui_cancel.mp3",
+    "voices": 4,
+    "loop": false,
+    "music": false,
+    "gain": 1.0
+  },
+  "damage": {
+    "path": "Audio/SE/Character/damage.mp3",
+    "voices": 1,
+    "loop": false,
+    "music": false,
+    "gain": 1.0,
+    "minimumInterval": 0.1,
+    "spatial": true
+  },
+  "player_damage": {
+    "path": "Audio/SE/Character/damage.mp3",
+    "voices": 1,
+    "loop": false,
+    "music": false,
+    "gain": 1.0,
+    "minimumInterval": 0.1,
+    "spatial": false
+  },
+  "player_step_floor": {
+    "path": "Audio/SE/Character/Player/player_step_floor.mp3",
+    "voices": 4,
+    "loop": false,
+    "music": false,
+    "gain": 1.0,
+    "spatial": false
+  },
+  "player_step_soil": {
+    "path": "Audio/SE/Character/Player/player_step_soil.mp3",
+    "voices": 4,
+    "loop": false,
+    "music": false,
+    "gain": 1.0,
+    "spatial": false
+  },
+  "player_dodge": {
+    "path": "Audio/SE/Character/Player/player_dodge.mp3",
+    "voices": 4,
+    "loop": false,
+    "music": false,
+    "gain": 1.0,
+    "spatial": false
+  },
+  "player_double_jump": {
+    "path": "Audio/SE/Character/Player/player_double_jump.mp3",
+    "voices": 4,
+    "loop": false,
+    "music": false,
+    "gain": 1.0,
+    "spatial": false
+  },
+  "player_lock": {
+    "path": "Audio/SE/Character/Player/player_lock.mp3",
+    "voices": 4,
+    "loop": false,
+    "music": false,
+    "gain": 1.0
+  },
+  "fairy_shot": {
+    "path": "Audio/SE/Character/Player/fairy_shot.mp3",
+    "voices": 4,
+    "loop": false,
+    "music": false,
+    "gain": 1.0,
+    "spatial": false
+  },
+  "heavy_charge_ready": {
+    "path": "Audio/SE/Character/Player/heavy_charge_ready.mp3",
+    "voices": 4,
+    "loop": false,
+    "music": false,
+    "gain": 1.0,
+    "spatial": false
+  },
+  "heavy_release": {
+    "path": "Audio/SE/Character/Player/heavy_release.mp3",
+    "voices": 4,
+    "loop": false,
+    "music": false,
+    "gain": 1.0,
+    "spatial": false
+  },
+  "just_dodge_start": {
+    "path": "Audio/SE/Character/Player/just_dodge_start.mp3",
+    "voices": 4,
+    "loop": false,
+    "music": false,
+    "gain": 1.0,
+    "spatial": false
+  },
+  "skill_light_start": {
+    "path": "Audio/SE/Character/Player/Skill/skill_light_start.mp3",
+    "voices": 4,
+    "loop": false,
+    "music": false,
+    "gain": 1.0,
+    "spatial": false
+  },
+  "skill_light_shot": {
+    "path": "Audio/SE/Character/Player/Skill/skill_light_shot.mp3",
+    "voices": 1,
+    "loop": false,
+    "music": false,
+    "gain": 1.0,
+    "spatial": false,
+    "minimumInterval": 0.1
+  },
+  "skill_blue_charge_loop": {
+    "path": "Audio/SE/Character/Player/Skill/skill_blue_charge_loop.mp3",
+    "voices": 2,
+    "loop": true,
+    "music": false,
+    "gain": 1.0,
+    "spatial": false
+  },
+  "skill_blue_hit": {
+    "path": "Audio/SE/Character/Player/Skill/skill_blue_hit.mp3",
+    "voices": 4,
+    "loop": false,
+    "music": false,
+    "gain": 1.0,
+    "spatial": true
+  },
+  "skill_blue_ready": {
+    "path": "Audio/SE/Character/Player/Skill/skill_blue_ready.mp3",
+    "voices": 4,
+    "loop": false,
+    "music": false,
+    "gain": 1.0,
+    "spatial": false
+  },
+  "skill_heat_start": {
+    "path": "Audio/SE/Character/Player/Skill/skill_heat_start.mp3",
+    "voices": 4,
+    "loop": false,
+    "music": false,
+    "gain": 1.0,
+    "spatial": false
+  },
+  "skill_heat_stack": {
+    "path": "Audio/SE/Character/Player/Skill/skill_heat_stack.mp3",
+    "voices": 4,
+    "loop": false,
+    "music": false,
+    "gain": 1.0,
+    "spatial": true
+  },
+  "skill_purple_loop": {
+    "path": "Audio/SE/Character/Player/Skill/skill_purple_loop.mp3",
+    "voices": 2,
+    "loop": true,
+    "music": false,
+    "gain": 1.0,
+    "spatial": true
+  },
+  "orc_step": {
+    "path": "Audio/SE/Character/Boss/Orc/orc_step.mp3",
+    "voices": 4,
+    "loop": false,
+    "music": false,
+    "gain": 1.0,
+    "spatial": true
+  },
+  "orc_jump": {
+    "path": "Audio/SE/Character/Boss/Orc/orc_jump.mp3",
+    "voices": 4,
+    "loop": false,
+    "music": false,
+    "gain": 1.0,
+    "spatial": true
+  },
+  "orc_land": {
+    "path": "Audio/SE/Character/Boss/Orc/orc_land.mp3",
+    "voices": 4,
+    "loop": false,
+    "music": false,
+    "gain": 1.0,
+    "spatial": true
+  },
+  "orc_axe_swing": {
+    "path": "Audio/SE/Character/Boss/Orc/orc_axe_swing.mp3",
+    "voices": 4,
+    "loop": false,
+    "music": false,
+    "gain": 1.0,
+    "spatial": true
+  },
+  "orc_ground_hit": {
+    "path": "Audio/SE/Character/Boss/Orc/orc_ground_hit.mp3",
+    "voices": 4,
+    "loop": false,
+    "music": false,
+    "gain": 1.0,
+    "spatial": true
+  },
+  "orc_roar": {
+    "path": "Audio/SE/Character/Boss/Orc/orc_roar.mp3",
+    "voices": 4,
+    "loop": false,
+    "music": false,
+    "gain": 1.0,
+    "spatial": true
+  },
+  "orc_shockwave": {
+    "path": "Audio/SE/Character/Boss/Orc/orc_shockwave.mp3",
+    "voices": 4,
+    "loop": false,
+    "music": false,
+    "gain": 1.0,
+    "spatial": true
+  },
+  "orc_rush_start": {
+    "path": "Audio/SE/Character/Boss/Orc/orc_rush_start.mp3",
+    "voices": 4,
+    "loop": false,
+    "music": false,
+    "gain": 1.0,
+    "spatial": true
+  },
+  "orc_fire": {
+    "path": "Audio/SE/Character/Boss/Orc/orc_fire.mp3",
+    "voices": 4,
+    "loop": false,
+    "music": false,
+    "gain": 1.0,
+    "spatial": true
+  },
+  "orc_ground_burst": {
+    "path": "Audio/SE/Character/Boss/Orc/orc_ground_burst.mp3",
+    "voices": 4,
+    "loop": false,
+    "music": false,
+    "gain": 1.0,
+    "spatial": true
+  },
+  "orc_flying_slash": {
+    "path": "Audio/SE/Character/Boss/Orc/orc_flying_slash.mp3",
+    "voices": 4,
+    "loop": false,
+    "music": false,
+    "gain": 1.0,
+    "spatial": true,
+    "referenceDistance": 60.0
+  },
+  "orc_stun": {
+    "path": "Audio/SE/Character/Boss/Orc/orc_stun.mp3",
+    "voices": 4,
+    "loop": false,
+    "music": false,
+    "gain": 1.0,
+    "spatial": true
+  },
+  "orc_fall": {
+    "path": "Audio/SE/Character/Boss/Orc/orc_fall.mp3",
+    "voices": 4,
+    "loop": false,
+    "music": false,
+    "gain": 1.0,
+    "spatial": true
+  },
+  "qte_clash_loop": {
+    "path": "Audio/SE/Character/Boss/Orc/Encounter/qte_clash_loop.mp3",
+    "voices": 4,
+    "loop": false,
+    "music": false,
+    "gain": 1.0,
+    "spatial": true
+  },
+  "qte_press": {
+    "path": "Audio/SE/Character/Boss/Orc/Encounter/qte_press.mp3",
+    "voices": 4,
+    "loop": false,
+    "music": false,
+    "gain": 1.0
+  },
+  "result_victory": {
+    "path": "Audio/SE/Character/Player/result_victory.mp3",
+    "voices": 4,
+    "loop": false,
+    "music": false,
+    "gain": 1.0
+  },
+  "result_defeat": {
+    "path": "Audio/SE/Character/Player/result_defeat.mp3",
+    "voices": 4,
+    "loop": false,
+    "music": false,
+    "gain": 1.0
+  },
+  "finisher_charge_loop": {
+    "path": "Audio/SE/Character/Boss/Orc/Encounter/finisher_charge_loop.mp3",
+    "voices": 2,
+    "loop": true,
+    "music": false,
+    "gain": 1.0,
+    "spatial": false
+  },
+  "qte_success": {
+    "path": "Audio/SE/UI/ui_confirm.mp3",
+    "voices": 2
+  },
+  "qte_fail": {
+    "path": "Audio/SE/UI/ui_cancel.mp3",
+    "voices": 2
+  },
+  "skill_ready": {
+    "path": "Audio/SE/Character/Player/Skill/skill_ready.mp3",
+    "voices": 4,
+    "loop": false,
+    "music": false,
+    "gain": 1.0
+  },
+  "uppercut_hit": {
+    "path": "Audio/SE/Character/Boss/Orc/Encounter/uppercut_hit.mp3",
+    "voices": 4,
+    "loop": false,
+    "music": false,
+    "gain": 1.0,
+    "spatial": true
+  },
+  "finisher_hit": {
+    "path": "Audio/SE/Character/Boss/Orc/Encounter/finisher_hit.mp3",
+    "voices": 4,
+    "loop": false,
+    "music": false,
+    "gain": 1.0,
+    "spatial": true
+  },
+  "orc_charge_flying_slash": {
+    "path": "Audio/SE/Character/Boss/Orc/orc_charge_flying_slash.mp3",
+    "voices": 4,
+    "loop": false,
+    "music": false,
+    "gain": 1.0,
+    "spatial": true,
+    "referenceDistance": 60.0
+  }
+}

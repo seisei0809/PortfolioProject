@@ -1,0 +1,43 @@
+{
+  "name": "blackhole_core",
+  "loop": true,
+  "emitter": {
+    "count": 128,
+    "phaseSpread": true
+  },
+  "render": {
+    "color": [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+    ],
+    "texture": "Textures/fairy.png",
+    "blend": "alpha",
+    "headSize": 0.7,
+    "headBrightness": 1.0,
+    "trailEnabled": false,
+    "trailSampleCount": 1,
+    "trailSize": 0.0,
+    "trailBrightness": 0.0
+  },
+  "states": [
+    {
+      "name": "hold",
+      "motion": "sphere",
+      "ease": "linear",
+      "loop": true,
+      "duration": 2.0,
+      "localPosition": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "radius": 0.8,
+      "spread": 0.6,
+      "angularSpeed": 1.0,
+      "noiseStrength": 0.03,
+      "noiseSpeed": 1.0
+    }
+  ]
+}

@@ -37,17 +37,17 @@ public:
 	/// 最初の使用前に透明・加算のPSOを用意する。
 	/// </summary>
 	/// <param name="pipelines">共有Root Signatureの生成担当</param>
-	void Prepare(PipelineStateManager& pipelines);
+	void Prepare(PipelineStateManager &pipelines);
 	/// <summary>
 	/// 投影箱の全数値を検証する。
 	/// </summary>
 	/// <param name="decal">検証対象</param>
-	static void Validate(const DecalDrawData& decal);
+	static void Validate(const DecalDrawData &decal);
 	/// <summary>
 	/// 検証済み一覧を複写し、前Frameの一覧を置き換える。
 	/// </summary>
 	/// <param name="decals">描画順に並ぶデカール</param>
-	void Set(const std::vector<DecalDrawData>& decals);
+	void Set(const std::vector<DecalDrawData> &decals);
 	/// <summary>
 	/// 破棄するMaterialの参照を一覧から外す。
 	/// </summary>
@@ -57,7 +57,7 @@ public:
 	/// 現在の描画一覧を参照する。
 	/// </summary>
 	/// <returns>所有している一覧</returns>
-	const std::vector<DecalDrawData>& Items() const;
+	const std::vector<DecalDrawData> &Items() const;
 	/// <summary>
 	/// 投影行列とMaterial色を描画定数へ変換する。
 	/// </summary>
@@ -65,7 +65,8 @@ public:
 	/// <param name="viewProjection">現在のCamera行列</param>
 	/// <param name="material">共有Material</param>
 	/// <returns>Frame中固定する定数</returns>
-	DecalConstants Constants(const DecalDrawData& decal, const DirectX::XMMATRIX& viewProjection, const Material& material) const;
+	DecalConstants Constants(const DecalDrawData &decal, const DirectX::XMMATRIX &viewProjection,
+	                         const Material &material) const;
 	/// <summary>
 	/// 投影箱の8頂点から画面上の描画範囲を求める。
 	/// </summary>
@@ -73,14 +74,15 @@ public:
 	/// <param name="viewProjection">Camera行列</param>
 	/// <param name="viewport">描画先</param>
 	/// <returns>画面内へ制限した矩形</returns>
-	D3D12_RECT Scissor(const DecalDrawData& decal, const DirectX::XMMATRIX& viewProjection, const D3D12_VIEWPORT& viewport) const;
+	D3D12_RECT Scissor(const DecalDrawData &decal, const DirectX::XMMATRIX &viewProjection,
+	                   const D3D12_VIEWPORT &viewport) const;
 	/// <summary>
 	/// 合成方法に対応する準備済みPSOを返す。
 	/// </summary>
 	/// <param name="blendMode">透明または加算</param>
 	/// <param name="hdrTarget">SceneのHDR出力か、画面効果後のLDR出力か</param>
 	/// <returns>共有PSO</returns>
-	ID3D12PipelineState* Pipeline(BlendMode blendMode, bool hdrTarget = true) const;
+	ID3D12PipelineState *Pipeline(BlendMode blendMode, bool hdrTarget = true) const;
 
 private:
 	/// <summary>
@@ -88,7 +90,7 @@ private:
 	/// </summary>
 	/// <param name="transform">箱の姿勢。Nativeの回転はラジアン</param>
 	/// <returns>World行列</returns>
-	static DirectX::XMMATRIX World(const Transform& transform);
+	static DirectX::XMMATRIX World(const Transform &transform);
 
 	// 現在表示する投影箱を保持する。
 	std::vector<DecalDrawData> m_items;

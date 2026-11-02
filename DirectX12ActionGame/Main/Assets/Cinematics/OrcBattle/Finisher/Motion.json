@@ -1,0 +1,8 @@
+{
+  "backDistance": 3,
+  "landSide": 3,
+  "passSide": 5.5,
+  "jumpHeight": 5,
+  "pairMargin": 1.1,
+  "shake": 0.1
+}

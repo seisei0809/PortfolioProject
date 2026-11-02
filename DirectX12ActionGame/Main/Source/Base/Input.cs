@@ -1,4 +1,3 @@
-﻿using Seisei3DActionGame.Gameplay;
 using System.Numerics;
 using Seisei3DActionGame.Data;
 using Seisei3DActionGame.Native;
@@ -40,7 +39,8 @@ public enum GamepadButton : uint {
 /// <param name = "RightStick">Right Stick値</param>
 /// <param name = "LeftTrigger">Left Trigger値</param>
 /// <param name = "RightTrigger">Right Trigger値</param>
-public readonly record struct GamepadState(bool Connected, GamepadButton Buttons, GamepadButton PressedButtons, GamepadButton ReleasedButtons, Vector2 LeftStick, Vector2 RightStick, float LeftTrigger, float RightTrigger);
+public readonly record struct GamepadState(bool Connected, GamepadButton Buttons, GamepadButton PressedButtons,
+    GamepadButton ReleasedButtons, Vector2 LeftStick, Vector2 RightStick, float LeftTrigger, float RightTrigger);
 /// <summary>
 /// Coreが収集したDevice入力とJSON Action MapをGameplay Component向けに公開する。
 /// </summary>
@@ -54,29 +54,111 @@ public sealed class Input : IInputDeviceReader {
     /// 名前で検索できるAction Mapを保持する。
     /// </summary>
     private readonly Dictionary<string, InputActionMap> _actionMaps;
+    /// <summary>
+    /// 切断中も維持する選択機器の識別子を保持する。
+    /// </summary>
+    private string _selectedIdentity = string.Empty;
+    /// <summary>
+    /// 切断中に案内がKeyboardへ変わらないよう、最後に取得した機種情報を保持する。
+    /// </summary>
+    private GamepadDeviceInfo? _selectedInfo;
 
     /// <summary>
     /// Mouse Deltaを取得する。
     /// </summary>
-    public Vector2 MouseDelta => _core.GetMouseDelta();
+    public Vector2 MouseDelta => UsesGamepad ? Vector2.Zero : _core.GetMouseDelta();
+    /// <summary>
+    /// Client領域の左上を基準にしたマウス位置を取得する。
+    /// </summary>
+    public Vector2 MousePosition => _core.GetMousePosition();
     /// <summary>
     /// 読み込み済みAction Map一覧を取得する。
     /// </summary>
     public IReadOnlyCollection<InputActionMap> ActionMaps => _actionMaps.Values;
-
     /// <summary>
-    /// 指定Gamepad Slotの現在状態を取得する。
+    /// 選択したGamepadが接続中かを取得する。切断中は識別子を残してKeyboard/Mouseへ戻る。
+    /// </summary>
+    public bool UsesGamepad => _selectedIdentity.Length > 0 && _core.SelectedGamepadIndex >= 0;
+    /// <summary>
+    /// 選択中の機器の識別子を取得する。空ならKeyboard/Mouse。
+    /// </summary>
+    public string SelectedDeviceIdentity => _selectedIdentity;
+    /// <summary>
+    /// 選択した機器の機種を取得する。切断中は最後の機種を返す。
+    /// </summary>
+    public GamepadDeviceInfo? SelectedGamepad {
+
+        get {
+
+            GamepadDeviceInfo? connected = ConnectedGamepads.FirstOrDefault(item => item.Identity == _selectedIdentity);
+            if (connected is not null) {
+
+                _selectedInfo = connected;
+                return connected;
+
+            }
+            return _selectedInfo is null ? null : _selectedInfo with { Connected = false };
+
+        }
+
+    }
+    /// <summary>
+    /// 現在接続しているGamepadだけを新しい一覧として取得する。
+    /// </summary>
+    public IReadOnlyList<GamepadDeviceInfo> ConnectedGamepads => Enumerable.Range(0,
+        4).Select(_core.GetGamepadInfo).Where(item => item.Connected).ToArray();
+    /// <summary>
+    /// 使用する機器を選び、戦闘とカメラのBindingをその機器に限定する。メニューはKeyboardでも復帰できる。
+    /// </summary>
+    /// <param name="identity">機器識別子。空ならKeyboard/Mouse</param>
+    public void SelectDevice(string identity) {
+
+        ArgumentValidation.NotNull(identity);
+        _core.SelectGamepad(identity);
+        if (_selectedIdentity != identity) {
+
+            _selectedInfo = null;
+
+        }
+        _selectedIdentity = identity;
+        _selectedInfo = ConnectedGamepads.FirstOrDefault(item => item.Identity == identity) ?? _selectedInfo;
+        RefreshSelectedDevice();
+
+    }
+    /// <summary>
+    /// 接続状態に応じてBindingの機器を更新する。別のPadへ選択を移さない。
+    /// </summary>
+    internal void RefreshSelectedDevice() {
+
+        InputDevices devices = UsesGamepad ? InputDevices.Gamepad : InputDevices.Keyboard | InputDevices.Mouse;
+        foreach (InputActionMap map in _actionMaps.Values.Where(map => map.FollowsSelectedDevice)) {
+
+            map.AllowedDevices = devices;
+
+        }
+
+    }
+    /// <summary>
+    /// ゲーム入力枠0に割り当てた選択機器の状態を取得する。
     /// </summary>
     /// <param name = "gamepadIndex">0始まりのGamepad Slot</param>
     /// <returns>Gamepadの現在状態を返す。</returns>
     public GamepadState GetGamepadState(int gamepadIndex) {
 
-        NativeGamepadState state = _core.GetGamepadState(gamepadIndex);
-        return new GamepadState(state.Connected, (GamepadButton)state.Buttons, (GamepadButton)state.PressedButtons, (GamepadButton)state.ReleasedButtons, state.LeftStick, state.RightStick, state.LeftTrigger, state.RightTrigger);
+        // ゲームの入力枠0は、選択した機器へだけ接続する。物理SlotはCore側の列挙APIで扱う。
+        int physicalSlot = gamepadIndex == 0 ? _core.SelectedGamepadIndex : -1;
+        if (physicalSlot < 0) {
+
+            return default;
+
+        }
+        NativeGamepadState state = _core.GetGamepadState(physicalSlot);
+        return new GamepadState(state.Connected, (GamepadButton)state.Buttons, (GamepadButton)state.PressedButtons,
+            (GamepadButton)state.ReleasedButtons, state.LeftStick, state.RightStick, state.LeftTrigger, state.RightTrigger);
 
     }
     /// <summary>
-    /// 接続中の全Gamepadを指定の強さで振動させる。強さ0で止まる。
+    /// 選択中のGamepadだけを指定の強さで振動させる。強さ0で止まる。
     /// </summary>
     /// <param name = "lowFrequency">低周波モーターの強さ（0から1）</param>
     /// <param name = "highFrequency">高周波モーターの強さ（0から1）</param>
@@ -87,7 +169,7 @@ public sealed class Input : IInputDeviceReader {
         ValidateRumbleIntensity(highFrequency, nameof(highFrequency));
         if (!float.IsFinite(seconds) || seconds <= 0.0f) {
 
-            throw new ArgumentOutOfRangeException(nameof(seconds), seconds, "Rumble duration must be a finite number greater than 0.");
+            throw new ArgumentOutOfRangeException(nameof(seconds), seconds, "振動の継続時間には0より大きい有限値を指定してください。");
 
         }
 
@@ -104,17 +186,18 @@ public sealed class Input : IInputDeviceReader {
     public InputActionMap GetActionMap(string name) {
 
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
-        return _actionMaps.TryGetValue(name, out InputActionMap? actionMap) ? actionMap : throw new KeyNotFoundException($"Input Action Map was not found: {name}");
+        return _actionMaps.TryGetValue(name,
+            out InputActionMap? actionMap) ? actionMap : throw new KeyNotFoundException($"入力アクションマップが見つかりません: {name}");
 
     }
     /// <summary>
     /// Inputを初期化し、Action Map定義を解析する。
     /// </summary>
-    /// <param name = "core">Native Core Runtime</param>
+    /// <param name = "core">Coreの実行基盤</param>
     /// <param name = "actionMapJson">Action Map定義JSON</param>
     internal Input(CoreRuntime core, string actionMapJson) {
 
-        _core = core ?? throw new ArgumentNullException(nameof(core));
+        _core = core ?? throw new ArgumentNullException(nameof(core), "参照にはnullを指定できません。");
         _actionMaps = LoadActionMaps(actionMapJson);
 
     }
@@ -126,23 +209,23 @@ public sealed class Input : IInputDeviceReader {
     /// <summary>
     /// Virtual-Key Codeが押されているかを確認する。
     /// </summary>
-    /// <param name = "virtualKey">Win32 Virtual-Key Code</param>
+    /// <param name = "virtualKey">Win32の仮想キーコード</param>
     /// <returns>押されている場合はtrueを返す。</returns>
     bool IInputDeviceReader.IsKeyDown(int virtualKey) => _core.IsKeyDown(virtualKey);
     /// <summary>
     /// Virtual-Key CodeがこのFrameで押されたかを確認する。
     /// </summary>
-    /// <param name = "virtualKey">Win32 Virtual-Key Code</param>
+    /// <param name = "virtualKey">Win32の仮想キーコード</param>
     /// <returns>このFrameで押された場合はtrueを返す。</returns>
     bool IInputDeviceReader.IsKeyPressed(int virtualKey) => _core.IsKeyPressed(virtualKey);
     /// <summary>
     /// Virtual-Key CodeがこのFrameで離されたかを確認する。
     /// </summary>
-    /// <param name = "virtualKey">Win32 Virtual-Key Code</param>
+    /// <param name = "virtualKey">Win32の仮想キーコード</param>
     /// <returns>このFrameで離された場合はtrueを返す。</returns>
     bool IInputDeviceReader.IsKeyReleased(int virtualKey) => _core.IsKeyReleased(virtualKey);
     /// <summary>
-    /// 指定Gamepad Slotの現在状態を取得する。
+    /// ゲーム入力枠0に割り当てた選択機器の状態を取得する。
     /// </summary>
     /// <param name = "gamepadIndex">0始まりのGamepad Slot</param>
     /// <returns>Gamepadの現在状態を返す。</returns>
@@ -156,7 +239,7 @@ public sealed class Input : IInputDeviceReader {
 
         if (!float.IsFinite(value) || value < 0.0f || value > 1.0f) {
 
-            throw new ArgumentOutOfRangeException(paramName, value, "Rumble intensity must be a finite number from 0 to 1.");
+            throw new ArgumentOutOfRangeException(paramName, value, "振動の強さには0から1の有限値を指定してください。");
 
         }
 
@@ -170,8 +253,8 @@ public sealed class Input : IInputDeviceReader {
 
         ArgumentException.ThrowIfNullOrWhiteSpace(json);
         InputActionAssetDefinition asset = DataSerializer.Deserialize<InputActionAssetDefinition>(json);
-        SettingsValidation.NotNull(asset.ActionMaps, "actionMaps", "at least one action map required");
-        SettingsValidation.Require(asset.ActionMaps.Count > 0, "actionMaps", "at least one action map required");
+        SettingsValidation.NotNull(asset.ActionMaps, "actionMaps", "アクションマップを少なくとも一つ指定してください。");
+        SettingsValidation.Require(asset.ActionMaps.Count > 0, "actionMaps", "アクションマップを少なくとも一つ指定してください。");
 
         Dictionary<string, InputActionMap> actionMaps = new(StringComparer.OrdinalIgnoreCase);
         foreach (InputActionMapDefinition definition in asset.ActionMaps) {
@@ -179,7 +262,7 @@ public sealed class Input : IInputDeviceReader {
             InputActionMap actionMap = new(this, definition);
             if (!actionMaps.TryAdd(actionMap.Name, actionMap)) {
 
-                throw new InvalidDataException($"Duplicate input action map: {actionMap.Name}");
+                throw new InvalidDataException($"入力アクションマップの名前が重複しています: {actionMap.Name}");
 
             }
 
@@ -192,7 +275,7 @@ public sealed class Input : IInputDeviceReader {
 }
 
 /// <summary>
-/// Gameplay側から指定できるWin32 Virtual-Key Codeを列挙する。
+/// Gameplay側から指定できるWin32の仮想キーコードを列挙する。
 /// </summary>
 public static class KeyCode {
 
@@ -296,6 +379,10 @@ internal sealed class InputActionMapDefinition {
     /// 起動時に有効化するかを取得または設定する。
     /// </summary>
     public bool Enabled { get; set; } = true;
+    /// <summary>
+    /// 使用端末の選択に合わせて、Bindingの機器を限定するかを取得または設定する。
+    /// </summary>
+    public bool FollowsSelectedDevice { get; set; }
     /// <summary>
     /// Action一覧を取得または設定する。
     /// </summary>

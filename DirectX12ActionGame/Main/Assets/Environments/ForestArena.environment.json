@@ -1,5 +1,5 @@
 {
-  "skyboxTexture": "Textures/Sky/ForestSky.png",
+  "skyboxTexture": "Textures/Sky/forest_sky.png",
   "skyboxYawDegrees": 0,
   "skyboxExposure": 1,
   "fogEnabled": true,

@@ -1,0 +1,13 @@
+{
+  "id": "overhead",
+  "type": "timeline",
+  "timeline": "Timelines/Boss/Orc/Overhead.json",
+  "startRange": 11,
+  "maxStartAngle": 55,
+  "recoveryScale": 1,
+  "showAreaIndicators": true,
+  "areaIndicators": {
+    "impact": false,
+    "fire": true
+  }
+}

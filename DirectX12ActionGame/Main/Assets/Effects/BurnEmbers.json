@@ -1,0 +1,64 @@
+{
+  "name": "burn_embers",
+  "loop": false,
+  "emitter": {
+    "count": 64,
+    "phaseSpread": true
+  },
+  "render": {
+    "color": [
+      1.0,
+      0.0,
+      0.0,
+      1.0
+    ],
+    "texture": "Textures/fairy.png",
+    "headSize": 0.06,
+    "headBrightness": 6.0,
+    "trailEnabled": true,
+    "trailSampleCount": 12,
+    "trailSize": 0.04,
+    "trailBrightness": 4.0
+  },
+  "states": [
+    {
+      "name": "wait",
+      "motion": "sphere",
+      "ease": "linear",
+      "duration": 0.15,
+      "next": "rise",
+      "localPosition": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "radius": 0.5,
+      "angularSpeed": 0.0,
+      "noiseStrength": 0.0,
+      "noiseSpeed": 1.0
+    },
+    {
+      "name": "rise",
+      "motion": "orbit",
+      "ease": "easeOutCubic",
+      "duration": 1.4,
+      "localPosition": [
+        0.0,
+        -0.8,
+        0.0
+      ],
+      "direction": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "radius": 1.2,
+      "radiusTo": 0.4,
+      "heightFrom": 0.0,
+      "heightTo": 4.5,
+      "angularSpeed": 3.0,
+      "noiseStrength": 0.3,
+      "noiseSpeed": 3.0
+    }
+  ]
+}

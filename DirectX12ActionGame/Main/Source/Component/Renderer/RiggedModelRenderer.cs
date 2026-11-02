@@ -1,4 +1,4 @@
-﻿using System.Numerics;
+using System.Numerics;
 using Seisei3DActionGame.Framework;
 using Seisei3DActionGame.Native;
 
@@ -44,6 +44,19 @@ public sealed class RiggedModelRenderer : ModelRenderer {
     protected override string? InitialAnimation => string.IsNullOrWhiteSpace(animation) ? null : animation;
 
     /// <summary>
+    /// 最後に開始したClip名を取得する。
+    /// </summary>
+    internal string CurrentAnimation { get; private set; } = string.Empty;
+    /// <summary>
+    /// Clipの開始・再開・明示Seekを識別する番号を取得する。
+    /// </summary>
+    internal int AnimationRevision { get; private set; }
+    /// <summary>
+    /// 最後の開始またはSeekで指定した秒を取得する。
+    /// </summary>
+    internal double AnimationStartTime { get; private set; }
+
+    /// <summary>
     /// 同じModel Assetの固定Pose描画用Instanceを作る。呼び出し側が破棄する。
     /// </summary>
     /// <param name = "name">Scene ObjectまたはMaterial Parameterの識別名</param>
@@ -61,6 +74,13 @@ public sealed class RiggedModelRenderer : ModelRenderer {
         float speed = request.Speed;
         NativeModel model = RequireNativeModel();
         model.SetAnimation(clipName, restart);
+        if (restart || CurrentAnimation != clipName) {
+
+            AnimationRevision++;
+            AnimationStartTime = restart ? 0 : model.GetAnimationClock().TimeSeconds;
+
+        }
+        CurrentAnimation = clipName;
         model.SetAnimationPlayback(loop, speed);
 
     }
@@ -78,26 +98,39 @@ public sealed class RiggedModelRenderer : ModelRenderer {
     /// 現在Clipの指定秒へ移り、補間と揺れ物を再同期する。再生速度は変えない。
     /// </summary>
     /// <param name="seconds">0以上の有限秒。終端を超える値は終端へ収める</param>
-    public void SetAnimationTime(float seconds) => RequireNativeModel().SetAnimationTime(seconds);
+    public void SetAnimationTime(float seconds) {
+
+        RequireNativeModel().SetAnimationTime(seconds);
+        AnimationRevision++;
+        AnimationStartTime = seconds;
+
+    }
     /// <summary>
     /// Animation Finishedかどうかを確認する。
     /// </summary>
     /// <returns>条件を満たす場合はtrueを返す。</returns>
     public bool IsAnimationFinished() => RequireNativeModel().IsAnimationFinished();
     /// <summary>
+    /// 実際に描画へ使うNative Clipの現在秒と尺を取得する。
+    /// </summary>
+    /// <returns>繰返し後のClip内秒と全長</returns>
+    public AnimationClock GetAnimationClock() => RequireNativeModel().GetAnimationClock();
+    /// <summary>
     /// 現在のAnimation時刻でのSkeleton NodeのModel空間位置を取得する。Transformは含まない。
     /// </summary>
     /// <param name = "nodeName">Model内のNodeを参照する名前</param>
     /// <param name = "position">World空間の発生位置</param>
     /// <returns>Modelが生成済みでNodeが見つかった場合はtrueを返す。</returns>
-    public bool TryGetNodePosition(string nodeName, out Vector3 position) => RequireNativeModel().TryGetNodePosition(nodeName, out position);
+    public bool TryGetNodePosition(string nodeName,
+        out Vector3 position) => RequireNativeModel().TryGetNodePosition(nodeName, out position);
     /// <summary>
     /// Skeleton NodeのLocal回転へ、Animationの上から重ねる回転を設定する。外すまで残る。
     /// </summary>
     /// <param name = "nodeName">Model内のNodeを参照する名前</param>
     /// <param name = "rotation">発射時に固定するWorld回転</param>
     /// <returns>Modelが生成済みでNodeが見つかった場合はtrueを返す。</returns>
-    public bool SetNodeRotationOffset(string nodeName, Quaternion rotation) => RequireNativeModel().SetNodeRotationOffset(nodeName, rotation);
+    public bool SetNodeRotationOffset(string nodeName,
+        Quaternion rotation) => RequireNativeModel().SetNodeRotationOffset(nodeName, rotation);
     /// <summary>
     /// Animationの上から重ねた回転をすべて外す。
     /// </summary>

@@ -1,81 +1,6 @@
-﻿using Seisei3DActionGame.Framework;
+using Seisei3DActionGame.Framework;
 
 namespace Seisei3DActionGame.Assets;
-
-/// <summary>
-/// 非同期Model準備に必要なPathとSkinning・Morph条件を保持する。
-/// </summary>
-public sealed class ModelPreloadRequest {
-
-    /// <summary>
-    /// Pathを取得または設定する。
-    /// </summary>
-    public string Path { get; set; } = string.Empty;
-    /// <summary>
-    /// Skinningを取得または設定する。
-    /// </summary>
-    public bool Skinning { get; set; }
-    /// <summary>
-    /// Morph Targetsを取得または設定する。
-    /// </summary>
-    public bool MorphTargets { get; set; }
-
-}
-
-/// <summary>
-/// 非同期Audio準備に必要なPathとSpatial条件を保持する。
-/// </summary>
-public sealed class AudioPreloadRequest {
-
-    /// <summary>
-    /// Pathを取得または設定する。
-    /// </summary>
-    public string Path { get; set; } = string.Empty;
-    /// <summary>
-    /// Spatialを取得または設定する。
-    /// </summary>
-    public bool Spatial { get; set; }
-
-}
-
-/// <summary>
-/// Effekseer EffectをMain Threadで読み込み、AssetManagerのCacheへ入れる準備処理を表す。
-/// </summary>
-internal sealed class EffekseerPreparation : IAssetPreparation {
-
-    /// <summary>
-    /// 読込先のAssetManagerを保持する。
-    /// </summary>
-    private readonly AssetManager _assets;
-    /// <summary>
-    /// 読み込むEffect FileのPack内Pathを保持する。
-    /// </summary>
-    private readonly string _path;
-
-    /// <summary>
-    /// EffekseerPreparationを初期化する。
-    /// </summary>
-    /// <param name = "assets">読込先のAssetManager</param>
-    /// <param name = "path">Pack内のEffect File Path</param>
-    internal EffekseerPreparation(AssetManager assets, string path) {
-
-        _assets = assets;
-        _path = path;
-
-    }
-
-    /// <summary>
-    /// Effectを読み込み、完了を知らせる。
-    /// </summary>
-    /// <returns>読み込めたらtrue。失敗時は例外を投げる</returns>
-    public bool TryPrepare() {
-
-        _assets.TryLoadEffekseer(_path);
-        return true;
-
-    }
-
-}
 
 /// <summary>
 /// Scene開始前に必要なAsset Requestをまとめ、Load進捗と完了状態を管理する。
@@ -114,15 +39,39 @@ public sealed class AssetPreloader : Component {
     [SerializeField]
     private List<string> decalMaterials = [];
     /// <summary>
+    /// 共通ロードでNativeまで準備するMaterialの一覧を保持する。
+    /// </summary>
+    [SerializeField]
+    private List<string> materials = [];
+    /// <summary>
+    /// 起動時にPack内から展開するフォルダと末尾の条件を保持する。
+    /// </summary>
+    [SerializeField]
+    private AssetPreloadFolders folders = new();
+    /// <summary>
     /// Start時に自動でLoadを開始するかを保持する。
     /// </summary>
     [SerializeField]
     private bool autoStart = true;
+    /// <summary>
+    /// 読込失敗を共通ロード画面へ渡すかを保持する。
+    /// </summary>
+    [SerializeField]
+    private bool captureFailures = false;
+    /// <summary>
+    /// 1FrameでMain Threadへ確定する準備数の上限を保持する。
+    /// </summary>
+    [SerializeField]
+    private int preparationsPerFrame = int.MaxValue;
 
     /// <summary>
     /// Load Startedを保持する。
     /// </summary>
     private bool _loadStarted;
+    /// <summary>
+    /// このSceneで要求したAssetの読込がすべて成功したことを保持する。
+    /// </summary>
+    private bool _assetsLoaded;
     /// <summary>
     /// Main Threadで進める未完了の準備を保持する。
     /// </summary>
@@ -145,17 +94,28 @@ public sealed class AssetPreloader : Component {
     /// </summary>
     public bool HasStarted => _loadStarted;
     /// <summary>
+    /// 共通ロード画面へ通知する失敗を取得する。
+    /// </summary>
+    public Exception? Failure { get; private set; }
+    /// <summary>
     /// Loaded Countを取得する。
     /// </summary>
     public int LoadedCount {
 
         get {
 
+            if (_assetsLoaded) {
+
+                return models.Count + audio.Count + textures.Count + fonts.Count + _preparedCount;
+
+            }
+
             int count = _preparedCount;
             for (int index = 0; index < models.Count; ++index) {
 
                 ModelPreloadRequest request = models[index];
-                if (Assets.GetModelLoadState(logicalPath: request.Path, useSkinning: request.Skinning, useMorphTargets: request.MorphTargets) == AssetLoadState.Loaded) {
+                if (Assets.GetModelLoadState(logicalPath: request.Path, useSkinning: request.Skinning,
+                    useMorphTargets: request.MorphTargets) == AssetLoadState.Loaded) {
 
                     ++count;
 
@@ -206,11 +166,18 @@ public sealed class AssetPreloader : Component {
 
         get {
 
+            if (_assetsLoaded) {
+
+                return 0;
+
+            }
+
             int count = 0;
             for (int index = 0; index < models.Count; ++index) {
 
                 ModelPreloadRequest request = models[index];
-                if (Assets.GetModelLoadState(logicalPath: request.Path, useSkinning: request.Skinning, useMorphTargets: request.MorphTargets) == AssetLoadState.Failed) {
+                if (Assets.GetModelLoadState(logicalPath: request.Path, useSkinning: request.Skinning,
+                    useMorphTargets: request.MorphTargets) == AssetLoadState.Failed) {
 
                     ++count;
 
@@ -265,16 +232,28 @@ public sealed class AssetPreloader : Component {
 
         get {
 
+            if (Failure is not null) {
+
+                return false;
+
+            }
             if (_preparations.Count > 0) {
 
                 return false;
 
             }
 
+            if (_assetsLoaded) {
+
+                return true;
+
+            }
+
             for (int index = 0; index < models.Count; ++index) {
 
                 ModelPreloadRequest request = models[index];
-                if (!Assets.IsModelLoaded(logicalPath: request.Path, useSkinning: request.Skinning, useMorphTargets: request.MorphTargets)) {
+                if (!Assets.IsModelLoaded(logicalPath: request.Path, useSkinning: request.Skinning,
+                    useMorphTargets: request.MorphTargets)) {
 
                     return false;
 
@@ -313,6 +292,7 @@ public sealed class AssetPreloader : Component {
 
             }
 
+            _assetsLoaded = true;
             return true;
 
         }
@@ -325,11 +305,18 @@ public sealed class AssetPreloader : Component {
 
         get {
 
+            if (_assetsLoaded) {
+
+                return _preparations.Count;
+
+            }
+
             int count = _preparations.Count;
             for (int index = 0; index < models.Count; ++index) {
 
                 ModelPreloadRequest request = models[index];
-                if (Assets.GetModelLoadState(logicalPath: request.Path, useSkinning: request.Skinning, useMorphTargets: request.MorphTargets) == AssetLoadState.Loading) {
+                if (Assets.GetModelLoadState(logicalPath: request.Path, useSkinning: request.Skinning,
+                    useMorphTargets: request.MorphTargets) == AssetLoadState.Loading) {
 
                     ++count;
 
@@ -392,7 +379,7 @@ public sealed class AssetPreloader : Component {
     /// <param name = "preparation">所有元が解放する準備処理</param>
     public void RegisterPreparation(IAssetPreparation preparation) {
 
-        ArgumentNullException.ThrowIfNull(preparation);
+        ArgumentValidation.NotNull(preparation);
         if (_preparations.Contains(preparation)) {
 
             return;
@@ -422,7 +409,25 @@ public sealed class AssetPreloader : Component {
 
         }
 
+        try {
+
+            ResolveFolderRequests();
+
+        }
+        catch (Exception exception) when (captureFailures) {
+
+            Failure = exception;
+            Console.Error.WriteLine(exception);
+            return;
+
+        }
         _loadStarted = true;
+        _assetsLoaded = false;
+        foreach (string path in materials) {
+
+            RegisterPreparation(new MaterialAssetPreparation(Assets, Core, path));
+
+        }
         foreach (string path in decalMaterials) {
 
             RegisterPreparation(new DecalMaterialPreparation(Assets, Core, path));
@@ -463,10 +468,58 @@ public sealed class AssetPreloader : Component {
 
     }
     /// <summary>
+    /// フォルダと末尾の指定を既存の準備要求へ展開し、重複を取り除く。
+    /// </summary>
+    private void ResolveFolderRequests() {
+
+        models = models.Concat(folders.Models.SelectMany(request => Assets.GetFiles(request.Path, request.Suffix)
+            .Select(path => new ModelPreloadRequest { Path = path, Skinning = request.Skinning, MorphTargets = request.MorphTargets })))
+            .DistinctBy(request => (AssetPath.Normalize(request.Path), request.Skinning, request.MorphTargets)).ToList();
+        audio = audio.Concat(folders.Audio.SelectMany(request => Assets.GetFiles(request.Path, request.Suffix)
+            .Select(path => new AudioPreloadRequest { Path = path, Spatial = request.Spatial })))
+            .DistinctBy(request => (AssetPath.Normalize(request.Path), request.Spatial)).ToList();
+        textures = textures.Concat(SelectPaths(folders.Textures)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        fonts = fonts.Concat(SelectPaths(folders.Fonts)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        effekseer = effekseer.Concat(SelectPaths(folders.Effekseer)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        materials = materials.Concat(SelectPaths(folders.Materials)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        decalMaterials = decalMaterials.Concat(SelectPaths(folders.DecalMaterials)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+
+    }
+    /// <summary>
+    /// 各検索条件に一致するPathを取得する。
+    /// </summary>
+    /// <param name="requests">フォルダと末尾の条件一覧</param>
+    /// <returns>条件に一致するPack内Path</returns>
+    private IEnumerable<string> SelectPaths(IEnumerable<AssetFolderRequest> requests) => requests.SelectMany(request => Assets.GetFiles(request.Path,
+        request.Suffix));
+    /// <summary>
     /// 毎Frameの状態更新処理を行う。
     /// </summary>
     /// <param name = "deltaSeconds">前Frameからの経過秒数</param>
     public override void Update(float deltaSeconds) {
+
+        if (Failure is not null) {
+
+            return;
+
+        }
+        try {
+
+            UpdatePreparations();
+
+        }
+        catch (Exception exception) when (captureFailures) {
+
+            Failure = exception;
+            Console.Error.WriteLine(exception);
+
+        }
+
+    }
+    /// <summary>
+    /// 準備を分割して進め、非同期の失敗も確認する。
+    /// </summary>
+    private void UpdatePreparations() {
 
         if (!_loadStarted) {
 
@@ -475,7 +528,7 @@ public sealed class AssetPreloader : Component {
         }
 
         // Assetの読込だけでなく、表示InstanceとPSOの確定も進捗へ含める。
-        foreach (IAssetPreparation preparation in _preparations.ToArray()) {
+        foreach (IAssetPreparation preparation in _preparations.Take(Math.Max(1, preparationsPerFrame)).ToArray()) {
 
             if (preparation.TryPrepare()) {
 
@@ -483,6 +536,13 @@ public sealed class AssetPreloader : Component {
                 ++_preparedCount;
 
             }
+
+        }
+
+        // 読込成功はAssetManagerの寿命中に失敗へ戻らない。追加の準備は上で引き続き進める。
+        if (_assetsLoaded) {
+
+            return;
 
         }
 

@@ -1,5 +1,5 @@
 {
-  "path": "Models/OrcBoss/OrcBoss.fbx",
+  "path": "Models/OrcBoss/orc_boss.fbx",
   "materials": {
     "OrcSkin": {
       "diffuseColor": [
@@ -17,8 +17,8 @@
       "shadowThreshold": 0.5,
       "shadowSmoothness": 0.1,
       "textures": {
-        "base": "Textures/OrcSkin_Base.png",
-        "normal": "Textures/OrcSkin_Normal.png"
+        "base": "Textures/orc_skin_base.png",
+        "normal": "Textures/orc_skin_normal.png"
       }
     },
     "OrcPants": {
@@ -37,8 +37,8 @@
       "shadowThreshold": 0.5,
       "shadowSmoothness": 0.1,
       "textures": {
-        "base": "Textures/OrcPants_Base.png",
-        "normal": "Textures/OrcPants_Normal.png"
+        "base": "Textures/orc_pants_base.png",
+        "normal": "Textures/orc_pants_normal.png"
       }
     },
     "OrcSkirt": {
@@ -57,8 +57,8 @@
       "shadowThreshold": 0.5,
       "shadowSmoothness": 0.1,
       "textures": {
-        "base": "Textures/OrcSkirt_Base.png",
-        "normal": "Textures/OrcSkirt_Normal.png"
+        "base": "Textures/orc_skirt_base.png",
+        "normal": "Textures/orc_skirt_normal.png"
       }
     },
     "OrcAxe": {
@@ -77,8 +77,8 @@
       "shadowThreshold": 0.5,
       "shadowSmoothness": 0.1,
       "textures": {
-        "base": "Textures/OrcAxe_Base.png",
-        "normal": "Textures/OrcAxe_Normal.png"
+        "base": "Textures/orc_axe_base.png",
+        "normal": "Textures/orc_axe_normal.png"
       }
     },
     "OrcEye": {

@@ -1,0 +1,39 @@
+{
+  "name": "burn_shards",
+  "loop": false,
+  "emitter": {
+    "count": 48,
+    "phaseSpread": true
+  },
+  "render": {
+    "color": [
+      1.0,
+      0.0,
+      0.0,
+      1.0
+    ],
+    "texture": "Textures/fairy.png",
+    "headSize": 0.05,
+    "headBrightness": 8.0,
+    "trailEnabled": true,
+    "trailSampleCount": 18,
+    "trailSize": 0.03,
+    "trailBrightness": 6.0
+  },
+  "states": [
+    {
+      "name": "fly",
+      "motion": "relative",
+      "ease": "easeOutExpo",
+      "duration": 0.4,
+      "localPosition": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "spread": 6.5,
+      "noiseStrength": 0.0,
+      "noiseSpeed": 1.0
+    }
+  ]
+}

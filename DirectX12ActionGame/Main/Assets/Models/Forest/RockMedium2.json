@@ -1,0 +1,17 @@
+{
+  "path": "Models/Forest/rock_medium_2.fbx",
+  "sourceUnitScale": 0.01,
+  "materials": {
+    "Rocks": {
+      "diffuseColor": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "textures": {
+        "base": "Textures/rocks_diffuse.png"
+      }
+    }
+  }
+}

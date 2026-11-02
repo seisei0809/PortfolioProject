@@ -1,0 +1,6 @@
+{
+  "range": 15,
+  "breakRange": null,
+  "softLockRange": 4,
+  "distanceWeight": 0.5
+}

@@ -15,19 +15,19 @@ internal interface IInputDeviceReader {
     /// <summary>
     /// Virtual-Key Codeが押されているかを確認する。
     /// </summary>
-    /// <param name = "virtualKey">Win32 Virtual-Key Code</param>
+    /// <param name = "virtualKey">Win32の仮想キーコード</param>
     /// <returns>押されている場合はtrueを返す。</returns>
     bool IsKeyDown(int virtualKey);
     /// <summary>
     /// Virtual-Key CodeがこのFrameで押されたかを確認する。
     /// </summary>
-    /// <param name = "virtualKey">Win32 Virtual-Key Code</param>
+    /// <param name = "virtualKey">Win32の仮想キーコード</param>
     /// <returns>このFrameで押された場合はtrueを返す。</returns>
     bool IsKeyPressed(int virtualKey);
     /// <summary>
     /// Virtual-Key CodeがこのFrameで離されたかを確認する。
     /// </summary>
-    /// <param name = "virtualKey">Win32 Virtual-Key Code</param>
+    /// <param name = "virtualKey">Win32の仮想キーコード</param>
     /// <returns>このFrameで離された場合はtrueを返す。</returns>
     bool IsKeyReleased(int virtualKey);
     /// <summary>

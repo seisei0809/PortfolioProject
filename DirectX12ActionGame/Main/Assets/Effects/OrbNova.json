@@ -1,0 +1,64 @@
+{
+  "name": "orb_nova",
+  "loop": false,
+  "emitter": {
+    "count": 128,
+    "phaseSpread": true
+  },
+  "render": {
+    "color": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+    ],
+    "texture": "Textures/fairy.png",
+    "headSize": 0.14,
+    "headBrightness": 9.0,
+    "trailEnabled": true,
+    "trailSampleCount": 12,
+    "trailSize": 0.09,
+    "trailBrightness": 6.0
+  },
+  "states": [
+    {
+      "name": "wait",
+      "motion": "sphere",
+      "ease": "linear",
+      "duration": 0.27,
+      "next": "expand",
+      "localPosition": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "radius": 0.3,
+      "angularSpeed": 0.0,
+      "noiseStrength": 0.0,
+      "noiseSpeed": 1.0
+    },
+    {
+      "name": "expand",
+      "motion": "orbit",
+      "ease": "easeOutExpo",
+      "duration": 1.2,
+      "localPosition": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "direction": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "radius": 0.5,
+      "radiusTo": 12.0,
+      "heightFrom": 0.0,
+      "heightTo": 0.0,
+      "angularSpeed": 0.5,
+      "noiseStrength": 0.05,
+      "noiseSpeed": 2.0
+    }
+  ]
+}

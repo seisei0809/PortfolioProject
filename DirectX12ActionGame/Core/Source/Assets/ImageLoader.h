@@ -26,13 +26,13 @@ public:
 	/// </summary>
 	/// <param name="path">対象ResourceのPath</param>
 	/// <returns>読み込んだImageを返す。</returns>
-	static ImageData LoadImage(const std::filesystem::path& path);
+	static ImageData LoadImage(const std::filesystem::path &path);
 	/// <summary>
 	/// Image File Infoを読み取る。
 	/// </summary>
 	/// <param name="path">対象ResourceのPath</param>
 	/// <returns>読み取ったImage File Infoを返す。</returns>
-	static ImageFileInfo ReadImageFileInfo(const std::filesystem::path& path);
+	static ImageFileInfo ReadImageFileInfo(const std::filesystem::path &path);
 	/// <summary>
 	/// WICで画像をDecodeし、RGBA8のCPU Pixel Dataへ変換する。
 	/// </summary>
@@ -41,10 +41,7 @@ public:
 	/// <param name="destinationRowPitch">出力先Textureの1行あたりByte数</param>
 	/// <param name="destinationSize">書込先領域のByte Size</param>
 	/// <param name="destination">読込結果を書き込む領域</param>
-	static void DecodeImageFile(
-		const std::filesystem::path& path,
-		const ImageFileInfo& imageInfo,
-		UINT destinationRowPitch,
-		size_t destinationSize,
-		std::uint8_t* destination);
+	static void DecodeImageFile(const std::filesystem::path &path, const ImageFileInfo &imageInfo,
+	                            UINT destinationRowPitch, size_t destinationSize, std::uint8_t *destination);
+
 };

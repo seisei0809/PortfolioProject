@@ -19,9 +19,9 @@ constexpr int MaximumSpriteCount = 8000;
 /// </summary>
 /// <param name="path">UTF-16のPath</param>
 /// <returns>Pack内のLogical Path</returns>
-std::filesystem::path ToLogicalPath(const char16_t* path) {
+std::filesystem::path ToLogicalPath(const char16_t *path) {
 
-	return std::filesystem::path(reinterpret_cast<const wchar_t*>(path));
+	return std::filesystem::path(reinterpret_cast<const wchar_t *>(path));
 
 }
 
@@ -34,8 +34,7 @@ public:
 	/// Pack内Dataを指すReaderを構築する。
 	/// </summary>
 	/// <param name="view">Pack内のData範囲</param>
-	explicit PackFileReader(const AssetView& view)
-		: m_view(view) {
+	explicit PackFileReader(const AssetView &view) : m_view(view) {
 
 	}
 	/// <summary>
@@ -44,7 +43,7 @@ public:
 	/// <param name="buffer">読み込み先</param>
 	/// <param name="size">読み込みたいByte数</param>
 	/// <returns>実際に読めたByte数</returns>
-	size_t Read(void* buffer, size_t size) override {
+	size_t Read(void *buffer, size_t size) override {
 
 		const size_t remaining = m_view.size - m_position;
 		const size_t readSize = std::min(size, remaining);
@@ -103,7 +102,7 @@ public:
 	/// </summary>
 	/// <param name="path">UTF-16のLogical Path</param>
 	/// <returns>見つかったFileのReader</returns>
-	Effekseer::FileReaderRef OpenRead(const char16_t* path) override {
+	Effekseer::FileReaderRef OpenRead(const char16_t *path) override {
 
 		return TryOpenRead(path);
 
@@ -113,7 +112,7 @@ public:
 	/// </summary>
 	/// <param name="path">UTF-16のLogical Path</param>
 	/// <returns>見つかったFileのReader</returns>
-	Effekseer::FileReaderRef TryOpenRead(const char16_t* path) override {
+	Effekseer::FileReaderRef TryOpenRead(const char16_t *path) override {
 
 		try {
 
@@ -125,8 +124,7 @@ public:
 			}
 			return Effekseer::MakeRefPtr<PackFileReader>(AssetStore::Read(logicalPath));
 
-		}
-		catch (...) {
+		} catch (...) {
 
 			return nullptr;
 
@@ -138,7 +136,7 @@ public:
 	/// </summary>
 	/// <param name="path">UTF-16のPath</param>
 	/// <returns>常にnullptr</returns>
-	Effekseer::FileWriterRef OpenWrite(const char16_t* path) override {
+	Effekseer::FileWriterRef OpenWrite(const char16_t *path) override {
 
 		(void)path;
 		return nullptr;
@@ -160,7 +158,7 @@ public:
 	/// <param name="inner">実際にTextureを生成するLoader</param>
 	/// <param name="fileInterface">Pathからデータを読むFile Interface</param>
 	NoMipTextureLoader(Effekseer::TextureLoaderRef inner, Effekseer::FileInterfaceRef fileInterface)
-		: m_inner(std::move(inner)), m_fileInterface(std::move(fileInterface)) {
+	    : m_inner(std::move(inner)), m_fileInterface(std::move(fileInterface)) {
 
 	}
 	/// <summary>
@@ -169,7 +167,7 @@ public:
 	/// <param name="path">UTF-16のPath</param>
 	/// <param name="textureType">Textureの種類</param>
 	/// <returns>読み込んだTexture。失敗時はnullptr</returns>
-	Effekseer::TextureRef Load(const char16_t* path, Effekseer::TextureType textureType) override {
+	Effekseer::TextureRef Load(const char16_t *path, Effekseer::TextureType textureType) override {
 
 		if (m_inner == nullptr || m_fileInterface == nullptr) {
 
@@ -202,7 +200,8 @@ public:
 	/// <param name="textureType">Textureの種類</param>
 	/// <param name="isMipMapEnabled">無視され、常にfalseとして扱う</param>
 	/// <returns>読み込んだTexture</returns>
-	Effekseer::TextureRef Load(const void* data, int32_t size, Effekseer::TextureType textureType, bool isMipMapEnabled) override {
+	Effekseer::TextureRef Load(const void *data, int32_t size, Effekseer::TextureType textureType,
+	                           bool isMipMapEnabled) override {
 
 		(void)isMipMapEnabled;
 		return m_inner != nullptr ? m_inner->Load(data, size, textureType, false) : nullptr;
@@ -242,7 +241,7 @@ public:
 	/// <param name="data">Byte列の先頭を書き込む出力先</param>
 	/// <param name="size">Byte数を書き込む出力先</param>
 	/// <returns>読めた場合はtrue</returns>
-	bool Load(const char16_t* path, void*& data, int32_t& size) override {
+	bool Load(const char16_t *path, void *&data, int32_t &size) override {
 
 		try {
 
@@ -253,12 +252,11 @@ public:
 
 			}
 			const AssetView view = AssetStore::Read(logicalPath);
-			data = const_cast<std::uint8_t*>(view.data);
+			data = const_cast<std::uint8_t *>(view.data);
 			size = static_cast<int32_t>(view.size);
 			return true;
 
-		}
-		catch (...) {
+		} catch (...) {
 
 			return false;
 
@@ -270,7 +268,7 @@ public:
 	/// </summary>
 	/// <param name="data">Loadで返したByte列</param>
 	/// <param name="size">Byte数</param>
-	void Unload(void* data, int32_t size) override {
+	void Unload(void *data, int32_t size) override {
 
 		(void)data;
 		(void)size;
@@ -286,16 +284,14 @@ public:
 /// </summary>
 /// <param name="degrees">エンジンのX・Y・Z軸の角度（度）。Yは+Zを0度として+X側へ回るYaw</param>
 /// <returns>X・Y・Z軸の角度（ラジアン）</returns>
-Effekseer::Vector3D ToEffekseerRotation(const DirectX::XMFLOAT3& degrees) {
+Effekseer::Vector3D ToEffekseerRotation(const DirectX::XMFLOAT3 &degrees) {
 
-	return Effekseer::Vector3D(
-		DirectX::XMConvertToRadians(degrees.x),
-		DirectX::XMConvertToRadians(degrees.y + 180.0f),
-		DirectX::XMConvertToRadians(degrees.z));
+	return Effekseer::Vector3D(DirectX::XMConvertToRadians(degrees.x), DirectX::XMConvertToRadians(degrees.y + 180.0f),
+	                           DirectX::XMConvertToRadians(degrees.z));
 
 }
 
-}
+} // namespace
 
 /// <summary>
 /// Load済みEffect Assetの共有Cache項目を表す。
@@ -334,12 +330,11 @@ struct EffekseerFrameResources {
 	Effekseer::TrackRendererRef track;
 	// このFrameのRendererへModelの描画を渡す部品を保持する。
 	Effekseer::ModelRendererRef model;
-
 	/// <summary>
 	/// Simulationを複製せず、今回の描画先だけを切り替える。
 	/// </summary>
 	/// <param name="manager">Effectと再生Instanceを共有するManager</param>
-	void Bind(const Effekseer::ManagerRef& manager) const {
+	void Bind(const Effekseer::ManagerRef &manager) const {
 
 		manager->SetSpriteRenderer(sprite);
 		manager->SetRibbonRenderer(ribbon);
@@ -376,8 +371,7 @@ struct EffekseerSystem::Implementation {
 /// <summary>
 /// Effekseer Systemを初期化する。
 /// </summary>
-EffekseerSystem::EffekseerSystem()
-	: m_implementation(std::make_unique<Implementation>()) {
+EffekseerSystem::EffekseerSystem() : m_implementation(std::make_unique<Implementation>()) {
 
 }
 
@@ -398,55 +392,46 @@ EffekseerSystem::~EffekseerSystem() {
 /// <param name="frameBufferCount">同時に飛ぶFrame数（Swap Chainのバッファ数）</param>
 /// <param name="colorFormat">描画先HDR Scene Colorの形式</param>
 /// <param name="depthFormat">Depth Testに使うDepth Bufferの形式</param>
-void EffekseerSystem::Initialize(
-	ID3D12Device* device,
-	ID3D12CommandQueue* commandQueue,
-	std::uint32_t frameBufferCount,
-	DXGI_FORMAT colorFormat,
-	DXGI_FORMAT depthFormat) {
+void EffekseerSystem::Initialize(ID3D12Device *device, ID3D12CommandQueue *commandQueue, std::uint32_t frameBufferCount,
+                                 DXGI_FORMAT colorFormat, DXGI_FORMAT depthFormat) {
 
 	if (m_implementation->manager != nullptr) {
 
-		throw std::runtime_error("EffekseerSystem is already initialized.");
+		throw std::runtime_error("EffekseerSystemはすでに初期化されています。");
 
 	}
 	if (device == nullptr || commandQueue == nullptr || frameBufferCount == 0) {
 
-		throw std::invalid_argument("EffekseerSystem requires a device, a command queue, and a frame count.");
+		throw std::invalid_argument("EffekseerSystemにはデバイス、コマンドキュー、フレーム数が必要です。");
 
 	}
 
 	// RendererはLLGI経由でDeviceとQueueを共有する。Textureの生成と転送もこのQueueで行われる。
 	Effekseer::Backend::GraphicsDeviceRef graphicsDevice =
-		EffekseerRendererDX12::CreateGraphicsDevice(device, commandQueue, static_cast<int32_t>(frameBufferCount));
+	    EffekseerRendererDX12::CreateGraphicsDevice(device, commandQueue, static_cast<int32_t>(frameBufferCount));
 	// Command Listだけを分けても、Renderer内部のUpload頂点Bufferは毎回先頭へ書き戻される。
 	// 頂点・定数・Descriptorを同じFenceの単位へまとめ、GPUが使用中の別Frameへ書かない。
 	std::vector<EffekseerFrameResources> frames(frameBufferCount);
-	for (EffekseerFrameResources& frame : frames) {
+	for (EffekseerFrameResources &frame : frames) {
 
 		DXGI_FORMAT renderTargetFormat = colorFormat;
-		frame.renderer = EffekseerRendererDX12::Create(
-			graphicsDevice,
-			&renderTargetFormat,
-			1,
-			depthFormat,
-			false,
-			MaximumSpriteCount);
+		frame.renderer = EffekseerRendererDX12::Create(graphicsDevice, &renderTargetFormat, 1, depthFormat, false,
+		                                               MaximumSpriteCount);
 		if (frame.renderer == nullptr) {
 
-			throw std::runtime_error("Failed to create an Effekseer frame renderer.");
+			throw std::runtime_error("Effekseerのフレーム用レンダラーの作成に失敗しました。");
 
 		}
 		frame.memoryPool = EffekseerRenderer::CreateSingleFrameMemoryPool(graphicsDevice);
 		if (frame.memoryPool == nullptr) {
 
-			throw std::runtime_error("Failed to create an Effekseer frame memory pool.");
+			throw std::runtime_error("Effekseerのフレーム用メモリプールの作成に失敗しました。");
 
 		}
 		frame.commandList = EffekseerRenderer::CreateCommandList(graphicsDevice, frame.memoryPool);
 		if (frame.commandList == nullptr) {
 
-			throw std::runtime_error("Failed to create Effekseer frame resources.");
+			throw std::runtime_error("Effekseerのフレームリソースの作成に失敗しました。");
 
 		}
 		frame.sprite = frame.renderer->CreateSpriteRenderer();
@@ -461,12 +446,13 @@ void EffekseerSystem::Initialize(
 	Effekseer::ManagerRef manager = Effekseer::Manager::Create(MaximumInstanceCount);
 	manager->SetCoordinateSystem(Effekseer::CoordinateSystem::LH);
 	frames.front().Bind(manager);
-	const EffekseerRenderer::RendererRef& renderer = frames.front().renderer;
+	const EffekseerRenderer::RendererRef &renderer = frames.front().renderer;
 
 	// 参照するFileはすべてGameAssets.pack内にある。Loaderには同じFile Interfaceを渡す。
 	auto fileInterface = Effekseer::MakeRefPtr<PackFileInterface>();
 	manager->GetSetting()->SetEffectLoader(Effekseer::MakeRefPtr<PackEffectLoader>());
-	manager->SetTextureLoader(Effekseer::MakeRefPtr<NoMipTextureLoader>(renderer->CreateTextureLoader(fileInterface), fileInterface));
+	manager->SetTextureLoader(
+	    Effekseer::MakeRefPtr<NoMipTextureLoader>(renderer->CreateTextureLoader(fileInterface), fileInterface));
 	manager->SetModelLoader(renderer->CreateModelLoader(fileInterface));
 	manager->SetMaterialLoader(renderer->CreateMaterialLoader(fileInterface));
 	manager->SetCurveLoader(Effekseer::MakeRefPtr<Effekseer::CurveLoader>(fileInterface));
@@ -509,19 +495,19 @@ bool EffekseerSystem::IsInitialized() const {
 /// </summary>
 /// <param name="assetPath">Pack内のEffect File Path（.efkefcまたは.efk）</param>
 /// <param name="magnification">Effect全体へ掛ける読込時の拡大率</param>
-/// <returns>Effect Asset ID</returns>
-std::uint32_t EffekseerSystem::LoadEffect(const std::filesystem::path& assetPath, float magnification) {
+/// <returns>エフェクト素材の識別子</returns>
+std::uint32_t EffekseerSystem::LoadEffect(const std::filesystem::path &assetPath, float magnification) {
 
-	Implementation& state = *m_implementation;
+	Implementation &state = *m_implementation;
 	if (state.manager == nullptr) {
 
-		throw std::runtime_error("EffekseerSystem is not initialized.");
+		throw std::runtime_error("EffekseerSystemは初期化されていません。");
 
 	}
 
 	// Pathの揺れ（区切り文字・大文字小文字の正規化はPack側）を吸収したKeyで、同じEffectを共有する。
-	const std::string key = AssetPack::NormalizeLogicalPath(assetPath.generic_string())
-		+ "|" + std::to_string(magnification);
+	const std::string key =
+	    AssetPack::NormalizeLogicalPath(assetPath.generic_string()) + "|" + std::to_string(magnification);
 	const auto cached = state.effectIdsByPath.find(key);
 	if (cached != state.effectIdsByPath.end()) {
 
@@ -533,14 +519,14 @@ std::uint32_t EffekseerSystem::LoadEffect(const std::filesystem::path& assetPath
 	const std::string logicalPath = AssetPack::NormalizeLogicalPath(assetPath.generic_string());
 	if (!AssetStore::Contains(logicalPath)) {
 
-		throw AssetNotFoundError("Effekseer effect was not found in GameAssets.pack: " + logicalPath);
+		throw AssetNotFoundError("GameAssets.packにEffekseerエフェクトが見つかりません: " + logicalPath);
 
 	}
 	const std::u16string path16 = std::filesystem::path(logicalPath).generic_u16string();
 	Effekseer::EffectRef effect = Effekseer::Effect::Create(state.manager, path16.c_str(), magnification);
 	if (effect == nullptr) {
 
-		throw std::runtime_error("Failed to load the Effekseer effect: " + logicalPath);
+		throw std::runtime_error("Effekseerエフェクトの読み込みに失敗しました: " + logicalPath);
 
 	}
 
@@ -559,10 +545,10 @@ std::uint32_t EffekseerSystem::LoadEffect(const std::filesystem::path& assetPath
 /// <summary>
 /// Effect Assetの参照を1つ手放す。参照が無くなればCacheから外す。再生中のInstanceは終わるまで残る。
 /// </summary>
-/// <param name="effectId">LoadEffectで得たEffect Asset ID</param>
+/// <param name="effectId">LoadEffectで得たエフェクト素材の識別子</param>
 void EffekseerSystem::ReleaseEffect(std::uint32_t effectId) {
 
-	Implementation& state = *m_implementation;
+	Implementation &state = *m_implementation;
 	const auto iterator = state.effects.find(effectId);
 	if (iterator == state.effects.end()) {
 
@@ -581,33 +567,29 @@ void EffekseerSystem::ReleaseEffect(std::uint32_t effectId) {
 /// <summary>
 /// Effectを再生する。
 /// </summary>
-/// <param name="effectId">LoadEffectで得たEffect Asset ID</param>
+/// <param name="effectId">LoadEffectで得たエフェクト素材の識別子</param>
 /// <param name="position">World空間の再生位置</param>
 /// <param name="rotationDegrees">X・Y・Z軸のEuler角（度）</param>
 /// <param name="scale">X・Y・Zの拡大率</param>
 /// <param name="speed">再生速度（1で通常）</param>
 /// <returns>再生Instance ID</returns>
-std::int32_t EffekseerSystem::Play(
-	std::uint32_t effectId,
-	const DirectX::XMFLOAT3& position,
-	const DirectX::XMFLOAT3& rotationDegrees,
-	const DirectX::XMFLOAT3& scale,
-	float speed) {
+std::int32_t EffekseerSystem::Play(std::uint32_t effectId, const DirectX::XMFLOAT3 &position,
+                                   const DirectX::XMFLOAT3 &rotationDegrees, const DirectX::XMFLOAT3 &scale,
+                                   float speed) {
 
-	Implementation& state = *m_implementation;
+	Implementation &state = *m_implementation;
 	const auto iterator = state.effects.find(effectId);
 	if (state.manager == nullptr || iterator == state.effects.end()) {
 
-		throw std::runtime_error("The Effekseer effect handle is invalid.");
+		throw std::runtime_error("Effekseerエフェクトのハンドルが不正です。");
 
 	}
 
-	const Effekseer::Handle handle = state.manager->Play(
-		iterator->second.effect,
-		Effekseer::Vector3D(position.x, position.y, position.z));
+	const Effekseer::Handle handle =
+	    state.manager->Play(iterator->second.effect, Effekseer::Vector3D(position.x, position.y, position.z));
 	if (handle < 0) {
 
-		throw std::runtime_error("Failed to play the Effekseer effect (instance limit reached?).");
+		throw std::runtime_error("Effekseerエフェクトを再生できませんでした。同時再生数の上限を確認してください。");
 
 	}
 	const Effekseer::Vector3D rotation = ToEffekseerRotation(rotationDegrees);
@@ -623,7 +605,7 @@ std::int32_t EffekseerSystem::Play(
 /// </summary>
 /// <param name="instanceId">Play で得た再生Instance ID</param>
 /// <param name="position">World空間の位置</param>
-void EffekseerSystem::SetLocation(std::int32_t instanceId, const DirectX::XMFLOAT3& position) {
+void EffekseerSystem::SetLocation(std::int32_t instanceId, const DirectX::XMFLOAT3 &position) {
 
 	if (m_implementation->manager != nullptr) {
 
@@ -638,7 +620,7 @@ void EffekseerSystem::SetLocation(std::int32_t instanceId, const DirectX::XMFLOA
 /// </summary>
 /// <param name="instanceId">Play で得た再生Instance ID</param>
 /// <param name="rotationDegrees">X・Y・Z軸のEuler角（度）</param>
-void EffekseerSystem::SetRotation(std::int32_t instanceId, const DirectX::XMFLOAT3& rotationDegrees) {
+void EffekseerSystem::SetRotation(std::int32_t instanceId, const DirectX::XMFLOAT3 &rotationDegrees) {
 
 	if (m_implementation->manager != nullptr) {
 
@@ -654,7 +636,7 @@ void EffekseerSystem::SetRotation(std::int32_t instanceId, const DirectX::XMFLOA
 /// </summary>
 /// <param name="instanceId">Play で得た再生Instance ID</param>
 /// <param name="scale">X・Y・Zの拡大率</param>
-void EffekseerSystem::SetScale(std::int32_t instanceId, const DirectX::XMFLOAT3& scale) {
+void EffekseerSystem::SetScale(std::int32_t instanceId, const DirectX::XMFLOAT3 &scale) {
 
 	if (m_implementation->manager != nullptr) {
 
@@ -737,7 +719,7 @@ void EffekseerSystem::SetAllPaused(bool paused) {
 /// <param name="deltaSeconds">前Frameからの経過秒数</param>
 void EffekseerSystem::Update(float deltaSeconds) {
 
-	Implementation& state = *m_implementation;
+	Implementation &state = *m_implementation;
 	if (state.manager == nullptr || !std::isfinite(deltaSeconds) || deltaSeconds <= 0.0f) {
 
 		return;
@@ -765,17 +747,12 @@ void EffekseerSystem::Update(float deltaSeconds) {
 /// <param name="viewportHeight">Viewportの縦幅</param>
 /// <param name="frameIndex">Rendererの現在のFrame番号。Frameごとに別のCommand Listを選ぶ</param>
 /// <returns>Effectを描画しCommand List状態を書き換えた場合はtrue</returns>
-bool EffekseerSystem::Draw(
-	ID3D12GraphicsCommandList* commandList,
-	const CoreCameraData& camera,
-	std::uint32_t viewportWidth,
-	std::uint32_t viewportHeight,
-	std::uint32_t frameIndex) {
+bool EffekseerSystem::Draw(ID3D12GraphicsCommandList *commandList, const CoreCameraData &camera,
+                           std::uint32_t viewportWidth, std::uint32_t viewportHeight, std::uint32_t frameIndex) {
 
-	Implementation& state = *m_implementation;
+	Implementation &state = *m_implementation;
 	if (state.manager == nullptr || state.frames.empty() || commandList == nullptr || viewportWidth == 0 ||
-		viewportHeight == 0 ||
-		state.manager->GetTotalInstanceCount() <= 0) {
+	    viewportHeight == 0 || state.manager->GetTotalInstanceCount() <= 0) {
 
 		return false;
 
@@ -783,24 +760,20 @@ bool EffekseerSystem::Draw(
 
 	// エンジンのCameraと同じ左手系のView・Projectionを作り、Effekseerへ渡す。
 	const Effekseer::Vector3D eye(camera.position[0], camera.position[1], camera.position[2]);
-	const Effekseer::Vector3D target(
-		camera.position[0] + camera.forward[0],
-		camera.position[1] + camera.forward[1],
-		camera.position[2] + camera.forward[2]);
+	const Effekseer::Vector3D target(camera.position[0] + camera.forward[0], camera.position[1] + camera.forward[1],
+	                                 camera.position[2] + camera.forward[2]);
 	const Effekseer::Vector3D up(camera.up[0], camera.up[1], camera.up[2]);
 	Effekseer::Matrix44 projectionMatrix;
-	projectionMatrix.PerspectiveFovLH(
-		DirectX::XMConvertToRadians(camera.fovYDegrees),
-		static_cast<float>(viewportWidth) / static_cast<float>(viewportHeight),
-		camera.nearZ,
-		camera.farZ);
+	projectionMatrix.PerspectiveFovLH(DirectX::XMConvertToRadians(camera.fovYDegrees),
+	                                  static_cast<float>(viewportWidth) / static_cast<float>(viewportHeight),
+	                                  camera.nearZ, camera.farZ);
 	Effekseer::Matrix44 cameraMatrix;
 	cameraMatrix.LookAtLH(eye, target, up);
 	state.viewerPosition = eye;
 
 	// 呼出元は現在Back BufferのFenceを待ち済み。この番号の頂点・定数・Descriptorだけを再利用する。
 	// 描画しないFrameが挟まっても、別FrameのResourceへ巡回して書き込まない。
-	EffekseerFrameResources& frame = state.frames.at(frameIndex);
+	EffekseerFrameResources &frame = state.frames.at(frameIndex);
 	frame.Bind(state.manager);
 	frame.memoryPool->NewFrame();
 	EffekseerRendererDX12::BeginCommandList(frame.commandList, commandList);

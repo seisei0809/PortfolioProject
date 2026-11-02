@@ -1,0 +1,18 @@
+{
+  "flash": {
+    "effect": "Effects/Boss/Orc/Finisher/FinisherChargeFlashCore.json",
+    "scale": 0.25
+  },
+  "orb": {
+    "effect": "Effects/Boss/Orc/Finisher/FinisherChargeOrbCore.json",
+    "scale": 0.25
+  },
+  "burn": {
+    "effect": "Effects/Boss/Orc/Finisher/FinisherChargeBurnCore.json",
+    "scale": 0.25
+  },
+  "void": {
+    "effect": "Effects/Boss/Orc/Finisher/FinisherChargeVoidCore.json",
+    "scale": 0.25
+  }
+}

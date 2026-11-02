@@ -1,5 +1,4 @@
-﻿using Seisei3DActionGame.Framework;
-using Seisei3DActionGame.Gameplay;
+using Seisei3DActionGame.Framework;
 using Seisei3DActionGame.Native;
 
 namespace Seisei3DActionGame.Physics;
@@ -128,7 +127,7 @@ public abstract class PhysicsCollider : Component {
     /// <param name = "defaultSize">既定値として使用する3成分Size</param>
     protected void SetDefaultSize(float[] defaultSize) {
 
-        ArgumentNullException.ThrowIfNull(defaultSize);
+        ArgumentValidation.NotNull(defaultSize);
         size = defaultSize;
 
     }
@@ -138,13 +137,16 @@ public abstract class PhysicsCollider : Component {
     /// </summary>
     internal void ValidateSettings() {
 
-        SettingsValidation.Require(size.Length == 3, "PhysicsCollider.size", "three values required");
-        SettingsValidation.Require(size.All(value => float.IsFinite(value) && value > 0.0f), "PhysicsCollider.size", "positive finite values required");
+        SettingsValidation.Require(size.Length == 3, "PhysicsCollider.size", "三つの値を指定してください。");
+        SettingsValidation.Require(size.All(value => float.IsFinite(value) && value > 0.0f), "PhysicsCollider.size",
+            "各要素に正の有限値を指定してください。");
         SettingsValidation.Number(staticFriction, "PhysicsCollider.staticFriction", 0.0f);
         SettingsValidation.Number(dynamicFriction, "PhysicsCollider.dynamicFriction", 0.0f);
         SettingsValidation.Number(restitution, "PhysicsCollider.restitution", 0.0f, 1.0f);
-        SettingsValidation.Require(PhysicsCollisionLayers.IsValid(collisionLayer), "PhysicsCollider.collisionLayer", "gameplay layer range required");
-        SettingsValidation.Require(PhysicsCollisionLayers.IsValid(collisionMask), "PhysicsCollider.collisionMask", "gameplay layer range required");
+        SettingsValidation.Require(PhysicsCollisionLayers.IsValid(collisionLayer), "PhysicsCollider.collisionLayer",
+            "ゲーム用レイヤーの範囲で指定してください。");
+        SettingsValidation.Require(PhysicsCollisionLayers.IsValid(collisionMask), "PhysicsCollider.collisionMask",
+            "ゲーム用レイヤーの範囲で指定してください。");
 
     }
 

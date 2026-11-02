@@ -28,7 +28,7 @@ internal unsafe sealed class NativeLight : IDisposable {
     /// <param name = "handle">対象Native ResourceのHandle</param>
     internal NativeLight(void* handle) {
 
-        _handle = handle != null ? handle : throw new ArgumentException("Light handle must not be null.", nameof(handle));
+        _handle = handle != null ? handle : throw new ArgumentException("ライトのハンドルにはnullを指定できません。", nameof(handle));
 
     }
     /// <summary>
@@ -53,7 +53,7 @@ internal unsafe sealed class NativeLight : IDisposable {
 
         get {
 
-            ObjectDisposedException.ThrowIf(_handle == null, this);
+            ArgumentValidation.NotDisposed(_handle == null, this);
             return _handle;
 
         }

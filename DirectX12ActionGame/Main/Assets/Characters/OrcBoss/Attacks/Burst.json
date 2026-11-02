@@ -1,0 +1,12 @@
+{
+  "id": "burst",
+  "type": "timeline",
+  "timeline": "Timelines/Boss/Orc/GroundBurst.json",
+  "startRange": 22,
+  "recoveryScale": 1,
+  "showAreaIndicators": true,
+  "areaIndicators": {
+    "impact": false,
+    "fire": true
+  }
+}

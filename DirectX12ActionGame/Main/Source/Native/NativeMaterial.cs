@@ -1,4 +1,4 @@
-﻿using System.Numerics;
+using System.Numerics;
 
 namespace Seisei3DActionGame.Native;
 
@@ -24,7 +24,7 @@ internal unsafe sealed class NativeMaterial : IDisposable {
 
         get {
 
-            ObjectDisposedException.ThrowIf(_handle == null, this);
+            ArgumentValidation.NotDisposed(_handle == null, this);
             return _handle;
 
         }
@@ -54,7 +54,7 @@ internal unsafe sealed class NativeMaterial : IDisposable {
     /// <param name = "handle">対象Native ResourceのHandle</param>
     internal NativeMaterial(void* handle) {
 
-        _handle = handle != null ? handle : throw new ArgumentException("Material handle must not be null.", nameof(handle));
+        _handle = handle != null ? handle : throw new ArgumentException("マテリアルのハンドルにはnullを指定できません。", nameof(handle));
 
     }
     /// <summary>
@@ -120,12 +120,14 @@ internal unsafe sealed class NativeMaterial : IDisposable {
     /// Blend Modeを設定する。
     /// </summary>
     /// <param name = "blendMode">適用するOpaque / Transparent / Additive Blend Mode</param>
-    internal void SetBlendMode(CoreBlendMode blendMode) => CoreException.ThrowIfFailed(NativeMethods.Material_SetBlendMode(Handle, blendMode));
+    internal void SetBlendMode(CoreBlendMode blendMode) => CoreException.ThrowIfFailed(NativeMethods.Material_SetBlendMode(Handle,
+        blendMode));
     /// <summary>
     /// 元SlotのTextureとDiffuse色を引き継ぐか設定する。
     /// </summary>
     /// <param name = "enabled">継承するか</param>
-    internal void SetSurfaceInheritance(bool enabled) => CoreException.ThrowIfFailed(NativeMethods.Material_SetSurfaceInheritance(Handle, enabled ? 1 : 0));
+    internal void SetSurfaceInheritance(bool enabled) => CoreException.ThrowIfFailed(NativeMethods.Material_SetSurfaceInheritance(Handle,
+        enabled ? 1 : 0));
     /// <summary>
     /// 元Slotの合成と除外名を描画側へ渡す。
     /// </summary>
@@ -133,7 +135,7 @@ internal unsafe sealed class NativeMaterial : IDisposable {
     /// <param name = "excludedSlots">演出を重ねないSlot名</param>
     internal void SetSurfaceSelection(bool opaqueOnly, IReadOnlyList<string> excludedSlots) {
 
-        using NativeUtf8String names = new(System.Text.Json.JsonSerializer.Serialize(excludedSlots));
+        using NativeUtf8String names = new(Seisei3DActionGame.Data.DataSerializer.Serialize(excludedSlots));
         CoreException.ThrowIfFailed(NativeMethods.Material_SetSurfaceSelection(Handle, opaqueOnly ? 1 : 0, names.Pointer));
 
     }
@@ -142,10 +144,13 @@ internal unsafe sealed class NativeMaterial : IDisposable {
     /// </summary>
     /// <param name = "useSkinning">Skinningを使用するか</param>
     /// <param name = "fullscreen">画面全体を描くか</param>
-    internal void Prepare(bool useSkinning, bool fullscreen) => CoreException.ThrowIfFailed(NativeMethods.Material_Prepare(Handle, useSkinning ? 1 : 0, fullscreen ? CoreMaterialUsage.CoreMaterialUsage_Fullscreen : CoreMaterialUsage.CoreMaterialUsage_Model));
+    internal void Prepare(bool useSkinning,
+        bool fullscreen) => CoreException.ThrowIfFailed(NativeMethods.Material_Prepare(Handle, useSkinning ? 1 : 0,
+        fullscreen ? CoreMaterialUsage.CoreMaterialUsage_Fullscreen : CoreMaterialUsage.CoreMaterialUsage_Model));
     /// <summary>
     /// 画像またはCustom PixelShaderの投影用PSOを準備する。
     /// </summary>
-    internal void PrepareDecal() => CoreException.ThrowIfFailed(NativeMethods.Material_Prepare(Handle, 0, CoreMaterialUsage.CoreMaterialUsage_Decal));
+    internal void PrepareDecal() => CoreException.ThrowIfFailed(NativeMethods.Material_Prepare(Handle, 0,
+        CoreMaterialUsage.CoreMaterialUsage_Decal));
 
 }

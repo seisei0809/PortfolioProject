@@ -1,0 +1,16 @@
+{
+  "reach": 8,
+  "missDistance": 2,
+  "justDodge": [
+    {
+      "type": "camera",
+      "duration": 0.4,
+      "fov": -6,
+      "shake": 0.04
+    },
+    {
+      "type": "effect",
+      "effect": "Effects/FairyHit.json"
+    }
+  ]
+}

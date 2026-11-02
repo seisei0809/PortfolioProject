@@ -49,7 +49,7 @@ public sealed class Transform {
 
         if (values.Length != 3) {
 
-            throw new InvalidDataException($"Transform.{name} must contain three finite values.");
+            throw new InvalidDataException($"Transform.{name}には三つの有限値を指定してください。");
 
         }
 
@@ -57,7 +57,7 @@ public sealed class Transform {
 
             if (!float.IsFinite(values[index])) {
 
-                throw new InvalidDataException($"Transform.{name} must contain three finite values.");
+                throw new InvalidDataException($"Transform.{name}には三つの有限値を指定してください。");
 
             }
 

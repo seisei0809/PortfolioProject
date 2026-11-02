@@ -1,5 +1,5 @@
 {
-  "path": "Models/UnityChanSSU/UnityChanSSU.fbx",
+  "path": "Models/UnityChanSSU/unity_chan_ssu.fbx",
   "swayResetAnimations": [
     "ComboAttack1-1",
     "ComboAttack1-2",
@@ -492,9 +492,9 @@
       "shadowThreshold": 0.5,
       "shadowSmoothness": 0.12,
       "textures": {
-        "base": "Textures/UCSSU_Boots.png",
-        "specular": "Textures/UCSSU_Boots_Thickness.png",
-        "emission": "Textures/UCSSU_Boots_Thickness.png"
+        "base": "Textures/ucssu_boots.png",
+        "specular": "Textures/ucssu_boots_thickness.png",
+        "emission": "Textures/ucssu_boots_thickness.png"
       }
     },
     "Eyes": {
@@ -504,9 +504,9 @@
       "shadowThreshold": 0.254,
       "shadowSmoothness": 0.0001,
       "textures": {
-        "base": "Textures/UCSSU_Eyes.png",
-        "specular": "Textures/UCSSU_Eys_Spec.png",
-        "normal": "Textures/UCSSU_Eyes_NRM.png"
+        "base": "Textures/ucssu_eyes.png",
+        "specular": "Textures/ucssu_eys_spec.png",
+        "normal": "Textures/ucssu_eyes_nrm.png"
       }
     },
     "EyesHL": {
@@ -530,7 +530,7 @@
       "shadowThreshold": 0.55,
       "shadowSmoothness": 0.12,
       "textures": {
-        "base": "Textures/UCSSU_Hair.png"
+        "base": "Textures/ucssu_hair.png"
       }
     },
     "Head": {
@@ -540,9 +540,9 @@
       "shadowThreshold": 0.45,
       "shadowSmoothness": 0.1,
       "textures": {
-        "base": "Textures/UCSSU_Head.png",
-        "specular": "Textures/UCSSU_Head_Coat.png",
-        "emission": "Textures/UCSSU_Head_Thickness.png"
+        "base": "Textures/ucssu_head.png",
+        "specular": "Textures/ucssu_head_coat.png",
+        "emission": "Textures/ucssu_head_thickness.png"
       }
     },
     "Headphone": {
@@ -552,10 +552,10 @@
       "shadowThreshold": 0.52,
       "shadowSmoothness": 0.12,
       "textures": {
-        "base": "Textures/UCSSU_Headphone.png",
-        "specular": "Textures/UCSSU_Headphone_Roughness.png",
-        "emission": "Textures/UCSSU_Headphone.png",
-        "normal": "Textures/UCSSU_Headphone_NRM.png"
+        "base": "Textures/ucssu_headphone.png",
+        "specular": "Textures/ucssu_headphone_roughness.png",
+        "emission": "Textures/ucssu_headphone.png",
+        "normal": "Textures/ucssu_headphone_nrm.png"
       }
     },
     "Hoodie": {
@@ -565,9 +565,9 @@
       "shadowThreshold": 0.52,
       "shadowSmoothness": 0.12,
       "textures": {
-        "base": "Textures/UCSSU_Hoodie.png",
-        "emission": "Textures/UCSSU_Hoodie.png",
-        "normal": "Textures/UCSSU_Hoodie_NRM.png"
+        "base": "Textures/ucssu_hoodie.png",
+        "emission": "Textures/ucssu_hoodie.png",
+        "normal": "Textures/ucssu_hoodie_nrm.png"
       }
     },
     "HoodieBackLED": {
@@ -577,8 +577,8 @@
       "shadowThreshold": 0.364,
       "shadowSmoothness": 0.05,
       "textures": {
-        "base": "Textures/UCSSU_Hoodie_BackLED.png",
-        "emission": "Textures/UCSSU_Hoodie_BackLED.png"
+        "base": "Textures/ucssu_hoodie_back_led.png",
+        "emission": "Textures/ucssu_hoodie_back_led.png"
       }
     },
     "Shirt": {
@@ -588,8 +588,8 @@
       "shadowThreshold": 0.5,
       "shadowSmoothness": 0.12,
       "textures": {
-        "base": "Textures/UCSSU_Shirt.png",
-        "emission": "Textures/UCSSU_Shirt2a.png"
+        "base": "Textures/ucssu_shirt.png",
+        "emission": "Textures/ucssu_shirt2a.png"
       }
     },
     "Skin": {
@@ -599,9 +599,9 @@
       "shadowThreshold": 0.45,
       "shadowSmoothness": 0.1,
       "textures": {
-        "base": "Textures/UCSSU_Body.png",
-        "specular": "Textures/UCSSU_Body_Spec.png",
-        "emission": "Textures/UCSSU_Body_AO.png"
+        "base": "Textures/ucssu_body.png",
+        "specular": "Textures/ucssu_body_spec.png",
+        "emission": "Textures/ucssu_body_ao.png"
       }
     },
     "Zipper": {
@@ -611,8 +611,8 @@
       "shadowThreshold": 0.52,
       "shadowSmoothness": 0.12,
       "textures": {
-        "base": "Textures/UCSSU_Hoodie.png",
-        "specular": "Textures/UCSSU_Hoodie_Metalic.png"
+        "base": "Textures/ucssu_hoodie.png",
+        "specular": "Textures/ucssu_hoodie_metalic.png"
       }
     }
   }

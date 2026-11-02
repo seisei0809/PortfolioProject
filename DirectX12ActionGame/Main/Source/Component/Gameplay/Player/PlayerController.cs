@@ -15,16 +15,16 @@ public sealed class PlayerController : Character {
     /// </summary>
     [SerializeField]
     private GameObject? movementReference = null;
-    /// <summary>
-    /// Effectの送り先を保持する。
-    /// </summary>
-    [SerializeField]
-    private GameObject? effects = null;
+
 
     /// <summary>
     /// このCharacterが所有する行動と表示の生存期間を保持する。
     /// </summary>
     private PlayerRuntime? _runtime;
+    /// <summary>
+    /// この所有者の起動時に生成したParticle一式を保持する。
+    /// </summary>
+    private PlayerEffectSet? _effects;
     /// <summary>
     /// 読み込んだProfileを保持する。
     /// </summary>
@@ -42,10 +42,27 @@ public sealed class PlayerController : Character {
     /// 現在の行動表示を取得する。
     /// </summary>
     public override string StateName => _runtime?.StateName ?? string.Empty;
+
+    /// <summary>
+    /// 練習場が実際の行動開始とコンボ受付を観察するための値を取得する。
+    /// </summary>
+    internal PlayerTrainingSnapshot TrainingSnapshot => _runtime?.TrainingSnapshot ?? default;
+    /// <summary>
+    /// 現在選択している独立スキルを取得する。
+    /// </summary>
+    internal PlayerSkill CurrentSkill => (_runtime ?? throw new InvalidOperationException("プレイヤーは開始されていません。")).CurrentSkill;
+    /// <summary>
+    /// スキル固有の行動を実行中かを取得する。
+    /// </summary>
+    internal bool SkillActionActive => _runtime?.SkillActionActive == true;
+    /// <summary>
+    /// ジャスト回避の世界演出が有効かを取得する。
+    /// </summary>
+    internal bool JustDodgeActive => _runtime?.JustDodgeActive == true;
     /// <summary>
     /// HUDの読み取り専用窓口を取得する。
     /// </summary>
-    public PlayerStatusPresenter Status => _runtime?.Status ?? throw new InvalidOperationException("Player is not started.");
+    public PlayerStatusPresenter Status => _runtime?.Status ?? throw new InvalidOperationException("プレイヤーは開始されていません。");
     /// <summary>
     /// 演出などで操作を受け付けない状態かを取得する。
     /// </summary>
@@ -78,12 +95,33 @@ public sealed class PlayerController : Character {
     internal bool IsPoseFinished => _runtime?.IsPoseFinished ?? false;
 
     /// <summary>
-    /// 共通Characterを開始し、組立専用クラスからRuntimeを受け取る。
+    /// 出撃前の属性を確定する。戦闘入力による切り替えは受け付けない。
+    /// </summary>
+    /// <param name="id">選択した属性ID</param>
+    public void SelectElement(string id) {
+
+        (_runtime ?? throw new InvalidOperationException("プレイヤーは開始されていません。")).SelectElement(id);
+
+    }
+    /// <summary>
+    /// 未消費の行動入力を破棄し、操作の再開時に持ち越さない。
+    /// </summary>
+    internal void ClearActionInput() => _runtime?.ClearActionInput();
+    /// <summary>
+    /// 共通CharacterとPlayer Runtimeを構築する。
     /// </summary>
     public override void Start() {
 
         base.Start();
-        _runtime = new PlayerRuntimeBuilder().WithActor(this).WithProfile(_profile).WithContext(Context).WithMovementReference(movementReference).WithEffects(effects?.GetComponent<EffectSpawner>()).WithIsActive(() => IsEffectivelyActive).Build();
+        _effects = new PlayerEffectSet(this, _profile.Visuals);
+        _runtime = new PlayerRuntimeBuilder()
+            .WithActor(this)
+            .WithProfile(_profile)
+            .WithContext(Context)
+            .WithMovementReference(movementReference)
+            .WithVisuals(_effects)
+            .WithIsActive(() => IsEffectivelyActive)
+            .Build();
 
     }
     /// <summary>
@@ -110,9 +148,27 @@ public sealed class PlayerController : Character {
     /// </summary>
     public override void OnDestroy() {
 
-        _runtime?.Dispose();
-        _runtime = null;
-        base.OnDestroy();
+        try {
+
+            _runtime?.Dispose();
+
+        }
+        finally {
+
+            _runtime = null;
+            try {
+
+                _effects?.Dispose();
+
+            }
+            finally {
+
+                _effects = null;
+                base.OnDestroy();
+
+            }
+
+        }
 
     }
 
@@ -129,6 +185,7 @@ public sealed class PlayerController : Character {
             _runtime?.ClearPresentation();
 
         }
+        _effects?.SetActive(active);
 
     }
     /// <summary>
@@ -169,7 +226,7 @@ public sealed class PlayerController : Character {
     }
 
     /// <summary>
-    /// 戦闘区間の終了をスキルへ通知し、敵へ残した蓄積と領域を解除する。
+    /// 戦闘区間の切り替えで、敵への効果と回避特典・時間演出を解除する。
     /// </summary>
     internal void ClearEncounterEffects() => _runtime?.ClearEncounterEffects();
     /// <summary>

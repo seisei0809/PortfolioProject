@@ -1,0 +1,48 @@
+{
+  "name": "hit_ring_large",
+  "loop": false,
+  "emitter": {
+    "count": 32,
+    "phaseSpread": true
+  },
+  "render": {
+    "color": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+    ],
+    "texture": "Textures/fairy.png",
+    "headSize": 0.08,
+    "headBrightness": 7.0,
+    "trailEnabled": true,
+    "trailSampleCount": 8,
+    "trailSize": 0.06,
+    "trailBrightness": 5.0
+  },
+  "states": [
+    {
+      "name": "expand",
+      "motion": "orbit",
+      "ease": "easeOutExpo",
+      "duration": 0.5,
+      "localPosition": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "direction": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "radius": 0.2,
+      "radiusTo": 2.5,
+      "heightFrom": 0.0,
+      "heightTo": 0.0,
+      "angularSpeed": 1.0,
+      "noiseStrength": 0.0,
+      "noiseSpeed": 1.0
+    }
+  ]
+}

@@ -18,20 +18,19 @@ constexpr UINT SpriteVertexCount = 6;
 /// </summary>
 /// <param name="result">API呼出しの成功・失敗結果</param>
 /// <param name="message">失敗時に例外へ含める処理名</param>
-void CheckHResult(HRESULT result, const char* message) {
+void CheckHResult(HRESULT result, const char *message) {
 
 	if (FAILED(result)) {
 
 		std::stringstream stream;
-		stream << message << ": HRESULT = 0x"
-			<< std::hex << std::uppercase << static_cast<unsigned long>(result);
+		stream << message << "が失敗しました。HRESULT: 0x" << std::hex << std::uppercase << static_cast<unsigned long>(result);
 		throw std::runtime_error(stream.str());
 
 	}
 
 }
 
-}
+} // namespace
 
 /// <summary>
 /// 使用するResourceと初期状態を構築する。
@@ -40,15 +39,12 @@ void CheckHResult(HRESULT result, const char* message) {
 /// <param name="renderTargetFormat">Render TargetのDXGI_FORMAT</param>
 /// <param name="frameCount">frameの要素数</param>
 /// <param name="maximumSpriteCount">maximumSpriteの要素数</param>
-void SpriteRenderer::Initialize(
-	ID3D12Device* device,
-	DXGI_FORMAT renderTargetFormat,
-	UINT frameCount,
-	UINT maximumSpriteCount) {
+void SpriteRenderer::Initialize(ID3D12Device *device, DXGI_FORMAT renderTargetFormat, UINT frameCount,
+                                UINT maximumSpriteCount) {
 
 	if (device == nullptr || frameCount == 0 || maximumSpriteCount == 0) {
 
-		throw std::runtime_error("SpriteRenderer initialization settings are invalid.");
+		throw std::runtime_error("SpriteRendererの初期化設定が不正です。");
 
 	}
 
@@ -72,7 +68,7 @@ void SpriteRenderer::BeginFrame(float viewportWidth, float viewportHeight) {
 
 	if (viewportWidth <= 0.0f || viewportHeight <= 0.0f) {
 
-		throw std::runtime_error("SpriteRenderer viewport size is invalid.");
+		throw std::runtime_error("SpriteRendererのビューポートの大きさが不正です。");
 
 	}
 
@@ -88,22 +84,108 @@ void SpriteRenderer::BeginFrame(float viewportWidth, float viewportHeight) {
 /// Spriteを描画する。
 /// </summary>
 /// <param name="drawData">drawへ適用するData</param>
-void SpriteRenderer::DrawSprite(const SpriteDrawData& drawData) {
+void SpriteRenderer::DrawSprite(const SpriteDrawData &drawData) {
 
-	if (drawData.textureIndex == InvalidTextureIndex ||
-		drawData.size.x <= 0.0f ||
-		drawData.size.y <= 0.0f) {
+	if (drawData.textureIndex == InvalidTextureIndex || drawData.size.x <= 0.0f || drawData.size.y <= 0.0f) {
 
+		return;
+
+	}
+	if (drawData.sliced) {
+
+		DrawSlicedSprite(drawData);
 		return;
 
 	}
 	if (m_commands.size() >= m_maximumSpriteCount) {
 
-		throw std::runtime_error("Sprite command count exceeded the configured maximum.");
+		throw std::runtime_error("Spriteの描画命令数が設定された上限を超えました。");
 
 	}
 
-	m_commands.push_back({ drawData });
+	m_commands.push_back({drawData});
+
+}
+
+/// <summary>
+/// 固定した端と伸縮する中央を別の矩形へ分け、既存のBatch描画へ渡す。
+/// </summary>
+/// <param name="drawData">画像寸法と固定領域を含む描画設定</param>
+void SpriteRenderer::DrawSlicedSprite(const SpriteDrawData &drawData) {
+
+	const auto &border = drawData.sliceBorders;
+	const auto &texture = drawData.textureSize;
+	if (drawData.usesRadialFill || drawData.usesSignedDistanceField || !std::isfinite(texture.x) ||
+	    !std::isfinite(texture.y) || texture.x <= 0 || texture.y <= 0 || !std::isfinite(border.x) ||
+	    !std::isfinite(border.y) || !std::isfinite(border.z) || !std::isfinite(border.w) || border.x < 0 ||
+	    border.y < 0 || border.z < 0 || border.w < 0 || border.x + border.z >= texture.x ||
+	    border.y + border.w >= texture.y || !std::isfinite(drawData.sliceScale.x) ||
+	    !std::isfinite(drawData.sliceScale.y) || drawData.sliceScale.x <= 0 || drawData.sliceScale.y <= 0) {
+
+		throw std::invalid_argument("Spriteのスライス配置が不正です。");
+
+	}
+	// 端の合計より小さい表示に限り、両端を同じ割合で縮めて重なりを防ぐ。
+	const double fixedWidth = (static_cast<double>(border.x) + border.z) * drawData.sliceScale.x;
+	const double fixedHeight = (static_cast<double>(border.y) + border.w) * drawData.sliceScale.y;
+	const double scaleX = std::min(1.0, fixedWidth > 0 ? drawData.size.x / fixedWidth : 1.0) * drawData.sliceScale.x;
+	const double scaleY = std::min(1.0, fixedHeight > 0 ? drawData.size.y / fixedHeight : 1.0) * drawData.sliceScale.y;
+	const float left = static_cast<float>(border.x * scaleX);
+	const float top = static_cast<float>(border.y * scaleY);
+	const float x[4] = {0, left, std::max(left, drawData.size.x - static_cast<float>(border.z * scaleX)),
+	                    drawData.size.x};
+	const float y[4] = {0, top, std::max(top, drawData.size.y - static_cast<float>(border.w * scaleY)),
+	                    drawData.size.y};
+	const auto &uv = drawData.uvRect;
+	const float u[4] = {uv.x, uv.x + (uv.z - uv.x) * border.x / texture.x, uv.z - (uv.z - uv.x) * border.z / texture.x,
+	                    uv.z};
+	const float v[4] = {uv.y, uv.y + (uv.w - uv.y) * border.y / texture.y, uv.w - (uv.w - uv.y) * border.w / texture.y,
+	                    uv.w};
+	// 全矩形を確保できることを先に確認し、一部だけQueueへ残さない。
+	size_t count = 0;
+	for (int row = 0; row < 3; ++row) {
+
+		for (int column = 0; column < 3; ++column) {
+
+			if (x[column + 1] > x[column] && y[row + 1] > y[row]) {
+
+				++count;
+
+			}
+
+		}
+
+	}
+	if (m_commands.size() + count > m_maximumSpriteCount) {
+
+		throw std::runtime_error("スライスSpriteの描画命令数が設定された上限を超えました。");
+
+	}
+	const float cosine = std::cos(drawData.rotation);
+	const float sine = std::sin(drawData.rotation);
+	for (int row = 0; row < 3; ++row) {
+
+		for (int column = 0; column < 3; ++column) {
+
+			if (x[column + 1] <= x[column] || y[row + 1] <= y[row]) {
+
+				continue;
+
+			}
+			SpriteDrawData patch = drawData;
+			patch.sliced = false;
+			patch.origin = {0, 0};
+			const float offsetX = x[column] - drawData.origin.x * drawData.size.x;
+			const float offsetY = y[row] - drawData.origin.y * drawData.size.y;
+			patch.position = {drawData.position.x + offsetX * cosine - offsetY * sine,
+			                  drawData.position.y + offsetX * sine + offsetY * cosine};
+			patch.size = {x[column + 1] - x[column], y[row + 1] - y[row]};
+			patch.uvRect = {u[column], v[row], u[column + 1], v[row + 1]};
+			m_commands.push_back({patch});
+
+		}
+
+	}
 
 }
 
@@ -113,14 +195,9 @@ void SpriteRenderer::DrawSprite(const SpriteDrawData& drawData) {
 /// <param name="font">Textが参照する共有Font Resource</param>
 /// <param name="fontTextureIndex">fontTextureの0始まりIndex</param>
 /// <param name="drawData">drawへ適用するData</param>
-void SpriteRenderer::DrawText(
-	const SdfFont& font,
-	UINT fontTextureIndex,
-	const TextDrawData& drawData) {
+void SpriteRenderer::DrawText(const SdfFont &font, UINT fontTextureIndex, const TextDrawData &drawData) {
 
-	if (drawData.text.empty() ||
-		drawData.fontSize <= 0.0f ||
-		font.sourcePixelHeight <= 0.0f) {
+	if (drawData.text.empty() || drawData.fontSize <= 0.0f || font.sourcePixelHeight <= 0.0f) {
 
 		return;
 
@@ -140,31 +217,22 @@ void SpriteRenderer::DrawText(
 
 		}
 
-		const float lineWidth = MeasureLineWidth(
-			font,
-			codePoints,
-			lineStartIndex,
-			lineEndIndex,
-			textScale);
+		const float lineWidth = MeasureLineWidth(font, codePoints, lineStartIndex, lineEndIndex, textScale);
 		float penX = drawData.position.x;
 		if (drawData.alignment == TextHorizontalAlignment::Center) {
 
 			penX -= lineWidth * 0.5f;
 
-		}
-		else if (drawData.alignment == TextHorizontalAlignment::Right) {
+		} else if (drawData.alignment == TextHorizontalAlignment::Right) {
 
 			penX -= lineWidth;
 
 		}
 
 		std::uint32_t previousCodePoint = 0;
-		for (size_t characterIndex = lineStartIndex;
-			characterIndex < lineEndIndex;
-			++characterIndex) {
+		for (size_t characterIndex = lineStartIndex; characterIndex < lineEndIndex; ++characterIndex) {
 
-			const std::uint32_t codePoint =
-				static_cast<std::uint32_t>(codePoints[characterIndex]);
+			const std::uint32_t codePoint = static_cast<std::uint32_t>(codePoints[characterIndex]);
 			if (codePoint == U'\r') {
 
 				continue;
@@ -176,25 +244,14 @@ void SpriteRenderer::DrawText(
 
 			}
 
-			const SdfGlyph* glyph = font.FindGlyph(codePoint);
+			const SdfGlyph *glyph = font.FindGlyph(codePoint);
 			if (glyph != nullptr) {
 
 				SpriteDrawData glyphDrawData;
 				glyphDrawData.textureIndex = fontTextureIndex;
-				glyphDrawData.position = {
-					penX + glyph->offsetX * textScale,
-					baselineY + glyph->offsetY * textScale
-				};
-				glyphDrawData.size = {
-					glyph->width * textScale,
-					glyph->height * textScale
-				};
-				glyphDrawData.uvRect = {
-					glyph->uvLeft,
-					glyph->uvTop,
-					glyph->uvRight,
-					glyph->uvBottom
-				};
+				glyphDrawData.position = {penX + glyph->offsetX * textScale, baselineY + glyph->offsetY * textScale};
+				glyphDrawData.size = {glyph->width * textScale, glyph->height * textScale};
+				glyphDrawData.uvRect = {glyph->uvLeft, glyph->uvTop, glyph->uvRight, glyph->uvBottom};
 				glyphDrawData.color = drawData.color;
 				glyphDrawData.layer = drawData.layer;
 				glyphDrawData.usesSignedDistanceField = true;
@@ -226,14 +283,11 @@ void SpriteRenderer::DrawText(
 /// <param name="text">設定または変換する文字列</param>
 /// <param name="fontSize">fontのSize</param>
 /// <returns>計測したTextを返す。</returns>
-DirectX::XMFLOAT2 SpriteRenderer::MeasureText(
-	const SdfFont& font,
-	const std::string& text,
-	float fontSize) const{
+DirectX::XMFLOAT2 SpriteRenderer::MeasureText(const SdfFont &font, const std::string &text, float fontSize) const {
 
 	if (text.empty() || fontSize <= 0.0f || font.sourcePixelHeight <= 0.0f) {
 
-		return { 0.0f, 0.0f };
+		return {0.0f, 0.0f};
 
 	}
 
@@ -251,9 +305,8 @@ DirectX::XMFLOAT2 SpriteRenderer::MeasureText(
 
 		}
 
-		maximumLineWidth = std::max(
-			maximumLineWidth,
-			MeasureLineWidth(font, codePoints, lineStartIndex, lineEndIndex, textScale));
+		maximumLineWidth =
+		    std::max(maximumLineWidth, MeasureLineWidth(font, codePoints, lineStartIndex, lineEndIndex, textScale));
 		++lineCount;
 		if (lineEndIndex == codePoints.size()) {
 
@@ -265,10 +318,7 @@ DirectX::XMFLOAT2 SpriteRenderer::MeasureText(
 
 	}
 
-	return {
-		maximumLineWidth,
-		font.lineHeight * static_cast<float>(lineCount) * textScale
-	};
+	return {maximumLineWidth, font.lineHeight * static_cast<float>(lineCount) * textScale};
 
 }
 
@@ -280,17 +330,14 @@ void SpriteRenderer::Upload(UINT frameIndex) {
 
 	if (frameIndex >= m_mappedVertices.size()) {
 
-		throw std::runtime_error("SpriteRenderer frame index is out of range.");
+		throw std::runtime_error("SpriteRendererのフレーム番号が範囲外です。");
 
 	}
 
 	BuildVertices();
 	if (!m_vertices.empty()) {
 
-		std::memcpy(
-			m_mappedVertices[frameIndex],
-			m_vertices.data(),
-			m_vertices.size() * sizeof(SpriteVertex));
+		std::memcpy(m_mappedVertices[frameIndex], m_vertices.data(), m_vertices.size() * sizeof(SpriteVertex));
 
 	}
 
@@ -301,49 +348,39 @@ void SpriteRenderer::Upload(UINT frameIndex) {
 /// </summary>
 /// <param name="commandList">Commandを記録するID3D12GraphicsCommandList</param>
 /// <param name="frameIndex">frameの0始まりIndex</param>
-/// <param name="textureDescriptorHeap">Shader-visible Texture SRV Descriptor Heap</param>
+/// <param name="textureDescriptorHeap">シェーダーから参照するテクスチャ用のSRV記述子ヒープ</param>
 /// <param name="textureHeapStart">Texture SRV領域のCPU/GPU Heap先頭Handle</param>
 /// <param name="textureDescriptorSize">textureDescriptorのSize</param>
-void SpriteRenderer::Render(
-	ID3D12GraphicsCommandList* commandList,
-	UINT frameIndex,
-	ID3D12DescriptorHeap* textureDescriptorHeap,
-	D3D12_GPU_DESCRIPTOR_HANDLE textureHeapStart,
-	UINT textureDescriptorSize) {
+void SpriteRenderer::Render(ID3D12GraphicsCommandList *commandList, UINT frameIndex,
+                            ID3D12DescriptorHeap *textureDescriptorHeap, D3D12_GPU_DESCRIPTOR_HANDLE textureHeapStart,
+                            UINT textureDescriptorSize) {
 
-	if (commandList == nullptr ||
-		textureDescriptorHeap == nullptr ||
-		m_batches.empty()) {
+	if (commandList == nullptr || textureDescriptorHeap == nullptr || m_batches.empty()) {
 
 		return;
 
 	}
 	if (frameIndex >= m_vertexBufferViews.size()) {
 
-		throw std::runtime_error("SpriteRenderer frame index is out of range.");
+		throw std::runtime_error("SpriteRendererのフレーム番号が範囲外です。");
 
 	}
 
-	ID3D12DescriptorHeap* descriptorHeaps[] = { textureDescriptorHeap };
+	ID3D12DescriptorHeap *descriptorHeaps[] = {textureDescriptorHeap};
 	commandList->SetDescriptorHeaps(1, descriptorHeaps);
 	commandList->SetGraphicsRootSignature(m_rootSignature.Get());
 	commandList->SetPipelineState(m_pipelineState.Get());
-	const float viewportSize[2] = { m_viewportWidth, m_viewportHeight };
+	const float viewportSize[2] = {m_viewportWidth, m_viewportHeight};
 	commandList->SetGraphicsRoot32BitConstants(0, 2, viewportSize, 0);
 	commandList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
 	commandList->IASetVertexBuffers(0, 1, &m_vertexBufferViews[frameIndex]);
 
-	for (const SpriteBatch& batch : m_batches) {
+	for (const SpriteBatch &batch : m_batches) {
 
 		D3D12_GPU_DESCRIPTOR_HANDLE textureHandle = textureHeapStart;
-		textureHandle.ptr +=
-			static_cast<UINT64>(batch.textureIndex) * textureDescriptorSize;
+		textureHandle.ptr += static_cast<UINT64>(batch.textureIndex) * textureDescriptorSize;
 		commandList->SetGraphicsRootDescriptorTable(1, textureHandle);
-		commandList->DrawInstanced(
-			batch.vertexCount,
-			1,
-			batch.startVertex,
-			0);
+		commandList->DrawInstanced(batch.vertexCount, 1, batch.startVertex, 0);
 
 	}
 
@@ -354,9 +391,7 @@ void SpriteRenderer::Render(
 /// </summary>
 void SpriteRenderer::Shutdown() {
 
-	for (size_t frameIndex = 0;
-		frameIndex < m_vertexBuffers.size();
-		++frameIndex) {
+	for (size_t frameIndex = 0; frameIndex < m_vertexBuffers.size(); ++frameIndex) {
 
 		if (m_vertexBuffers[frameIndex] != nullptr && m_mappedVertices[frameIndex] != nullptr) {
 
@@ -382,7 +417,7 @@ void SpriteRenderer::Shutdown() {
 /// Root Signatureを生成する。
 /// </summary>
 /// <param name="device">Resource生成または出力に使用するDevice</param>
-void SpriteRenderer::CreateRootSignature(ID3D12Device* device) {
+void SpriteRenderer::CreateRootSignature(ID3D12Device *device) {
 
 	D3D12_DESCRIPTOR_RANGE textureRange{};
 	textureRange.RangeType = D3D12_DESCRIPTOR_RANGE_TYPE_SRV;
@@ -427,16 +462,13 @@ void SpriteRenderer::CreateRootSignature(ID3D12Device* device) {
 
 	Microsoft::WRL::ComPtr<ID3DBlob> rootSignatureBlob;
 	Microsoft::WRL::ComPtr<ID3DBlob> errorBlob;
-	const HRESULT serializeResult = D3D12SerializeRootSignature(
-		&rootSignatureDesc,
-		D3D_ROOT_SIGNATURE_VERSION_1,
-		&rootSignatureBlob,
-		&errorBlob);
+	const HRESULT serializeResult =
+	    D3D12SerializeRootSignature(&rootSignatureDesc, D3D_ROOT_SIGNATURE_VERSION_1, &rootSignatureBlob, &errorBlob);
 	if (FAILED(serializeResult)) {
 
 		if (errorBlob != nullptr) {
 
-			throw std::runtime_error(static_cast<const char*>(errorBlob->GetBufferPointer()));
+			throw std::runtime_error(static_cast<const char *>(errorBlob->GetBufferPointer()));
 
 		}
 
@@ -444,11 +476,9 @@ void SpriteRenderer::CreateRootSignature(ID3D12Device* device) {
 
 	}
 
-	CheckHResult(device->CreateRootSignature(
-		0,
-		rootSignatureBlob->GetBufferPointer(),
-		rootSignatureBlob->GetBufferSize(),
-		IID_PPV_ARGS(&m_rootSignature)), "CreateRootSignature Sprite");
+	CheckHResult(device->CreateRootSignature(0, rootSignatureBlob->GetBufferPointer(),
+	                                         rootSignatureBlob->GetBufferSize(), IID_PPV_ARGS(&m_rootSignature)),
+	             "CreateRootSignature Sprite");
 
 }
 
@@ -457,33 +487,33 @@ void SpriteRenderer::CreateRootSignature(ID3D12Device* device) {
 /// </summary>
 /// <param name="device">Resource生成または出力に使用するDevice</param>
 /// <param name="renderTargetFormat">Render TargetのDXGI_FORMAT</param>
-void SpriteRenderer::CreatePipelineState(
-	ID3D12Device* device,
-	DXGI_FORMAT renderTargetFormat) {
+void SpriteRenderer::CreatePipelineState(ID3D12Device *device, DXGI_FORMAT renderTargetFormat) {
 
-	const std::vector<std::uint8_t> vertexShader =
-		FileLoader::LoadBinaryFile(SpriteVertexShaderPath);
-	const std::vector<std::uint8_t> pixelShader =
-		FileLoader::LoadBinaryFile(SpritePixelShaderPath);
+	const std::vector<std::uint8_t> vertexShader = FileLoader::LoadBinaryFile(SpriteVertexShaderPath);
+	const std::vector<std::uint8_t> pixelShader = FileLoader::LoadBinaryFile(SpritePixelShaderPath);
 
 	D3D12_INPUT_ELEMENT_DESC inputElements[] = {
 
-		{ "POSITION", 0, DXGI_FORMAT_R32G32_FLOAT, 0, static_cast<UINT>(offsetof(SpriteVertex, position)), D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 },
-		{ "COLOR", 0, DXGI_FORMAT_R32G32B32A32_FLOAT, 0, static_cast<UINT>(offsetof(SpriteVertex, color)), D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 },
-		{ "TEXCOORD", 0, DXGI_FORMAT_R32G32_FLOAT, 0, static_cast<UINT>(offsetof(SpriteVertex, texcoord)), D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 },
-		{ "SDF", 0, DXGI_FORMAT_R32_FLOAT, 0, static_cast<UINT>(offsetof(SpriteVertex, signedDistanceField)), D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 },
-		{ "RADIAL", 0, DXGI_FORMAT_R32G32_FLOAT, 0, static_cast<UINT>(offsetof(SpriteVertex, radialFill)), D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 }
+	    {"POSITION", 0, DXGI_FORMAT_R32G32_FLOAT, 0, static_cast<UINT>(offsetof(SpriteVertex, position)),
+	     D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0},
+	    {"COLOR", 0, DXGI_FORMAT_R32G32B32A32_FLOAT, 0, static_cast<UINT>(offsetof(SpriteVertex, color)),
+	     D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0},
+	    {"TEXCOORD", 0, DXGI_FORMAT_R32G32_FLOAT, 0, static_cast<UINT>(offsetof(SpriteVertex, texcoord)),
+	     D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0},
+	    {"SDF", 0, DXGI_FORMAT_R32_FLOAT, 0, static_cast<UINT>(offsetof(SpriteVertex, signedDistanceField)),
+	     D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0},
+	    {"RADIAL", 0, DXGI_FORMAT_R32G32_FLOAT, 0, static_cast<UINT>(offsetof(SpriteVertex, radialFill)),
+	     D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0}
 
 	};
 
 	D3D12_GRAPHICS_PIPELINE_STATE_DESC pipelineStateDesc{};
 	pipelineStateDesc.pRootSignature = m_rootSignature.Get();
-	pipelineStateDesc.VS = { vertexShader.data(), vertexShader.size() };
-	pipelineStateDesc.PS = { pixelShader.data(), pixelShader.size() };
+	pipelineStateDesc.VS = {vertexShader.data(), vertexShader.size()};
+	pipelineStateDesc.PS = {pixelShader.data(), pixelShader.size()};
 	pipelineStateDesc.BlendState.AlphaToCoverageEnable = FALSE;
 	pipelineStateDesc.BlendState.IndependentBlendEnable = FALSE;
-	D3D12_RENDER_TARGET_BLEND_DESC& renderTargetBlend =
-		pipelineStateDesc.BlendState.RenderTarget[0];
+	D3D12_RENDER_TARGET_BLEND_DESC &renderTargetBlend = pipelineStateDesc.BlendState.RenderTarget[0];
 	renderTargetBlend.BlendEnable = TRUE;
 	renderTargetBlend.LogicOpEnable = FALSE;
 	renderTargetBlend.SrcBlend = D3D12_BLEND_SRC_ALPHA;
@@ -512,7 +542,7 @@ void SpriteRenderer::CreatePipelineState(
 	pipelineStateDesc.DepthStencilState.DepthWriteMask = D3D12_DEPTH_WRITE_MASK_ZERO;
 	pipelineStateDesc.DepthStencilState.DepthFunc = D3D12_COMPARISON_FUNC_ALWAYS;
 	pipelineStateDesc.DepthStencilState.StencilEnable = FALSE;
-	pipelineStateDesc.InputLayout = { inputElements, _countof(inputElements) };
+	pipelineStateDesc.InputLayout = {inputElements, _countof(inputElements)};
 	pipelineStateDesc.IBStripCutValue = D3D12_INDEX_BUFFER_STRIP_CUT_VALUE_DISABLED;
 	pipelineStateDesc.PrimitiveTopologyType = D3D12_PRIMITIVE_TOPOLOGY_TYPE_TRIANGLE;
 	pipelineStateDesc.NumRenderTargets = 1;
@@ -521,11 +551,8 @@ void SpriteRenderer::CreatePipelineState(
 	pipelineStateDesc.SampleDesc.Count = 1;
 	pipelineStateDesc.SampleDesc.Quality = 0;
 
-	CheckHResult(
-		device->CreateGraphicsPipelineState(
-			&pipelineStateDesc,
-			IID_PPV_ARGS(&m_pipelineState)),
-		"CreateGraphicsPipelineState Sprite");
+	CheckHResult(device->CreateGraphicsPipelineState(&pipelineStateDesc, IID_PPV_ARGS(&m_pipelineState)),
+	             "CreateGraphicsPipelineState Sprite");
 
 }
 
@@ -535,19 +562,13 @@ void SpriteRenderer::CreatePipelineState(
 /// <param name="device">Resource生成または出力に使用するDevice</param>
 /// <param name="frameCount">frameの要素数</param>
 /// <param name="maximumSpriteCount">maximumSpriteの要素数</param>
-void SpriteRenderer::CreateVertexBuffers(
-	ID3D12Device* device,
-	UINT frameCount,
-	UINT maximumSpriteCount) {
+void SpriteRenderer::CreateVertexBuffers(ID3D12Device *device, UINT frameCount, UINT maximumSpriteCount) {
 
 	m_vertexBuffers.resize(frameCount);
 	m_mappedVertices.resize(frameCount, nullptr);
 	m_vertexBufferViews.resize(frameCount);
 
-	const UINT64 vertexBufferSize =
-		static_cast<UINT64>(maximumSpriteCount) *
-		SpriteVertexCount *
-		sizeof(SpriteVertex);
+	const UINT64 vertexBufferSize = static_cast<UINT64>(maximumSpriteCount) * SpriteVertexCount * sizeof(SpriteVertex);
 
 	D3D12_HEAP_PROPERTIES uploadHeapProperties{};
 	uploadHeapProperties.Type = D3D12_HEAP_TYPE_UPLOAD;
@@ -571,25 +592,17 @@ void SpriteRenderer::CreateVertexBuffers(
 
 	for (UINT frameIndex = 0; frameIndex < frameCount; ++frameIndex) {
 
-		CheckHResult(device->CreateCommittedResource(
-			&uploadHeapProperties,
-			D3D12_HEAP_FLAG_NONE,
-			&bufferDesc,
-			D3D12_RESOURCE_STATE_GENERIC_READ,
-			nullptr,
-			IID_PPV_ARGS(&m_vertexBuffers[frameIndex])),
-			"CreateCommittedResource SpriteVertexBuffer");
+		CheckHResult(device->CreateCommittedResource(&uploadHeapProperties, D3D12_HEAP_FLAG_NONE, &bufferDesc,
+		                                             D3D12_RESOURCE_STATE_GENERIC_READ, nullptr,
+		                                             IID_PPV_ARGS(&m_vertexBuffers[frameIndex])),
+		             "CreateCommittedResource SpriteVertexBuffer");
 
-		const D3D12_RANGE readRange{ 0, 0 };
+		const D3D12_RANGE readRange{0, 0};
 		CheckHResult(
-			m_vertexBuffers[frameIndex]->Map(
-				0,
-				&readRange,
-				reinterpret_cast<void**>(&m_mappedVertices[frameIndex])),
-			"SpriteVertexBuffer Map");
+		    m_vertexBuffers[frameIndex]->Map(0, &readRange, reinterpret_cast<void **>(&m_mappedVertices[frameIndex])),
+		    "SpriteVertexBuffer Map");
 
-		m_vertexBufferViews[frameIndex].BufferLocation =
-			m_vertexBuffers[frameIndex]->GetGPUVirtualAddress();
+		m_vertexBufferViews[frameIndex].BufferLocation = m_vertexBuffers[frameIndex]->GetGPUVirtualAddress();
 		m_vertexBufferViews[frameIndex].SizeInBytes = static_cast<UINT>(vertexBufferSize);
 		m_vertexBufferViews[frameIndex].StrideInBytes = sizeof(SpriteVertex);
 
@@ -602,21 +615,17 @@ void SpriteRenderer::CreateVertexBuffers(
 /// </summary>
 void SpriteRenderer::BuildVertices() {
 
-	std::stable_sort(
-		m_commands.begin(),
-		m_commands.end(),
-		[](const SpriteCommand& left, const SpriteCommand& right) {
+	std::stable_sort(m_commands.begin(), m_commands.end(), [](const SpriteCommand &left, const SpriteCommand &right) {
 
-			return left.drawData.layer < right.drawData.layer;
+		return left.drawData.layer < right.drawData.layer;
 
-		});
+	});
 
 	m_vertices.clear();
 	m_batches.clear();
-	for (const SpriteCommand& command : m_commands) {
+	for (const SpriteCommand &command : m_commands) {
 
-		if (m_batches.empty() ||
-			m_batches.back().textureIndex != command.drawData.textureIndex) {
+		if (m_batches.empty() || m_batches.back().textureIndex != command.drawData.textureIndex) {
 
 			SpriteBatch batch;
 			batch.textureIndex = command.drawData.textureIndex;
@@ -636,7 +645,7 @@ void SpriteRenderer::BuildVertices() {
 /// Sprite Verticesを追加する。
 /// </summary>
 /// <param name="drawData">drawへ適用するData</param>
-void SpriteRenderer::AppendSpriteVertices(const SpriteDrawData& drawData) {
+void SpriteRenderer::AppendSpriteVertices(const SpriteDrawData &drawData) {
 
 	const float originX = drawData.origin.x * drawData.size.x;
 	const float originY = drawData.origin.y * drawData.size.y;
@@ -645,30 +654,28 @@ void SpriteRenderer::AppendSpriteVertices(const SpriteDrawData& drawData) {
 
 	const DirectX::XMFLOAT2 localCorners[4] = {
 
-		{ -originX, -originY },
-		{ drawData.size.x - originX, -originY },
-		{ -originX, drawData.size.y - originY },
-		{ drawData.size.x - originX, drawData.size.y - originY }
+	    {-originX, -originY},
+	    {drawData.size.x - originX, -originY},
+	    {-originX, drawData.size.y - originY},
+	    {drawData.size.x - originX, drawData.size.y - originY}
 
 	};
 	const DirectX::XMFLOAT2 texcoords[4] = {
 
-		{ drawData.uvRect.x, drawData.uvRect.y },
-		{ drawData.uvRect.z, drawData.uvRect.y },
-		{ drawData.uvRect.x, drawData.uvRect.w },
-		{ drawData.uvRect.z, drawData.uvRect.w }
+	    {drawData.uvRect.x, drawData.uvRect.y},
+	    {drawData.uvRect.z, drawData.uvRect.y},
+	    {drawData.uvRect.x, drawData.uvRect.w},
+	    {drawData.uvRect.z, drawData.uvRect.w}
 
 	};
-	constexpr UINT CornerIndices[SpriteVertexCount] = { 0, 1, 2, 2, 1, 3 };
+	constexpr UINT CornerIndices[SpriteVertexCount] = {0, 1, 2, 2, 1, 3};
 
 	for (const UINT cornerIndex : CornerIndices) {
 
-		const DirectX::XMFLOAT2& localCorner = localCorners[cornerIndex];
+		const DirectX::XMFLOAT2 &localCorner = localCorners[cornerIndex];
 		SpriteVertex vertex{};
-		vertex.position[0] =
-			drawData.position.x + localCorner.x * cosine - localCorner.y * sine;
-		vertex.position[1] =
-			drawData.position.y + localCorner.x * sine + localCorner.y * cosine;
+		vertex.position[0] = drawData.position.x + localCorner.x * cosine - localCorner.y * sine;
+		vertex.position[1] = drawData.position.y + localCorner.x * sine + localCorner.y * cosine;
 		vertex.color[0] = drawData.color.x;
 		vertex.color[1] = drawData.color.y;
 		vertex.color[2] = drawData.color.z;
@@ -688,26 +695,19 @@ void SpriteRenderer::AppendSpriteVertices(const SpriteDrawData& drawData) {
 /// Line Widthを計測する。
 /// </summary>
 /// <param name="font">Textが参照する共有Font Resource</param>
-/// <param name="codePoints">SDF Atlasへ登録するUnicode Code Point一覧</param>
+/// <param name="codePoints">SDF Atlasへ登録するUnicodeのコードポイント一覧</param>
 /// <param name="startIndex">startの0始まりIndex</param>
 /// <param name="endIndex">endの0始まりIndex</param>
 /// <param name="scale">PositionまたはSizeへ適用するScale</param>
 /// <returns>計測したLine Widthを返す。</returns>
-float SpriteRenderer::MeasureLineWidth(
-	const SdfFont& font,
-	const std::u32string& codePoints,
-	size_t startIndex,
-	size_t endIndex,
-	float scale) const{
+float SpriteRenderer::MeasureLineWidth(const SdfFont &font, const std::u32string &codePoints, size_t startIndex,
+                                       size_t endIndex, float scale) const {
 
 	float width = 0.0f;
 	std::uint32_t previousCodePoint = 0;
-	for (size_t characterIndex = startIndex;
-		characterIndex < endIndex;
-		++characterIndex) {
+	for (size_t characterIndex = startIndex; characterIndex < endIndex; ++characterIndex) {
 
-		const std::uint32_t codePoint =
-			static_cast<std::uint32_t>(codePoints[characterIndex]);
+		const std::uint32_t codePoint = static_cast<std::uint32_t>(codePoints[characterIndex]);
 		if (codePoint == U'\r') {
 
 			continue;
@@ -719,7 +719,7 @@ float SpriteRenderer::MeasureLineWidth(
 
 		}
 
-		const SdfGlyph* glyph = font.FindGlyph(codePoint);
+		const SdfGlyph *glyph = font.FindGlyph(codePoint);
 		if (glyph != nullptr) {
 
 			width += glyph->advanceX * scale;

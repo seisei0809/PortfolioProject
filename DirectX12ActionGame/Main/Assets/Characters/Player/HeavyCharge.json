@@ -1,0 +1,49 @@
+{
+  "fullSeconds": 0.6,
+  "holdTime": 0.18,
+  "damageMultiplier": 1.5,
+  "breakMultiplier": 2.5,
+  "effectScale": 3,
+  "sweepScale": 1.5,
+  "hitStopMultiplier": 2,
+  "staggerMultiplier": 2,
+  "fullSparkEffect": "Effects/HeavyChargeFullSpark.json",
+  "releaseEvents": [
+    {
+      "type": "effect",
+      "effect": "Effects/HitRingLarge.json",
+      "offset": [
+        0,
+        0.1,
+        0.8
+      ]
+    },
+    {
+      "type": "effect",
+      "effect": "Effects/HeavyChargeFullSpark.json",
+      "offset": [
+        0,
+        0,
+        0.8
+      ]
+    },
+    {
+      "type": "camera",
+      "duration": 0.3,
+      "distance": -0.5,
+      "fov": -5,
+      "shake": 0.1
+    }
+  ],
+  "fullEvents": [
+    {
+      "type": "sound",
+      "cue": "heavy_charge_ready"
+    },
+    {
+      "type": "camera",
+      "duration": 0.2,
+      "shake": 0.05
+    }
+  ]
+}

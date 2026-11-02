@@ -1,0 +1,8 @@
+{
+  "sparks": "Effekseer/Boss/Orc/boss_clash_sparks.efkefc",
+  "burst": "Effekseer/Boss/Orc/boss_clash_burst.efkefc",
+  "sparksScale": 1,
+  "shock": "Effekseer/Boss/Orc/boss_clash_shock.efkefc",
+  "shockScale": 0.5,
+  "press": "Effekseer/Boss/Orc/boss_clash_press.efkefc"
+}

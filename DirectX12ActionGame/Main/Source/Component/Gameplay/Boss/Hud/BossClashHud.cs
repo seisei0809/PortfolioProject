@@ -1,6 +1,7 @@
 ﻿using System.Numerics;
 using Seisei3DActionGame.Framework;
 using Seisei3DActionGame.Rendering;
+using Seisei3DActionGame.UI;
 
 namespace Seisei3DActionGame.Gameplay;
 
@@ -16,22 +17,32 @@ public sealed class BossClashHud : BossHudPart {
     /// </summary>
     private const float LabelRatio = 0.4f;
     /// <summary>
-    /// ボタンの円盤のTexture Asset Pathを保持する。
+    /// 円盤・輪郭・文字を持つScene配置のグループを保持する。
     /// </summary>
     [SerializeField]
-    private string discTexture = "Textures/QteNoteDisc.png";
+    private GameObject? note = null;
     /// <summary>
-    /// ボタンの固定輪郭と白い輪のTexture Asset Pathを保持する。
+    /// 円環の下地を持つScene配置Objectを保持する。
     /// </summary>
     [SerializeField]
-    private string ringTexture = "Textures/QteNoteRing.png";
+    private GameObject? tugTrack = null;
     /// <summary>
-    /// 円環の画像を置くTexture Asset Pathの接頭辞を保持する。末尾は/にする。
+    /// 円環の塗りを持つScene配置Objectを保持する。
     /// </summary>
     [SerializeField]
-    private string timerTexturePrefix = "Textures/QteTimer/";
+    private GameObject? tugArc = null;
     /// <summary>
-    /// 通常攻撃ボタンの色（RGBA）を保持する。
+    /// 広がる輪を複製する、非表示の見本を保持する。
+    /// </summary>
+    [SerializeField]
+    private GameObject? feedbackTemplate = null;
+    /// <summary>
+    /// 同時に再生できる波紋の最大個数を保持する。
+    /// </summary>
+    [SerializeField]
+    private int feedbackCount = 3;
+    /// <summary>
+    /// A/B/X/Y以外の操作案内に使う基準色（RGBA）を保持する。
     /// </summary>
     [SerializeField]
     private float[] buttonColor = [0.0f, 0.5f, 1.0f, 1.0f];
@@ -91,26 +102,39 @@ public sealed class BossClashHud : BossHudPart {
     [SerializeField]
     private float pressSettleSeconds = 0.12f;
     /// <summary>
+    /// 見本から生成した波紋を所有する。
+    /// </summary>
+    private UIElementPool? feedbackPool;
+    /// <summary>
     /// OnStartで解決した設定の値をまとめて保持する。
     /// </summary>
-    private ClashBound? _bound;
+    private BossClashHudBindings? _bound;
     /// <summary>
-    /// 最初に必要になった時に生成した、せめぎあい中の表示部品の一式を保持する。
+    /// Sceneから取得した、せめぎあい中の表示部品の一式を保持する。
     /// </summary>
-    private ClashViews? _views;
+    private BossClashViews? _views;
 
     /// <summary>
-    /// 設定の値を検証して、表示の寸法・色・反応の時間を組み立てる。表示部品はSceneから最初に必要になった時に作る。
+    /// 所有する波紋のプールを解放する。
+    /// </summary>
+    public override void OnDestroy() {
+
+        feedbackPool?.Dispose();
+        feedbackPool = null;
+
+    }
+    /// <summary>
+    /// 設定の値を検証して、表示の寸法・色・反応の時間を組み立てる。表示部品はSceneの参照から取得する。
     /// </summary>
     internal override void OnStart() {
 
-        SettingsValidation.Require(buttonColor.Length == 4, "BossClashHud.buttonColor", "RGBA required");
-        SettingsValidation.Require(gaugeColor.Length == 4, "BossClashHud.gaugeColor", "RGBA required");
-        SettingsValidation.Require(trackColor.Length == 4, "BossClashHud.trackColor", "RGBA required");
+        SettingsValidation.Require(feedbackCount > 0, "BossClashHud.feedbackCount", "正の個数を指定してください。");
+        SettingsValidation.Require(buttonColor.Length == 4, "BossClashHud.buttonColor", "RGBAを指定してください。");
+        SettingsValidation.Require(gaugeColor.Length == 4, "BossClashHud.gaugeColor", "RGBAを指定してください。");
+        SettingsValidation.Require(trackColor.Length == 4, "BossClashHud.trackColor", "RGBAを指定してください。");
         SettingsValidation.Number(noteSize, "BossClashHud.noteSize", 0.0f, inclusiveMinimum: false);
         SettingsValidation.Finite(buttonY, "BossClashHud.buttonY");
         SettingsValidation.Number(ringGap, "BossClashHud.ringGap", 0.0f, inclusiveMinimum: false);
-        SettingsValidation.Text(timerTexturePrefix, "BossClashHud.timerTexturePrefix");
         SettingsValidation.Number(burstSeconds, "BossClashHud.burstSeconds", 0.0f, inclusiveMinimum: false);
         SettingsValidation.Number(burstScale, "BossClashHud.burstScale", 0.0f, inclusiveMinimum: false);
         SettingsValidation.Number(pressShrinkScale, "BossClashHud.pressShrinkScale", 0.0f, inclusiveMinimum: false);
@@ -118,10 +142,11 @@ public sealed class BossClashHud : BossHudPart {
         SettingsValidation.Number(pressOvershootSeconds, "BossClashHud.pressOvershootSeconds", 0.0f, inclusiveMinimum: false);
         SettingsValidation.Number(pressSettleSeconds, "BossClashHud.pressSettleSeconds", pressOvershootSeconds, inclusiveMinimum: false);
 
-        _bound = new ClashBound {
-            Layout = new ClashHudLayout(noteSize, buttonY, ringGap, ringTexture, discTexture, ToColor(buttonColor)),
+        _bound = new BossClashHudBindings {
+            Layout = new ClashHudLayout(noteSize, buttonY, ringGap, ToColor(buttonColor)),
             Pulse = new ClashButtonPulseSettings(pressShrinkScale, pressOvershootScale, pressOvershootSeconds, pressSettleSeconds)
         };
+        EnsureViews(_bound);
 
     }
     /// <summary>
@@ -137,7 +162,7 @@ public sealed class BossClashHud : BossHudPart {
 
         }
 
-        ClashViews views = EnsureViews(bound);
+        BossClashViews views = EnsureViews(bound);
         views.Feedback.Advance(deltaSeconds);
         views.Pulse.Advance(deltaSeconds);
         if (status.ActionPrompt is BossActionPrompt actionPrompt) {
@@ -149,7 +174,7 @@ public sealed class BossClashHud : BossHudPart {
         }
 
         ClashModel? clash = status.Clash;
-        if (clash is null || clash.IntroActive) {
+        if (clash is null) {
 
             HideClash(views);
             return;
@@ -161,11 +186,11 @@ public sealed class BossClashHud : BossHudPart {
     }
 
     /// <summary>
-    /// 表示部品を最初に必要になった時にだけ生成する。
+    /// 配置済みの表示部品を取得し、参照を保持する。
     /// </summary>
     /// <param name="bound">OnStartで解決した設定</param>
     /// <returns>生成済みの表示部品の一式</returns>
-    private ClashViews EnsureViews(ClashBound bound) {
+    private BossClashViews EnsureViews(BossClashHudBindings bound) {
 
         if (_views is not null) {
 
@@ -173,15 +198,30 @@ public sealed class BossClashHud : BossHudPart {
 
         }
 
-        Scene scene = GameObject.Scene ?? throw new InvalidOperationException("BossClashHud must be in a Scene.");
-        NoteView note = NoteView.Create(scene, "ClashCurrent", bound.Layout.RingTexture, bound.Layout.DiscTexture);
-        _views = new ClashViews {
-            Button = note,
-            ActionPrompt = new ActionPromptView(note, bound.Layout),
-            Ring = new ClashTugRing(scene, timerTexturePrefix, bound.Layout.RingGap, ToColor(trackColor), ToColor(gaugeColor)),
-            Feedback = new QteButtonFeedback(scene, new QteButtonFeedbackSettings(ringTexture, burstSeconds, burstScale)),
+        GameObject template = feedbackTemplate ?? throw new InvalidDataException("BossClashHud.feedbackTemplateを指定してください。");
+        RectTransform layout = template.RequireComponent<RectTransform>("操作応答のひな形にはRectTransformが必要です。");
+        feedbackPool = new UIElementPool(template, layout.Parent
+            ?? throw new InvalidDataException("操作応答のひな形には配置の基準となる親が必要です。"));
+        feedbackPool.SetCount(feedbackCount);
+        NoteView button = NoteView.Bind(note ?? throw new InvalidDataException("BossClashHud.noteがありません。"));
+        _views = new BossClashViews {
+            Button = button,
+            ActionPrompt = new ActionPromptView(button, bound.Layout, Input),
+            Ring = new ClashTugRing(tugTrack.RequireComponent<SpriteRenderer>("BossClashHud.tugTrackがありません。"),
+                tugArc.RequireComponent<SpriteRenderer>("BossClashHud.tugArcがありません。"), bound.Layout.RingGap,
+                ToColor(trackColor), ToColor(gaugeColor)),
+            Feedback = new QteButtonFeedback(feedbackPool.Items.Select(item => item.RequireComponent<SpriteRenderer>("QTEの外周にはSpriteRendererが必要です。")).ToArray(),
+                new QteButtonFeedbackSettings(burstSeconds, burstScale)),
             Pulse = new ClashButtonPulse(bound.Pulse)
         };
+        Seisei3DActionGame.UI.GameObjectGroup group = GameObject.GetComponent<Seisei3DActionGame.UI.GameObjectGroup>()
+            ?? throw new InvalidDataException("BossClashHudにはGameObjectGroupが必要です。");
+        group.Add(note!);
+        foreach (GameObject item in _views.Ring.Objects.Concat(_views.Feedback.Objects)) {
+
+            group.Add(item);
+
+        }
         return _views;
 
     }
@@ -191,7 +231,7 @@ public sealed class BossClashHud : BossHudPart {
     /// <param name="clash">せめぎあいの状態</param>
     /// <param name="views">生成済みの表示部品の一式</param>
     /// <param name="bound">OnStartで解決した設定</param>
-    private static void UpdateButton(ClashModel clash, ClashViews views, ClashBound bound) {
+    private void UpdateButton(ClashModel clash, BossClashViews views, BossClashHudBindings bound) {
 
         Vector2 center = new(0.0f, bound.Layout.ButtonY);
         foreach (ClashJudgeEvent judge in clash.JudgeEvents) {
@@ -214,21 +254,22 @@ public sealed class BossClashHud : BossHudPart {
         if (clash.ShockBeats > views.ShownBeats) {
 
             views.ShownBeats = clash.ShockBeats;
-            views.Feedback.ShowPress(center, bound.Layout.NoteSize);
+            views.Feedback.ShowPress(bound.Layout.NoteSize);
 
         }
 
         // 押した直後の大きさの反応を、ボタンの直径へ掛ける。
         float size = bound.Layout.NoteSize * views.Pulse.Scale();
-        views.Button.Show(clash.Gamepad ? "X" : "Enter", center, size, bound.Layout.ButtonColor, size * LabelRatio);
-        views.Ring.Update(center, bound.Layout.NoteSize, clash.Progress);
+        string label = Seisei3DActionGame.Framework.InputLabels.For(Input, "Attack");
+        views.Button.Show(label, center, size, bound.Layout.ButtonColor, label.Length > 2 ? size * 0.2f : size * LabelRatio);
+        views.Ring.Update(bound.Layout.NoteSize, clash.Progress);
 
     }
     /// <summary>
     /// ボタンと円環を隠す。
     /// </summary>
     /// <param name="views">生成済みの表示部品の一式</param>
-    private static void HideClash(ClashViews views) {
+    private static void HideClash(BossClashViews views) {
 
         views.Button.Hide();
         views.Ring.Hide();
@@ -240,52 +281,5 @@ public sealed class BossClashHud : BossHudPart {
     /// <param name="color">RGBAの4要素の配列</param>
     /// <returns>表示色</returns>
     private static Vector4 ToColor(float[] color) => new(color[0], color[1], color[2], color[3]);
-
-    /// <summary>
-    /// OnStartで解決した設定と配置をまとめる。
-    /// </summary>
-    private sealed class ClashBound {
-
-        /// <summary>
-        /// ボタンの寸法・画像・色を取得または設定する。
-        /// </summary>
-        internal required ClashHudLayout Layout { get; init; }
-        /// <summary>
-        /// 押した時の大きさの反応の倍率と時間を取得または設定する。
-        /// </summary>
-        internal required ClashButtonPulseSettings Pulse { get; init; }
-
-    }
-    /// <summary>
-    /// せめぎあい中に使う表示部品の一式をまとめる。
-    /// </summary>
-    private sealed class ClashViews {
-
-        /// <summary>
-        /// 中央の攻撃ボタンの表示枠を取得または設定する。
-        /// </summary>
-        internal required NoteView Button { get; init; }
-        /// <summary>
-        /// 決めの一撃や最後の放出の案内に使うボタンの表示部品を取得または設定する。
-        /// </summary>
-        internal required ActionPromptView ActionPrompt { get; init; }
-        /// <summary>
-        /// ボタンの周りのせめぎあいの円環を取得または設定する。
-        /// </summary>
-        internal required ClashTugRing Ring { get; init; }
-        /// <summary>
-        /// 衝撃波の拍ごとに出す白い輪の部品を取得または設定する。
-        /// </summary>
-        internal required QteButtonFeedback Feedback { get; init; }
-        /// <summary>
-        /// 押した時の大きさの反応を取得または設定する。
-        /// </summary>
-        internal required ClashButtonPulse Pulse { get; init; }
-        /// <summary>
-        /// 白い輪を出した衝撃波の拍の数を取得または設定する。
-        /// </summary>
-        internal int ShownBeats { get; set; }
-
-    }
 
 }

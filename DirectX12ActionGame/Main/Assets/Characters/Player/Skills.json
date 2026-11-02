@@ -1,0 +1,14 @@
+[
+  {
+    "$ref": "Characters/Player/Skills/Ride.json"
+  },
+  {
+    "$ref": "Characters/Player/Skills/Orb.json"
+  },
+  {
+    "$ref": "Characters/Player/Skills/Burn.json"
+  },
+  {
+    "$ref": "Characters/Player/Skills/BlackHole.json"
+  }
+]

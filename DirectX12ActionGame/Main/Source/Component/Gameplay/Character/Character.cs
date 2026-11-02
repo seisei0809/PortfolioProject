@@ -1,4 +1,4 @@
-﻿using Seisei3DActionGame.Rendering;
+using Seisei3DActionGame.Rendering;
 using System.Numerics;
 using Seisei3DActionGame.Framework;
 using Seisei3DActionGame.Physics;
@@ -94,6 +94,10 @@ public abstract class Character : Component, IFocusTarget, ICombatant {
     /// </summary>
     public float HealthMaximum => Health.Maximum;
     /// <summary>
+    /// 出現またはリセットから実際に失ったHPの合計を取得する。回復では減らさない。
+    /// </summary>
+    public float TotalDamageTaken { get; private set; }
+    /// <summary>
     /// HPが残っているかを取得する。
     /// </summary>
     public bool IsAlive => _health?.IsAlive == true;
@@ -160,9 +164,22 @@ public abstract class Character : Component, IFocusTarget, ICombatant {
     /// </summary>
     internal bool BodySeparationEnabled { get; set; } = true;
     /// <summary>
+    /// 押し出し判定に使う身体の上下範囲を、最新の論理位置から取得する。
+    /// </summary>
+    internal (float Minimum, float Maximum)? BodyVerticalRange => _colliders?.VerticalRange(Position, Settings.HurtboxHeight);
+    /// <summary>
     /// 設定の取得元を診断用に取得する。
     /// </summary>
     internal string ProfilePath => profile;
+    /// <summary>
+    /// 音の共通再生先を取得する。
+    /// </summary>
+    internal Seisei3DActionGame.Audio.SoundPlayer? Sounds => Context.Sounds;
+    /// <summary>
+    /// 行動が共有する素材の読込口を取得する。
+    /// </summary>
+    internal Seisei3DActionGame.Assets.AssetManager AssetStore => Assets;
+
     /// <summary>
     /// 死亡・無効化・破棄されていない戦闘対象かを取得する。
     /// </summary>
@@ -174,11 +191,11 @@ public abstract class Character : Component, IFocusTarget, ICombatant {
     /// <summary>
     /// HP部品を取得する。
     /// </summary>
-    internal CharacterHealth Health => _health ?? throw new InvalidOperationException("Character has not started.");
+    internal CharacterHealth Health => _health ?? throw new InvalidOperationException("Characterは開始されていません。");
     /// <summary>
     /// 移動部品を取得する。
     /// </summary>
-    internal CharacterMotor Motor => _motor ?? throw new InvalidOperationException("Character has not started.");
+    internal CharacterMotor Motor => _motor ?? throw new InvalidOperationException("Characterは開始されていません。");
     /// <summary>
     /// 位置の拘束や引き寄せで、自由に移動できない状態かを取得する。跳躍や突進のように移動が前提の行動は、この間は始めない。
     /// </summary>
@@ -186,16 +203,21 @@ public abstract class Character : Component, IFocusTarget, ICombatant {
     /// <summary>
     /// Profileから読んだ共通の調整値を取得する。
     /// </summary>
-    internal CharacterSettings Settings => _settings ?? throw new InvalidOperationException("Character has not started.");
+    internal CharacterSettings Settings => _settings ?? throw new InvalidOperationException("Characterは開始されていません。");
     /// <summary>
     /// 攻撃用Triggerの貸し出し元を取得する。
     /// </summary>
-    internal CombatColliderPool CombatColliders => _combatColliders ?? throw new InvalidOperationException("Character has not started.");
+    internal CombatColliderPool CombatColliders => _combatColliders ?? throw new InvalidOperationException("Characterは開始されていません。");
 
     /// <summary>
     /// 被弾Colliderの同期で使う、被弾Bodyを取得する。被弾しないCharacterや未開始ならnull。
     /// </summary>
     private Rigidbody? HurtBody => _colliders?.HurtBody;
+
+    /// <summary>
+    /// 演出の踏み切り・接地を、このCharacterの床材の音で通知する。
+    /// </summary>
+    internal void PlayFootstep() => GameObject.GetComponent<CharacterFootsteps>()?.PlayStep();
 
     /// <summary>
     /// HPと移動部品を作り、Scene内の攻撃・被弾Colliderを解決する。
@@ -205,7 +227,8 @@ public abstract class Character : Component, IFocusTarget, ICombatant {
         CombatRegistry.For(Scene).Add(this);
         _focusRenderer = GameObject.GetComponent<ModelRenderer>();
         SettingsValidation.Text(profile, $"{GameObject.Name}.profile");
-        SettingsValidation.Require(hurtbox is null || !ReferenceEquals(hurtbox, hitbox), $"{GameObject.Name}.colliders", "hurtbox and hitbox must be different colliders");
+        SettingsValidation.Require(hurtbox is null || !ReferenceEquals(hurtbox, hitbox), $"{GameObject.Name}.colliders",
+            "被弾判定と攻撃判定には別のコライダーを指定してください。");
 
         // 調整値はProfile JSONから読み、派生Characterが自分専用の項目も同じ読み込みで解決する。
         _settings = LoadSettings(profile);
@@ -214,9 +237,11 @@ public abstract class Character : Component, IFocusTarget, ICombatant {
         _worldTime = Scene.GetComponents<WorldTime>().FirstOrDefault();
         // 同じGameObjectにRaycastがあれば足元の地面探しに使い、なければ重力を使わない。
         Raycast? groundRaycast = GameObject.GetComponent<Raycast>();
-        Func<Vector3, float, float?>? groundProbe = groundRaycast is null ? null : (origin, distance) => groundRaycast.Cast(origin, -Vector3.UnitY, distance, out RaycastHit hit) ? hit.Position.Y : null;
+        Func<Vector3, float, float?>? groundProbe = groundRaycast is null ? null : (origin,
+            distance) => groundRaycast.Cast(origin, -Vector3.UnitY, distance, out RaycastHit hit) ? hit.Position.Y : null;
         _health = new CharacterHealth(_settings.MaximumHealth);
-        CharacterCollisionMovement? collisionMovement = groundRaycast is null ? null : new CharacterCollisionMovement(groundRaycast, _settings);
+        CharacterCollisionMovement? collisionMovement = groundRaycast is null ? null : new CharacterCollisionMovement(groundRaycast,
+            _settings);
         _motor = new CharacterMotor.Builder().WithTransform(GameObject.Transform).WithModelForwardOffset(_settings.ModelForwardOffset).WithArenaRadius(arenaRadius > 0.0f ? arenaRadius : _settings.ArenaRadius).WithGravity(_settings.Gravity).WithFootOffset(_settings.FootOffset).WithGroundProbe(groundProbe).WithHorizontalResolver(collisionMovement is null ? null : collisionMovement.Resolve).WithGroundSnapDistance(_settings.GroundSnapDistance).WithProbeStartHeight(_settings.ProbeStartHeight).Build();
         _initialPosition = _motor.Position;
         _initialYaw = _motor.Yaw;
@@ -255,7 +280,8 @@ public abstract class Character : Component, IFocusTarget, ICombatant {
         foreach (Character target in CombatRegistry.For(Scene).Characters) {
 
             Rigidbody? targetBody = target.HurtBody;
-            if (ReferenceEquals(target, this) || target.Team == Team || _hitCharacters.Contains(target) || targetBody is null || !hitBody.IsOverlapping(targetBody)) {
+            if (ReferenceEquals(target,
+                this) || target.Team == Team || _hitCharacters.Contains(target) || targetBody is null || !hitBody.IsOverlapping(targetBody)) {
 
                 continue;
 
@@ -302,6 +328,8 @@ public abstract class Character : Component, IFocusTarget, ICombatant {
     /// </summary>
     public void ResetCharacter() {
 
+        TotalDamageTaken = 0;
+
         ReleaseCombatState();
         EndHitWindow();
         _hitStop.Clear();
@@ -315,6 +343,7 @@ public abstract class Character : Component, IFocusTarget, ICombatant {
     /// </summary>
     public override void OnDestroy() {
 
+        Sounds?.StopOwner(this);
         _combatColliders?.Dispose();
         ClearCombatStatus();
         CombatRegistry.For(Scene).Remove(this);
@@ -331,7 +360,7 @@ public abstract class Character : Component, IFocusTarget, ICombatant {
 
         if (!string.IsNullOrEmpty(window.DamageKey)) {
 
-            throw new InvalidDataException($"This character does not resolve damageKey: {window.DamageKey}");
+            throw new InvalidDataException($"このキャラクターではdamageKeyを解決できません: {window.DamageKey}");
 
         }
 
@@ -386,6 +415,12 @@ public abstract class Character : Component, IFocusTarget, ICombatant {
     /// <param name = "profilePath">読み込むCharacter ProfileのAsset Path</param>
     /// <returns>共通の調整値</returns>
     protected abstract CharacterSettings LoadSettings(string profilePath);
+    /// <summary>
+    /// 受け付けた命中のHP減算を行う。命中通知を残してHPだけ保護する対象は、この処理だけを差し替える。
+    /// </summary>
+    /// <param name="damage">検証済みの0以上のDamage量</param>
+    /// <returns>回復などの後処理を行う前に実際に減ったHP量</returns>
+    protected virtual float ApplyHealthDamage(float damage) => Health.ApplyDamage(damage);
     /// <summary>
     /// 被弾時の状態遷移を派生側へ任せる。
     /// </summary>
@@ -461,7 +496,7 @@ public abstract class Character : Component, IFocusTarget, ICombatant {
 
         if (!float.IsFinite(damage.Damage) || damage.Damage < 0.0f || !float.IsFinite(damage.HitStop) || !float.IsFinite(damage.Knockback.X) || !float.IsFinite(damage.Knockback.Z)) {
 
-            throw new ArgumentOutOfRangeException(nameof(damage));
+            throw new ArgumentOutOfRangeException(nameof(damage), "指定された値が許容範囲外です。");
 
         }
 
@@ -471,7 +506,8 @@ public abstract class Character : Component, IFocusTarget, ICombatant {
 
         }
 
-        Health.ApplyDamage(damage.Damage);
+        Sounds?.Play(Settings.DamageSound, AimPoint);
+        TotalDamageTaken += ApplyHealthDamage(damage.Damage);
 
         ApplyHitStop(damage.HitStop);
         if (!IsAlive) {
@@ -505,6 +541,8 @@ public abstract class Character : Component, IFocusTarget, ICombatant {
     /// 死亡・無効化・再戦で、攻撃用Triggerの予約・デバフ・位置拘束をまとめて解放する。
     /// </summary>
     private void ReleaseCombatState() {
+
+        Sounds?.StopOwner(this);
 
         _combatColliders?.Reset();
         ClearCombatStatus();
