@@ -35,23 +35,23 @@ enum class AudioPlaybackState {
 /// </summary>
 struct AudioSourceSettings {
 
-	// Positionを保持する。
+	// 音源のWorldの位置（m）。
 	DirectX::XMFLOAT3 position = {0.0f, 0.0f, 0.0f};
-	// Velocityを保持する。
+	// 音源の速度（m/秒）。Dopplerに使う。
 	DirectX::XMFLOAT3 velocity = {0.0f, 0.0f, 0.0f};
-	// Gainを保持する。
+	// 音量の倍率。
 	float gain = 1.0f;
-	// Pitchを保持する。
+	// 音の高さの倍率。
 	float pitch = 1.0f;
-	// Reference Distanceを保持する。
+	// この距離までは減衰しない（m）。
 	float referenceDistance = 1.0f;
-	// Maximum Distanceを保持する。
+	// この距離より先は減衰を止める（m）。
 	float maximumDistance = 100.0f;
-	// Rolloff Factorを保持する。
+	// 距離による減衰の強さ。
 	float rolloffFactor = 1.0f;
-	// Spatialかどうかを保持する。
+	// 位置と距離で音量と左右を変える3Dの音か。
 	bool spatial = false;
-	// Loopかどうかを保持する。
+	// 終わったら最初から繰り返すか。
 	bool loop = false;
 
 };
@@ -62,7 +62,7 @@ struct AudioSourceSettings {
 class AudioSystem {
 public:
 	/// <summary>
-	/// Audio Systemを初期化する。
+	/// 未初期化の状態で作る。出力はInitializeで開く。
 	/// </summary>
 	AudioSystem();
 	/// <summary>
@@ -97,22 +97,22 @@ public:
 	/// <param name="deltaSeconds">前Frameからの経過秒数</param>
 	void Update(float deltaSeconds);
 	/// <summary>
-	/// Output Device Namesを取得する。
+	/// 使える再生機器の名前の一覧を返す。
 	/// </summary>
 	/// <returns>取得したOutput Device Namesを返す。</returns>
 	std::vector<std::string> GetOutputDeviceNames() const;
 	/// <summary>
-	/// Default Output Device Nameを取得する。
+	/// Windowsの既定の再生機器の名前を返す。
 	/// </summary>
 	/// <returns>取得したDefault Output Device Nameを返す。</returns>
 	std::string GetDefaultOutputDeviceName() const;
 	/// <summary>
-	/// Current Output Device Nameを取得する。
+	/// 今使っている再生機器の名前を返す。
 	/// </summary>
 	/// <returns>取得したCurrent Output Device Nameを返す。</returns>
 	std::string GetCurrentOutputDeviceName() const;
 	/// <summary>
-	/// Output Deviceを設定する。
+	/// 再生機器を切り替える。音源は作り直さずに続ける。
 	/// </summary>
 	/// <param name="deviceName">切替先Audio Device名</param>
 	/// <returns>条件を満たす場合はtrueを返す。</returns>
@@ -133,7 +133,7 @@ public:
 	void PrepareBuffer(const std::filesystem::path &filePath,
 	                   AudioChannelMode channelMode = AudioChannelMode::Preserve);
 	/// <summary>
-	/// Bufferを読み込む。
+	/// 復号済みの音をOpenAL Bufferへ送る。
 	/// </summary>
 	/// <param name="filePath">対象FileのPath</param>
 	/// <param name="channelMode">Audio Channelの変換方法</param>
@@ -146,7 +146,7 @@ public:
 	/// <param name="bufferHandle">対象Audio BufferのHandle</param>
 	void DestroyBuffer(AudioBufferHandle bufferHandle);
 	/// <summary>
-	/// Sourceを生成する。
+	/// Bufferを鳴らす音源を作る。
 	/// </summary>
 	/// <param name="bufferHandle">対象Audio BufferのHandle</param>
 	/// <param name="settings">CreateSourceへ適用する設定Data</param>
@@ -179,43 +179,43 @@ public:
 	/// <returns>条件を満たす場合はtrueを返す。</returns>
 	bool IsPlaying(AudioSourceHandle sourceHandle) const;
 	/// <summary>
-	/// Playback Stateを取得する。
+	/// 音源が再生中・一時停止・停止のどれかを返す。
 	/// </summary>
 	/// <param name="sourceHandle">対象Audio SourceのHandle</param>
 	/// <returns>取得したPlaybackStateを返す。</returns>
 	AudioPlaybackState GetPlaybackState(AudioSourceHandle sourceHandle) const;
 	/// <summary>
-	/// Loopを設定する。
+	/// 終わったら最初から繰り返すかを設定する。
 	/// </summary>
 	/// <param name="sourceHandle">対象Audio SourceのHandle</param>
 	/// <param name="loop">Loop再生する場合はtrue</param>
 	void SetLoop(AudioSourceHandle sourceHandle, bool loop);
 	/// <summary>
-	/// Gainを設定する。
+	/// 音量を設定する。
 	/// </summary>
 	/// <param name="sourceHandle">対象Audio SourceのHandle</param>
 	/// <param name="gain">Audio SourceのGain</param>
 	void SetGain(AudioSourceHandle sourceHandle, float gain);
 	/// <summary>
-	/// Pitchを設定する。
+	/// 再生の速さと音の高さを設定する。
 	/// </summary>
 	/// <param name="sourceHandle">対象Audio SourceのHandle</param>
 	/// <param name="pitch">Audio Sourceの再生Pitch倍率</param>
 	void SetPitch(AudioSourceHandle sourceHandle, float pitch);
 	/// <summary>
-	/// Source Positionを設定する。
+	/// 3Dの音の発生位置を設定する。
 	/// </summary>
 	/// <param name="sourceHandle">対象Audio SourceのHandle</param>
 	/// <param name="position">対象のPosition</param>
 	void SetSourcePosition(AudioSourceHandle sourceHandle, const DirectX::XMFLOAT3 &position);
 	/// <summary>
-	/// Source Velocityを設定する。
+	/// 3Dの音の移動速度を設定する。
 	/// </summary>
 	/// <param name="sourceHandle">対象Audio SourceのHandle</param>
 	/// <param name="velocity">PhysicsまたはAudioへ適用する速度</param>
 	void SetSourceVelocity(AudioSourceHandle sourceHandle, const DirectX::XMFLOAT3 &velocity);
 	/// <summary>
-	/// Listenerを設定する。
+	/// 聞く位置・向き・速度を設定する。
 	/// </summary>
 	/// <param name="position">対象のPosition</param>
 	/// <param name="forward">CameraまたはListenerの前方向Vector</param>
@@ -227,7 +227,7 @@ public:
 private:
 	struct Implementation;
 
-	// Implementationを保持する。
+	// OpenALの出力先・Buffer・音源の実体。
 	std::unique_ptr<Implementation> m_implementation;
 
 };

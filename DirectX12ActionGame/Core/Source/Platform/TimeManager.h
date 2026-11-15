@@ -26,7 +26,7 @@ public:
 	/// <param name="deltaTime">更新に使用する経過時間（秒）</param>
 	static void Update(double deltaTime);
 	/// <summary>
-	/// Fixed Delta Timeを設定する。
+	/// 物理などに使う固定の時間刻みを設定する。
 	/// </summary>
 	/// <param name="fixedDeltaTime">PhysX 1 Stepの固定時間（秒）</param>
 	static void SetFixedDeltaTime(double fixedDeltaTime);
@@ -36,11 +36,11 @@ public:
 	static void Reset();
 
 private:
-	// delta Timeを保持する。
+	// 前のFrameからの経過秒数。
 	static double s_deltaTime;
-	// elapsed Timeを保持する。
+	// 起動からの経過秒数。
 	static double s_elapsedTime;
-	// fixed Delta Timeを保持する。
+	// 物理の固定Stepの秒数。
 	static double s_fixedDeltaTime;
 
 };

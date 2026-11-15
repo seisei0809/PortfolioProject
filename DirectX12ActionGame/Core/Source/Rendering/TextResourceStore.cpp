@@ -2,9 +2,10 @@
 #include "TextResourceStore.h"
 
 #include "SpriteRenderer.h"
+#include "RuntimeTable.h"
 
 /// <summary>
-/// Textを生成する。
+/// Fontと文字列から表示する文字を作り、実行時IDを返す。
 /// </summary>
 /// <param name="textId">生成するTextのRuntime ID</param>
 /// <param name="fontId">対象FontのRuntime ID</param>
@@ -29,7 +30,7 @@ std::uint64_t TextResourceStore::CreateText(std::uint64_t textId, std::uint64_t 
 }
 
 /// <summary>
-/// Text Contentを設定する。
+/// 表示する文字列を差し替える。
 /// </summary>
 /// <param name="textId">対象TextのRuntime ID</param>
 /// <param name="text">設定または変換する文字列</param>
@@ -40,7 +41,7 @@ void TextResourceStore::SetTextContent(std::uint64_t textId, std::string_view te
 }
 
 /// <summary>
-/// Text Dataを設定する。
+/// 文字の位置・大きさ・色・揃えを変える。
 /// </summary>
 /// <param name="textId">対象TextのRuntime ID</param>
 /// <param name="textData">Textへ適用する描画Data</param>
@@ -57,16 +58,7 @@ void TextResourceStore::SetTextData(std::uint64_t textId, const CoreTextData &te
 /// <param name="textId">対象TextのRuntime ID</param>
 void TextResourceStore::DestroyText(std::uint64_t textId) {
 
-	const auto iterator = std::find_if(m_runtimeTexts.begin(), m_runtimeTexts.end(), [textId](const RuntimeText &text) {
-
-		return text.id == textId;
-
-	});
-	if (iterator == m_runtimeTexts.end()) {
-
-		throw std::runtime_error("テキストのリソースが見つかりません。");
-
-	}
+	const auto iterator = FindRuntimeEntry(m_runtimeTexts, textId, "テキスト");
 	m_runtimeTexts.erase(iterator);
 
 }
@@ -78,13 +70,7 @@ void TextResourceStore::DestroyText(std::uint64_t textId) {
 /// <returns>検索したRuntime Fontを返す。</returns>
 const TextResourceStore::RuntimeFont &TextResourceStore::FindRuntimeFont(std::uint64_t fontId) const {
 
-	const auto iterator = std::find_if(m_runtimeFonts.begin(), m_runtimeFonts.end(),
-	                                   [fontId](const RuntimeFont &font) { return font.id == fontId; });
-	if (iterator == m_runtimeFonts.end()) {
-
-		throw std::runtime_error("フォントのリソースが見つかりません。");
-
-	}
+	const auto iterator = FindRuntimeEntry(m_runtimeFonts, fontId, "フォント");
 	return *iterator;
 
 }
@@ -96,19 +82,13 @@ const TextResourceStore::RuntimeFont &TextResourceStore::FindRuntimeFont(std::ui
 /// <returns>検索したRuntime Textを返す。</returns>
 TextResourceStore::RuntimeText &TextResourceStore::FindRuntimeText(std::uint64_t textId) {
 
-	const auto iterator = std::find_if(m_runtimeTexts.begin(), m_runtimeTexts.end(),
-	                                   [textId](const RuntimeText &text) { return text.id == textId; });
-	if (iterator == m_runtimeTexts.end()) {
-
-		throw std::runtime_error("テキストのリソースが見つかりません。");
-
-	}
+	const auto iterator = FindRuntimeEntry(m_runtimeTexts, textId, "テキスト");
 	return *iterator;
 
 }
 
 /// <summary>
-/// Text Dataを検証する。
+/// 文字の位置・色・大きさ・層が有限の値で、大きさが正・揃えが範囲内かを確かめる。
 /// </summary>
 /// <param name="textData">Textへ適用する描画Data</param>
 void TextResourceStore::ValidateTextData(const CoreTextData &textData) {
@@ -139,16 +119,7 @@ void TextResourceStore::ValidateTextData(const CoreTextData &textData) {
 UINT TextResourceStore::FontTextureForRemoval(std::uint64_t fontId) const {
 
 	// TextはFontのAtlas Descriptorを直接参照するため、先に子Textが破棄されていることを要求する。
-	const auto iterator = std::find_if(m_runtimeFonts.begin(), m_runtimeFonts.end(), [fontId](const RuntimeFont &font) {
-
-		return font.id == fontId;
-
-	});
-	if (iterator == m_runtimeFonts.end()) {
-
-		throw std::runtime_error("フォントのリソースが見つかりません。");
-
-	}
+	const auto iterator = FindRuntimeEntry(m_runtimeFonts, fontId, "フォント");
 	const UINT textureIndex = iterator->textureIndex;
 	const bool referencedByText =
 	    std::any_of(m_runtimeTexts.begin(), m_runtimeTexts.end(), [textureIndex](const RuntimeText &text) {

@@ -1,15 +1,15 @@
 ﻿#pragma once
 
-#include "GameTypes.h"
+#include "MaterialTypes.h"
 
 /// <summary>
 /// ImageFileInfoで受け渡すDataをまとめる構造体。
 /// </summary>
 struct ImageFileInfo {
 
-	// widthを保持する。
+	// 画像の幅（pixel）。
 	UINT width = 0;
-	// heightを保持する。
+	// 画像の高さ（pixel）。
 	UINT height = 0;
 
 };
@@ -22,7 +22,7 @@ public:
 	// AssetPack上の画像をCPU側RGBA8へデコードする。
 	// 非同期Preloadではこの結果だけをWorker Threadで作り、DirectX12 Resource作成はMain Threadに残す。
 	/// <summary>
-	/// Imageを読み込む。
+	/// 画像を復号し、RGBA 8bitの画素へ変換して返す。
 	/// </summary>
 	/// <param name="path">対象ResourceのPath</param>
 	/// <returns>読み込んだImageを返す。</returns>

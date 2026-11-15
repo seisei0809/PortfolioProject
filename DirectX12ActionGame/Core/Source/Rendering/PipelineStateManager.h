@@ -1,6 +1,6 @@
 ﻿#pragma once
 
-#include "GameTypes.h"
+#include "MeshTypes.h"
 
 /// <summary>
 /// PipelineStateManagerが担当するResource一覧とLifecycleを一元管理する。
@@ -12,105 +12,105 @@ public:
 	/// </summary>
 	struct BuildSettings {
 
-		// Root Signatureを保持する。
+		// Modelの描画のRoot Signatureを借りて保持する。Rendererが所有する。
 		ID3D12RootSignature *rootSignature = nullptr;
-		// Vertex Shader Dataを保持する。
+		// 通常の頂点ShaderのCSOの先頭。呼出し側が所有し、Initializeの間だけ借りる。
 		const std::uint8_t *vertexShaderData = nullptr;
-		// Vertex Shader Sizeを保持する。
+		// 通常の頂点ShaderのCSOのバイト数。
 		size_t vertexShaderSize = 0;
-		// Instanced Vertex Shader Dataを保持する。
+		// Instancingの頂点ShaderのCSOの先頭。呼出し側が所有し、Initializeの間だけ借りる。
 		const std::uint8_t *instancedVertexShaderData = nullptr;
-		// Instanced Vertex Shader Sizeを保持する。
+		// Instancingの頂点ShaderのCSOのバイト数。
 		size_t instancedVertexShaderSize = 0;
-		// Skinned Vertex Shader Dataを保持する。
+		// Skinningの頂点ShaderのCSOの先頭。呼出し側が所有し、Initializeの間だけ借りる。
 		const std::uint8_t *skinnedVertexShaderData = nullptr;
-		// Skinned Vertex Shader Sizeを保持する。
+		// Skinningの頂点ShaderのCSOのバイト数。
 		size_t skinnedVertexShaderSize = 0;
-		// Skinned Instanced Vertex Shader Dataを保持する。
+		// SkinningとInstancingの頂点ShaderのCSOの先頭。呼出し側が所有し、Initializeの間だけ借りる。
 		const std::uint8_t *skinnedInstancedVertexShaderData = nullptr;
-		// Skinned Instanced Vertex Shader Sizeを保持する。
+		// SkinningとInstancingの頂点ShaderのCSOのバイト数。
 		size_t skinnedInstancedVertexShaderSize = 0;
-		// Shadow Vertex Shader Dataを保持する。
+		// 影の頂点ShaderのCSOの先頭。呼出し側が所有し、Initializeの間だけ借りる。
 		const std::uint8_t *shadowVertexShaderData = nullptr;
-		// Shadow Vertex Shader Sizeを保持する。
+		// 影の頂点ShaderのCSOのバイト数。
 		size_t shadowVertexShaderSize = 0;
 		// Alphaを検査するShadow Pixel Shader Dataを保持する。
 		const std::uint8_t *shadowPixelShaderData = nullptr;
 		// Shadow Pixel ShaderのByte数を保持する。
 		size_t shadowPixelShaderSize = 0;
-		// Instanced Shadow Vertex Shader Dataを保持する。
+		// Instancingの影の頂点ShaderのCSOの先頭。呼出し側が所有し、Initializeの間だけ借りる。
 		const std::uint8_t *instancedShadowVertexShaderData = nullptr;
-		// Instanced Shadow Vertex Shader Sizeを保持する。
+		// Instancingの影の頂点ShaderのCSOのバイト数。
 		size_t instancedShadowVertexShaderSize = 0;
-		// Skinned Shadow Vertex Shader Dataを保持する。
+		// Skinningの影の頂点ShaderのCSOの先頭。呼出し側が所有し、Initializeの間だけ借りる。
 		const std::uint8_t *skinnedShadowVertexShaderData = nullptr;
-		// Skinned Shadow Vertex Shader Sizeを保持する。
+		// Skinningの影の頂点ShaderのCSOのバイト数。
 		size_t skinnedShadowVertexShaderSize = 0;
-		// Skinned Instanced Shadow Vertex Shader Dataを保持する。
+		// SkinningとInstancingの影の頂点ShaderのCSOの先頭。呼出し側が所有し、Initializeの間だけ借りる。
 		const std::uint8_t *skinnedInstancedShadowVertexShaderData = nullptr;
-		// Skinned Instanced Shadow Vertex Shader Sizeを保持する。
+		// SkinningとInstancingの影の頂点ShaderのCSOのバイト数。
 		size_t skinnedInstancedShadowVertexShaderSize = 0;
-		// Fullscreen Vertex Shader Dataを保持する。
+		// 全画面の三角形の頂点ShaderのCSOの先頭。呼出し側が所有し、Initializeの間だけ借りる。
 		const std::uint8_t *fullscreenVertexShaderData = nullptr;
-		// Fullscreen Vertex Shader Sizeを保持する。
+		// 全画面の三角形の頂点ShaderのCSOのバイト数。
 		size_t fullscreenVertexShaderSize = 0;
-		// Pixel Shader Dataを保持する。
+		// 標準の照明のPixel ShaderのCSOの先頭。呼出し側が所有し、Initializeの間だけ借りる。
 		const std::uint8_t *pixelShaderData = nullptr;
-		// Pixel Shader Sizeを保持する。
+		// 標準の照明のPixel ShaderのCSOのバイト数。
 		size_t pixelShaderSize = 0;
-		// Normal Pixel Shader Dataを保持する。
+		// 法線のDebug表示のPixel ShaderのCSOの先頭。呼出し側が所有し、Initializeの間だけ借りる。
 		const std::uint8_t *normalPixelShaderData = nullptr;
-		// Normal Pixel Shader Sizeを保持する。
+		// 法線のDebug表示のPixel ShaderのCSOのバイト数。
 		size_t normalPixelShaderSize = 0;
-		// Fullscreen Pixel Shader Dataを保持する。
+		// 画面へ写すPixel ShaderのCSOの先頭。呼出し側が所有し、Initializeの間だけ借りる。
 		const std::uint8_t *fullscreenPixelShaderData = nullptr;
-		// Fullscreen Pixel Shader Sizeを保持する。
+		// 画面へ写すPixel ShaderのCSOのバイト数。
 		size_t fullscreenPixelShaderSize = 0;
-		// Particle Vertex Shader Dataを保持する。
+		// 粒の頂点ShaderのCSOの先頭。呼出し側が所有し、Initializeの間だけ借りる。
 		const std::uint8_t *particleVertexShaderData = nullptr;
-		// Particle Vertex Shader Sizeを保持する。
+		// 粒の頂点ShaderのCSOのバイト数。
 		size_t particleVertexShaderSize = 0;
-		// Particle Pixel Shader Dataを保持する。
+		// 粒のPixel ShaderのCSOの先頭。呼出し側が所有し、Initializeの間だけ借りる。
 		const std::uint8_t *particlePixelShaderData = nullptr;
-		// Particle Pixel Shader Sizeを保持する。
+		// 粒のPixel ShaderのCSOのバイト数。
 		size_t particlePixelShaderSize = 0;
-		// Bloom Extract Pixel Shader Dataを保持する。
+		// Bloomの抜き出しのPixel ShaderのCSOの先頭。呼出し側が所有し、Initializeの間だけ借りる。
 		const std::uint8_t *bloomExtractPixelShaderData = nullptr;
-		// Bloom Extract Pixel Shader Sizeを保持する。
+		// Bloomの抜き出しのPixel ShaderのCSOのバイト数。
 		size_t bloomExtractPixelShaderSize = 0;
-		// Bloom Blur Pixel Shader Dataを保持する。
+		// BloomのぼかしのPixel ShaderのCSOの先頭。呼出し側が所有し、Initializeの間だけ借りる。
 		const std::uint8_t *bloomBlurPixelShaderData = nullptr;
-		// Bloom Blur Pixel Shader Sizeを保持する。
+		// BloomのぼかしのPixel ShaderのCSOのバイト数。
 		size_t bloomBlurPixelShaderSize = 0;
-		// Bloom Composite Pixel Shader Dataを保持する。
+		// Bloomの合成のPixel ShaderのCSOの先頭。呼出し側が所有し、Initializeの間だけ借りる。
 		const std::uint8_t *bloomCompositePixelShaderData = nullptr;
-		// Bloom Composite Pixel Shader Sizeを保持する。
+		// Bloomの合成のPixel ShaderのCSOのバイト数。
 		size_t bloomCompositePixelShaderSize = 0;
-		// Color Buffer Formatを保持する。
+		// 画面へ出すBack Bufferの形式。
 		DXGI_FORMAT colorBufferFormat = DXGI_FORMAT_R8G8B8A8_UNORM;
-		// Scene Color Formatを保持する。
+		// 場面を描くHDRの色の形式。
 		DXGI_FORMAT sceneColorFormat = DXGI_FORMAT_R16G16B16A16_FLOAT;
-		// Depth Buffer Formatを保持する。
+		// 深度Bufferの形式。
 		DXGI_FORMAT depthBufferFormat = DXGI_FORMAT_D32_FLOAT;
-		// Input Elementsを保持する。
+		// 通常の頂点の入力の並びの先頭。Initializeで複製する。
 		const D3D12_INPUT_ELEMENT_DESC *inputElements = nullptr;
-		// Input Element Countを保持する。
+		// 通常の頂点の入力の数。
 		UINT inputElementCount = 0;
-		// Instanced Input Elementsを保持する。
+		// Instancingの頂点の入力の並びの先頭。Initializeで複製する。
 		const D3D12_INPUT_ELEMENT_DESC *instancedInputElements = nullptr;
-		// Instanced Input Element Countを保持する。
+		// Instancingの頂点の入力の数。
 		UINT instancedInputElementCount = 0;
-		// Skinned Input Elementsを保持する。
+		// Skinningの頂点の入力の並びの先頭。Initializeで複製する。
 		const D3D12_INPUT_ELEMENT_DESC *skinnedInputElements = nullptr;
-		// Skinned Input Element Countを保持する。
+		// Skinningの頂点の入力の数。
 		UINT skinnedInputElementCount = 0;
-		// Skinned Instanced Input Elementsを保持する。
+		// SkinningとInstancingの頂点の入力の並びの先頭。Initializeで複製する。
 		const D3D12_INPUT_ELEMENT_DESC *skinnedInstancedInputElements = nullptr;
-		// Skinned Instanced Input Element Countを保持する。
+		// SkinningとInstancingの頂点の入力の数。
 		UINT skinnedInstancedInputElementCount = 0;
-		// Particle Input Elementsを保持する。
+		// 粒の頂点の入力の並びの先頭。Initializeで複製する。
 		const D3D12_INPUT_ELEMENT_DESC *particleInputElements = nullptr;
-		// Particle Input Element Countを保持する。
+		// 粒の頂点の入力の数。
 		UINT particleInputElementCount = 0;
 
 	};
@@ -121,79 +121,79 @@ public:
 	/// <param name="settings">Initializeへ適用する設定Data</param>
 	void Initialize(ID3D12Device *device, const BuildSettings &settings);
 	/// <summary>
-	/// Pipeline Stateを取得する。
+	/// 合成方法に合う、Modelの通常のPipeline Stateを返す。
 	/// </summary>
 	/// <param name="renderMode">Debug表示に使用するRenderer Mode</param>
 	/// <param name="blendMode">適用するOpaque / Transparent / Additive Blend Mode</param>
 	/// <returns>取得したPipeline Stateを返す。</returns>
 	ID3D12PipelineState *GetPipelineState(RenderMode renderMode, BlendMode blendMode) const;
 	/// <summary>
-	/// Instanced Pipeline Stateを取得する。
+	/// 合成方法に合う、InstancingのPipeline Stateを返す。
 	/// </summary>
 	/// <param name="renderMode">Debug表示に使用するRenderer Mode</param>
 	/// <param name="blendMode">適用するOpaque / Transparent / Additive Blend Mode</param>
 	/// <returns>取得したInstanced Pipeline Stateを返す。</returns>
 	ID3D12PipelineState *GetInstancedPipelineState(RenderMode renderMode, BlendMode blendMode) const;
 	/// <summary>
-	/// Skinned Pipeline Stateを取得する。
+	/// 合成方法に合う、SkinningのPipeline Stateを返す。
 	/// </summary>
 	/// <param name="renderMode">Debug表示に使用するRenderer Mode</param>
 	/// <param name="blendMode">適用するOpaque / Transparent / Additive Blend Mode</param>
 	/// <returns>取得したSkinned Pipeline Stateを返す。</returns>
 	ID3D12PipelineState *GetSkinnedPipelineState(RenderMode renderMode, BlendMode blendMode) const;
 	/// <summary>
-	/// Skinned Instanced Pipeline Stateを取得する。
+	/// 合成方法に合う、SkinningとInstancingのPipeline Stateを返す。
 	/// </summary>
 	/// <param name="renderMode">Debug表示に使用するRenderer Mode</param>
 	/// <param name="blendMode">適用するOpaque / Transparent / Additive Blend Mode</param>
 	/// <returns>取得したSkinned Instanced Pipeline Stateを返す。</returns>
 	ID3D12PipelineState *GetSkinnedInstancedPipelineState(RenderMode renderMode, BlendMode blendMode) const;
 	/// <summary>
-	/// Shadow Pipeline Stateを取得する。
+	/// 影のPipeline Stateを返す。
 	/// </summary>
 	/// <param name="alphaCutout">Alpha切り抜きを使うか</param>
 	/// <returns>取得したShadow Pipeline Stateを返す。</returns>
 	ID3D12PipelineState *GetShadowPipelineState(bool alphaCutout = true) const;
 	/// <summary>
-	/// Instanced Shadow Pipeline Stateを取得する。
+	/// Instancingの影のPipeline Stateを返す。
 	/// </summary>
 	/// <param name="alphaCutout">Alpha切り抜きを使うか</param>
 	/// <returns>取得したInstanced Shadow Pipeline Stateを返す。</returns>
 	ID3D12PipelineState *GetInstancedShadowPipelineState(bool alphaCutout = true) const;
 	/// <summary>
-	/// Skinned Shadow Pipeline Stateを取得する。
+	/// Skinningの影のPipeline Stateを返す。
 	/// </summary>
 	/// <param name="alphaCutout">Alpha切り抜きを使うか</param>
 	/// <returns>取得したSkinned Shadow Pipeline Stateを返す。</returns>
 	ID3D12PipelineState *GetSkinnedShadowPipelineState(bool alphaCutout = true) const;
 	/// <summary>
-	/// Skinned Instanced Shadow Pipeline Stateを取得する。
+	/// SkinningとInstancingの影のPipeline Stateを返す。
 	/// </summary>
 	/// <param name="alphaCutout">Alpha切り抜きを使うか</param>
 	/// <returns>取得したSkinned Instanced Shadow Pipeline Stateを返す。</returns>
 	ID3D12PipelineState *GetSkinnedInstancedShadowPipelineState(bool alphaCutout = true) const;
 	/// <summary>
-	/// Fullscreen Pipeline Stateを取得する。
+	/// 画面へ写すPipeline Stateを返す。
 	/// </summary>
 	/// <returns>取得したFullscreen Pipeline Stateを返す。</returns>
 	ID3D12PipelineState *GetFullscreenPipelineState() const;
 	/// <summary>
-	/// Bloom Extract Pipeline Stateを取得する。
+	/// Bloomで明るい所を抜き出すPipeline Stateを返す。
 	/// </summary>
 	/// <returns>取得したBloom Extract Pipeline Stateを返す。</returns>
 	ID3D12PipelineState *GetBloomExtractPipelineState() const;
 	/// <summary>
-	/// Bloom Blur Pipeline Stateを取得する。
+	/// Bloomのぼかしの、Pipeline Stateを返す。
 	/// </summary>
 	/// <returns>取得したBloom Blur Pipeline Stateを返す。</returns>
 	ID3D12PipelineState *GetBloomBlurPipelineState() const;
 	/// <summary>
-	/// Bloom Composite Pipeline Stateを取得する。
+	/// Bloomを場面へ足すPipeline Stateを返す。
 	/// </summary>
 	/// <returns>取得したBloom Composite Pipeline Stateを返す。</returns>
 	ID3D12PipelineState *GetBloomCompositePipelineState() const;
 	/// <summary>
-	/// Particle Pipeline Stateを取得する。
+	/// 合成方法に合う、粒のPipeline Stateを返す。
 	/// </summary>
 	/// <returns>取得したParticle Pipeline Stateを返す。</returns>
 	ID3D12PipelineState *GetParticlePipelineState() const;
@@ -203,12 +203,12 @@ public:
 	/// <returns>取得したアルファ合成のParticle Pipeline Stateを返す。</returns>
 	ID3D12PipelineState *GetParticleAlphaPipelineState() const;
 	/// <summary>
-	/// Physics Debug Pipeline Stateを取得する。
+	/// 物理のDebug線のPipeline Stateを返す。
 	/// </summary>
 	/// <returns>取得したPhysics Debug Pipeline Stateを返す。</returns>
 	ID3D12PipelineState *GetPhysicsDebugPipelineState() const;
 	/// <summary>
-	/// Custom Fullscreen Pipeline Stateを生成する。
+	/// Custom Shaderの全画面効果のPipeline Stateを作る。
 	/// </summary>
 	/// <param name="pixelShaderData">pixelShaderへ適用するData</param>
 	/// <param name="pixelShaderSize">pixelShaderのSize</param>
@@ -219,7 +219,18 @@ public:
 	    const std::uint8_t *pixelShaderData, size_t pixelShaderSize, bool hdrTarget = false,
 	    BlendMode blendMode = BlendMode::Opaque) const;
 	/// <summary>
-	/// Custom Model Pipeline Stateを生成する。
+	/// 影の深度だけを書く、Custom Pixel Shaderの影用Pipeline Stateを生成する。
+	/// </summary>
+	/// <param name="pixelShaderData">影用Pixel ShaderのByte列</param>
+	/// <param name="pixelShaderSize">影用Pixel ShaderのByte数</param>
+	/// <param name="useSkinning">Skinningする場合はtrue</param>
+	/// <param name="useInstancing">Instancingする場合はtrue</param>
+	/// <returns>生成したPipeline State</returns>
+	Microsoft::WRL::ComPtr<ID3D12PipelineState> CreateCustomShadowPipelineState(const std::uint8_t *pixelShaderData,
+	                                                                            size_t pixelShaderSize, bool useSkinning,
+	                                                                            bool useInstancing) const;
+	/// <summary>
+	/// Custom ShaderのModelのPipeline Stateを作る。
 	/// </summary>
 	/// <param name="pixelShaderData">pixelShaderへ適用するData</param>
 	/// <param name="pixelShaderSize">pixelShaderのSize</param>
@@ -233,44 +244,47 @@ public:
 	                                                                           BlendMode blendMode) const;
 
 private:
+	// RenderMode（2種）とBlendMode（3種）ごとのPipeline Stateの表の型。
+	using PipelineStateTable = std::array<std::array<Microsoft::WRL::ComPtr<ID3D12PipelineState>, 3>, 2>;
+
 	/// <summary>
-	/// Pipeline Statesを生成する。
+	/// Model・影・全画面効果・粒のPipeline Stateをすべて作る。
 	/// </summary>
 	void CreatePipelineStates();
 	/// <summary>
-	/// Shadow Pipeline Stateを生成する。
+	/// 影のPipeline Stateを作る。
 	/// </summary>
 	void CreateShadowPipelineState();
 	/// <summary>
-	/// Instanced Shadow Pipeline Stateを生成する。
+	/// Instancingの影のPipeline Stateを作る。
 	/// </summary>
 	void CreateInstancedShadowPipelineState();
 	/// <summary>
-	/// Skinned Shadow Pipeline Stateを生成する。
+	/// Skinningの影のPipeline Stateを作る。
 	/// </summary>
 	void CreateSkinnedShadowPipelineState();
 	/// <summary>
-	/// Skinned Instanced Shadow Pipeline Stateを生成する。
+	/// SkinningとInstancingの影のPipeline Stateを作る。
 	/// </summary>
 	void CreateSkinnedInstancedShadowPipelineState();
 	/// <summary>
-	/// Fullscreen Pipeline Stateを生成する。
+	/// 画面へ写すPipeline Stateを作る。
 	/// </summary>
 	void CreateFullscreenPipelineState();
 	/// <summary>
-	/// Bloom Pipeline Statesを生成する。
+	/// Bloomの抜き出し・ぼかし・合成のPipeline Stateを作る。
 	/// </summary>
 	void CreateBloomPipelineStates();
 	/// <summary>
-	/// Particle Pipeline Stateを生成する。
+	/// 粒の合成方法ごとのPipeline Stateを作る。
 	/// </summary>
 	void CreateParticlePipelineState();
 	/// <summary>
-	/// Physics Debug Pipeline Stateを生成する。
+	/// 物理のDebug線のPipeline Stateを作る。
 	/// </summary>
 	void CreatePhysicsDebugPipelineState();
 	/// <summary>
-	/// Fullscreen Pipeline Stateを生成する。
+	/// 画面へ写すPipeline Stateを作る。
 	/// </summary>
 	/// <param name="pixelShaderData">pixelShaderへ適用するData</param>
 	/// <param name="pixelShaderSize">pixelShaderのSize</param>
@@ -282,104 +296,96 @@ private:
 	    const std::uint8_t *pixelShaderData, size_t pixelShaderSize, DXGI_FORMAT renderTargetFormat, const char *label,
 	    BlendMode blendMode = BlendMode::Opaque) const;
 	/// <summary>
-	/// Base Pipeline State Descを生成する。
+	/// 通常のModelのPipeline Stateの共通の設定を作る。
 	/// </summary>
 	/// <param name="renderMode">Debug表示に使用するRenderer Mode</param>
 	/// <returns>生成したBase Pipeline State Descを返す。</returns>
 	D3D12_GRAPHICS_PIPELINE_STATE_DESC CreateBasePipelineStateDesc(RenderMode renderMode) const;
 	/// <summary>
-	/// Instanced Base Pipeline State Descを生成する。
+	/// InstancingのModelのPipeline Stateの共通の設定を作る。
 	/// </summary>
 	/// <param name="renderMode">Debug表示に使用するRenderer Mode</param>
 	/// <returns>生成したInstanced Base Pipeline State Descを返す。</returns>
 	D3D12_GRAPHICS_PIPELINE_STATE_DESC CreateInstancedBasePipelineStateDesc(RenderMode renderMode) const;
 	/// <summary>
-	/// Skinned Base Pipeline State Descを生成する。
+	/// SkinningのModelのPipeline Stateの共通の設定を作る。
 	/// </summary>
 	/// <param name="renderMode">Debug表示に使用するRenderer Mode</param>
 	/// <returns>生成したSkinned Base Pipeline State Descを返す。</returns>
 	D3D12_GRAPHICS_PIPELINE_STATE_DESC CreateSkinnedBasePipelineStateDesc(RenderMode renderMode) const;
 	/// <summary>
-	/// Skinned Instanced Base Pipeline State Descを生成する。
+	/// SkinningとInstancingのModelのPipeline Stateの共通の設定を作る。
 	/// </summary>
 	/// <param name="renderMode">Debug表示に使用するRenderer Mode</param>
 	/// <returns>生成したSkinned Instanced Base Pipeline State Descを返す。</returns>
 	D3D12_GRAPHICS_PIPELINE_STATE_DESC CreateSkinnedInstancedBasePipelineStateDesc(RenderMode renderMode) const;
 	/// <summary>
-	/// Opaque Blend Descを生成する。
+	/// 上書きで描く合成の設定を作る。
 	/// </summary>
 	/// <returns>生成したOpaque Blend Descを返す。</returns>
 	D3D12_BLEND_DESC CreateOpaqueBlendDesc() const;
 	/// <summary>
-	/// Transparent Blend Descを生成する。
+	/// Alphaで重ねる合成の設定を作る。
 	/// </summary>
 	/// <returns>生成したTransparent Blend Descを返す。</returns>
 	D3D12_BLEND_DESC CreateTransparentBlendDesc() const;
 	/// <summary>
-	/// Additive Blend Descを生成する。
+	/// 色を足して光らせる合成の設定を作る。
 	/// </summary>
 	/// <returns>生成したAdditive Blend Descを返す。</returns>
 	D3D12_BLEND_DESC CreateAdditiveBlendDesc() const;
 
-	// Deviceを保持する。
+	// Pipeline Stateを作るDevice。
 	Microsoft::WRL::ComPtr<ID3D12Device> m_device;
-	// Settingsを保持する。
+	// 作る時に受け取った設定。入力の並びは複製した物を指す。
 	BuildSettings m_settings{};
-	// Input Elementsを保持する。
+	// 通常の頂点の入力の並びの複製。Pipeline Stateを作り直す時にも使う。
 	std::vector<D3D12_INPUT_ELEMENT_DESC> m_inputElements;
-	// Instanced Input Elementsを保持する。
+	// Instancingの頂点の入力の並びの複製。Pipeline Stateを作り直す時にも使う。
 	std::vector<D3D12_INPUT_ELEMENT_DESC> m_instancedInputElements;
-	// Skinned Input Elementsを保持する。
+	// Skinningの頂点の入力の並びの複製。Pipeline Stateを作り直す時にも使う。
 	std::vector<D3D12_INPUT_ELEMENT_DESC> m_skinnedInputElements;
-	// Skinned Instanced Input Elementsを保持する。
+	// SkinningとInstancingの頂点の入力の並びの複製。Pipeline Stateを作り直す時にも使う。
 	std::vector<D3D12_INPUT_ELEMENT_DESC> m_skinnedInstancedInputElements;
-	// Particle Input Elementsを保持する。
+	// 粒の頂点の入力の並びの複製。Pipeline Stateを作り直す時にも使う。
 	std::vector<D3D12_INPUT_ELEMENT_DESC> m_particleInputElements;
-	std::array<std::array<Microsoft::WRL::ComPtr<ID3D12PipelineState>, 3>,
-	           // Pipeline Statesを保持する。
-	           2>
-	    m_pipelineStates{};
-	std::array<std::array<Microsoft::WRL::ComPtr<ID3D12PipelineState>, 3>,
-	           // Instanced Pipeline Statesを保持する。
-	           2>
-	    m_instancedPipelineStates{};
-	std::array<std::array<Microsoft::WRL::ComPtr<ID3D12PipelineState>, 3>,
-	           // Skinned Pipeline Statesを保持する。
-	           2>
-	    m_skinnedPipelineStates{};
-	std::array<std::array<Microsoft::WRL::ComPtr<ID3D12PipelineState>, 3>,
-	           // Skinned Instanced Pipeline Statesを保持する。
-	           2>
-	    m_skinnedInstancedPipelineStates{};
-	// Shadow Pipeline Stateを保持する。
+	// 通常の頂点のPipeline Stateを、RenderModeとBlendModeの番号で保持する。
+	PipelineStateTable m_pipelineStates{};
+	// Instancingする頂点のPipeline Stateを、RenderModeとBlendModeの番号で保持する。
+	PipelineStateTable m_instancedPipelineStates{};
+	// Skinningする頂点のPipeline Stateを、RenderModeとBlendModeの番号で保持する。
+	PipelineStateTable m_skinnedPipelineStates{};
+	// SkinningとInstancingをする頂点のPipeline Stateを、RenderModeとBlendModeの番号で保持する。
+	PipelineStateTable m_skinnedInstancedPipelineStates{};
+	// 影を描くPipeline State。
 	Microsoft::WRL::ComPtr<ID3D12PipelineState> m_shadowPipelineState;
-	// Instanced Shadow Pipeline Stateを保持する。
+	// Instancingの影を描くPipeline State。
 	Microsoft::WRL::ComPtr<ID3D12PipelineState> m_instancedShadowPipelineState;
 	// 切り抜きのない通常Meshの深度専用PSOを保持する。
 	Microsoft::WRL::ComPtr<ID3D12PipelineState> m_opaqueShadowPipelineState;
 	// 切り抜きのないInstanced Meshの深度専用PSOを保持する。
 	Microsoft::WRL::ComPtr<ID3D12PipelineState> m_opaqueInstancedShadowPipelineState;
-	// Skinned Shadow Pipeline Stateを保持する。
+	// Skinningの影を描くPipeline State。
 	Microsoft::WRL::ComPtr<ID3D12PipelineState> m_skinnedShadowPipelineState;
-	// Skinned Instanced Shadow Pipeline Stateを保持する。
+	// SkinningとInstancingの影を描くPipeline State。
 	Microsoft::WRL::ComPtr<ID3D12PipelineState> m_skinnedInstancedShadowPipelineState;
 	// 切り抜きを使わないSkinned Modelの深度専用PSOを保持する。
 	Microsoft::WRL::ComPtr<ID3D12PipelineState> m_opaqueSkinnedShadowPipelineState;
 	// 切り抜きを使わないSkinned Instanceの深度専用PSOを保持する。
 	Microsoft::WRL::ComPtr<ID3D12PipelineState> m_opaqueSkinnedInstancedShadowPipelineState;
-	// Fullscreen Pipeline Stateを保持する。
+	// 場面を画面へ写すPipeline State。
 	Microsoft::WRL::ComPtr<ID3D12PipelineState> m_fullscreenPipelineState;
-	// Bloom Extract Pipeline Stateを保持する。
+	// Bloomの抜き出しのPipeline State。
 	Microsoft::WRL::ComPtr<ID3D12PipelineState> m_bloomExtractPipelineState;
-	// Bloom Blur Pipeline Stateを保持する。
+	// BloomのぼかしのPipeline State。
 	Microsoft::WRL::ComPtr<ID3D12PipelineState> m_bloomBlurPipelineState;
-	// Bloom Composite Pipeline Stateを保持する。
+	// Bloomの合成のPipeline State。
 	Microsoft::WRL::ComPtr<ID3D12PipelineState> m_bloomCompositePipelineState;
-	// Particle Pipeline Stateを保持する。
+	// 粒を描くPipeline State。
 	Microsoft::WRL::ComPtr<ID3D12PipelineState> m_particlePipelineState;
 	// アルファ合成のParticle Pipeline Stateを保持する。
 	Microsoft::WRL::ComPtr<ID3D12PipelineState> m_particleAlphaPipelineState;
-	// Physics Debug Pipeline Stateを保持する。
+	// 物理のDebug線を描くPipeline State。
 	Microsoft::WRL::ComPtr<ID3D12PipelineState> m_physicsDebugPipelineState;
 
 };

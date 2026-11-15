@@ -1,6 +1,6 @@
 ﻿#pragma once
 
-#include "GameTypes.h"
+#include "ModelTypes.h"
 
 class PhysicsSystem;
 
@@ -31,11 +31,11 @@ public:
 	/// <param name="seconds">検証・Clamp済みのFrame秒数</param>
 	void SetFrameDelta(float seconds);
 	/// <summary>
-	/// Model Physicsを初期化する。
+	/// 揺れ物とModelの当たり判定を物理世界へ作る。
 	/// </summary>
 	void InitializeModelPhysics();
 	/// <summary>
-	/// Model Physicsを解放する。
+	/// このRendererが作った揺れ物の物体とJointを捨てる。Gameの物体は残す。
 	/// </summary>
 	void ReleaseModelPhysics();
 	/// <summary>
@@ -51,11 +51,11 @@ public:
 	/// <param name="deltaSeconds">前Frameからの経過秒数</param>
 	void ApplySwayRootInertia(double deltaSeconds);
 	/// <summary>
-	/// Sway Chainsを初期化する。
+	/// Model設定の揺れ物の鎖ごとに、骨の物体とJointを作る。
 	/// </summary>
 	void InitializeSwayChains();
 	/// <summary>
-	/// Sway Chainsを更新する。
+	/// 物理の結果を、揺れ物の骨の姿勢へ戻す。
 	/// </summary>
 	void UpdateSwayChains();
 	/// <summary>
@@ -73,7 +73,7 @@ public:
 	void CarrySwayChainWithAttach(SwayChainRuntime &chain, const SwayChainSettings &settings,
 	                              const DirectX::XMMATRIX &currentAttachModel, const DirectX::XMMATRIX &modelWorld);
 	/// <summary>
-	/// Sway Kinematic Targetsを更新する。
+	/// Animationの姿勢を、揺れ物の根元の目標として物理へ渡す。
 	/// </summary>
 	void UpdateSwayKinematicTargets();
 
@@ -83,6 +83,35 @@ private:
 	/// </summary>
 	/// <returns>Rendererが所有するModel一覧</returns>
 	std::vector<ModelInstance> &Models() const;
+	/// <summary>
+	/// Rootの速度の変化と逆向きの慣性を、揺れ物の各Boneの角速度へ足す。
+	/// </summary>
+	/// <param name="chain">揺れ物の列</param>
+	/// <param name="chainSettings">列の慣性の強さ</param>
+	/// <param name="rootVelocityChange">Rootの速度の変化</param>
+	/// <param name="rootAngularVelocityChange">Rootの角速度の変化</param>
+	void KickSwayChain(SwayChainRuntime &chain, const SwayChainSettings &chainSettings, DirectX::FXMVECTOR rootVelocityChange,
+	                   DirectX::FXMVECTOR rootAngularVelocityChange);
+	/// <summary>
+	/// 揺れ物の1つの列の付け先・揺れるBoneの剛体とJointを作る。
+	/// </summary>
+	/// <param name="model">揺れ物を持つModel</param>
+	/// <param name="chainSettings">列の設定</param>
+	/// <param name="globalNodeTransforms">今の姿勢のNodeの全体Transform</param>
+	/// <param name="swayColliderIds">Collider名ごとのビット</param>
+	/// <param name="configuredSwayNodes">揺れ物に使ったNodeの印</param>
+	void InitializeSwayChain(ModelInstance &model, const SwayChainSettings &chainSettings,
+	                         const std::vector<DirectX::XMMATRIX> &globalNodeTransforms,
+	                         const std::unordered_map<std::string, std::uint32_t> &swayColliderIds,
+	                         std::vector<char> &configuredSwayNodes);
+	/// <summary>
+	/// 揺れ物が当たる頭と体のColliderを、動かすだけの剛体として作る。
+	/// </summary>
+	/// <param name="model">Colliderの設定を持つModel</param>
+	/// <param name="globalNodeTransforms">今の姿勢のNodeの全体Transform</param>
+	/// <param name="swayColliderIds">Collider名ごとのビット</param>
+	void InitializeSwayColliders(ModelInstance &model, const std::vector<DirectX::XMMATRIX> &globalNodeTransforms,
+	                             const std::unordered_map<std::string, std::uint32_t> &swayColliderIds);
 
 	// 接続先のPhysicsを保持する。Rendererの終了前に全Bodyを解除する。
 	PhysicsSystem *m_physicsSystem = nullptr;

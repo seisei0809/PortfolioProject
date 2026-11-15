@@ -4,15 +4,15 @@
 
 namespace {
 
-// Physics Worker Thread Countを保持する。
+// Simulationに使うWorker Threadの数。
 constexpr physx::PxU32 PhysicsWorkerThreadCount = 2;
-// Physics Maximum Frame Delta Secondsを保持する。
+// 1Frameで進める時間の上限（秒）。止まった後に大量のStepを進めないため。
 constexpr double PhysicsMaximumFrameDeltaSeconds = 0.25;
-// Physics Contact Offset Size Scaleを保持する。
+// 接触を早めに検出する距離を、形状の一番短い辺に対して決める倍率。
 constexpr float PhysicsContactOffsetSizeScale = 0.1f;
-// Physics Minimum Contact Offsetを保持する。
+// 接触を早めに検出する距離の下限（m）。
 constexpr float PhysicsMinimumContactOffset = 0.001f;
-// Physics Maximum Contact Offsetを保持する。
+// 接触を早めに検出する距離の上限（m）。
 constexpr float PhysicsMaximumContactOffset = 0.02f;
 
 /// <summary>
@@ -80,7 +80,7 @@ physx::PxFilterFlags PhysicsSimulationFilterShader(physx::PxFilterObjectAttribut
 class PhysicsRaycastFilter final : public physx::PxQueryFilterCallback {
 public:
 	/// <summary>
-	/// Raycast Filterを初期化する。
+	/// Raycastで当たってよい層と、除く物体を受け取る。
 	/// </summary>
 	/// <param name="hitTriggers">Trigger ShapeをHit対象に含める場合はtrue</param>
 	explicit PhysicsRaycastFilter(bool hitTriggers) : m_hitTriggers(hitTriggers) {
@@ -158,7 +158,7 @@ void PhysicsSystem::Initialize(const DirectX::XMFLOAT3 &gravity) {
 
 	try {
 
-		m_foundation = PxCreateFoundation(PX_PHYSICS_VERSION, m_allocator, m_errorCallback);
+		m_foundation.reset(PxCreateFoundation(PX_PHYSICS_VERSION, m_allocator, m_errorCallback));
 		if (m_foundation == nullptr) {
 
 			throw std::runtime_error("PhysXのFoundationの作成に失敗しました。");
@@ -166,14 +166,14 @@ void PhysicsSystem::Initialize(const DirectX::XMFLOAT3 &gravity) {
 		}
 
 		const physx::PxTolerancesScale tolerancesScale;
-		m_physics = PxCreatePhysics(PX_PHYSICS_VERSION, *m_foundation, tolerancesScale, true, nullptr);
+		m_physics.reset(PxCreatePhysics(PX_PHYSICS_VERSION, *m_foundation, tolerancesScale, true, nullptr));
 		if (m_physics == nullptr) {
 
 			throw std::runtime_error("PhysXのPhysicsの作成に失敗しました。");
 
 		}
 
-		m_cpuDispatcher = physx::PxDefaultCpuDispatcherCreate(PhysicsWorkerThreadCount);
+		m_cpuDispatcher.reset(physx::PxDefaultCpuDispatcherCreate(PhysicsWorkerThreadCount));
 		if (m_cpuDispatcher == nullptr) {
 
 			throw std::runtime_error("PhysXのCPU Dispatcherの作成に失敗しました。");
@@ -182,11 +182,11 @@ void PhysicsSystem::Initialize(const DirectX::XMFLOAT3 &gravity) {
 
 		physx::PxSceneDesc sceneDesc(m_physics->getTolerancesScale());
 		sceneDesc.gravity = physx::PxVec3(gravity.x, gravity.y, gravity.z);
-		sceneDesc.cpuDispatcher = m_cpuDispatcher;
+		sceneDesc.cpuDispatcher = m_cpuDispatcher.get();
 		sceneDesc.filterShader = PhysicsSimulationFilterShader;
 		sceneDesc.simulationEventCallback = this;
 
-		m_scene = m_physics->createScene(sceneDesc);
+		m_scene.reset(m_physics->createScene(sceneDesc));
 		if (m_scene == nullptr) {
 
 			throw std::runtime_error("PhysXのシーンの作成に失敗しました。");
@@ -203,11 +203,12 @@ void PhysicsSystem::Initialize(const DirectX::XMFLOAT3 &gravity) {
 }
 
 /// <summary>
-/// Bodyを追加する。
+/// Transformの位置・回転・形状で剛体を作り、Sceneへ追加する。bodyTypeがNoneなら何も作らない。
+/// 作成の途中で失敗した場合は、作りかけの剛体を解放してから例外を投げる。
 /// </summary>
-/// <param name="transform">対象Objectへ適用するTransform</param>
-/// <param name="settings">AddBodyへ適用する設定Data</param>
-/// <returns>対象Resourceの現在Transformを返す。</returns>
+/// <param name="transform">剛体の初期位置と形状の大きさ。Simulation後の姿勢の書き込み先として、剛体の削除まで借りる</param>
+/// <param name="settings">剛体の種類・形状・衝突・質量の設定</param>
+/// <returns>追加した剛体のHandle。作らなかった場合はInvalidBodyHandle</returns>
 PhysicsSystem::BodyHandle PhysicsSystem::AddBody(Transform &transform, const PhysicsSettings &settings) {
 
 	if (settings.bodyType == PhysicsBodyType::None) {
@@ -215,6 +216,33 @@ PhysicsSystem::BodyHandle PhysicsSystem::AddBody(Transform &transform, const Phy
 		return InvalidBodyHandle;
 
 	}
+	ValidateBodySettings(settings);
+	if (m_physics == nullptr || m_scene == nullptr) {
+
+		throw std::runtime_error("物体を追加する前にPhysXを初期化してください。");
+
+	}
+
+	PhysXPtr<physx::PxRigidActor> actor(CreateActor(transform, settings));
+	CreateShape(transform, settings, *actor)->release();
+	if (settings.bodyType != PhysicsBodyType::Static) {
+
+		ConfigureDynamicActor(static_cast<physx::PxRigidDynamic &>(*actor), settings);
+
+	}
+	// Dynamic Bodyの質量計算にはSimulation Shapeが必要なので、
+	// Trigger / Collision無効化はupdateMassAndInertia完了後に適用する。
+	ApplyBodyCollisionSettings(*actor, settings);
+	return RegisterBody(actor.release(), transform, settings);
+
+}
+
+/// <summary>
+/// 剛体の設定が、PhysXで作れる値かを確かめる。
+/// </summary>
+/// <param name="settings">確かめる設定</param>
+void PhysicsSystem::ValidateBodySettings(const PhysicsSettings &settings) {
+
 	if (settings.gravityScale < 0.0f) {
 
 		throw std::runtime_error("PhysXの重力倍率には0以上を指定してください。");
@@ -230,87 +258,101 @@ PhysicsSystem::BodyHandle PhysicsSystem::AddBody(Transform &transform, const Phy
 		throw std::runtime_error("PhysXのめり込みを解消する最大速度には0以上を指定してください。");
 
 	}
+	// PhysXの三角形メッシュは動かない物体か、Kinematicでしか衝突できない。
+	if (settings.shapeType == PhysicsShapeType::TriangleMesh) {
 
-	if (m_physics == nullptr || m_scene == nullptr) {
+		if (settings.triangleMesh == nullptr) {
 
-		throw std::runtime_error("物体を追加する前にPhysXを初期化してください。");
+			throw std::invalid_argument("MeshColliderの三角形データを指定してください。");
+
+		}
+		if (settings.bodyType == PhysicsBodyType::Dynamic) {
+
+			throw std::invalid_argument("MeshColliderはStaticかKinematicの物体にだけ付けられます。");
+
+		}
 
 	}
 
+}
+
+/// <summary>
+/// 種類に合わせて、形状を持たない剛体を作る。StaticならRigidStatic、KinematicとDynamicはRigidDynamic。
+/// </summary>
+/// <param name="transform">剛体の初期位置</param>
+/// <param name="settings">剛体の種類</param>
+/// <returns>作った剛体。呼出し側が所有する</returns>
+physx::PxRigidActor *PhysicsSystem::CreateActor(const Transform &transform, const PhysicsSettings &settings) const {
+
 	physx::PxRigidActor *actor = nullptr;
-	physx::PxRigidDynamic *dynamicActor = nullptr;
 	if (settings.bodyType == PhysicsBodyType::Static) {
 
 		actor = m_physics->createRigidStatic(CreatePhysicsTransform(transform));
 
 	} else {
 
-		dynamicActor = m_physics->createRigidDynamic(CreatePhysicsTransform(transform));
-		actor = dynamicActor;
+		actor = m_physics->createRigidDynamic(CreatePhysicsTransform(transform));
 
 	}
-
 	if (actor == nullptr) {
 
 		throw std::runtime_error("PhysXの剛体の作成に失敗しました。");
 
 	}
+	return actor;
 
-	physx::PxShape *shape = nullptr;
-	try {
+}
 
-		shape = CreateShape(transform, settings, *actor);
+/// <summary>
+/// 動く剛体へ、Kinematicの指定か質量と慣性、重力・CCD・ソルバーの設定を適用する。
+/// </summary>
+/// <param name="actor">形状を付けた後の剛体</param>
+/// <param name="settings">適用する設定</param>
+void PhysicsSystem::ConfigureDynamicActor(physx::PxRigidDynamic &actor, const PhysicsSettings &settings) {
 
-	} catch (...) {
+	if (settings.bodyType == PhysicsBodyType::Kinematic) {
 
-		actor->release();
-		throw;
+		actor.setRigidBodyFlag(physx::PxRigidBodyFlag::eKINEMATIC, true);
+
+	} else if (settings.density <= 0.0f) {
+
+		throw std::runtime_error("PhysXのDynamicの物体の密度には正の値を指定してください。");
+
+	} else if (!physx::PxRigidBodyExt::updateMassAndInertia(actor, settings.density)) {
+
+		throw std::runtime_error("PhysXの質量と慣性の更新に失敗しました。");
 
 	}
-	shape->release();
+	if (settings.disableGravity) {
 
-	if (dynamicActor != nullptr) {
+		actor.setActorFlag(physx::PxActorFlag::eDISABLE_GRAVITY, true);
 
-		if (settings.bodyType == PhysicsBodyType::Kinematic) {
+	}
+	if (settings.enableSpeculativeCcd) {
 
-			dynamicActor->setRigidBodyFlag(physx::PxRigidBodyFlag::eKINEMATIC, true);
+		actor.setRigidBodyFlag(physx::PxRigidBodyFlag::eENABLE_SPECULATIVE_CCD, true);
 
-		} else if (settings.density <= 0.0f) {
+	}
+	actor.setSolverIterationCounts(settings.solverPositionIterations, settings.solverVelocityIterations);
+	if (settings.maximumDepenetrationVelocity > 0.0f) {
 
-			actor->release();
-			throw std::runtime_error("PhysXのDynamicの物体の密度には正の値を指定してください。");
-
-		} else if (!physx::PxRigidBodyExt::updateMassAndInertia(*dynamicActor, settings.density)) {
-
-			actor->release();
-			throw std::runtime_error("PhysXの質量と慣性の更新に失敗しました。");
-
-		}
-
-		if (settings.disableGravity) {
-
-			dynamicActor->setActorFlag(physx::PxActorFlag::eDISABLE_GRAVITY, true);
-
-		}
-		if (settings.enableSpeculativeCcd) {
-
-			dynamicActor->setRigidBodyFlag(physx::PxRigidBodyFlag::eENABLE_SPECULATIVE_CCD, true);
-
-		}
-
-		dynamicActor->setSolverIterationCounts(settings.solverPositionIterations, settings.solverVelocityIterations);
-		if (settings.maximumDepenetrationVelocity > 0.0f) {
-
-			dynamicActor->setMaxDepenetrationVelocity(settings.maximumDepenetrationVelocity);
-
-		}
+		actor.setMaxDepenetrationVelocity(settings.maximumDepenetrationVelocity);
 
 	}
 
-	// Dynamic Bodyの質量計算にはSimulation Shapeが必要なので、
-	// Trigger / Collision無効化はupdateMassAndInertia完了後に適用する。
-	ApplyBodyCollisionSettings(*actor, settings);
+}
 
+/// <summary>
+/// 剛体をSceneへ追加し、Handleの表へ登録する。前回と今回のSimulation姿勢は現在の姿勢から始める。
+/// </summary>
+/// <param name="actor">登録する剛体。所有をこの表へ移す</param>
+/// <param name="transform">Simulation後の姿勢の書き込み先</param>
+/// <param name="settings">剛体の設定</param>
+/// <returns>登録した剛体のHandle</returns>
+PhysicsSystem::BodyHandle PhysicsSystem::RegisterBody(physx::PxRigidActor *actor, Transform &transform,
+                                                      const PhysicsSettings &settings) {
+
+	actor->userData = reinterpret_cast<void *>(static_cast<std::uintptr_t>(settings.userId));
 	m_scene->addActor(*actor);
 	const BodyHandle handle = static_cast<BodyHandle>(m_bodies.size());
 	Body body;
@@ -322,13 +364,12 @@ PhysicsSystem::BodyHandle PhysicsSystem::AddBody(Transform &transform, const Phy
 	body.previousKinematicTarget = actor->getGlobalPose();
 	body.pendingKinematicTarget = actor->getGlobalPose();
 	m_bodies.push_back(body);
-
 	return handle;
 
 }
 
 /// <summary>
-/// Bodyを削除する。
+/// 物体を物理世界から外して捨てる。
 /// </summary>
 /// <param name="handle">操作対象ResourceのHandle</param>
 void PhysicsSystem::RemoveBody(BodyHandle handle) {
@@ -343,7 +384,7 @@ void PhysicsSystem::RemoveBody(BodyHandle handle) {
 }
 
 /// <summary>
-/// Body Enabledを設定する。
+/// 物体を物理世界へ出す・外す。
 /// </summary>
 /// <param name="handle">操作対象ResourceのHandle</param>
 /// <param name="enabled">有効にする場合はtrue</param>
@@ -369,8 +410,8 @@ void PhysicsSystem::SetBodyEnabled(BodyHandle handle, bool enabled) {
 /// <summary>
 /// D6 Sway Jointを生成する。
 /// </summary>
-/// <param name="parentHandle">操作対象parentのOpaque Handle</param>
-/// <param name="childHandle">操作対象childのOpaque Handle</param>
+/// <param name="parentHandle">Jointでつなぐ親の物体</param>
+/// <param name="childHandle">Jointでつなぐ子の物体</param>
 /// <param name="driveStiffness">D6 Driveのばね強度</param>
 /// <param name="driveDamping">D6 Driveの減衰係数</param>
 /// <param name="twistLimit">D6 JointのTwist可動角制限</param>
@@ -452,7 +493,7 @@ void PhysicsSystem::ResetSwayJointFrames(JointHandle jointHandle, BodyHandle par
 }
 
 /// <summary>
-/// Jointを削除する。
+/// 物体同士をつなぐJointを捨てる。
 /// </summary>
 /// <param name="handle">操作対象ResourceのHandle</param>
 void PhysicsSystem::RemoveJoint(JointHandle handle) {
@@ -474,7 +515,7 @@ void PhysicsSystem::RemoveJoint(JointHandle handle) {
 }
 
 /// <summary>
-/// Body Dampingを設定する。
+/// 物体の移動と回転の減衰を設定する。
 /// </summary>
 /// <param name="handle">操作対象ResourceのHandle</param>
 /// <param name="linearDamping">Linear Velocityへ適用する減衰係数</param>
@@ -495,7 +536,7 @@ void PhysicsSystem::SetBodyDamping(BodyHandle handle, float linearDamping, float
 }
 
 /// <summary>
-/// Body Transformを設定する。
+/// 物体の位置と向きを直接動かす。
 /// </summary>
 /// <param name="handle">操作対象ResourceのHandle</param>
 /// <param name="transform">対象Objectへ適用するTransform</param>
@@ -556,7 +597,7 @@ void PhysicsSystem::RebaseBody(BodyHandle handle, const Transform &previousRootT
 }
 
 /// <summary>
-/// Kinematic Targetを設定する。
+/// Gameが動かす物体の、次の更新での目標の姿勢を設定する。
 /// </summary>
 /// <param name="handle">操作対象ResourceのHandle</param>
 /// <param name="targetTransform">KinematicまたはSway Bodyへ適用する目標Transform</param>
@@ -604,7 +645,7 @@ void PhysicsSystem::ResetDynamicBody(BodyHandle handle, const Transform &resetTr
 }
 
 /// <summary>
-/// Linear Velocityを設定する。
+/// 物体の速度を設定する。
 /// </summary>
 /// <param name="handle">操作対象ResourceのHandle</param>
 /// <param name="velocity">PhysicsまたはAudioへ適用する速度</param>
@@ -623,7 +664,7 @@ void PhysicsSystem::SetLinearVelocity(BodyHandle handle, const DirectX::XMFLOAT3
 }
 
 /// <summary>
-/// Linear Velocityを取得する。
+/// 物体の速度を返す。
 /// </summary>
 /// <param name="handle">操作対象ResourceのHandle</param>
 /// <returns>現在状態から求めたベクトル値を返す。</returns>
@@ -642,7 +683,7 @@ DirectX::XMFLOAT3 PhysicsSystem::GetLinearVelocity(BodyHandle handle) const {
 }
 
 /// <summary>
-/// Angular Velocityを設定する。
+/// 物体の回転の速さを設定する。
 /// </summary>
 /// <param name="handle">操作対象ResourceのHandle</param>
 /// <param name="velocity">Dynamic Bodyへ適用する角速度</param>
@@ -661,7 +702,7 @@ void PhysicsSystem::SetAngularVelocity(BodyHandle handle, const DirectX::XMFLOAT
 }
 
 /// <summary>
-/// Angular Velocityを取得する。
+/// 物体の回転の速さを返す。
 /// </summary>
 /// <param name="handle">操作対象ResourceのHandle</param>
 /// <returns>現在状態から求めた角速度を返す。</returns>
@@ -680,7 +721,7 @@ DirectX::XMFLOAT3 PhysicsSystem::GetAngularVelocity(BodyHandle handle) const {
 }
 
 /// <summary>
-/// Impulseを追加する。
+/// 物体へ瞬間的な力を加える。
 /// </summary>
 /// <param name="handle">操作対象ResourceのHandle</param>
 /// <param name="impulse">Dynamic Bodyへ加えるImpulse</param>
@@ -699,7 +740,7 @@ void PhysicsSystem::AddImpulse(BodyHandle handle, const DirectX::XMFLOAT3 &impul
 }
 
 /// <summary>
-/// Debug Shapesを取得する。
+/// Debug表示で線を描く物体の形の一覧を返す。
 /// </summary>
 /// <param name="debugShapes">描画するPhysics Debug Shape一覧</param>
 void PhysicsSystem::GetDebugShapes(std::vector<PhysicsDebugShape> &debugShapes) const {
@@ -721,7 +762,12 @@ void PhysicsSystem::GetDebugShapes(std::vector<PhysicsDebugShape> &debugShapes) 
 		debugShape.isTrigger = body.settings.isTrigger;
 
 		const DirectX::XMFLOAT3 scaledSize = CalculateScaledShapeSize(*body.transform, body.settings);
-		if (body.settings.shapeType == PhysicsShapeType::Box) {
+		if (body.settings.shapeType == PhysicsShapeType::TriangleMesh) {
+
+			debugShape.triangleMesh = body.settings.triangleMesh.get();
+			debugShape.transform.scale = scaledSize;
+
+		} else if (body.settings.shapeType == PhysicsShapeType::Box) {
 
 			debugShape.boxHalfExtents = {scaledSize.x * 0.5f, scaledSize.y * 0.5f, scaledSize.z * 0.5f};
 
@@ -744,8 +790,8 @@ void PhysicsSystem::GetDebugShapes(std::vector<PhysicsDebugShape> &debugShapes) 
 /// <summary>
 /// Trigger Overlappingかどうかを確認する。
 /// </summary>
-/// <param name="triggerHandle">操作対象triggerのOpaque Handle</param>
-/// <param name="otherHandle">操作対象otherのOpaque Handle</param>
+/// <param name="triggerHandle">重なりだけを調べる判定の物体</param>
+/// <param name="otherHandle">重なりを調べる相手の物体</param>
 /// <returns>条件を満たす場合はtrueを返す。</returns>
 bool PhysicsSystem::IsTriggerOverlapping(BodyHandle triggerHandle, BodyHandle otherHandle) const {
 
@@ -877,6 +923,80 @@ physx::PxGeometryHolder PhysicsSystem::CreateGeometry(PhysicsShapeType type, con
 }
 
 /// <summary>
+/// 設定の形状からPhysXの形状を作る。TriangleMeshはCooking済みMeshへScaleを掛ける。
+/// </summary>
+/// <param name="settings">形状の種類と三角形を含む設定</param>
+/// <param name="size">World Scale適用済みの全寸法。TriangleMeshでは各軸の倍率</param>
+/// <returns>形状を所有するGeometry Holder</returns>
+physx::PxGeometryHolder PhysicsSystem::CreateBodyGeometry(const PhysicsSettings &settings,
+                                                          const DirectX::XMFLOAT3 &size) {
+
+	if (settings.shapeType != PhysicsShapeType::TriangleMesh) {
+
+		return CreateGeometry(settings.shapeType, size);
+
+	}
+	if (settings.triangleMesh == nullptr || !std::isfinite(size.x) || !std::isfinite(size.y) ||
+	    !std::isfinite(size.z) || size.x <= 0.0f || size.y <= 0.0f || size.z <= 0.0f) {
+
+		throw std::invalid_argument("MeshColliderには三角形データと正の有限な倍率を指定してください。");
+
+	}
+
+	// 読み込み時の軸変換で三角形の向きが反転しても当たるよう、両面で判定する。
+	return physx::PxGeometryHolder(
+	    physx::PxTriangleMeshGeometry(&GetTriangleMesh(*settings.triangleMesh), physx::PxMeshScale(physx::PxVec3(size.x, size.y, size.z)),
+	                                  physx::PxMeshGeometryFlag::eDOUBLE_SIDED));
+
+}
+
+/// <summary>
+/// 三角形DataをCookingしたPhysX Meshを取得する。同じDataは一度だけCookingする。
+/// </summary>
+/// <param name="data">MeshColliderの三角形Data</param>
+/// <returns>Physicsが所有するTriangle Mesh</returns>
+physx::PxTriangleMesh &PhysicsSystem::GetTriangleMesh(const PhysicsTriangleMeshData &data) {
+
+	const auto found = m_triangleMeshes.find(&data);
+	if (found != m_triangleMeshes.end()) {
+
+		return *found->second;
+
+	}
+	if (data.positions.empty() || data.indices.empty() || data.indices.size() % 3 != 0) {
+
+		throw std::invalid_argument("MeshColliderの三角形データが空か、頂点Indexの数が3の倍数ではありません。");
+
+	}
+
+	// 頂点とIndexをそのまま渡し、PhysXの実行時Cookingで判定用の構造を作る。
+	physx::PxTriangleMeshDesc description;
+	description.points.count = static_cast<physx::PxU32>(data.positions.size());
+	description.points.stride = sizeof(DirectX::XMFLOAT3);
+	description.points.data = data.positions.data();
+	description.triangles.count = static_cast<physx::PxU32>(data.indices.size() / 3);
+	description.triangles.stride = sizeof(std::uint32_t) * 3;
+	description.triangles.data = data.indices.data();
+	if (!description.isValid()) {
+
+		throw std::invalid_argument("MeshColliderの三角形データがPhysXの条件を満たしていません。");
+
+	}
+	const physx::PxCookingParams cookingParams(m_physics->getTolerancesScale());
+	physx::PxTriangleMeshCookingResult::Enum result = physx::PxTriangleMeshCookingResult::eSUCCESS;
+	physx::PxTriangleMesh *mesh =
+	    PxCreateTriangleMesh(cookingParams, description, m_physics->getPhysicsInsertionCallback(), &result);
+	if (mesh == nullptr) {
+
+		throw std::runtime_error("MeshColliderの三角形メッシュをPhysXへ変換できませんでした。");
+
+	}
+	m_triangleMeshes.emplace(&data, mesh);
+	return *mesh;
+
+}
+
+/// <summary>
 /// Actorを維持したまま形状の寸法を更新する。
 /// </summary>
 /// <param name="handle">更新するBody</param>
@@ -893,7 +1013,7 @@ void PhysicsSystem::ResizeBody(BodyHandle handle, const DirectX::XMFLOAT3 &size)
 	Body &body = GetBody(handle);
 	PhysicsSettings settings = body.settings;
 	settings.size = size;
-	const auto geometry = CreateGeometry(settings.shapeType, CalculateScaledShapeSize(*body.transform, settings));
+	const auto geometry = CreateBodyGeometry(settings, CalculateScaledShapeSize(*body.transform, settings));
 	physx::PxShape *shape = nullptr;
 	body.actor->getShapes(&shape, 1);
 	shape->setGeometry(geometry.any());
@@ -907,10 +1027,10 @@ void PhysicsSystem::ResizeBody(BodyHandle handle, const DirectX::XMFLOAT3 &size)
 }
 
 /// <summary>
-/// PhysX SceneへRaycastし、最も近いBlocking Hitを取得する。
+/// PhysX SceneへRaycastし、最も近いBlocking Hitを取得する。Debug表示中はRayの線を記録する。
 /// </summary>
 /// <param name="query">RayとCollision Filter設定</param>
-/// <param name="hit">Hit時の位置・法線・距離・Collision ID出力先</param>
+/// <param name="hit">Hit時の位置・法線・距離・Collision ID出力先。外れた時は空にする</param>
 /// <returns>Hitした場合はtrueを返す。</returns>
 bool PhysicsSystem::Raycast(const RaycastQuery &query, RaycastHit &hit) const {
 
@@ -919,15 +1039,39 @@ bool PhysicsSystem::Raycast(const RaycastQuery &query, RaycastHit &hit) const {
 		throw std::runtime_error("レイ判定の前にPhysXを初期化してください。");
 
 	}
+	const physx::PxVec3 direction = GetRayDirection(query);
+	physx::PxRaycastBuffer hitBuffer;
+	if (!(query.hitStatic || query.hitDynamic) || !CastRay(query, direction, hitBuffer)) {
+
+		hit = {};
+		RecordDebugRay(query, nullptr);
+		return false;
+
+	}
+
+	const physx::PxRaycastHit &block = hitBuffer.block;
+	hit.position = {block.position.x, block.position.y, block.position.z};
+	hit.normal = {block.normal.x, block.normal.y, block.normal.z};
+	hit.distance = block.distance;
+	hit.collisionId = block.shape != nullptr ? block.shape->getQueryFilterData().word2 : 0;
+	hit.userId = block.actor != nullptr ? static_cast<std::uint64_t>(reinterpret_cast<std::uintptr_t>(block.actor->userData)) : 0;
+	RecordDebugRay(query, &hit);
+	return true;
+
+}
+
+/// <summary>
+/// Rayの値を確かめ、長さ1の方向を返す。有限でない値・正でない距離・長さ0の方向は例外にする。
+/// </summary>
+/// <param name="query">確かめるRay</param>
+/// <returns>長さ1の方向</returns>
+physx::PxVec3 PhysicsSystem::GetRayDirection(const RaycastQuery &query) {
+
 	const std::array<float, 7> finiteValues = {query.origin.x,    query.origin.y,    query.origin.z, query.direction.x,
 	                                           query.direction.y, query.direction.z, query.distance};
-	if (std::any_of(finiteValues.begin(), finiteValues.end(),
-	                [](float value) {
-
-		                return !std::isfinite(value);
-
-	                }) ||
-	    query.distance <= 0.0f) {
+	const bool hasInvalidValue =
+	    std::any_of(finiteValues.begin(), finiteValues.end(), [](float value) { return !std::isfinite(value); });
+	if (hasInvalidValue || query.distance <= 0.0f) {
 
 		throw std::invalid_argument("物理レイ判定のデータには有限値を、距離には正の値を指定してください。");
 
@@ -940,7 +1084,19 @@ bool PhysicsSystem::Raycast(const RaycastQuery &query, RaycastHit &hit) const {
 		throw std::invalid_argument("物理レイの方向ベクトルの長さを0にすることはできません。");
 
 	}
-	direction *= physx::PxRecipSqrt(directionLengthSquared);
+	return direction * physx::PxRecipSqrt(directionLengthSquared);
+
+}
+
+/// <summary>
+/// 静止物・動く物の指定とCollision Filterで、Sceneへ1本のRayを飛ばす。
+/// </summary>
+/// <param name="query">RayとCollision Filter設定</param>
+/// <param name="direction">長さ1の方向</param>
+/// <param name="hitBuffer">結果の書き込み先</param>
+/// <returns>遮るHitがあればtrue</returns>
+bool PhysicsSystem::CastRay(const RaycastQuery &query, const physx::PxVec3 &direction,
+                            physx::PxRaycastBuffer &hitBuffer) const {
 
 	physx::PxQueryFlags queryFlags = physx::PxQueryFlag::ePREFILTER | physx::PxQueryFlag::eDISABLE_HARDCODED_FILTER;
 	if (query.hitStatic) {
@@ -953,39 +1109,19 @@ bool PhysicsSystem::Raycast(const RaycastQuery &query, RaycastHit &hit) const {
 		queryFlags |= physx::PxQueryFlag::eDYNAMIC;
 
 	}
-	if (!query.hitStatic && !query.hitDynamic) {
-
-		hit = {};
-		return false;
-
-	}
-
 	const physx::PxQueryFilterData filterData(
 	    physx::PxFilterData(query.collisionLayer, query.collisionMask, query.collisionId, query.ignoredCollisionIds),
 	    queryFlags);
 	PhysicsRaycastFilter filter(query.hitTriggers);
-	physx::PxRaycastBuffer hitBuffer;
 	const physx::PxHitFlags hitFlags = physx::PxHitFlag::ePOSITION | physx::PxHitFlag::eNORMAL;
 	const bool hasHit = m_scene->raycast(physx::PxVec3(query.origin.x, query.origin.y, query.origin.z), direction,
 	                                     query.distance, hitBuffer, hitFlags, filterData, &filter);
-	if (!hasHit || !hitBuffer.hasBlock) {
-
-		hit = {};
-		return false;
-
-	}
-
-	const physx::PxRaycastHit &block = hitBuffer.block;
-	hit.position = {block.position.x, block.position.y, block.position.z};
-	hit.normal = {block.normal.x, block.normal.y, block.normal.z};
-	hit.distance = block.distance;
-	hit.collisionId = block.shape != nullptr ? block.shape->getQueryFilterData().word2 : 0;
-	return true;
+	return hasHit && hitBuffer.hasBlock;
 
 }
 
 /// <summary>
-/// Gravity Scalesを適用する。
+/// 重力の倍率が1でない物体へ、通常の重力との差だけ力を加える。
 /// </summary>
 void PhysicsSystem::ApplyGravityScales() {
 
@@ -1062,8 +1198,28 @@ void PhysicsSystem::Update(double deltaSeconds, double fixedDeltaSeconds) {
 
 /// <summary>
 /// 所有するResourceを終了処理して解放する。
+/// Jointと剛体は形状を参照し、形状はCooking済みのMeshを参照するので、参照する側から順に解放する。
+/// Sceneより後にWorker Thread、最後にPhysicsとFoundationを解放する。
 /// </summary>
 void PhysicsSystem::Shutdown() {
+
+	m_debugLines.clear();
+	m_debugDrawEnabled = false;
+	ReleaseJoints();
+	ReleaseBodies();
+	ReleaseTriangleMeshes();
+	m_scene.reset();
+	m_cpuDispatcher.reset();
+	m_physics.reset();
+	m_foundation.reset();
+	m_accumulatorSeconds = 0.0;
+
+}
+
+/// <summary>
+/// 揺れ物のJointをすべて解放する。
+/// </summary>
+void PhysicsSystem::ReleaseJoints() {
 
 	for (physx::PxJoint *joint : m_joints) {
 
@@ -1076,6 +1232,13 @@ void PhysicsSystem::Shutdown() {
 	}
 	m_joints.clear();
 
+}
+
+/// <summary>
+/// 剛体をすべて解放する。剛体が持つ形状も一緒に解放される。
+/// </summary>
+void PhysicsSystem::ReleaseBodies() {
+
 	for (const Body &body : m_bodies) {
 
 		if (body.actor != nullptr) {
@@ -1087,40 +1250,25 @@ void PhysicsSystem::Shutdown() {
 	}
 	m_bodies.clear();
 
-	if (m_scene != nullptr) {
+}
 
-		m_scene->release();
-		m_scene = nullptr;
+/// <summary>
+/// Cooking済みのTriangle Meshをすべて解放する。参照する形状を解放した後に呼ぶ。
+/// </summary>
+void PhysicsSystem::ReleaseTriangleMeshes() {
 
-	}
+	for (const auto &[data, mesh] : m_triangleMeshes) {
 
-	if (m_cpuDispatcher != nullptr) {
-
-		m_cpuDispatcher->release();
-		m_cpuDispatcher = nullptr;
-
-	}
-
-	if (m_physics != nullptr) {
-
-		m_physics->release();
-		m_physics = nullptr;
+		(void)data;
+		mesh->release();
 
 	}
-
-	if (m_foundation != nullptr) {
-
-		m_foundation->release();
-		m_foundation = nullptr;
-
-	}
-
-	m_accumulatorSeconds = 0.0;
+	m_triangleMeshes.clear();
 
 }
 
 /// <summary>
-/// Physics Transformを生成する。
+/// 位置と回転を、PhysXの姿勢へ変換する。
 /// </summary>
 /// <param name="transform">対象Objectへ適用するTransform</param>
 /// <returns>対象Resourceの現在Transformを返す。</returns>
@@ -1147,7 +1295,7 @@ physx::PxTransform PhysicsSystem::CreatePhysicsTransform(const Transform &transf
 }
 
 /// <summary>
-/// Scaled Shape Sizeを計算する。
+/// 形の大きさに物体の拡大率を掛けた大きさを返す。
 /// </summary>
 /// <param name="transform">対象Objectへ適用するTransform</param>
 /// <param name="settings">CalculateScaledShapeSizeへ適用する設定Data</param>
@@ -1161,7 +1309,7 @@ DirectX::XMFLOAT3 PhysicsSystem::CalculateScaledShapeSize(const Transform &trans
 }
 
 /// <summary>
-/// Shapeを生成する。
+/// 設定に合う形（箱・球・Capsule・Mesh）を作る。
 /// </summary>
 /// <param name="transform">対象Objectへ適用するTransform</param>
 /// <param name="settings">CreateShapeへ適用する設定Data</param>
@@ -1182,7 +1330,7 @@ physx::PxShape *PhysicsSystem::CreateShape(const Transform &transform, const Phy
 	const DirectX::XMFLOAT3 scaledSize = CalculateScaledShapeSize(transform, settings);
 	try {
 
-		const auto geometry = CreateGeometry(settings.shapeType, scaledSize);
+		const auto geometry = CreateBodyGeometry(settings, scaledSize);
 		shape = m_physics->createShape(geometry.any(), *material);
 		if (shape != nullptr &&
 		    (settings.shapeType == PhysicsShapeType::Capsule || settings.shapeType == PhysicsShapeType::Cylinder)) {
@@ -1229,7 +1377,7 @@ physx::PxShape *PhysicsSystem::CreateShape(const Transform &transform, const Phy
 }
 
 /// <summary>
-/// Body Collision Settingsを適用する。
+/// 形へ衝突の層・重なりだけの判定・先読みの衝突判定を設定する。
 /// </summary>
 /// <param name="actor">操作対象PhysX Actor</param>
 /// <param name="settings">ApplyBodyCollisionSettingsへ適用する設定Data</param>
@@ -1277,7 +1425,7 @@ void PhysicsSystem::ApplyBodyCollisionSettings(physx::PxRigidActor &actor, const
 }
 
 /// <summary>
-/// Kinematic Targetsを適用する。
+/// 受け取ったGameの目標の姿勢を、物理を進める前に反映する。
 /// </summary>
 /// <param name="interpolationAmount">前後Physics Poseを補間する0〜1の比率</param>
 void PhysicsSystem::ApplyKinematicTargets(float interpolationAmount) {
@@ -1348,7 +1496,7 @@ void PhysicsSystem::SynchronizeMovingBodies(float interpolationAmount) {
 }
 
 /// <summary>
-/// Bodyを取得する。
+/// 実行時IDの物体を返す。
 /// </summary>
 /// <param name="handle">操作対象ResourceのHandle</param>
 /// <returns>取得したBodyを返す。</returns>
@@ -1370,7 +1518,7 @@ const PhysicsSystem::Body &PhysicsSystem::GetBody(BodyHandle handle) const {
 }
 
 /// <summary>
-/// Bodyを取得する。
+/// 実行時IDの物体を返す。
 /// </summary>
 /// <param name="handle">操作対象ResourceのHandle</param>
 /// <returns>取得したBodyを返す。</returns>
@@ -1467,5 +1615,54 @@ void PhysicsSystem::onAdvance(const physx::PxRigidBody *const *bodyBuffer, const
 	(void)bodyBuffer;
 	(void)poseBuffer;
 	(void)count;
+
+}
+
+/// <summary>
+/// 表示が有効な間だけQueryの線を記録し、無効化時には残った線を消す。
+/// </summary>
+/// <param name="enabled">コライダーのDebug表示が有効か</param>
+void PhysicsSystem::SetDebugDrawEnabled(bool enabled) {
+
+	m_debugDrawEnabled = enabled;
+	if (!enabled) {
+
+		m_debugLines.clear();
+
+	}
+
+}
+
+/// <summary>
+/// 今回描画するQueryの線を受け渡し、前のFrameの線を残さない。
+/// </summary>
+/// <param name="lines">取得先の線の一覧</param>
+void PhysicsSystem::TakeDebugLines(std::vector<PhysicsDebugLine> &lines) {
+
+	lines.clear();
+	lines.swap(m_debugLines);
+
+}
+
+/// <summary>
+/// Rayの始点から命中点または終点までを、表示中の時だけ記録する。
+/// </summary>
+/// <param name="query">発射したRay</param>
+/// <param name="hit">命中情報。外れた時はnull</param>
+void PhysicsSystem::RecordDebugRay(const RaycastQuery &query, const RaycastHit *hit) const {
+
+	// 描画されない間や大量のQueryが続く時に、記録が増え続けることを防ぐ。
+	constexpr size_t MaximumDebugLines = 4096;
+	if (!m_debugDrawEnabled || m_debugLines.size() >= MaximumDebugLines) {
+
+		return;
+
+	}
+	const auto direction = DirectX::XMVector3Normalize(DirectX::XMLoadFloat3(&query.direction));
+	DirectX::XMFLOAT3 end;
+	DirectX::XMStoreFloat3(&end, DirectX::XMVectorAdd(DirectX::XMLoadFloat3(&query.origin),
+	    DirectX::XMVectorScale(direction, query.distance)));
+	m_debugLines.push_back({query.origin, hit != nullptr ? hit->position : end,
+	    hit != nullptr ? DirectX::XMFLOAT4{0.0f, 1.0f, 1.0f, 1.0f} : DirectX::XMFLOAT4{1.0f, 0.25f, 0.25f, 1.0f}});
 
 }

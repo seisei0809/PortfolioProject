@@ -6,8 +6,8 @@ namespace Seisei3D {
 
 namespace {
 
-// Expected Core Api Versionを保持する。
-constexpr std::uint32_t ExpectedCoreApiVersion = 38;
+// このWrapperが前提にするC APIの版。
+constexpr std::uint32_t ExpectedCoreApiVersion = 42;
 
 /// <summary>
 /// Last Errorを読み取る。
@@ -51,7 +51,7 @@ void CheckResult(CoreResult result) {
 class Core::Implementation {
 public:
 	/// <summary>
-	/// Implementationを初期化する。
+	/// C APIのCoreの所有権を受け取る。
 	/// </summary>
 	/// <param name="coreHandle">操作対象CoreのOpaque Handle</param>
 	explicit Implementation(CoreHandle coreHandle) : handle(coreHandle) {
@@ -66,7 +66,7 @@ public:
 
 	}
 
-	// Handleを保持する。
+	// 包んでいるCoreのHandle。
 	CoreHandle handle = nullptr;
 
 };
@@ -117,7 +117,7 @@ void Core::Update(float deltaSeconds) {
 }
 
 /// <summary>
-/// Frameを開始する。
+/// 1Frameの描画を始める。
 /// </summary>
 void Core::BeginFrame() {
 
@@ -126,7 +126,7 @@ void Core::BeginFrame() {
 }
 
 /// <summary>
-/// Frameを終了する。
+/// 1Frameの描画を終えて表示する。
 /// </summary>
 void Core::EndFrame() {
 
@@ -135,7 +135,7 @@ void Core::EndFrame() {
 }
 
 /// <summary>
-/// Window Modeを設定する。
+/// Window・枠なし全画面・全画面を切り替える。
 /// </summary>
 /// <param name="windowMode">切り替えるWindowed / Fullscreen Mode</param>
 void Core::SetWindowMode(CoreWindowMode windowMode) {
@@ -145,7 +145,7 @@ void Core::SetWindowMode(CoreWindowMode windowMode) {
 }
 
 /// <summary>
-/// Client Sizeを取得する。
+/// 描画領域の大きさを返す。
 /// </summary>
 /// <param name="width">対象の横幅</param>
 /// <param name="height">対象の縦幅</param>
@@ -202,7 +202,7 @@ double Core::GetFps() const {
 }
 
 /// <summary>
-/// Cameraを設定する。
+/// 描画と音の聞く位置に使うCameraの位置・向き・画角を設定する。
 /// </summary>
 /// <param name="camera">描画とAudio Listenerへ反映するCamera Data</param>
 void Core::SetCamera(const CoreCameraData &camera) {
@@ -233,7 +233,7 @@ void Core::SetDecals(const CoreDecalData *decals, std::uint32_t count) {
 }
 
 /// <summary>
-/// Render Settingsを設定する。
+/// 背景の色・Bloom・影・描画の方式を変える。
 /// </summary>
 /// <param name="renderSettings">描画へ反映する設定Data</param>
 void Core::SetRenderSettings(const CoreRenderSettingsData &renderSettings) {
@@ -248,7 +248,7 @@ void Core::SetRenderSettings(const CoreRenderSettingsData &renderSettings) {
 class CoreBuilder::Implementation {
 public:
 	/// <summary>
-	/// Implementationを初期化する。
+	/// C APIのCoreの所有権を受け取る。
 	/// </summary>
 	Implementation() {
 
@@ -264,13 +264,13 @@ public:
 
 	}
 
-	// Handleを保持する。
+	// 包んでいるCoreBuilderのHandle。
 	CoreBuilderHandle handle = nullptr;
 
 };
 
 /// <summary>
-/// Core Builderを初期化する。
+/// C APIのCoreBuilderを作る。
 /// </summary>
 CoreBuilder::CoreBuilder() : m_implementation(std::make_unique<Implementation>()) {
 
@@ -292,7 +292,7 @@ CoreBuilder::CoreBuilder(CoreBuilder &&other) noexcept = default;
 /// <returns>Move代入後のCoreBuilderを返す。</returns>
 CoreBuilder &CoreBuilder::operator=(CoreBuilder &&other) noexcept = default;
 /// <summary>
-/// Window Titleを設定する。
+/// Windowの題名を指定する。
 /// </summary>
 /// <param name="titleUtf8">UTF-8で渡すWindow Title</param>
 /// <returns>設定後の同じCoreBuilderを返す。</returns>
@@ -316,7 +316,7 @@ CoreBuilder &CoreBuilder::SetWindowIcon(const std::string &logicalPathUtf8) {
 }
 
 /// <summary>
-/// Window Sizeを設定する。
+/// Windowの描画領域の大きさを指定する。
 /// </summary>
 /// <param name="width">対象の横幅</param>
 /// <param name="height">対象の縦幅</param>
@@ -329,7 +329,7 @@ CoreBuilder &CoreBuilder::SetWindowSize(std::uint32_t width, std::uint32_t heigh
 }
 
 /// <summary>
-/// Window Modeを設定する。
+/// Window・枠なし全画面・全画面を切り替える。
 /// </summary>
 /// <param name="windowMode">切り替えるWindowed / Fullscreen Mode</param>
 /// <returns>設定後の同じCoreBuilderを返す。</returns>
@@ -341,7 +341,7 @@ CoreBuilder &CoreBuilder::SetWindowMode(CoreWindowMode windowMode) {
 }
 
 /// <summary>
-/// VSyncを設定する。
+/// 垂直同期を待って表示するかを指定する。
 /// </summary>
 /// <param name="enabled">有効にする場合はtrue</param>
 /// <returns>設定後の同じCoreBuilderを返す。</returns>
@@ -353,7 +353,7 @@ CoreBuilder &CoreBuilder::SetVSync(bool enabled) {
 }
 
 /// <summary>
-/// Back Buffer Countを設定する。
+/// Back Bufferの数を指定する。
 /// </summary>
 /// <param name="backBufferCount">backBufferの要素数</param>
 /// <returns>設定後の同じCoreBuilderを返す。</returns>
@@ -365,7 +365,7 @@ CoreBuilder &CoreBuilder::SetBackBufferCount(std::uint32_t backBufferCount) {
 }
 
 /// <summary>
-/// Shadow Map Sizeを設定する。
+/// 影のMapの1辺の大きさを指定する。
 /// </summary>
 /// <param name="shadowMapSize">shadowMapのSize</param>
 /// <returns>設定後の同じCoreBuilderを返す。</returns>
@@ -377,7 +377,7 @@ CoreBuilder &CoreBuilder::SetShadowMapSize(std::uint32_t shadowMapSize) {
 }
 
 /// <summary>
-/// Physics Settingsを設定する。
+/// 重力と物理の時間刻みを指定する。
 /// </summary>
 /// <param name="gravityX">World GravityのX成分</param>
 /// <param name="gravityY">World GravityのY成分</param>
@@ -393,7 +393,7 @@ CoreBuilder &CoreBuilder::SetPhysicsSettings(float gravityX, float gravityY, flo
 }
 
 /// <summary>
-/// Render Settingsを設定する。
+/// 起動時の背景の色・Bloom・影・描画の方式を指定する。
 /// </summary>
 /// <param name="renderSettings">描画へ反映する設定Data</param>
 /// <returns>設定後の同じCoreBuilderを返す。</returns>
@@ -405,7 +405,7 @@ CoreBuilder &CoreBuilder::SetRenderSettings(const CoreRenderSettingsData &render
 }
 
 /// <summary>
-/// Asset Pack Pathを設定する。
+/// 読み込むAsset PackのPathを指定する。
 /// </summary>
 /// <param name="assetPackPathUtf8">UTF-8で渡すassetPackのLogical Path</param>
 /// <returns>設定後の同じCoreBuilderを返す。</returns>

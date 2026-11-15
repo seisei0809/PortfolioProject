@@ -5,9 +5,9 @@
 /// </summary>
 struct StartupTiming {
 
-	// nameを保持する。
+	// 起動の段階の名前。
 	std::string name;
-	// millisecondsを保持する。
+	// かかった時間（ms）。
 	float milliseconds = 0.0f;
 
 };
@@ -17,19 +17,19 @@ struct StartupTiming {
 /// </summary>
 struct DebugUiFrameData {
 
-	// fpsを保持する。
+	// 1秒あたりのFrame数。
 	float fps = 0.0f;
-	// frame Time Millisecondsを保持する。
+	// 1Frameにかかった時間（ms）。
 	float frameTimeMilliseconds = 0.0f;
-	// startup Time Millisecondsを保持する。
+	// 起動にかかった時間（ms）。
 	float startupTimeMilliseconds = 0.0f;
-	// startup Timingsを保持する。
+	// 起動の段階ごとの時間を借りて保持する。
 	const std::vector<StartupTiming> *startupTimings = nullptr;
-	// audio Output Device Namesを保持する。
+	// 選べる出力先の名前を借りて保持する。
 	const std::vector<std::string> *audioOutputDeviceNames = nullptr;
-	// default Audio Output Device Nameを保持する。
+	// OSの既定の出力先の名前を借りて保持する。
 	const std::string *defaultAudioOutputDeviceName = nullptr;
-	// current Audio Output Device Nameを保持する。
+	// 今の出力先の名前を借りて保持する。
 	const std::string *currentAudioOutputDeviceName = nullptr;
 
 };
@@ -39,19 +39,19 @@ struct DebugUiFrameData {
 /// </summary>
 struct DebugUiControls {
 
-	// selected Audio Output Device Indexを保持する。
+	// 選んだ出力先の番号。0はOSの既定。
 	int selectedAudioOutputDeviceIndex = 0;
-	// vsync Enabledかどうかを保持する。
+	// 垂直同期を待って表示するか。
 	bool vsyncEnabled = true;
-	// gpu Instancing Enabledかどうかを保持する。
+	// 同じModelをまとめて描くInstancingを使うか。
 	bool gpuInstancingEnabled = true;
-	// bloom Enabledかどうかを保持する。
+	// 明るい所をにじませるBloomを掛けるか。
 	bool bloomEnabled = true;
-	// particle Trail Enabledかどうかを保持する。
+	// 粒の尾を描くか。
 	bool particleTrailEnabled = true;
-	// physics Debug Draw Enabledかどうかを保持する。
+	// 物理の形とRaycastを線で描くか。
 	bool physicsDebugDrawEnabled = true;
-	// sway Enabledかどうかを保持する。
+	// 髪などの揺れ物を動かすか。
 	bool swayEnabled = true;
 
 };
@@ -72,7 +72,7 @@ public:
 	void Initialize(HWND hwnd, ID3D12Device *device, ID3D12CommandQueue *commandQueue, UINT frameBufferCount,
 	                DXGI_FORMAT renderTargetFormat);
 	/// <summary>
-	/// Frameを開始する。
+	/// Dear ImGuiの1Frameを始める。
 	/// </summary>
 	void BeginFrame();
 	/// <summary>
@@ -115,6 +115,26 @@ public:
 	static bool HandleWindowMessage(HWND hwnd, UINT message, WPARAM wparam, LPARAM lparam);
 
 private:
+	/// <summary>
+	/// Build・FPS・Frame Time・表示の更新間隔とFrame Timeの履歴のGraphを表示する。
+	/// </summary>
+	void BuildPerformanceSection();
+	/// <summary>
+	/// 今の出力先・OSの既定の出力先と、出力先を選ぶ一覧を表示する。
+	/// </summary>
+	/// <param name="frameData">出力先の一覧を持つData</param>
+	/// <param name="controls">選んだ出力先を書き込む先</param>
+	void BuildAudioSection(const DebugUiFrameData &frameData, DebugUiControls &controls);
+	/// <summary>
+	/// 起動の合計時間と、段階ごとの時間の表を表示する。
+	/// </summary>
+	void BuildStartupSection() const;
+	/// <summary>
+	/// 描画とDebug表示の切り替えを表示する。
+	/// </summary>
+	/// <param name="controls">切り替えを書き込む先</param>
+	void BuildRenderingSection(DebugUiControls &controls);
+
 	// ImGui用SRV Descriptorとして確保する最大数。
 	static constexpr UINT DescriptorCount = 16;
 	// Frame Time Graphへ保持する履歴数。
@@ -123,38 +143,38 @@ private:
 	/// Srv Descriptorを未使用Poolから確保する。
 	/// </summary>
 	/// <param name="initInfo">Dear ImGui DirectX12初期化情報</param>
-	/// <param name="cpuHandle">操作対象cpuのOpaque Handle</param>
-	/// <param name="gpuHandle">操作対象gpuのOpaque Handle</param>
+	/// <param name="cpuHandle">Dear ImGuiが使うViewのCPU側の位置</param>
+	/// <param name="gpuHandle">Dear ImGuiが使うViewのGPU側の位置</param>
 	static void AllocateSrvDescriptor(struct ImGui_ImplDX12_InitInfo *initInfo, D3D12_CPU_DESCRIPTOR_HANDLE *cpuHandle,
 	                                  D3D12_GPU_DESCRIPTOR_HANDLE *gpuHandle);
 	/// <summary>
 	/// Srv Descriptorを解放して再利用Poolへ戻す。
 	/// </summary>
 	/// <param name="initInfo">Dear ImGui DirectX12初期化情報</param>
-	/// <param name="cpuHandle">操作対象cpuのOpaque Handle</param>
-	/// <param name="gpuHandle">操作対象gpuのOpaque Handle</param>
+	/// <param name="cpuHandle">Dear ImGuiが使うViewのCPU側の位置</param>
+	/// <param name="gpuHandle">Dear ImGuiが使うViewのGPU側の位置</param>
 	static void FreeSrvDescriptor(struct ImGui_ImplDX12_InitInfo *initInfo, D3D12_CPU_DESCRIPTOR_HANDLE cpuHandle,
 	                              D3D12_GPU_DESCRIPTOR_HANDLE gpuHandle);
 
-	// srv Heapを保持する。
+	// Dear ImGuiのFontのTextureを読むViewのHeap。
 	Microsoft::WRL::ComPtr<ID3D12DescriptorHeap> m_srvHeap;
-	// descriptor Usedかどうかを保持する。
+	// Dear ImGuiが使うViewの各位置が使用中か。
 	std::array<bool, DescriptorCount> m_descriptorUsed{};
-	// frame Time Historyを保持する。
+	// Graphに描くFrame時間の履歴（ms）。古い順。
 	std::array<float, FrameTimeHistoryCount> m_frameTimeHistory{};
-	// display Frame Dataを保持する。
+	// 表示している値。更新の間隔ごとに入れ替える。
 	DebugUiFrameData m_displayFrameData{};
-	// descriptor Sizeを保持する。
+	// Viewの1つの大きさ（バイト）。
 	UINT m_descriptorSize = 0;
-	// refresh Interval Secondsを保持する。
+	// 表示の値を入れ替える間隔（秒）。
 	float m_refreshIntervalSeconds = 0.5f;
-	// refresh Elapsed Secondsを保持する。
+	// 最後に表示の値を入れ替えてからの秒数。
 	float m_refreshElapsedSeconds = 0.5f;
-	// initializedかどうかを保持する。
+	// 初期化が済んでいるか。
 	bool m_initialized = false;
-	// visibleかどうかを保持する。
+	// 表示しているか。
 	bool m_visible = false;
-	// has Display Frame Dataかどうかを保持する。
+	// 表示に使う1Frame分の値をすでに受け取ったか。
 	bool m_hasDisplayFrameData = false;
 
 };

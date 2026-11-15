@@ -18,25 +18,25 @@ enum class TextHorizontalAlignment {
 /// </summary>
 struct SpriteDrawData {
 
-	// Texture Indexを保持する。
+	// 描くTextureのDescriptorの番号。
 	UINT textureIndex = InvalidTextureIndex;
-	// Positionを保持する。
+	// 画面の左上を原点にした位置（pixel）。
 	DirectX::XMFLOAT2 position = {0.0f, 0.0f};
-	// Sizeを保持する。
+	// 描く大きさ（pixel）。
 	DirectX::XMFLOAT2 size = {0.0f, 0.0f};
-	// Originを保持する。
+	// 回転と位置の基準点（大きさに対する割合）。
 	DirectX::XMFLOAT2 origin = {0.0f, 0.0f};
-	// Uv Rectを保持する。
+	// Textureの使う範囲（左・上・右・下のUV）。
 	DirectX::XMFLOAT4 uvRect = {0.0f, 0.0f, 1.0f, 1.0f};
-	// Colorを保持する。
+	// 掛ける色（RGBA）。
 	DirectX::XMFLOAT4 color = {1.0f, 1.0f, 1.0f, 1.0f};
-	// Rotationを保持する。
+	// 回転（度）。
 	float rotation = 0.0f;
-	// Layerを保持する。
+	// 重ねる順。大きいほど手前。
 	float layer = 0.0f;
-	// Uses Signed Distance Fieldかどうかを保持する。
+	// 文字のSigned Distance Fieldを使って描くか。
 	bool usesSignedDistanceField = false;
-	// Uses Radial Fillかどうかを保持する。
+	// 円形に塗る割合で一部だけ描くか。
 	bool usesRadialFill = false;
 	// Radial Fillで表示する割合（0から1）を保持する。12時を0として時計回りに測る。
 	float radialFill = 1.0f;
@@ -56,17 +56,17 @@ struct SpriteDrawData {
 /// </summary>
 struct TextDrawData {
 
-	// Textを保持する。
+	// 描く文字列（UTF-8）。
 	std::string text;
-	// Positionを保持する。
+	// 画面の左上を原点にした位置（pixel）。
 	DirectX::XMFLOAT2 position = {0.0f, 0.0f};
-	// Colorを保持する。
+	// 文字の色（RGBA）。
 	DirectX::XMFLOAT4 color = {1.0f, 1.0f, 1.0f, 1.0f};
-	// Font Sizeを保持する。
+	// 文字の高さ（pixel）。
 	float fontSize = 32.0f;
-	// Layerを保持する。
+	// 重ねる順。大きいほど手前。
 	float layer = 0.0f;
-	// Alignmentを保持する。
+	// 横の揃え方。
 	TextHorizontalAlignment alignment = TextHorizontalAlignment::Left;
 
 };
@@ -85,21 +85,21 @@ public:
 	/// <param name="maximumSpriteCount">maximumSpriteの要素数</param>
 	void Initialize(ID3D12Device *device, DXGI_FORMAT renderTargetFormat, UINT frameCount, UINT maximumSpriteCount);
 	/// <summary>
-	/// Frameを開始する。
+	/// 今のFrameに描くSpriteと文字の一覧を空にする。
 	/// </summary>
 	/// <param name="viewportWidth">Viewportの幅（pixel）</param>
 	/// <param name="viewportHeight">Viewportの高さ（pixel）</param>
 	void BeginFrame(float viewportWidth, float viewportHeight);
 	/// <summary>
-	/// Spriteを描画する。
+	/// Spriteを描く一覧へ加える。
 	/// </summary>
 	/// <param name="drawData">drawへ適用するData</param>
 	void DrawSprite(const SpriteDrawData &drawData);
 	/// <summary>
-	/// Textを描画する。
+	/// 文字列を、1文字ずつのSpriteとして描く一覧へ加える。
 	/// </summary>
 	/// <param name="font">Textが参照する共有Font Resource</param>
-	/// <param name="fontTextureIndex">fontTextureの0始まりIndex</param>
+	/// <param name="fontTextureIndex">FontのAtlasのTextureの番号</param>
 	/// <param name="drawData">drawへ適用するData</param>
 	void DrawText(const SdfFont &font, UINT fontTextureIndex, const TextDrawData &drawData);
 	/// <summary>
@@ -113,13 +113,13 @@ public:
 	/// <summary>
 	/// 対象をGPUへ転送する。
 	/// </summary>
-	/// <param name="frameIndex">frameの0始まりIndex</param>
+	/// <param name="frameIndex">今のBack Bufferの番号</param>
 	void Upload(UINT frameIndex);
 	/// <summary>
 	/// 現在の描画状態をCommandへ反映する。
 	/// </summary>
 	/// <param name="commandList">Commandを記録するID3D12GraphicsCommandList</param>
-	/// <param name="frameIndex">frameの0始まりIndex</param>
+	/// <param name="frameIndex">今のBack Bufferの番号</param>
 	/// <param name="textureDescriptorHeap">シェーダーから参照するテクスチャ用のSRV記述子ヒープ</param>
 	/// <param name="textureHeapStart">Texture SRV領域のCPU/GPU Heap先頭Handle</param>
 	/// <param name="textureDescriptorSize">textureDescriptorのSize</param>
@@ -141,13 +141,13 @@ private:
 	/// </summary>
 	struct SpriteVertex {
 
-		// Positionを保持する。
+		// 画面の位置（pixel）。
 		float position[2];
-		// Colorを保持する。
+		// 掛ける色（RGBA）。
 		float color[4];
-		// Texcoordを保持する。
+		// TextureのUV。
 		float texcoord[2];
-		// Signed Distance Fieldを保持する。
+		// SDFの文字なら1、画像なら0。
 		float signedDistanceField;
 		// Radial Fill（x: 有効なら1、y: 表示割合）を保持する。
 		float radialFill[2];
@@ -158,7 +158,7 @@ private:
 	/// </summary>
 	struct SpriteCommand {
 
-		// Draw Dataを保持する。
+		// 描くSpriteの値。
 		SpriteDrawData drawData;
 
 	};
@@ -167,38 +167,38 @@ private:
 	/// </summary>
 	struct SpriteBatch {
 
-		// Texture Indexを保持する。
+		// 使うTextureのDescriptorの番号。
 		UINT textureIndex = InvalidTextureIndex;
-		// Start Vertexを保持する。
+		// 頂点Bufferの中での最初の頂点の位置。
 		UINT startVertex = 0;
-		// Vertex Countを保持する。
+		// 1回で描く頂点の数。
 		UINT vertexCount = 0;
 
 	};
 	/// <summary>
-	/// Root Signatureを生成する。
+	/// SpriteのRoot Signatureを作る。
 	/// </summary>
 	/// <param name="device">Resource生成または出力に使用するDevice</param>
 	void CreateRootSignature(ID3D12Device *device);
 	/// <summary>
-	/// Pipeline Stateを生成する。
+	/// SpriteのPipeline Stateを作る。
 	/// </summary>
 	/// <param name="device">Resource生成または出力に使用するDevice</param>
 	/// <param name="renderTargetFormat">Render TargetのDXGI_FORMAT</param>
 	void CreatePipelineState(ID3D12Device *device, DXGI_FORMAT renderTargetFormat);
 	/// <summary>
-	/// Vertex Buffersを生成する。
+	/// Back BufferごとのSpriteの頂点Bufferを作る。
 	/// </summary>
 	/// <param name="device">Resource生成または出力に使用するDevice</param>
 	/// <param name="frameCount">frameの要素数</param>
 	/// <param name="maximumSpriteCount">maximumSpriteの要素数</param>
 	void CreateVertexBuffers(ID3D12Device *device, UINT frameCount, UINT maximumSpriteCount);
 	/// <summary>
-	/// Verticesを構築する。
+	/// 描く一覧を、Textureごとにまとめた頂点にする。
 	/// </summary>
 	void BuildVertices();
 	/// <summary>
-	/// Sprite Verticesを追加する。
+	/// Sprite1枚の四角形の頂点を加える。
 	/// </summary>
 	/// <param name="drawData">drawへ適用するData</param>
 	void AppendSpriteVertices(const SpriteDrawData &drawData);
@@ -207,34 +207,34 @@ private:
 	/// </summary>
 	/// <param name="font">Textが参照する共有Font Resource</param>
 	/// <param name="codePoints">SDF Atlasへ登録するUnicodeのコードポイント一覧</param>
-	/// <param name="startIndex">startの0始まりIndex</param>
-	/// <param name="endIndex">endの0始まりIndex</param>
+	/// <param name="startIndex">描く範囲の始めの番号</param>
+	/// <param name="endIndex">描く範囲の終わりの番号（含まない）</param>
 	/// <param name="scale">PositionまたはSizeへ適用するScale</param>
 	/// <returns>計測したLine Widthを返す。</returns>
 	float MeasureLineWidth(const SdfFont &font, const std::u32string &codePoints, size_t startIndex, size_t endIndex,
 	                       float scale) const;
 
-	// Root Signatureを保持する。
+	// SpriteのRoot Signature。
 	Microsoft::WRL::ComPtr<ID3D12RootSignature> m_rootSignature;
-	// Pipeline Stateを保持する。
+	// SpriteのPipeline State。
 	Microsoft::WRL::ComPtr<ID3D12PipelineState> m_pipelineState;
-	// Vertex Buffersを保持する。
+	// Back Bufferごとの頂点Buffer。
 	std::vector<Microsoft::WRL::ComPtr<ID3D12Resource>> m_vertexBuffers;
-	// Mapped Verticesを保持する。
+	// Back Bufferごとの頂点Bufferの、CPUから書き込む先。
 	std::vector<SpriteVertex *> m_mappedVertices;
-	// Vertex Buffer Viewsを保持する。
+	// Back Bufferごとの頂点BufferのView。
 	std::vector<D3D12_VERTEX_BUFFER_VIEW> m_vertexBufferViews;
-	// Commandsを保持する。
+	// 今のFrameに受け取ったSprite。重ねる順に並べ替える。
 	std::vector<SpriteCommand> m_commands;
-	// Verticesを保持する。
+	// 今のFrameに組み立てた頂点。
 	std::vector<SpriteVertex> m_vertices;
-	// Batchesを保持する。
+	// Textureごとにまとめた描画の範囲。
 	std::vector<SpriteBatch> m_batches;
-	// Maximum Sprite Countを保持する。
+	// 1Frameに描けるSpriteの数。
 	UINT m_maximumSpriteCount = 0;
-	// Viewport Widthを保持する。
+	// 画面の幅（pixel）。
 	float m_viewportWidth = 0.0f;
-	// Viewport Heightを保持する。
+	// 画面の高さ（pixel）。
 	float m_viewportHeight = 0.0f;
 
 };

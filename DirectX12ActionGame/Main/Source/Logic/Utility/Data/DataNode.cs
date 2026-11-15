@@ -4,9 +4,7 @@ using System.Text.Json;
 namespace Seisei3DActionGame.Data;
 
 /// <summary>
-/// 解析済みデータの木を読み取り専用で包む。JSON Libraryの型をData層の外へ出さないための窓口で、
-/// 型が決まっていないデータ（Materialのパラメータ、Effectの描画設定など）を動的に読む時に使う。
-/// 内部のDocumentは複製済みなので、解放の管理は不要。
+/// 解析済みのデータを読み取り専用で公開し、JSONライブラリの型と解放管理を利用側から隠す。
 /// </summary>
 public readonly struct DataNode {
 

@@ -61,7 +61,7 @@
       <GenerateDebugInformation>true</GenerateDebugInformation>
       <ProgramDatabaseFile>$(IntDir)Core.pdb</ProgramDatabaseFile>
       <ImportLibrary>$(IntDir)Core.lib</ImportLibrary>
-      <AdditionalDependencies>d3d12.lib;dxgi.lib;avrt.lib;OpenAL32.lib;SDL3-static.lib;winmm.lib;imm32.lib;version.lib;setupapi.lib;dinput8.lib;gdi32.lib;advapi32.lib;oleaut32.lib;uuid.lib;PhysXExtensions_static_64.lib;PhysXPvdSDK_static_64.lib;PhysX_static_64.lib;PhysXCommon_static_64.lib;PhysXFoundation_static_64.lib;EffekseerRendererDX12.lib;EffekseerRendererLLGI.lib;EffekseerRendererCommon.lib;Effekseer.lib;LLGI.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies>d3d12.lib;dxgi.lib;avrt.lib;OpenAL32.lib;SDL3-static.lib;winmm.lib;imm32.lib;version.lib;setupapi.lib;dinput8.lib;gdi32.lib;advapi32.lib;oleaut32.lib;uuid.lib;PhysXExtensions_static_64.lib;PhysXCooking_static_64.lib;PhysXPvdSDK_static_64.lib;PhysX_static_64.lib;PhysXCommon_static_64.lib;PhysXFoundation_static_64.lib;EffekseerRendererDX12.lib;EffekseerRendererLLGI.lib;EffekseerRendererCommon.lib;Effekseer.lib;LLGI.lib;%(AdditionalDependencies)</AdditionalDependencies>
       <AdditionalLibraryDirectories>$(ProjectDir)ThirdParty\PhysX\lib-static\$(Configuration);$(ProjectDir)ThirdParty\OpenALSoft\lib-static\$(Configuration);$(ProjectDir)ThirdParty\Assimp\lib-static\$(Configuration);$(ProjectDir)ThirdParty\SDL3\lib-static\$(Configuration);$(ProjectDir)ThirdParty\Effekseer\lib-static\$(Configuration);%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
     </Link>
   </ItemDefinitionGroup>
@@ -104,7 +104,18 @@ dotnet ClangSharpPInvokeGenerator %40CoreBindings.clangsharp</Command>
   <ItemGroup>
     <ClCompile Include="Source\Assets\AssetPack.cpp" />
     <ClCompile Include="Source\Audio\AudioSystem.cpp" />
+    <ClCompile Include="Source\Runtime\AssetExports.cpp" />
+    <ClCompile Include="Source\Runtime\AudioExports.cpp" />
     <ClCompile Include="Source\Runtime\CoreExports.cpp" />
+    <ClCompile Include="Source\Runtime\EffekseerExports.cpp" />
+    <ClCompile Include="Source\Runtime\ExportSupport.cpp" />
+    <ClCompile Include="Source\Runtime\InputExports.cpp" />
+    <ClCompile Include="Source\Runtime\LightExports.cpp" />
+    <ClCompile Include="Source\Runtime\MaterialExports.cpp" />
+    <ClCompile Include="Source\Runtime\ModelExports.cpp" />
+    <ClCompile Include="Source\Runtime\ParticleExports.cpp" />
+    <ClCompile Include="Source\Runtime\PhysicsExports.cpp" />
+    <ClCompile Include="Source\Runtime\SpriteTextExports.cpp" />
     <ClCompile Include="Source\Runtime\CoreRuntime.cpp" />
     <ClCompile Include="Source\Common\CoreUtilities.cpp" />
     <ClCompile Include="Source\Runtime\CoreWrapper.cpp" />
@@ -116,14 +127,19 @@ dotnet ClangSharpPInvokeGenerator %40CoreBindings.clangsharp</Command>
     <ClCompile Include="Source\Assets\JsonHelpers.cpp" />
     <ClCompile Include="Source\Assets\ModelLoader.cpp" />
     <ClCompile Include="Source\Assets\PreparedAssetCache.cpp" />
-    <ClCompile Include="Source\Runtime\NativeRuntimeBackend.cpp" />
-    <ClCompile Include="Source\Runtime\NativeSubsystems.cpp" />
+    <ClCompile Include="Source\Audio\AudioService.cpp" />
+    <ClCompile Include="Source\Physics\PhysicsService.cpp" />
     <ClCompile Include="Source\Effects\EffekseerSystem.cpp" />
     <ClCompile Include="Source\Particles\ParticleEffectSystem.cpp" />
     <ClCompile Include="Source\Physics\PhysicsSystem.cpp" />
     <ClCompile Include="Source\Rendering\PipelineStateManager.cpp" />
     <ClCompile Include="Source\Rendering\Renderer.cpp" />
     <ClCompile Include="Source\Rendering\GpuFence.cpp" />
+    <ClCompile Include="Source\Rendering\PhysicsDebugLineBuilder.cpp" />
+    <ClCompile Include="Source\Rendering\GraphicsDevice.cpp" />
+    <ClCompile Include="Source\Rendering\TextureSlots.cpp" />
+    <ClCompile Include="Source\Rendering\ResourceUploader.cpp" />
+    <ClCompile Include="Source\Rendering\ParticleVertexBuilder.cpp" />
     <ClCompile Include="Source\Rendering\TextResourceStore.cpp" />
     <ClCompile Include="Source\Rendering\ModelPhysics.cpp" />
     <ClCompile Include="Source\Rendering\ModelAnimation.cpp" />
@@ -173,6 +189,8 @@ dotnet ClangSharpPInvokeGenerator %40CoreBindings.clangsharp</Command>
     <ClInclude Include="Shaders\DecalProjection.hlsli" />
     <ClInclude Include="Shaders\CascadedShadow.hlsli" />
     <ClInclude Include="Shaders\ShadowCascadeSelection.hlsli" />
+    <ClInclude Include="Shaders\ModelShaderCommon.hlsli" />
+    <ClInclude Include="Shaders\PhongLighting.hlsli" />
   </ItemGroup>
   <ItemGroup>
     <FxCompile Include="Shaders\BloomBlurPixelShader.hlsl">

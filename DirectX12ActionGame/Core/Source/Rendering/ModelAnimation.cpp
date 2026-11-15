@@ -22,6 +22,73 @@ bool MatchesAnimationClipName(const std::string &importedName, const std::string
 }
 
 /// <summary>
+/// 名前の合うAnimation Clipの番号を返す。大文字と小文字の違いは無視する。
+/// </summary>
+/// <param name="model">Clipを探すModel</param>
+/// <param name="clipName">探すClipの名前</param>
+/// <returns>Clipの番号</returns>
+size_t FindAnimationClipIndex(const ModelInstance &model, std::string_view clipName) {
+
+	const std::string requestedName(clipName);
+	const auto iterator = std::find_if(model.animationClips.begin(), model.animationClips.end(),
+	                                   [&requestedName](const AnimationClip &clip) {
+
+		                                   return MatchesAnimationClipName(clip.name, requestedName);
+
+	                                   });
+	if (iterator == model.animationClips.end()) {
+
+		throw std::runtime_error("アニメーションが見つかりません: " + requestedName);
+
+	}
+	return static_cast<size_t>(std::distance(model.animationClips.begin(), iterator));
+
+}
+
+/// <summary>
+/// Clipの切り替えで揺れ物を再同期するかを返す。
+/// Model JSONのswayResetAnimationsにあるClipへ入る時と、そこから別のClipへ移る時だけ再同期し、
+/// Idle / Walk同士のような切り替えでは髪や尻尾の揺れを保つ。
+/// </summary>
+/// <param name="model">切り替えるModel</param>
+/// <param name="previousClipIndex">今のClipの番号</param>
+/// <param name="nextClipIndex">次のClipの番号</param>
+/// <returns>再同期するならtrue</returns>
+bool IsSwayResetTransition(const ModelInstance &model, size_t previousClipIndex, size_t nextClipIndex) {
+
+	const auto isSwayResetClip = [&model](const AnimationClip &clip) {
+
+		return std::any_of(model.swayResetAnimations.begin(), model.swayResetAnimations.end(),
+		                   [&clip](const std::string &resetAnimationName) {
+
+			                   return MatchesAnimationClipName(clip.name, resetAnimationName);
+
+		                   });
+
+	};
+	const bool leavingSwayResetClip = previousClipIndex != nextClipIndex &&
+	                                  previousClipIndex < model.animationClips.size() &&
+	                                  isSwayResetClip(model.animationClips[previousClipIndex]);
+	return isSwayResetClip(model.animationClips[nextClipIndex]) || leavingSwayResetClip;
+
+}
+
+/// <summary>
+/// 切り替える直前の再生状態を、Crossfadeの補間元として残す。
+/// </summary>
+/// <param name="playback">切り替えるAnimationの再生状態</param>
+void BeginAnimationCrossfade(AnimationPlaybackState &playback) {
+
+	playback.blendFromClipIndex = playback.activeClipIndex;
+	playback.blendFromTimeSeconds = playback.timeSeconds;
+	playback.blendFromSpeed = playback.speed;
+	playback.blendFromLoop = playback.loop;
+	playback.blendDuration = playback.crossfadeSeconds;
+	playback.blendElapsed = 0.0f;
+
+}
+
+/// <summary>
 /// Vector Key配列をAnimation時刻で補間する。
 /// </summary>
 /// <param name="keys">Animation ChannelのKey一覧</param>
@@ -160,7 +227,7 @@ int FindSkeletonNodeIndex(const std::vector<SkeletonNode> &skeletonNodes, const 
 }
 
 /// <summary>
-/// Transform From Matrixを生成する。
+/// 行列を位置・回転・拡大へ分ける。
 /// </summary>
 /// <param name="matrix">変換またはGPUへ転送する4x4 Matrix</param>
 /// <returns>対象Resourceの現在Transformを返す。</returns>
@@ -185,7 +252,7 @@ Transform CreateTransformFromMatrix(DirectX::FXMMATRIX matrix) {
 }
 
 /// <summary>
-/// Sway Local Transformを生成する。
+/// 揺れ物の骨の、親から見た姿勢を作る。
 /// </summary>
 /// <param name="animatedLocalTransform">Animation Sampling後のBone Local Transform</param>
 /// <param name="simulatedLocalTransform">Physics Sway結果を反映したBone Local Transform</param>
@@ -263,7 +330,7 @@ DirectX::XMMATRIX CreateSwayLocalTransform(DirectX::FXMMATRIX animatedLocalTrans
 }
 
 /// <summary>
-/// Morph Target Category Indexを取得する。
+/// Morphの分類（口・目など）の番号を返す。
 /// </summary>
 /// <param name="category">Morph Targetを排他的にまとめるCategory名</param>
 /// <returns>MorphTargetCategoryIndexの現在値を返す。</returns>
@@ -274,7 +341,7 @@ size_t GetMorphTargetCategoryIndex(MorphTargetCategory category) {
 }
 
 /// <summary>
-/// Morph Target Categoryを取得する。
+/// Morphの名前から、口・目などの分類を決める。
 /// </summary>
 /// <param name="targetName">AnimationまたはMorphの対象名</param>
 /// <returns>取得したMorph Target Categoryを返す。</returns>
@@ -313,7 +380,7 @@ void ClearMorphCategory(MorphCategoryPlaybackState &categoryState) {
 }
 
 /// <summary>
-/// Morph Target Requestを適用する。
+/// Morphの要求を、分類ごとの再生状態へ反映する。
 /// </summary>
 /// <param name="model">更新または描画対象Model</param>
 /// <param name="targetName">AnimationまたはMorphの対象名</param>
@@ -374,7 +441,7 @@ void ApplyIndependentMorphs(ModelInstance &model, const std::vector<std::pair<st
 }
 
 /// <summary>
-/// World Matrixを生成する。
+/// 位置・回転・拡大からWorld行列を作る。
 /// </summary>
 /// <param name="transform">対象Objectへ適用するTransform</param>
 /// <returns>対象Resourceの現在Transformを返す。</returns>
@@ -404,7 +471,7 @@ DirectX::XMMATRIX CreateWorldMatrix(const Transform &transform) {
 }
 
 /// <summary>
-/// Bone Model Matrixを生成する。
+/// 骨の姿勢を、Modelの原点から見た行列にする。
 /// </summary>
 /// <param name="model">更新または描画対象Model</param>
 /// <param name="globalNodeTransform">Assimp Node階層から累積したTransform</param>
@@ -418,7 +485,7 @@ DirectX::XMMATRIX CreateBoneModelMatrix(const ModelInstance &model, const Direct
 }
 
 /// <summary>
-/// Bone World Matrixを生成する。
+/// 骨の姿勢を、World座標の行列にする。
 /// </summary>
 /// <param name="model">更新または描画対象Model</param>
 /// <param name="globalNodeTransform">Assimp Node階層から累積したTransform</param>
@@ -430,7 +497,7 @@ DirectX::XMMATRIX CreateBoneWorldMatrix(const ModelInstance &model, const Direct
 }
 
 /// <summary>
-/// Sway Collider Transformを生成する。
+/// 揺れ物の当たり判定を、付いている骨の今の姿勢へ合わせる。
 /// </summary>
 /// <param name="model">更新または描画対象Model</param>
 /// <param name="globalNodeTransform">Assimp Node階層から累積したTransform</param>

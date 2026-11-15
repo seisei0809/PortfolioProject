@@ -1,6 +1,6 @@
 ﻿#pragma once
 
-#include "GameTypes.h"
+#include "SceneTypes.h"
 #include "DirectionalShadowProjection.h"
 
 /// <summary>

@@ -133,6 +133,11 @@ public abstract class PhysicsCollider : Component {
     }
 
     /// <summary>
+    /// 三角形メッシュの読込元をNativeへ渡す。三角形メッシュ以外の形状では使わないためnullを返す。
+    /// </summary>
+    /// <returns>Model設定JSONのUTF-8 Path、または使わない場合はnull</returns>
+    internal virtual unsafe sbyte* GetMeshAssetPath() => null;
+    /// <summary>
     /// Settingsの設定値を検証する。
     /// </summary>
     internal void ValidateSettings() {

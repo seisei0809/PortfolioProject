@@ -7,29 +7,29 @@
 /// </summary>
 struct CoreBuildSettings {
 
-	// Window Titleを保持する。
+	// Windowの題名。
 	std::string windowTitle = "Seisei 3D Action Game";
 	// Window Iconに使うPack内PNG Path。空なら既定表示を使う。
 	std::string windowIcon;
-	// Asset Pack Pathを保持する。
+	// 読み込むPackのPath。
 	std::string assetPackPath = "GameAssets.pack";
-	// Window Widthを保持する。
+	// Windowの描画領域の幅（pixel）。
 	std::uint32_t windowWidth = 1280;
-	// Window Heightを保持する。
+	// Windowの描画領域の高さ（pixel）。
 	std::uint32_t windowHeight = 720;
-	// Back Buffer Countを保持する。
+	// Back Bufferの数。
 	std::uint32_t backBufferCount = 2;
-	// Shadow Map Sizeを保持する。
+	// 影のMapの1辺の大きさ（pixel）。
 	std::uint32_t shadowMapSize = 4096;
-	// Window Modeを保持する。
+	// 起動時のWindowの表示方法。
 	CoreWindowMode windowMode = CoreWindowMode_Windowed;
-	// Vsync Enabledかどうかを保持する。
+	// 垂直同期を待って表示するか。
 	bool vsyncEnabled = true;
-	// Gravityを保持する。
+	// 物理の重力（m/秒の2乗）。
 	std::array<float, 3> gravity = {0.0f, -9.81f, 0.0f};
-	// Physics Fixed Delta Secondsを保持する。
+	// 物理の固定Stepの秒数。
 	float physicsFixedDeltaSeconds = 1.0f / 60.0f;
-	// Render Settingsを保持する。
+	// 背景の色・Bloom・影などの描画の設定。
 	CoreRenderSettingsData renderSettings = {{0.0f, 0.0f, 0.1f, 1.0f},
 	                                         0,
 	                                         1,

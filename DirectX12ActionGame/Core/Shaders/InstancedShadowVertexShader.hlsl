@@ -38,15 +38,16 @@ struct VSInput{
 
 };
 
-float4 CalculateShadowPosition(VSInput input){
+float4 CalculateShadowPosition(VSInput input, out float3 worldPosition){
 
     float4x4 instanceWorld = float4x4(
         input.instanceWorld0,
         input.instanceWorld1,
         input.instanceWorld2,
         input.instanceWorld3);
-    float4 worldPosition = mul(float4(input.position, 1.0f), instanceWorld);
-    return mul(worldPosition, cascadeProjections[shadowCascadeIndex]);
+    float4 position = mul(float4(input.position, 1.0f), instanceWorld);
+    worldPosition = position.xyz;
+    return mul(position, cascadeProjections[shadowCascadeIndex]);
 
 }
 
@@ -54,13 +55,15 @@ struct ShadowOutput {
 
     float4 position : SV_POSITION;
     float2 texcoord : TEXCOORD;
+    // 影用のCustom PixelShaderが高さなどで切り抜けるよう、World位置も渡す
+    float3 worldPosition : TEXCOORD1;
 
 };
 
 ShadowOutput VSMain(VSInput input) {
 
     ShadowOutput output;
-    output.position = CalculateShadowPosition(input);
+    output.position = CalculateShadowPosition(input, output.worldPosition);
     output.texcoord = input.texcoord;
     return output;
 

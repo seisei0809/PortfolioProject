@@ -25,7 +25,7 @@ public sealed class SoundCueSettings {
     /// </summary>
     public bool Music { get; set; }
     /// <summary>
-    /// 素材固有の音量を取得または設定する。
+    /// 素材固有の音量倍率を取得または設定する。1が基準。
     /// </summary>
     public float Gain { get; set; } = 1.0f;
     /// <summary>
@@ -55,7 +55,7 @@ public sealed class SoundCueSettings {
     /// <param name="exists">Pack内の存在確認</param>
     internal void Validate(Func<string, bool> exists) {
 
-        if (string.IsNullOrWhiteSpace(Path) || !exists(Path) || Voices < 1 || Voices > 16 || !float.IsFinite(MinimumInterval) || MinimumInterval < 0 || !float.IsFinite(Gain) || Gain < 0 || Gain > 1 || Music && (!Loop || Voices != 1 || Spatial) || !float.IsFinite(ReferenceDistance) || ReferenceDistance <= 0 || !float.IsFinite(MaximumDistance) || MaximumDistance < ReferenceDistance || !float.IsFinite(RolloffFactor) || RolloffFactor < 0) {
+        if (string.IsNullOrWhiteSpace(Path) || !exists(Path) || Voices < 1 || Voices > 16 || !float.IsFinite(MinimumInterval) || MinimumInterval < 0 || !float.IsFinite(Gain) || Gain < 0 || Music && (!Loop || Voices != 1 || Spatial) || !float.IsFinite(ReferenceDistance) || ReferenceDistance <= 0 || !float.IsFinite(MaximumDistance) || MaximumDistance < ReferenceDistance || !float.IsFinite(RolloffFactor) || RolloffFactor < 0) {
 
             throw new InvalidDataException($"音の識別子が不正です: {Path}");
 

@@ -1,20 +1,7 @@
+#include "ModelShaderCommon.hlsli"
+
 Texture2D baseTexture : register(t0);
 SamplerState baseSampler : register(s0);
-
-cbuffer MaterialConstants : register(b1) {
-
-    float4 diffuseColor;
-    float4 ambientColor;
-    float4 specularColor;
-    float4 emissiveColor;
-    float4 shadeColor;
-    float4 options;
-    float4 customParameters0;
-    float4 customParameters1;
-    float normalStrength;
-    float alphaCutoff;
-
-};
 
 void PSMain(float4 position : SV_POSITION, float2 texcoord : TEXCOORD) {
 

@@ -7,37 +7,19 @@
 namespace {
 
 /// <summary>
-/// HRESULTの失敗を検出し、DirectX処理の例外へ変換する。
-/// </summary>
-/// <param name="result">API呼出しの成功・失敗結果</param>
-/// <param name="message">失敗時に例外へ含める処理名</param>
-void CheckHResult(HRESULT result, const char *message) {
-
-	if (FAILED(result)) {
-
-		std::stringstream stream;
-		stream << message << "が失敗しました。HRESULT: 0x" << std::hex << std::uppercase << static_cast<unsigned long>(result);
-
-		throw std::runtime_error(stream.str());
-
-	}
-
-}
-
-/// <summary>
 /// 現在ThreadのCOM初期化と解除をRAIIで対にする。
 /// </summary>
 class ScopedComInitialization {
 public:
 	/// <summary>
-	/// Scoped Com Initializationを初期化する。
+	/// このThreadでCOMを初期化し、破棄の時に対になる終了処理をする。
 	/// </summary>
 	ScopedComInitialization() {
 
 		m_result = CoInitializeEx(nullptr, COINIT_MULTITHREADED);
 		if (FAILED(m_result) && m_result != RPC_E_CHANGED_MODE) {
 
-			CheckHResult(m_result, "CoInitializeEx ImageLoader");
+			CoreUtilities::CheckHResult(m_result, "CoInitializeEx ImageLoader");
 
 		}
 
@@ -56,7 +38,7 @@ public:
 	}
 
 private:
-	// resultを保持する。
+	// CoInitializeExの結果。成功した時だけ終了時に解除する。
 	HRESULT m_result = E_FAIL;
 
 };
@@ -67,12 +49,12 @@ private:
 class WicImageSource {
 public:
 	/// <summary>
-	/// Wic Image Sourceを初期化する。
+	/// 画像のバイト列からWICの読み込み元を作る。
 	/// </summary>
 	/// <param name="path">対象ResourceのPath</param>
 	WicImageSource(const std::filesystem::path &path) {
 
-		CheckHResult(
+		CoreUtilities::CheckHResult(
 		    CoCreateInstance(CLSID_WICImagingFactory, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&m_imagingFactory)),
 		    "CoCreateInstance WICImagingFactory");
 
@@ -83,18 +65,18 @@ public:
 
 		}
 
-		CheckHResult(m_imagingFactory->CreateStream(&m_stream), "IWICImagingFactory CreateStream");
-		CheckHResult(m_stream->InitializeFromMemory(const_cast<BYTE *>(asset.data), static_cast<DWORD>(asset.size)),
+		CoreUtilities::CheckHResult(m_imagingFactory->CreateStream(&m_stream), "IWICImagingFactory CreateStream");
+		CoreUtilities::CheckHResult(m_stream->InitializeFromMemory(const_cast<BYTE *>(asset.data), static_cast<DWORD>(asset.size)),
 		             "IWICStream InitializeFromMemory");
-		CheckHResult(m_imagingFactory->CreateDecoderFromStream(m_stream.Get(), nullptr, WICDecodeMetadataCacheOnDemand,
+		CoreUtilities::CheckHResult(m_imagingFactory->CreateDecoderFromStream(m_stream.Get(), nullptr, WICDecodeMetadataCacheOnDemand,
 		                                                       &m_decoder),
 		             "CreateDecoderFromStream");
 
-		CheckHResult(m_decoder->GetFrame(0, &m_frame), "IWICBitmapDecoder GetFrame");
+		CoreUtilities::CheckHResult(m_decoder->GetFrame(0, &m_frame), "IWICBitmapDecoder GetFrame");
 
 	}
 	/// <summary>
-	/// Factoryを取得する。
+	/// WICの画像Factoryを返す。最初の呼出しで作る。
 	/// </summary>
 	/// <returns>取得したFactoryを返す。</returns>
 	IWICImagingFactory *GetFactory() const {
@@ -103,7 +85,7 @@ public:
 
 	}
 	/// <summary>
-	/// Frameを取得する。
+	/// 画像の最初のFrameを取り出す。
 	/// </summary>
 	/// <returns>取得したFrameを返す。</returns>
 	IWICBitmapFrameDecode *GetFrame() const {
@@ -113,13 +95,13 @@ public:
 	}
 
 private:
-	// imaging Factoryを保持する。
+	// WICの画像の読み込みの入口。
 	ComPtr<IWICImagingFactory> m_imagingFactory;
-	// streamを保持する。
+	// メモリ上の画像を読むStream。
 	ComPtr<IWICStream> m_stream;
-	// decoderを保持する。
+	// 画像の形式に合ったDecoder。
 	ComPtr<IWICBitmapDecoder> m_decoder;
-	// frameを保持する。
+	// 画像の最初のFrame。
 	ComPtr<IWICBitmapFrameDecode> m_frame;
 
 };
@@ -127,7 +109,7 @@ private:
 } // namespace
 
 /// <summary>
-/// Imageを読み込む。
+/// 画像を復号し、RGBA 8bitの画素へ変換して返す。
 /// </summary>
 /// <param name="path">対象ResourceのPath</param>
 /// <returns>読み込んだImageを返す。</returns>
@@ -163,7 +145,7 @@ ImageFileInfo ImageLoader::ReadImageFileInfo(const std::filesystem::path &path) 
 	WicImageSource imageSource(path);
 
 	ImageFileInfo imageInfo;
-	CheckHResult(imageSource.GetFrame()->GetSize(&imageInfo.width, &imageInfo.height), "IWICBitmapFrameDecode GetSize");
+	CoreUtilities::CheckHResult(imageSource.GetFrame()->GetSize(&imageInfo.width, &imageInfo.height), "IWICBitmapFrameDecode GetSize");
 	if (imageInfo.width == 0 || imageInfo.height == 0) {
 
 		throw std::runtime_error("テクスチャの大きさが0です: " + CoreUtilities::PathToUtf8(path));
@@ -211,7 +193,7 @@ void ImageLoader::DecodeImageFile(const std::filesystem::path &path, const Image
 
 	UINT width = 0;
 	UINT height = 0;
-	CheckHResult(imageSource.GetFrame()->GetSize(&width, &height), "IWICBitmapFrameDecode GetSize");
+	CoreUtilities::CheckHResult(imageSource.GetFrame()->GetSize(&width, &height), "IWICBitmapFrameDecode GetSize");
 	if (width != imageInfo.width || height != imageInfo.height) {
 
 		throw std::runtime_error("復号中にテクスチャの大きさが変わりました: " + CoreUtilities::PathToUtf8(path));
@@ -219,13 +201,13 @@ void ImageLoader::DecodeImageFile(const std::filesystem::path &path, const Image
 	}
 
 	ComPtr<IWICFormatConverter> formatConverter;
-	CheckHResult(imageSource.GetFactory()->CreateFormatConverter(&formatConverter),
+	CoreUtilities::CheckHResult(imageSource.GetFactory()->CreateFormatConverter(&formatConverter),
 	             "IWICImagingFactory CreateFormatConverter");
-	CheckHResult(formatConverter->Initialize(imageSource.GetFrame(), GUID_WICPixelFormat32bppRGBA,
+	CoreUtilities::CheckHResult(formatConverter->Initialize(imageSource.GetFrame(), GUID_WICPixelFormat32bppRGBA,
 	                                         WICBitmapDitherTypeNone, nullptr, 0.0, WICBitmapPaletteTypeCustom),
 	             "IWICFormatConverter Initialize");
 
-	CheckHResult(
+	CoreUtilities::CheckHResult(
 	    formatConverter->CopyPixels(nullptr, destinationRowPitch, static_cast<UINT>(destinationSize), destination),
 	    "IWICFormatConverter CopyPixels");
 

@@ -1,6 +1,6 @@
 ﻿#pragma once
 
-#include "GameTypes.h"
+#include "MaterialTypes.h"
 
 /// <summary>
 /// FrameのFence完了後だけ再利用するMaterial定数のUpload領域を所有する。

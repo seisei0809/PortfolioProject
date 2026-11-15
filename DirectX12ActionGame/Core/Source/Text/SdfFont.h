@@ -1,31 +1,31 @@
 ﻿#pragma once
 
-#include "GameTypes.h"
+#include "MaterialTypes.h"
 
 /// <summary>
 /// SdfGlyphで受け渡すDataをまとめる構造体。
 /// </summary>
 struct SdfGlyph {
 
-	// code Pointを保持する。
+	// 文字のUnicodeの番号。
 	std::uint32_t codePoint = 0;
-	// uv Leftを保持する。
+	// Atlasでの左端のU。
 	float uvLeft = 0.0f;
-	// uv Topを保持する。
+	// Atlasでの上端のV。
 	float uvTop = 0.0f;
-	// uv Rightを保持する。
+	// Atlasでの右端のU。
 	float uvRight = 0.0f;
-	// uv Bottomを保持する。
+	// Atlasでの下端のV。
 	float uvBottom = 0.0f;
-	// offset Xを保持する。
+	// 文字の基準点から字形の左端までの距離（pixel）。
 	float offsetX = 0.0f;
-	// offset Yを保持する。
+	// 基準線から字形の上端までの距離（pixel、下向きが正）。
 	float offsetY = 0.0f;
-	// widthを保持する。
+	// 字形の幅（pixel）。
 	float width = 0.0f;
-	// heightを保持する。
+	// 字形の高さ（pixel）。
 	float height = 0.0f;
-	// advance Xを保持する。
+	// 次の文字までの送り幅（pixel）。
 	float advanceX = 0.0f;
 
 };
@@ -35,17 +35,17 @@ struct SdfGlyph {
 /// </summary>
 struct SdfFont {
 
-	// atlas Imageを保持する。
+	// 全字形のSDFを詰めたAtlas（RGBA8、白とAlpha）。
 	ImageData atlasImage;
-	// glyphsを保持する。
+	// 文字の番号ごとの字形。
 	std::unordered_map<std::uint32_t, SdfGlyph> glyphs;
-	// kerning Pairsを保持する。
+	// 左右の文字の組ごとの詰めの量（pixel）。
 	std::unordered_map<std::uint64_t, float> kerningPairs;
-	// source Pixel Heightを保持する。
+	// SDFを作った時の文字の高さ（pixel）。描く大きさとの比で拡大縮小する。
 	float sourcePixelHeight = 0.0f;
-	// ascentを保持する。
+	// 基準線から上端までの高さ（pixel）。
 	float ascent = 0.0f;
-	// line Heightを保持する。
+	// 行の間隔（pixel）。
 	float lineHeight = 0.0f;
 	/// <summary>
 	/// Glyphを検索する。
@@ -54,7 +54,7 @@ struct SdfFont {
 	/// <returns>検索したGlyphを返す。</returns>
 	const SdfGlyph *FindGlyph(std::uint32_t codePoint) const;
 	/// <summary>
-	/// Kerningを取得する。
+	/// 2文字の間の詰め幅を返す。
 	/// </summary>
 	/// <param name="leftCodePoint">Kerning Pair左側のUnicodeのコードポイント</param>
 	/// <param name="rightCodePoint">Kerning Pair右側のUnicodeのコードポイント</param>
@@ -70,7 +70,7 @@ struct SdfFont {
 /// <returns>DecodeしたUtf8 Stringを返す。</returns>
 std::u32string DecodeUtf8String(const std::string &text);
 /// <summary>
-/// Sdf Fontを生成する。
+/// TTFから、指定の文字をSigned Distance FieldのAtlasへ描いたFontを作る。
 /// </summary>
 /// <param name="fontPath">FontのLogical Asset Path</param>
 /// <param name="sourcePixelHeight">SDF生成元Glyphの高さ（pixel）</param>

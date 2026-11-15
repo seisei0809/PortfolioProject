@@ -3,32 +3,16 @@
 #include "SpriteRenderer.h"
 
 #include "FileLoader.h"
+#include "CoreUtilities.h"
 
 namespace {
 
-// Sprite Vertex Shader Pathを保持する。
+// Spriteの頂点ShaderのCSOのPack内のPath。
 constexpr wchar_t SpriteVertexShaderPath[] = L"Shaders/SpriteVertexShader.cso";
-// Sprite Pixel Shader Pathを保持する。
+// SpriteのPixel ShaderのCSOのPack内のPath。
 constexpr wchar_t SpritePixelShaderPath[] = L"Shaders/SpritePixelShader.cso";
-// Sprite Vertex Countを保持する。
+// 1つのSpriteの頂点の数（三角形2つ）。
 constexpr UINT SpriteVertexCount = 6;
-
-/// <summary>
-/// HRESULTの失敗を検出し、DirectX処理の例外へ変換する。
-/// </summary>
-/// <param name="result">API呼出しの成功・失敗結果</param>
-/// <param name="message">失敗時に例外へ含める処理名</param>
-void CheckHResult(HRESULT result, const char *message) {
-
-	if (FAILED(result)) {
-
-		std::stringstream stream;
-		stream << message << "が失敗しました。HRESULT: 0x" << std::hex << std::uppercase << static_cast<unsigned long>(result);
-		throw std::runtime_error(stream.str());
-
-	}
-
-}
 
 } // namespace
 
@@ -60,7 +44,7 @@ void SpriteRenderer::Initialize(ID3D12Device *device, DXGI_FORMAT renderTargetFo
 }
 
 /// <summary>
-/// Frameを開始する。
+/// 今のFrameに描くSpriteと文字の一覧を空にする。
 /// </summary>
 /// <param name="viewportWidth">Viewportの幅（pixel）</param>
 /// <param name="viewportHeight">Viewportの高さ（pixel）</param>
@@ -81,7 +65,7 @@ void SpriteRenderer::BeginFrame(float viewportWidth, float viewportHeight) {
 }
 
 /// <summary>
-/// Spriteを描画する。
+/// Spriteを描く一覧へ加える。
 /// </summary>
 /// <param name="drawData">drawへ適用するData</param>
 void SpriteRenderer::DrawSprite(const SpriteDrawData &drawData) {
@@ -190,10 +174,10 @@ void SpriteRenderer::DrawSlicedSprite(const SpriteDrawData &drawData) {
 }
 
 /// <summary>
-/// Textを描画する。
+/// 文字列を、1文字ずつのSpriteとして描く一覧へ加える。
 /// </summary>
 /// <param name="font">Textが参照する共有Font Resource</param>
-/// <param name="fontTextureIndex">fontTextureの0始まりIndex</param>
+/// <param name="fontTextureIndex">FontのAtlasのTextureの番号</param>
 /// <param name="drawData">drawへ適用するData</param>
 void SpriteRenderer::DrawText(const SdfFont &font, UINT fontTextureIndex, const TextDrawData &drawData) {
 
@@ -325,7 +309,7 @@ DirectX::XMFLOAT2 SpriteRenderer::MeasureText(const SdfFont &font, const std::st
 /// <summary>
 /// 対象をGPUへ転送する。
 /// </summary>
-/// <param name="frameIndex">frameの0始まりIndex</param>
+/// <param name="frameIndex">今のBack Bufferの番号</param>
 void SpriteRenderer::Upload(UINT frameIndex) {
 
 	if (frameIndex >= m_mappedVertices.size()) {
@@ -347,7 +331,7 @@ void SpriteRenderer::Upload(UINT frameIndex) {
 /// 現在の描画状態をCommandへ反映する。
 /// </summary>
 /// <param name="commandList">Commandを記録するID3D12GraphicsCommandList</param>
-/// <param name="frameIndex">frameの0始まりIndex</param>
+/// <param name="frameIndex">今のBack Bufferの番号</param>
 /// <param name="textureDescriptorHeap">シェーダーから参照するテクスチャ用のSRV記述子ヒープ</param>
 /// <param name="textureHeapStart">Texture SRV領域のCPU/GPU Heap先頭Handle</param>
 /// <param name="textureDescriptorSize">textureDescriptorのSize</param>
@@ -414,7 +398,7 @@ void SpriteRenderer::Shutdown() {
 }
 
 /// <summary>
-/// Root Signatureを生成する。
+/// SpriteのRoot Signatureを作る。
 /// </summary>
 /// <param name="device">Resource生成または出力に使用するDevice</param>
 void SpriteRenderer::CreateRootSignature(ID3D12Device *device) {
@@ -472,18 +456,18 @@ void SpriteRenderer::CreateRootSignature(ID3D12Device *device) {
 
 		}
 
-		CheckHResult(serializeResult, "D3D12SerializeRootSignature Sprite");
+		CoreUtilities::CheckHResult(serializeResult, "D3D12SerializeRootSignature Sprite");
 
 	}
 
-	CheckHResult(device->CreateRootSignature(0, rootSignatureBlob->GetBufferPointer(),
+	CoreUtilities::CheckHResult(device->CreateRootSignature(0, rootSignatureBlob->GetBufferPointer(),
 	                                         rootSignatureBlob->GetBufferSize(), IID_PPV_ARGS(&m_rootSignature)),
 	             "CreateRootSignature Sprite");
 
 }
 
 /// <summary>
-/// Pipeline Stateを生成する。
+/// SpriteのPipeline Stateを作る。
 /// </summary>
 /// <param name="device">Resource生成または出力に使用するDevice</param>
 /// <param name="renderTargetFormat">Render TargetのDXGI_FORMAT</param>
@@ -551,13 +535,13 @@ void SpriteRenderer::CreatePipelineState(ID3D12Device *device, DXGI_FORMAT rende
 	pipelineStateDesc.SampleDesc.Count = 1;
 	pipelineStateDesc.SampleDesc.Quality = 0;
 
-	CheckHResult(device->CreateGraphicsPipelineState(&pipelineStateDesc, IID_PPV_ARGS(&m_pipelineState)),
+	CoreUtilities::CheckHResult(device->CreateGraphicsPipelineState(&pipelineStateDesc, IID_PPV_ARGS(&m_pipelineState)),
 	             "CreateGraphicsPipelineState Sprite");
 
 }
 
 /// <summary>
-/// Vertex Buffersを生成する。
+/// Back BufferごとのSpriteの頂点Bufferを作る。
 /// </summary>
 /// <param name="device">Resource生成または出力に使用するDevice</param>
 /// <param name="frameCount">frameの要素数</param>
@@ -592,13 +576,13 @@ void SpriteRenderer::CreateVertexBuffers(ID3D12Device *device, UINT frameCount, 
 
 	for (UINT frameIndex = 0; frameIndex < frameCount; ++frameIndex) {
 
-		CheckHResult(device->CreateCommittedResource(&uploadHeapProperties, D3D12_HEAP_FLAG_NONE, &bufferDesc,
+		CoreUtilities::CheckHResult(device->CreateCommittedResource(&uploadHeapProperties, D3D12_HEAP_FLAG_NONE, &bufferDesc,
 		                                             D3D12_RESOURCE_STATE_GENERIC_READ, nullptr,
 		                                             IID_PPV_ARGS(&m_vertexBuffers[frameIndex])),
 		             "CreateCommittedResource SpriteVertexBuffer");
 
 		const D3D12_RANGE readRange{0, 0};
-		CheckHResult(
+		CoreUtilities::CheckHResult(
 		    m_vertexBuffers[frameIndex]->Map(0, &readRange, reinterpret_cast<void **>(&m_mappedVertices[frameIndex])),
 		    "SpriteVertexBuffer Map");
 
@@ -611,7 +595,7 @@ void SpriteRenderer::CreateVertexBuffers(ID3D12Device *device, UINT frameCount, 
 }
 
 /// <summary>
-/// Verticesを構築する。
+/// 描く一覧を、Textureごとにまとめた頂点にする。
 /// </summary>
 void SpriteRenderer::BuildVertices() {
 
@@ -642,7 +626,7 @@ void SpriteRenderer::BuildVertices() {
 }
 
 /// <summary>
-/// Sprite Verticesを追加する。
+/// Sprite1枚の四角形の頂点を加える。
 /// </summary>
 /// <param name="drawData">drawへ適用するData</param>
 void SpriteRenderer::AppendSpriteVertices(const SpriteDrawData &drawData) {
@@ -696,8 +680,8 @@ void SpriteRenderer::AppendSpriteVertices(const SpriteDrawData &drawData) {
 /// </summary>
 /// <param name="font">Textが参照する共有Font Resource</param>
 /// <param name="codePoints">SDF Atlasへ登録するUnicodeのコードポイント一覧</param>
-/// <param name="startIndex">startの0始まりIndex</param>
-/// <param name="endIndex">endの0始まりIndex</param>
+/// <param name="startIndex">描く範囲の始めの番号</param>
+/// <param name="endIndex">描く範囲の終わりの番号（含まない）</param>
 /// <param name="scale">PositionまたはSizeへ適用するScale</param>
 /// <returns>計測したLine Widthを返す。</returns>
 float SpriteRenderer::MeasureLineWidth(const SdfFont &font, const std::u32string &codePoints, size_t startIndex,

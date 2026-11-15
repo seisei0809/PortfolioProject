@@ -1,38 +1,4 @@
-cbuffer SceneConstants : register(b0) {
-
-    float4x4 worldViewProjection;
-    float4x4 lightWorldViewProjection;
-    float4x4 viewProjection;
-    float4x4 lightViewProjection;
-    float4x4 world;
-    float4 cameraPosition;
-
-};
-
-cbuffer MaterialConstants : register(b1) {
-
-    float4 diffuseColor;
-    float4 ambientColor;
-    float4 specularColor;
-    float4 emissiveColor;
-    float4 shadeColor;
-    float4 materialOptions;
-    float4 customParameters0;
-    float4 customParameters1;
-
-};
-
-struct PSInput {
-
-    float4 position : SV_POSITION;
-    float3 worldPosition : TEXCOORD1;
-    float4 lightClipPosition : TEXCOORD2;
-    float4 color : COLOR;
-    float3 normal : NORMAL;
-    float4 tangent : TANGENT;
-    float2 texcoord : TEXCOORD;
-
-};
+#include "../../../Core/Shaders/ModelShaderCommon.hlsli"
 
 // カメラとの角度から輪郭を求める。調整係数はMaterialで保持する。
 float ActorRim(PSInput input) {

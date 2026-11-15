@@ -75,11 +75,11 @@ public sealed class Raycast : Component {
         }
 
         Vector3 normalizedDirection = direction / MathF.Sqrt(directionLengthSquared);
-        (bool Hit, Vector3 Position, Vector3 Normal, float Distance, uint CollisionId) result = Core.RaycastPhysics(new PhysicsRay() { Origin = origin,
+        (bool Hit, Vector3 Position, Vector3 Normal, float Distance, uint CollisionId, ulong UserId) result = Core.RaycastPhysics(new PhysicsRay() { Origin = origin,
             Direction = normalizedDirection, Distance = distance, CollisionLayer = collisionLayer,
             CollisionMask = collisionMask, CollisionId = collisionId, IgnoredCollisionIds = ignoredCollisionIds,
             HitTriggers = hitTriggers, HitStatic = hitStatic, HitDynamic = hitDynamic });
-        hit = result.Hit ? new RaycastHit(result.Position, result.Normal, result.Distance, result.CollisionId) : default;
+        hit = result.Hit ? new RaycastHit(result.Position, result.Normal, result.Distance, result.CollisionId) { GameObject = Context.PhysicsBodies.Resolve(result.UserId) } : default;
         return result.Hit;
 
     }

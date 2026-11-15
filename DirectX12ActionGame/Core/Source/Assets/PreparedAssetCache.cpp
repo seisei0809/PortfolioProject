@@ -130,7 +130,7 @@ std::shared_ptr<const ImageData> PreparedAssetCache::FindImage(const std::filesy
 }
 
 /// <summary>
-/// Fontを取得する。
+/// 準備済みのFontを返す。無ければnullptr。
 /// </summary>
 /// <param name="fontData">Font生成に使用する設定Data</param>
 /// <returns>取得したFontを返す。</returns>
@@ -157,7 +157,7 @@ std::shared_ptr<const SdfFont> PreparedAssetCache::GetFont(const CoreFontCreateD
 }
 
 /// <summary>
-/// Font Create Dataを検証する。
+/// Fontを作る指定の大きさ・文字の範囲を確かめる。
 /// </summary>
 /// <param name="fontData">Font生成に使用する設定Data</param>
 void PreparedAssetCache::ValidateFontCreateData(const CoreFontCreateData &fontData) {
@@ -175,7 +175,7 @@ void PreparedAssetCache::ValidateFontCreateData(const CoreFontCreateData &fontDa
 }
 
 /// <summary>
-/// Font Cache Keyを構築する。
+/// Fontの指定から、同じFontを見分ける文字列を作る。
 /// </summary>
 /// <param name="fontData">Font生成に使用する設定Data</param>
 /// <returns>構築したFont Cache Keyを返す。</returns>

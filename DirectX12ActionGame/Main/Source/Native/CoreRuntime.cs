@@ -768,7 +768,7 @@ public unsafe sealed class CoreRuntime : IDisposable {
     /// </summary>
     /// <param name = "request">呼び出し時に固定した実行情報</param>
     /// <returns>RaycastPhysicsの処理結果</returns>
-    internal (bool Hit, Vector3 Position, Vector3 Normal, float Distance, uint CollisionId) RaycastPhysics(PhysicsRay request) {
+    internal (bool Hit, Vector3 Position, Vector3 Normal, float Distance, uint CollisionId, ulong UserId) RaycastPhysics(PhysicsRay request) {
 
         Vector3 origin = request.Origin;
         Vector3 direction = request.Direction;
@@ -798,7 +798,7 @@ public unsafe sealed class CoreRuntime : IDisposable {
         CorePhysicsRaycastHit hit = default;
         CoreException.ThrowIfFailed(NativeMethods.Core_PhysicsRaycast(Handle, &data, &hit));
         return (hit.hit != 0, new Vector3(hit.position[0], hit.position[1], hit.position[2]), new Vector3(hit.normal[0],
-            hit.normal[1], hit.normal[2]), hit.distance, hit.collisionId);
+            hit.normal[1], hit.normal[2]), hit.distance, hit.collisionId, hit.userId);
 
     }
     /// <summary>

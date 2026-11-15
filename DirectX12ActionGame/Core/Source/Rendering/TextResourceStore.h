@@ -1,6 +1,7 @@
 ﻿#pragma once
 
-#include "GameTypes.h"
+#include <Core/CoreAPI.h>
+#include "MaterialTypes.h"
 
 class SpriteRenderer;
 struct SdfFont;
@@ -15,11 +16,11 @@ private:
 	/// </summary>
 	struct RuntimeFont {
 
-		// idを保持する。
+		// C APIへ返した実行時ID。
 		std::uint64_t id = 0;
-		// fontを保持する。
+		// 字形とAtlas。同じFontを使う文字列と共有する。
 		std::shared_ptr<const SdfFont> font;
-		// texture Indexを保持する。
+		// AtlasのTextureのDescriptorの番号。
 		UINT textureIndex = InvalidTextureIndex;
 
 	};
@@ -28,15 +29,15 @@ private:
 	/// </summary>
 	struct RuntimeText {
 
-		// idを保持する。
+		// C APIへ返した実行時ID。
 		std::uint64_t id = 0;
-		// fontを保持する。
+		// 使うFont。Fontを消しても文字列が生きている間は残す。
 		std::shared_ptr<const SdfFont> font;
-		// font Texture Indexを保持する。
+		// 使うFontのAtlasのTextureのDescriptorの番号。
 		UINT fontTextureIndex = InvalidTextureIndex;
-		// textを保持する。
+		// 描く文字列（UTF-8）。
 		std::string text;
-		// dataを保持する。
+		// 位置・色・大きさ・揃え方などの表示の値。
 		CoreTextData data{};
 
 	};
@@ -66,7 +67,7 @@ public:
 	/// <param name="renderer">文字描画の送り先</param>
 	void AppendDraws(SpriteRenderer &renderer) const;
 	/// <summary>
-	/// Textを生成する。
+	/// Fontと文字列から表示する文字を作り、実行時IDを返す。
 	/// </summary>
 	/// <param name="textId">生成するTextのRuntime ID</param>
 	/// <param name="fontId">対象FontのRuntime ID</param>
@@ -76,13 +77,13 @@ public:
 	std::uint64_t CreateText(std::uint64_t textId, std::uint64_t fontId, std::string_view text,
 	                         const CoreTextData &textData);
 	/// <summary>
-	/// Text Contentを設定する。
+	/// 表示する文字列を差し替える。
 	/// </summary>
 	/// <param name="textId">対象TextのRuntime ID</param>
 	/// <param name="text">設定または変換する文字列</param>
 	void SetTextContent(std::uint64_t textId, std::string_view text);
 	/// <summary>
-	/// Text Dataを設定する。
+	/// 文字の位置・大きさ・色・揃えを変える。
 	/// </summary>
 	/// <param name="textId">対象TextのRuntime ID</param>
 	/// <param name="textData">Textへ適用する描画Data</param>
@@ -107,7 +108,7 @@ private:
 	/// <returns>検索したRuntime Textを返す。</returns>
 	RuntimeText &FindRuntimeText(std::uint64_t textId);
 	/// <summary>
-	/// Text Dataを検証する。
+	/// 文字の位置・色・大きさ・層が有限の値で、大きさが正・揃えが範囲内かを確かめる。
 	/// </summary>
 	/// <param name="textData">Textへ適用する描画Data</param>
 	void ValidateTextData(const CoreTextData &textData);

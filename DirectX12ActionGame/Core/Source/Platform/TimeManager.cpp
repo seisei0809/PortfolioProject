@@ -2,11 +2,11 @@
 
 #include "TimeManager.h"
 
-// Delta Timeを保持する。
+// 前のFrameからの経過秒数。
 double TimeManager::s_deltaTime = 0.0;
-// Elapsed Timeを保持する。
+// 起動からの経過秒数。
 double TimeManager::s_elapsedTime = 0.0;
-// Fixed Delta Timeを保持する。
+// 物理の固定Stepの秒数。
 double TimeManager::s_fixedDeltaTime = 1.0 / 60.0;
 
 /// <summary>
@@ -51,7 +51,7 @@ void TimeManager::Update(double deltaTime) {
 }
 
 /// <summary>
-/// Fixed Delta Timeを設定する。
+/// 物理などに使う固定の時間刻みを設定する。
 /// </summary>
 /// <param name="fixedDeltaTime">PhysX 1 Stepの固定時間（秒）</param>
 void TimeManager::SetFixedDeltaTime(double fixedDeltaTime) {

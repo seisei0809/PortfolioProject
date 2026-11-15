@@ -1,4 +1,4 @@
-using System.Numerics;
+﻿using System.Numerics;
 
 namespace Seisei3DActionGame;
 
@@ -125,5 +125,39 @@ internal static class GameMath {
     /// <param name = "deltaSeconds">経過秒数</param>
     /// <returns>目標へ近づける割合（0から1）</returns>
     internal static float ExpBlend(float rate, float deltaSeconds) => 1.0f - MathF.Exp(-rate * deltaSeconds);
+    /// <summary>
+    /// 現在値を目標へ、速度をなめらかに保ったまま近づける（行き過ぎないばね）。動き始めと止まり際の両方で速度が急に変わらない。
+    /// </summary>
+    /// <param name="current">現在値</param>
+    /// <param name="target">目標値</param>
+    /// <param name="velocity">現在の速度。呼ぶたびに更新する</param>
+    /// <param name="smoothSeconds">目標へ追いつくまでのおよその秒数</param>
+    /// <param name="deltaSeconds">経過秒数</param>
+    /// <param name="maximumSpeed">速度の上限。省略すると制限しない</param>
+    /// <returns>進めた後の値</returns>
+    internal static float SmoothDamp(float current, float target, ref float velocity, float smoothSeconds, float deltaSeconds,
+        float maximumSpeed = float.PositiveInfinity) {
+
+        smoothSeconds = MathF.Max(smoothSeconds, 1.0e-4f);
+        float omega = 2.0f / smoothSeconds;
+        float x = omega * deltaSeconds;
+        float decay = 1.0f / (1.0f + x + 0.48f * x * x + 0.235f * x * x * x);
+        float limit = maximumSpeed * smoothSeconds;
+        float change = Math.Clamp(current - target, -limit, limit);
+        float goal = current - change;
+        float step = (velocity + omega * change) * deltaSeconds;
+        velocity = (velocity - omega * step) * decay;
+        float result = goal + (change + step) * decay;
+        // 目標を通り過ぎた時は目標で止める。
+        if ((target - current > 0.0f) == (result > target)) {
+
+            result = target;
+            velocity = 0.0f;
+
+        }
+
+        return result;
+
+    }
 
 }

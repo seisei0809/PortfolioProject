@@ -2,7 +2,7 @@
 
 #include <Core/CoreAPI.h>
 
-#include "GameTypes.h"
+#include "ModelTypes.h"
 #include "SdfFont.h"
 
 // Worker Threadで先行できるCPU Assetだけを保持する。
@@ -42,32 +42,32 @@ public:
 	/// <returns>検索したImageを返す。</returns>
 	std::shared_ptr<const ImageData> FindImage(const std::filesystem::path &texturePath) const;
 	/// <summary>
-	/// Fontを取得する。
+	/// 準備済みのFontを返す。無ければnullptr。
 	/// </summary>
 	/// <param name="fontData">Font生成に使用する設定Data</param>
 	/// <returns>取得したFontを返す。</returns>
 	std::shared_ptr<const SdfFont> GetFont(const CoreFontCreateData &fontData);
 	/// <summary>
-	/// Font Create Dataを検証する。
+	/// Fontを作る指定の大きさ・文字の範囲を確かめる。
 	/// </summary>
 	/// <param name="fontData">Font生成に使用する設定Data</param>
 	static void ValidateFontCreateData(const CoreFontCreateData &fontData);
 
 private:
 	/// <summary>
-	/// Font Cache Keyを構築する。
+	/// Fontの指定から、同じFontを見分ける文字列を作る。
 	/// </summary>
 	/// <param name="fontData">Font生成に使用する設定Data</param>
 	/// <returns>構築したFont Cache Keyを返す。</returns>
 	static std::string BuildFontCacheKey(const CoreFontCreateData &fontData);
 
-	// Mutexを保持する。
+	// Worker Threadと描画Threadが同時に読み書きしないための排他。
 	mutable std::mutex m_mutex;
-	// Modelsを保持する。
+	// Modelの識別名ごとの、読み込み済みのModel。
 	std::unordered_map<std::string, std::shared_ptr<const MeshData>> m_models;
-	// Imagesを保持する。
+	// TextureのPathごとの、復号済みの画像。
 	std::unordered_map<std::wstring, std::shared_ptr<const ImageData>> m_images;
-	// Fontsを保持する。
+	// Fontの識別名ごとの、作成済みのSDFのFont。
 	std::unordered_map<std::string, std::shared_ptr<const SdfFont>> m_fonts;
 
 };

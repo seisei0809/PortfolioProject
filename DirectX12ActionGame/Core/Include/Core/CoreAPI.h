@@ -266,7 +266,7 @@ typedef struct CoreSpriteData {
 	float layer;
 	// Visibleを保持する。
 	int32_t visible;
-	// 扇形の切り取りを有効にするかを保持する。0なら従来どおり全体を表示する。1のみ有効。
+	// 扇形の切り取りを有効にするかを保持する。0なら全体を表示する。1のみ有効。
 	int32_t radialFillEnabled;
 	// 扇形の切り取りで表示する割合（0から1）を保持する。12時を0として時計回りに測り、この割合の角度の内側だけを表示する。
 	float radialFill;
@@ -386,7 +386,8 @@ typedef enum CorePhysicsShapeType {
 	CorePhysicsShapeType_Box = 0,
 	CorePhysicsShapeType_Capsule = 1,
 	CorePhysicsShapeType_Sphere = 2,
-	CorePhysicsShapeType_Cylinder = 3
+	CorePhysicsShapeType_Cylinder = 3,
+	CorePhysicsShapeType_TriangleMesh = 4
 
 } CorePhysicsShapeType;
 
@@ -405,7 +406,7 @@ typedef struct CorePhysicsBodyData {
 	CorePhysicsBodyType bodyType;
 	// Shape Typeを保持する。
 	CorePhysicsShapeType shapeType;
-	// Boxは全寸法、Capsule / CylinderはXZ直径とY円柱高、Sphereは最小成分を直径として保持する。
+	// Boxは全寸法、Capsule / CylinderはXZ直径とY円柱高、Sphereは最小成分を直径、TriangleMeshは各軸の倍率として保持する。
 	float size[3];
 	// Densityを保持する。
 	float density;
@@ -445,6 +446,10 @@ typedef struct CorePhysicsBodyData {
 	uint32_t collisionId;
 	// Ignored Collision Idsを保持する。
 	uint32_t ignoredCollisionIds;
+	// TriangleMeshで三角形をそのまま使うModel設定JSONのPack内UTF-8 Path。他の形状ではnull。
+	const char* meshAssetPathUtf8;
+	// 呼出側が所有者を識別する番号。作成時に固定し、Raycastの結果へ返す。0は未指定。
+	uint64_t userId;
 
 } CorePhysicsBodyData;
 
@@ -485,6 +490,9 @@ typedef struct CorePhysicsRaycastHit {
 	float distance;
 	// Hit ShapeのCollision Idを保持する。
 	uint32_t collisionId;
+
+	// 命中したBodyの作成時に指定された所有者の識別番号を保持する。
+	uint64_t userId;
 
 } CorePhysicsRaycastHit;
 
@@ -536,6 +544,20 @@ typedef enum CoreBlendMode {
 	CoreBlendMode_Additive = 2
 
 } CoreBlendMode;
+
+/// <summary>
+/// 演出Materialが元Slotの質感をどこまで引き継ぐかを表す。
+/// </summary>
+typedef enum CoreSurfaceInheritance {
+
+	// 引き継がない
+	CoreSurfaceInheritance_None = 0,
+	// Base TextureとDiffuse色だけを引き継ぐ
+	CoreSurfaceInheritance_BaseColor = 1,
+	// Base Colorに加え、影色・反射・発光・Normal MapのTextureと照明定数も引き継ぐ。Custom Shaderの値はCustomVectorだけを使う
+	CoreSurfaceInheritance_Lighting = 2
+
+} CoreSurfaceInheritance;
 
 typedef enum CoreGamepadButton {
 
@@ -1344,6 +1366,16 @@ CORE_API CoreResult CORE_CALL Material_SetCustomShader(
 	MaterialHandle materialHandle,
 	const char* shaderAssetPathUtf8);
 /// <summary>
+/// Materialの影を描く時に使うCustom Pixel Shaderを設定する。影用Vertex ShaderはSV_POSITION・TEXCOORD・TEXCOORD1（World位置）を渡し、
+/// Material定数はb1、Base Textureはt0で読める。clipした画素は影を落とさない。
+/// </summary>
+/// <param name="materialHandle">操作対象MaterialのOpaque Handle</param>
+/// <param name="shaderAssetPathUtf8">UTF-8で渡す影用shaderAssetのLogical Path</param>
+/// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
+CORE_API CoreResult CORE_CALL Material_SetCustomShadowShader(
+	MaterialHandle materialHandle,
+	const char* shaderAssetPathUtf8);
+/// <summary>
 /// MaterialのFloatを設定する。
 /// </summary>
 /// <param name="materialHandle">操作対象MaterialのOpaque Handle</param>
@@ -1402,12 +1434,12 @@ CORE_API CoreResult CORE_CALL Material_SetBlendMode(
 	CoreBlendMode blendMode);
 
 /// <summary>
-/// 元SlotのTextureとDiffuse色を引き継ぐか設定する。
+/// 元Slotの質感をどこまで引き継ぐかを設定する。
 /// </summary>
 /// <param name="materialHandle">対象Material</param>
-/// <param name="enabled">0または1</param>
+/// <param name="inheritance">引き継ぐ範囲</param>
 /// <returns>成功または検証Error</returns>
-CORE_API CoreResult CORE_CALL Material_SetSurfaceInheritance(MaterialHandle materialHandle, int32_t enabled);
+CORE_API CoreResult CORE_CALL Material_SetSurfaceInheritance(MaterialHandle materialHandle, CoreSurfaceInheritance inheritance);
 
 /// <summary>
 /// 元Slotの合成と名前で演出の対象を選別する。

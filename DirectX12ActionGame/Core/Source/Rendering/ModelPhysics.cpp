@@ -5,11 +5,11 @@
 #include "PhysicsSystem.h"
 #include "CoreUtilities.h"
 
-// Sway Solver Position Iteration Countを保持する。
+// 揺れ物の剛体の、めり込みを解く計算の反復回数。
 constexpr std::uint32_t SwaySolverPositionIterationCount = 8;
-// Sway Solver Velocity Iteration Countを保持する。
+// 揺れ物の剛体の、速度を合わせる計算の反復回数。
 constexpr std::uint32_t SwaySolverVelocityIterationCount = 2;
-// Sway Maximum Depenetration Velocityを保持する。
+// 揺れ物の剛体がめり込みを解く速さの上限（m/秒）。
 constexpr float SwayMaximumDepenetrationVelocity = 3.0f;
 // Root移動の不連続判定に使う最大移動量を保持する。
 constexpr float SwayRootInertiaMaximumTranslationDiscontinuity = 1.0f;
@@ -83,7 +83,7 @@ std::vector<ModelInstance> &ModelPhysics::Models() const {
 
 }
 /// <summary>
-/// Model Physicsを初期化する。
+/// 揺れ物とModelの当たり判定を物理世界へ作る。
 /// </summary>
 void ModelPhysics::InitializeModelPhysics() {
 
@@ -105,7 +105,7 @@ void ModelPhysics::InitializeModelPhysics() {
 }
 
 /// <summary>
-/// Model Physicsを解放する。
+/// このRendererが作った揺れ物の物体とJointを捨てる。Gameの物体は残す。
 /// </summary>
 void ModelPhysics::ReleaseModelPhysics() {
 
@@ -225,8 +225,109 @@ void ModelPhysics::RebaseSwayRootTransform(ModelInstance &model, const Transform
 
 }
 
+namespace {
+
+/// <summary>
+/// 前のFrameから今のFrameまでのRootの移動と回転。
+/// </summary>
+struct RootMotionDelta {
+
+	// Rootの移動量を保持する。
+	DirectX::XMVECTOR translation;
+	// 移動量の長さを保持する。
+	float translationLength = 0.0f;
+	// 回転の軸（長さ1）を保持する。回転が無ければ0。
+	DirectX::XMVECTOR rotationAxis;
+	// 回転の角度（ラジアン、0からπ）を保持する。
+	float rotationAngle = 0.0f;
+
+};
+
+/// <summary>
+/// Transformの回転を、長さ1のQuaternionとして読む。
+/// </summary>
+/// <param name="transform">読むTransform</param>
+/// <returns>回転のQuaternion</returns>
+DirectX::XMVECTOR LoadRootRotationQuaternion(const Transform &transform) {
+
+	if (transform.useQuaternion) {
+
+		return DirectX::XMQuaternionNormalize(DirectX::XMLoadFloat4(&transform.rotationQuaternion));
+
+	}
+	return DirectX::XMQuaternionRotationRollPitchYaw(transform.rotation.x, transform.rotation.y, transform.rotation.z);
+
+}
+
+/// <summary>
+/// ベクトルの長さが上限を超えていれば、向きを保って上限の長さへ縮める。
+/// </summary>
+/// <param name="value">縮めるベクトル</param>
+/// <param name="maximumLength">長さの上限</param>
+/// <returns>上限以内のベクトル</returns>
+DirectX::XMVECTOR ClampVectorLength(DirectX::XMVECTOR value, float maximumLength) {
+
+	const float length = DirectX::XMVectorGetX(DirectX::XMVector3Length(value));
+	if (length > maximumLength && length > 0.000001f) {
+
+		return DirectX::XMVectorScale(value, maximumLength / length);
+
+	}
+	return value;
+
+}
+
+/// <summary>
+/// 2つのTransformの間の移動と回転を求める。回転は短い向き（0からπ）の軸と角度にする。
+/// </summary>
+/// <param name="previous">前のFrameのRoot</param>
+/// <param name="current">今のFrameのRoot</param>
+/// <returns>移動と回転</returns>
+RootMotionDelta MeasureRootMotion(const Transform &previous, const Transform &current) {
+
+	RootMotionDelta delta{};
+	delta.translation =
+	    DirectX::XMVectorSubtract(DirectX::XMLoadFloat3(&current.position), DirectX::XMLoadFloat3(&previous.position));
+	delta.translationLength = DirectX::XMVectorGetX(DirectX::XMVector3Length(delta.translation));
+	DirectX::XMVECTOR rotationDelta = DirectX::XMQuaternionNormalize(DirectX::XMQuaternionMultiply(
+	    DirectX::XMQuaternionInverse(LoadRootRotationQuaternion(previous)), LoadRootRotationQuaternion(current)));
+	if (DirectX::XMVectorGetW(rotationDelta) < 0.0f) {
+
+		rotationDelta = DirectX::XMVectorNegate(rotationDelta);
+
+	}
+	DirectX::XMQuaternionToAxisAngle(&delta.rotationAxis, &delta.rotationAngle, rotationDelta);
+	delta.rotationAxis = DirectX::XMVectorSetW(delta.rotationAxis, 0.0f);
+	delta.rotationAxis = DirectX::XMVectorGetX(DirectX::XMVector3LengthSq(delta.rotationAxis)) > 0.000001f
+	                         ? DirectX::XMVector3Normalize(delta.rotationAxis)
+	                         : DirectX::XMVectorZero();
+	return delta;
+
+}
+
+/// <summary>
+/// Rootの動きの記録を消す。次に動きを測る時は、今の位置から始める。
+/// </summary>
+/// <param name="model">記録を消すModel</param>
+/// <param name="initialized">今のTransformを前のFrameとして記録済みにする場合はtrue</param>
+void ResetSwayRootMotion(ModelInstance &model, bool initialized) {
+
+	if (initialized) {
+
+		model.previousSwayRootTransform = model.transform;
+
+	}
+	model.previousSwayRootVelocity = {0.0f, 0.0f, 0.0f};
+	model.previousSwayRootAngularVelocity = {0.0f, 0.0f, 0.0f};
+	model.swayRootMotionInitialized = initialized;
+
+}
+
+} // namespace
+
 /// <summary>
 /// Character Rootの加減速と旋回を安全に制限した角速度としてSway Boneへ戻す。
+/// 瞬間移動や大きな向きの変更は加減速として扱わず、記録だけを今のRootへ合わせる。
 /// </summary>
 /// <param name="deltaSeconds">前Frameからの経過秒数</param>
 void ModelPhysics::ApplySwayRootInertia(double deltaSeconds) {
@@ -236,148 +337,49 @@ void ModelPhysics::ApplySwayRootInertia(double deltaSeconds) {
 		return;
 
 	}
-
 	const float frameDeltaSeconds = static_cast<float>(std::clamp(deltaSeconds, 1.0 / 1000.0, 0.1));
-	const auto loadRootRotationQuaternion = [](const Transform &transform) {
-
-		if (transform.useQuaternion) {
-
-			return DirectX::XMQuaternionNormalize(DirectX::XMLoadFloat4(&transform.rotationQuaternion));
-
-		}
-		return DirectX::XMQuaternionRotationRollPitchYaw(transform.rotation.x, transform.rotation.y,
-		                                                 transform.rotation.z);
-
-	};
-	const auto clampVectorLength = [](DirectX::XMVECTOR value, float maximumLength) {
-
-		const float length = DirectX::XMVectorGetX(DirectX::XMVector3Length(value));
-		if (length > maximumLength && length > 0.000001f) {
-
-			return DirectX::XMVectorScale(value, maximumLength / length);
-
-		}
-		return value;
-
-	};
 	for (ModelInstance &model : Models()) {
 
-		if (model.swayChains.empty()) {
+		if (model.swayChains.empty() || !m_enabled) {
 
-			model.previousSwayRootVelocity = {0.0f, 0.0f, 0.0f};
-			model.previousSwayRootAngularVelocity = {0.0f, 0.0f, 0.0f};
-			model.swayRootMotionInitialized = false;
-			continue;
-
-		}
-		if (!m_enabled) {
-
-			model.previousSwayRootVelocity = {0.0f, 0.0f, 0.0f};
-			model.previousSwayRootAngularVelocity = {0.0f, 0.0f, 0.0f};
-			model.swayRootMotionInitialized = false;
+			ResetSwayRootMotion(model, false);
 			continue;
 
 		}
 		if (!model.swayRootMotionInitialized) {
 
-			model.previousSwayRootTransform = model.transform;
-			model.previousSwayRootVelocity = {0.0f, 0.0f, 0.0f};
-			model.previousSwayRootAngularVelocity = {0.0f, 0.0f, 0.0f};
-			model.swayRootMotionInitialized = true;
+			ResetSwayRootMotion(model, true);
+			continue;
+
+		}
+		const RootMotionDelta motion = MeasureRootMotion(model.previousSwayRootTransform, model.transform);
+		if (motion.translationLength > SwayRootInertiaMaximumTranslationDiscontinuity ||
+		    motion.rotationAngle > SwayRootInertiaMaximumRotationDiscontinuity) {
+
+			ResetSwayRootMotion(model, true);
 			continue;
 
 		}
 
-		const DirectX::XMVECTOR previousRootPosition = DirectX::XMLoadFloat3(&model.previousSwayRootTransform.position);
-		const DirectX::XMVECTOR currentRootPosition = DirectX::XMLoadFloat3(&model.transform.position);
-		const DirectX::XMVECTOR rootTranslation = DirectX::XMVectorSubtract(currentRootPosition, previousRootPosition);
-		const float rootTranslationLength = DirectX::XMVectorGetX(DirectX::XMVector3Length(rootTranslation));
-
-		const DirectX::XMVECTOR previousRootRotation = loadRootRotationQuaternion(model.previousSwayRootTransform);
-		const DirectX::XMVECTOR currentRootRotation = loadRootRotationQuaternion(model.transform);
-		DirectX::XMVECTOR rootRotationDelta = DirectX::XMQuaternionNormalize(
-		    DirectX::XMQuaternionMultiply(DirectX::XMQuaternionInverse(previousRootRotation), currentRootRotation));
-		if (DirectX::XMVectorGetW(rootRotationDelta) < 0.0f) {
-
-			rootRotationDelta = DirectX::XMVectorNegate(rootRotationDelta);
-
-		}
-		DirectX::XMVECTOR rootRotationAxis;
-		float rootRotationAngle = 0.0f;
-		DirectX::XMQuaternionToAxisAngle(&rootRotationAxis, &rootRotationAngle, rootRotationDelta);
-		rootRotationAxis = DirectX::XMVectorSetW(rootRotationAxis, 0.0f);
-		const float rootRotationAxisLengthSquared = DirectX::XMVectorGetX(DirectX::XMVector3LengthSq(rootRotationAxis));
-		if (rootRotationAxisLengthSquared > 0.000001f) {
-
-			rootRotationAxis = DirectX::XMVector3Normalize(rootRotationAxis);
-
-		} else {
-
-			rootRotationAxis = DirectX::XMVectorZero();
-
-		}
-		if (rootTranslationLength > SwayRootInertiaMaximumTranslationDiscontinuity ||
-		    rootRotationAngle > SwayRootInertiaMaximumRotationDiscontinuity) {
-
-			model.previousSwayRootTransform = model.transform;
-			model.previousSwayRootVelocity = {0.0f, 0.0f, 0.0f};
-			model.previousSwayRootAngularVelocity = {0.0f, 0.0f, 0.0f};
-			continue;
-
-		}
-
-		const DirectX::XMVECTOR rootVelocityVector = DirectX::XMVectorScale(rootTranslation, 1.0f / frameDeltaSeconds);
-		const DirectX::XMVECTOR rootAngularVelocityVector =
-		    DirectX::XMVectorScale(rootRotationAxis, rootRotationAngle / frameDeltaSeconds);
-
-		const DirectX::XMVECTOR previousRootVelocityVector = DirectX::XMLoadFloat3(&model.previousSwayRootVelocity);
-		const DirectX::XMVECTOR previousRootAngularVelocityVector =
-		    DirectX::XMLoadFloat3(&model.previousSwayRootAngularVelocity);
+		// 前のFrameからの速度の変化だけを、上限で抑えて揺れ物へ渡す。
+		const DirectX::XMVECTOR rootVelocity = DirectX::XMVectorScale(motion.translation, 1.0f / frameDeltaSeconds);
+		const DirectX::XMVECTOR rootAngularVelocity =
+		    DirectX::XMVectorScale(motion.rotationAxis, motion.rotationAngle / frameDeltaSeconds);
 		const DirectX::XMVECTOR rootVelocityChange =
-		    clampVectorLength(DirectX::XMVectorSubtract(rootVelocityVector, previousRootVelocityVector),
+		    ClampVectorLength(DirectX::XMVectorSubtract(rootVelocity, DirectX::XMLoadFloat3(&model.previousSwayRootVelocity)),
 		                      SwayRootInertiaMaximumLinearVelocityChange);
-		const DirectX::XMVECTOR rootAngularVelocityChange =
-		    clampVectorLength(DirectX::XMVectorSubtract(rootAngularVelocityVector, previousRootAngularVelocityVector),
-		                      SwayRootInertiaMaximumAngularVelocityChange);
+		const DirectX::XMVECTOR rootAngularVelocityChange = ClampVectorLength(
+		    DirectX::XMVectorSubtract(rootAngularVelocity, DirectX::XMLoadFloat3(&model.previousSwayRootAngularVelocity)),
+		    SwayRootInertiaMaximumAngularVelocityChange);
 		model.previousSwayRootTransform = model.transform;
-		DirectX::XMStoreFloat3(&model.previousSwayRootVelocity, rootVelocityVector);
-		DirectX::XMStoreFloat3(&model.previousSwayRootAngularVelocity, rootAngularVelocityVector);
+		DirectX::XMStoreFloat3(&model.previousSwayRootVelocity, rootVelocity);
+		DirectX::XMStoreFloat3(&model.previousSwayRootAngularVelocity, rootAngularVelocity);
 
 		const std::size_t chainCount = std::min(model.swayChains.size(), model.swayChainSettings.size());
 		for (std::size_t chainIndex = 0; chainIndex < chainCount; ++chainIndex) {
 
-			SwayChainRuntime &chain = model.swayChains[chainIndex];
-			const SwayChainSettings &chainSettings = model.swayChainSettings[chainIndex];
-			DirectX::XMVECTOR parentPosition = DirectX::XMLoadFloat3(&chain.attachTransform.position);
-			for (SwayBoneRuntime &swayBone : chain.bones) {
-
-				const DirectX::XMVECTOR childPosition = DirectX::XMLoadFloat3(&swayBone.bodyTransform.position);
-				const DirectX::XMVECTOR parentToChild = DirectX::XMVectorSubtract(childPosition, parentPosition);
-				const float parentToChildLengthSquared =
-				    std::max(DirectX::XMVectorGetX(DirectX::XMVector3LengthSq(parentToChild)),
-				             SwayRootInertiaMinimumBoneLength * SwayRootInertiaMinimumBoneLength);
-				const DirectX::XMVECTOR inertialLinearVelocity =
-				    DirectX::XMVectorScale(rootVelocityChange, -chainSettings.rootTranslationInertia);
-				const DirectX::XMVECTOR translationAngularKick = DirectX::XMVectorScale(
-				    DirectX::XMVector3Cross(parentToChild, inertialLinearVelocity), 1.0f / parentToChildLengthSquared);
-				const DirectX::XMVECTOR rotationAngularKick =
-				    DirectX::XMVectorScale(rootAngularVelocityChange, -chainSettings.rootRotationInertia);
-				const DirectX::XMVECTOR angularKick =
-				    clampVectorLength(DirectX::XMVectorAdd(translationAngularKick, rotationAngularKick),
-				                      SwayRootInertiaMaximumAngularKick);
-
-				DirectX::XMFLOAT3 currentAngularVelocity;
-				currentAngularVelocity = m_physicsSystem->GetAngularVelocity(swayBone.physicsBodyHandle);
-				DirectX::XMVECTOR resultingAngularVelocity =
-				    DirectX::XMVectorAdd(DirectX::XMLoadFloat3(&currentAngularVelocity), angularKick);
-				resultingAngularVelocity =
-				    clampVectorLength(resultingAngularVelocity, SwayRootInertiaMaximumAngularSpeed);
-				DirectX::XMFLOAT3 resultingAngularVelocityValue;
-				DirectX::XMStoreFloat3(&resultingAngularVelocityValue, resultingAngularVelocity);
-				m_physicsSystem->SetAngularVelocity(swayBone.physicsBodyHandle, resultingAngularVelocityValue);
-				parentPosition = childPosition;
-
-			}
+			KickSwayChain(model.swayChains[chainIndex], model.swayChainSettings[chainIndex], rootVelocityChange,
+			              rootAngularVelocityChange);
 
 		}
 
@@ -386,7 +388,134 @@ void ModelPhysics::ApplySwayRootInertia(double deltaSeconds) {
 }
 
 /// <summary>
-/// Sway Chainsを初期化する。
+/// Rootの速度の変化と逆向きの慣性を、揺れ物の各Boneの角速度へ足す。移動の分は親からBoneへの向きとの外積で回す量へ直す。
+/// </summary>
+/// <param name="chain">揺れ物の列</param>
+/// <param name="chainSettings">列の慣性の強さ</param>
+/// <param name="rootVelocityChange">Rootの速度の変化</param>
+/// <param name="rootAngularVelocityChange">Rootの角速度の変化</param>
+void ModelPhysics::KickSwayChain(SwayChainRuntime &chain, const SwayChainSettings &chainSettings,
+                                 DirectX::FXMVECTOR rootVelocityChange, DirectX::FXMVECTOR rootAngularVelocityChange) {
+
+	DirectX::XMVECTOR parentPosition = DirectX::XMLoadFloat3(&chain.attachTransform.position);
+	for (SwayBoneRuntime &swayBone : chain.bones) {
+
+		const DirectX::XMVECTOR childPosition = DirectX::XMLoadFloat3(&swayBone.bodyTransform.position);
+		const DirectX::XMVECTOR parentToChild = DirectX::XMVectorSubtract(childPosition, parentPosition);
+		const float parentToChildLengthSquared =
+		    std::max(DirectX::XMVectorGetX(DirectX::XMVector3LengthSq(parentToChild)),
+		             SwayRootInertiaMinimumBoneLength * SwayRootInertiaMinimumBoneLength);
+		const DirectX::XMVECTOR inertialLinearVelocity =
+		    DirectX::XMVectorScale(rootVelocityChange, -chainSettings.rootTranslationInertia);
+		const DirectX::XMVECTOR translationAngularKick = DirectX::XMVectorScale(
+		    DirectX::XMVector3Cross(parentToChild, inertialLinearVelocity), 1.0f / parentToChildLengthSquared);
+		const DirectX::XMVECTOR rotationAngularKick =
+		    DirectX::XMVectorScale(rootAngularVelocityChange, -chainSettings.rootRotationInertia);
+		const DirectX::XMVECTOR angularKick =
+		    ClampVectorLength(DirectX::XMVectorAdd(translationAngularKick, rotationAngularKick), SwayRootInertiaMaximumAngularKick);
+
+		const DirectX::XMFLOAT3 currentAngularVelocity = m_physicsSystem->GetAngularVelocity(swayBone.physicsBodyHandle);
+		const DirectX::XMVECTOR resultingAngularVelocity = ClampVectorLength(
+		    DirectX::XMVectorAdd(DirectX::XMLoadFloat3(&currentAngularVelocity), angularKick), SwayRootInertiaMaximumAngularSpeed);
+		DirectX::XMFLOAT3 resultingAngularVelocityValue;
+		DirectX::XMStoreFloat3(&resultingAngularVelocityValue, resultingAngularVelocity);
+		m_physicsSystem->SetAngularVelocity(swayBone.physicsBodyHandle, resultingAngularVelocityValue);
+		parentPosition = childPosition;
+
+	}
+
+}
+
+namespace {
+
+/// <summary>
+/// ModelのColliderへ、衝突Filterで使う1ビットずつの番号を割り当てる。番号は全Modelを通して数え、上限を超えたら例外にする。
+/// </summary>
+/// <param name="model">Colliderの設定を持つModel</param>
+/// <param name="nextSwayColliderId">次に使うビットの位置。割り当てた数だけ進める</param>
+/// <returns>Collider名ごとのビット</returns>
+std::unordered_map<std::string, std::uint32_t> AssignSwayColliderIds(const ModelInstance &model, UINT &nextSwayColliderId) {
+
+	if (nextSwayColliderId + model.swayColliderSettings.size() > SwayColliderMaximumCount) {
+
+		throw std::runtime_error("衝突フィルターで扱える揺れ物コライダーの数を超えています。");
+
+	}
+	std::unordered_map<std::string, std::uint32_t> swayColliderIds;
+	for (const SwayColliderSettings &colliderSettings : model.swayColliderSettings) {
+
+		if (!swayColliderIds.emplace(colliderSettings.name, 1u << nextSwayColliderId).second) {
+
+			throw std::runtime_error("揺れ物のコライダー名が重複して設定されています: " + colliderSettings.name);
+
+		}
+		++nextSwayColliderId;
+
+	}
+	return swayColliderIds;
+
+}
+
+/// <summary>
+/// 揺れ物の1つのBoneの剛体の設定を作る。頭や体のColliderと当てる指定があればそのLayerとだけ衝突し、除外したColliderとは当たらない。
+/// </summary>
+/// <param name="chainSettings">揺れ物の列の設定</param>
+/// <param name="boneSettings">Boneの設定</param>
+/// <param name="swayColliderIds">Collider名ごとのビット</param>
+/// <returns>剛体の設定</returns>
+PhysicsSettings CreateSwayBonePhysics(const SwayChainSettings &chainSettings, const SwayBoneSettings &boneSettings,
+                                      const std::unordered_map<std::string, std::uint32_t> &swayColliderIds) {
+
+	PhysicsSettings bonePhysics;
+	bonePhysics.bodyType = PhysicsBodyType::Dynamic;
+	bonePhysics.shapeType = chainSettings.shapeType;
+	bonePhysics.size = chainSettings.size;
+	bonePhysics.density = chainSettings.density;
+	bonePhysics.gravityScale = chainSettings.gravityScale;
+	bonePhysics.debugDraw = chainSettings.debugDraw;
+	// Root移動はSway全体をRebaseするため、Sway Boneは離散Collisionで解決する。
+	// Speculative CCDは今回のRebase構成でPhysX Bounds Assertの経路になったため使用しない。
+	bonePhysics.enableSpeculativeCcd = false;
+	bonePhysics.solverPositionIterations = SwaySolverPositionIterationCount;
+	bonePhysics.solverVelocityIterations = SwaySolverVelocityIterationCount;
+	bonePhysics.maximumDepenetrationVelocity = SwayMaximumDepenetrationVelocity;
+	std::uint32_t collisionMask = 0;
+	if (chainSettings.collideWithHeadCollider) {
+
+		collisionMask |= PhysicsCollisionLayerSwayHeadCollider;
+
+	}
+	if (chainSettings.collideWithBodyCollider) {
+
+		collisionMask |= PhysicsCollisionLayerSwayBodyCollider;
+
+	}
+	bonePhysics.disableCollision = collisionMask == 0;
+	if (collisionMask != 0) {
+
+		bonePhysics.collisionLayer = PhysicsCollisionLayerSway;
+		bonePhysics.collisionMask = collisionMask;
+
+	}
+	for (const std::string &ignoredColliderName : boneSettings.ignoredColliderNames) {
+
+		const auto colliderIterator = swayColliderIds.find(ignoredColliderName);
+		if (colliderIterator == swayColliderIds.end()) {
+
+			throw std::runtime_error("除外する揺れ物のコライダーが見つかりません: " + ignoredColliderName);
+
+		}
+		bonePhysics.ignoredCollisionIds |= colliderIterator->second;
+
+	}
+	return bonePhysics;
+
+}
+
+} // namespace
+
+/// <summary>
+/// 揺れ物を持つModelごとに、今の姿勢から付け先・揺れるBone・Colliderの剛体とJointを作る。Bone名や親子関係の誤りは例外にする。
 /// </summary>
 void ModelPhysics::InitializeSwayChains() {
 
@@ -398,13 +527,11 @@ void ModelPhysics::InitializeSwayChains() {
 			continue;
 
 		}
-
 		if (!model.useSkinning) {
 
 			throw std::runtime_error("揺れ物のボーン列にはスキニングモデルが必要です。");
 
 		}
-
 		model.swayLocalOverrideEnabled.assign(model.skeletonNodes.size(), 0);
 		model.swayLocalOverrides.resize(model.skeletonNodes.size());
 		for (DirectX::XMFLOAT4X4 &overrideMatrix : model.swayLocalOverrides) {
@@ -412,186 +539,138 @@ void ModelPhysics::InitializeSwayChains() {
 			DirectX::XMStoreFloat4x4(&overrideMatrix, DirectX::XMMatrixIdentity());
 
 		}
-
-		const std::vector<DirectX::XMMATRIX> localNodeTransforms = EvaluateAnimatedLocalTransforms(model);
 		const std::vector<DirectX::XMMATRIX> globalNodeTransforms =
-		    BuildGlobalNodeTransforms(model, localNodeTransforms);
-		if (nextSwayColliderId + model.swayColliderSettings.size() > SwayColliderMaximumCount) {
+		    BuildGlobalNodeTransforms(model, EvaluateAnimatedLocalTransforms(model));
+		const std::unordered_map<std::string, std::uint32_t> swayColliderIds = AssignSwayColliderIds(model, nextSwayColliderId);
 
-			throw std::runtime_error("衝突フィルターで扱える揺れ物コライダーの数を超えています。");
-
-		}
-
-		std::unordered_map<std::string, std::uint32_t> swayColliderIds;
-		for (UINT colliderIndex = 0; colliderIndex < static_cast<UINT>(model.swayColliderSettings.size());
-		     ++colliderIndex) {
-
-			const std::string &colliderName = model.swayColliderSettings[colliderIndex].name;
-			const bool inserted = swayColliderIds.emplace(colliderName, 1u << nextSwayColliderId).second;
-			if (!inserted) {
-
-				throw std::runtime_error("揺れ物のコライダー名が重複して設定されています: " + colliderName);
-
-			}
-			++nextSwayColliderId;
-
-		}
-
-		// AddBody は渡した Transform へのポインタを保持するため、
-		// ベクタへ後から移動させると不正参照になる。あらかじめ領域を確保し、
-		// その場で確定した要素へ AddBody するようにする。
+		// AddBody は渡した Transform へのポインタを保持するため、ベクタへ後から移動させると不正参照になる。
+		// あらかじめ領域を確保し、その場で確定した要素へ AddBody するようにする。
 		model.swayChains.reserve(model.swayChainSettings.size());
 		std::vector<char> configuredSwayNodes(model.skeletonNodes.size(), 0);
-
 		for (const SwayChainSettings &chainSettings : model.swayChainSettings) {
 
-			model.swayChains.push_back(SwayChainRuntime{});
-			SwayChainRuntime &chain = model.swayChains.back();
-			chain.attachNodeIndex = FindSkeletonNodeIndex(model.skeletonNodes, chainSettings.attachBoneName);
-			if (chain.attachNodeIndex < 0) {
-
-				throw std::runtime_error("揺れ物のattachBoneが見つかりません: " + chainSettings.attachBoneName);
-
-			}
-
-			chain.attachTransform =
-			    CreateTransformFromMatrix(CreateBoneWorldMatrix(model, globalNodeTransforms[chain.attachNodeIndex]));
-			chain.attachTransform.scale = {1.0f, 1.0f, 1.0f};
-
-			PhysicsSettings attachPhysics;
-			attachPhysics.bodyType = PhysicsBodyType::Kinematic;
-			attachPhysics.shapeType = chainSettings.shapeType;
-			attachPhysics.size = chainSettings.size;
-			attachPhysics.debugDraw = chainSettings.debugDraw;
-			attachPhysics.disableCollision = true;
-			chain.attachBodyHandle = m_physicsSystem->AddBody(chain.attachTransform, attachPhysics);
-
-			PhysicsSystem::BodyHandle previousBodyHandle = chain.attachBodyHandle;
-			int expectedParentNodeIndex = chain.attachNodeIndex;
-			chain.bones.reserve(chainSettings.bones.size());
-			for (const SwayBoneSettings &boneSettings : chainSettings.bones) {
-
-				SwayBoneRuntime &swayBone = chain.bones.emplace_back();
-				swayBone.nodeIndex = FindSkeletonNodeIndex(model.skeletonNodes, boneSettings.boneName);
-				if (swayBone.nodeIndex < 0) {
-
-					throw std::runtime_error("揺れ物のボーンが見つかりません: " + boneSettings.boneName);
-
-				}
-				if (model.skeletonNodes[swayBone.nodeIndex].parentIndex != expectedParentNodeIndex) {
-
-					throw std::runtime_error("揺れ物のボーンは直接の親子関係の順に並べてください: " +
-					                         boneSettings.boneName);
-
-				}
-				if (configuredSwayNodes[swayBone.nodeIndex]) {
-
-					throw std::runtime_error("揺れ物のボーンが重複して設定されています: " + boneSettings.boneName);
-
-				}
-				configuredSwayNodes[swayBone.nodeIndex] = 1;
-
-				swayBone.bodyTransform =
-				    CreateTransformFromMatrix(CreateBoneWorldMatrix(model, globalNodeTransforms[swayBone.nodeIndex]));
-				swayBone.bodyTransform.scale = {1.0f, 1.0f, 1.0f};
-
-				PhysicsSettings bonePhysics;
-				bonePhysics.bodyType = PhysicsBodyType::Dynamic;
-				bonePhysics.shapeType = chainSettings.shapeType;
-				bonePhysics.size = chainSettings.size;
-				bonePhysics.density = chainSettings.density;
-				bonePhysics.gravityScale = chainSettings.gravityScale;
-				bonePhysics.debugDraw = chainSettings.debugDraw;
-				// Root移動はSway全体をRebaseするため、Sway Boneは離散Collisionで解決する。
-				// Speculative CCDは今回のRebase構成でPhysX Bounds Assertの経路になったため使用しない。
-				bonePhysics.enableSpeculativeCcd = false;
-				bonePhysics.solverPositionIterations = SwaySolverPositionIterationCount;
-				bonePhysics.solverVelocityIterations = SwaySolverVelocityIterationCount;
-				bonePhysics.maximumDepenetrationVelocity = SwayMaximumDepenetrationVelocity;
-				std::uint32_t collisionMask = 0;
-				if (chainSettings.collideWithHeadCollider) {
-
-					collisionMask |= PhysicsCollisionLayerSwayHeadCollider;
-
-				}
-				if (chainSettings.collideWithBodyCollider) {
-
-					collisionMask |= PhysicsCollisionLayerSwayBodyCollider;
-
-				}
-				bonePhysics.disableCollision = collisionMask == 0;
-				if (collisionMask != 0) {
-
-					bonePhysics.collisionLayer = PhysicsCollisionLayerSway;
-					bonePhysics.collisionMask = collisionMask;
-
-				}
-				for (const std::string &ignoredColliderName : boneSettings.ignoredColliderNames) {
-
-					const auto colliderIterator = swayColliderIds.find(ignoredColliderName);
-					if (colliderIterator == swayColliderIds.end()) {
-
-						throw std::runtime_error("除外する揺れ物のコライダーが見つかりません: " + ignoredColliderName);
-
-					}
-
-					bonePhysics.ignoredCollisionIds |= colliderIterator->second;
-
-				}
-				swayBone.physicsBodyHandle = m_physicsSystem->AddBody(swayBone.bodyTransform, bonePhysics);
-				m_physicsSystem->SetBodyDamping(swayBone.physicsBodyHandle, chainSettings.linearDamping,
-				                                chainSettings.angularDamping);
-				swayBone.jointHandle = m_physicsSystem->CreateD6SwayJoint(
-				    previousBodyHandle, swayBone.physicsBodyHandle, chainSettings.driveStiffness,
-				    chainSettings.driveDamping, chainSettings.twistLimit, chainSettings.swingLimit);
-
-				previousBodyHandle = swayBone.physicsBodyHandle;
-				expectedParentNodeIndex = swayBone.nodeIndex;
-
-			}
+			InitializeSwayChain(model, chainSettings, globalNodeTransforms, swayColliderIds, configuredSwayNodes);
 
 		}
-
-		model.swayColliders.reserve(model.swayColliderSettings.size());
-		for (UINT colliderIndex = 0; colliderIndex < static_cast<UINT>(model.swayColliderSettings.size());
-		     ++colliderIndex) {
-
-			const SwayColliderSettings &colliderSettings = model.swayColliderSettings[colliderIndex];
-
-			const int nodeIndex = FindSkeletonNodeIndex(model.skeletonNodes, colliderSettings.boneName);
-			if (nodeIndex < 0) {
-
-				throw std::runtime_error("揺れ物のコライダーのボーンが見つかりません: " + colliderSettings.boneName);
-
-			}
-			SwayColliderRuntime &collider = model.swayColliders.emplace_back();
-			collider.nodeIndex = nodeIndex;
-			collider.localPosition = colliderSettings.localPosition;
-			collider.bodyTransform =
-			    CreateSwayColliderTransform(model, globalNodeTransforms[nodeIndex], collider.localPosition);
-
-			PhysicsSettings colliderPhysics;
-			colliderPhysics.bodyType = PhysicsBodyType::Kinematic;
-			colliderPhysics.shapeType = colliderSettings.shapeType;
-			colliderPhysics.size = colliderSettings.size;
-			colliderPhysics.debugDraw = colliderSettings.debugDraw;
-			// Kinematic Sway Colliderも同じ理由でSpeculative CCDを使用しない。
-			colliderPhysics.enableSpeculativeCcd = false;
-			colliderPhysics.collisionLayer = colliderSettings.group == SwayColliderGroup::Head
-			                                     ? PhysicsCollisionLayerSwayHeadCollider
-			                                     : PhysicsCollisionLayerSwayBodyCollider;
-			colliderPhysics.collisionMask = PhysicsCollisionLayerSway;
-			colliderPhysics.collisionId = swayColliderIds.at(colliderSettings.name);
-			collider.physicsBodyHandle = m_physicsSystem->AddBody(collider.bodyTransform, colliderPhysics);
-
-		}
+		InitializeSwayColliders(model, globalNodeTransforms, swayColliderIds);
 
 	}
 
 }
 
 /// <summary>
-/// Sway Chainsを更新する。
+/// 揺れ物の1つの列を作る。付け先は動かすだけの剛体にし、揺れるBoneを親から順にD6 Jointでつなぐ。
+/// Boneは直接の親子の順で並び、他の列と重ならないことを確かめる。
+/// </summary>
+/// <param name="model">揺れ物を持つModel</param>
+/// <param name="chainSettings">列の設定</param>
+/// <param name="globalNodeTransforms">今の姿勢のNodeの全体Transform</param>
+/// <param name="swayColliderIds">Collider名ごとのビット</param>
+/// <param name="configuredSwayNodes">揺れ物に使ったNodeの印。重複の検出に使い、この列のBoneを書き足す</param>
+void ModelPhysics::InitializeSwayChain(ModelInstance &model, const SwayChainSettings &chainSettings,
+                                       const std::vector<DirectX::XMMATRIX> &globalNodeTransforms,
+                                       const std::unordered_map<std::string, std::uint32_t> &swayColliderIds,
+                                       std::vector<char> &configuredSwayNodes) {
+
+	SwayChainRuntime &chain = model.swayChains.emplace_back();
+	chain.attachNodeIndex = FindSkeletonNodeIndex(model.skeletonNodes, chainSettings.attachBoneName);
+	if (chain.attachNodeIndex < 0) {
+
+		throw std::runtime_error("揺れ物のattachBoneが見つかりません: " + chainSettings.attachBoneName);
+
+	}
+	chain.attachTransform =
+	    CreateTransformFromMatrix(CreateBoneWorldMatrix(model, globalNodeTransforms[chain.attachNodeIndex]));
+	chain.attachTransform.scale = {1.0f, 1.0f, 1.0f};
+	PhysicsSettings attachPhysics;
+	attachPhysics.bodyType = PhysicsBodyType::Kinematic;
+	attachPhysics.shapeType = chainSettings.shapeType;
+	attachPhysics.size = chainSettings.size;
+	attachPhysics.debugDraw = chainSettings.debugDraw;
+	attachPhysics.disableCollision = true;
+	chain.attachBodyHandle = m_physicsSystem->AddBody(chain.attachTransform, attachPhysics);
+
+	PhysicsSystem::BodyHandle previousBodyHandle = chain.attachBodyHandle;
+	int expectedParentNodeIndex = chain.attachNodeIndex;
+	chain.bones.reserve(chainSettings.bones.size());
+	for (const SwayBoneSettings &boneSettings : chainSettings.bones) {
+
+		SwayBoneRuntime &swayBone = chain.bones.emplace_back();
+		swayBone.nodeIndex = FindSkeletonNodeIndex(model.skeletonNodes, boneSettings.boneName);
+		if (swayBone.nodeIndex < 0) {
+
+			throw std::runtime_error("揺れ物のボーンが見つかりません: " + boneSettings.boneName);
+
+		}
+		if (model.skeletonNodes[swayBone.nodeIndex].parentIndex != expectedParentNodeIndex) {
+
+			throw std::runtime_error("揺れ物のボーンは直接の親子関係の順に並べてください: " + boneSettings.boneName);
+
+		}
+		if (configuredSwayNodes[swayBone.nodeIndex]) {
+
+			throw std::runtime_error("揺れ物のボーンが重複して設定されています: " + boneSettings.boneName);
+
+		}
+		configuredSwayNodes[swayBone.nodeIndex] = 1;
+		swayBone.bodyTransform =
+		    CreateTransformFromMatrix(CreateBoneWorldMatrix(model, globalNodeTransforms[swayBone.nodeIndex]));
+		swayBone.bodyTransform.scale = {1.0f, 1.0f, 1.0f};
+		swayBone.physicsBodyHandle =
+		    m_physicsSystem->AddBody(swayBone.bodyTransform, CreateSwayBonePhysics(chainSettings, boneSettings, swayColliderIds));
+		m_physicsSystem->SetBodyDamping(swayBone.physicsBodyHandle, chainSettings.linearDamping, chainSettings.angularDamping);
+		swayBone.jointHandle = m_physicsSystem->CreateD6SwayJoint(previousBodyHandle, swayBone.physicsBodyHandle,
+		                                                          chainSettings.driveStiffness, chainSettings.driveDamping,
+		                                                          chainSettings.twistLimit, chainSettings.swingLimit);
+		previousBodyHandle = swayBone.physicsBodyHandle;
+		expectedParentNodeIndex = swayBone.nodeIndex;
+
+	}
+
+}
+
+/// <summary>
+/// 揺れ物が当たる頭と体のColliderを、動かすだけの剛体として作る。揺れ物のLayerとだけ衝突する。
+/// </summary>
+/// <param name="model">Colliderの設定を持つModel</param>
+/// <param name="globalNodeTransforms">今の姿勢のNodeの全体Transform</param>
+/// <param name="swayColliderIds">Collider名ごとのビット</param>
+void ModelPhysics::InitializeSwayColliders(ModelInstance &model, const std::vector<DirectX::XMMATRIX> &globalNodeTransforms,
+                                           const std::unordered_map<std::string, std::uint32_t> &swayColliderIds) {
+
+	model.swayColliders.reserve(model.swayColliderSettings.size());
+	for (const SwayColliderSettings &colliderSettings : model.swayColliderSettings) {
+
+		const int nodeIndex = FindSkeletonNodeIndex(model.skeletonNodes, colliderSettings.boneName);
+		if (nodeIndex < 0) {
+
+			throw std::runtime_error("揺れ物のコライダーのボーンが見つかりません: " + colliderSettings.boneName);
+
+		}
+		SwayColliderRuntime &collider = model.swayColliders.emplace_back();
+		collider.nodeIndex = nodeIndex;
+		collider.localPosition = colliderSettings.localPosition;
+		collider.bodyTransform = CreateSwayColliderTransform(model, globalNodeTransforms[nodeIndex], collider.localPosition);
+		PhysicsSettings colliderPhysics;
+		colliderPhysics.bodyType = PhysicsBodyType::Kinematic;
+		colliderPhysics.shapeType = colliderSettings.shapeType;
+		colliderPhysics.size = colliderSettings.size;
+		colliderPhysics.debugDraw = colliderSettings.debugDraw;
+		// Kinematic Sway ColliderもSway Boneと同じ理由でSpeculative CCDを使用しない。
+		colliderPhysics.enableSpeculativeCcd = false;
+		colliderPhysics.collisionLayer = colliderSettings.group == SwayColliderGroup::Head
+		                                     ? PhysicsCollisionLayerSwayHeadCollider
+		                                     : PhysicsCollisionLayerSwayBodyCollider;
+		colliderPhysics.collisionMask = PhysicsCollisionLayerSway;
+		colliderPhysics.collisionId = swayColliderIds.at(colliderSettings.name);
+		collider.physicsBodyHandle = m_physicsSystem->AddBody(collider.bodyTransform, colliderPhysics);
+
+	}
+
+}
+
+/// <summary>
+/// 物理の結果を、揺れ物の骨の姿勢へ戻す。
 /// </summary>
 void ModelPhysics::UpdateSwayChains() {
 
@@ -802,7 +881,7 @@ void ModelPhysics::CarrySwayChainWithAttach(SwayChainRuntime &chain, const SwayC
 }
 
 /// <summary>
-/// Sway Kinematic Targetsを更新する。
+/// Animationの姿勢を、揺れ物の根元の目標として物理へ渡す。
 /// </summary>
 void ModelPhysics::UpdateSwayKinematicTargets() {
 

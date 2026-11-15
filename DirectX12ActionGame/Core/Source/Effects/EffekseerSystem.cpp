@@ -369,7 +369,7 @@ struct EffekseerSystem::Implementation {
 };
 
 /// <summary>
-/// Effekseer Systemを初期化する。
+/// 未初期化の状態で作る。描画の準備はInitializeで行う。
 /// </summary>
 EffekseerSystem::EffekseerSystem() : m_implementation(std::make_unique<Implementation>()) {
 

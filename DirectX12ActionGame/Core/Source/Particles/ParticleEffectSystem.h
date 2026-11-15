@@ -66,29 +66,29 @@ enum class ParticleEaseType {
 /// </summary>
 struct ParticleMotionParams {
 
-	// Local Positionを保持する。
+	// 再生位置から見た、動きの基準の位置。
 	DirectX::XMFLOAT3 localPosition = {0.0f, 0.0f, 0.0f};
-	// Control Offsetを保持する。
+	// 曲線で動く時の、途中の制御点のずれ。
 	DirectX::XMFLOAT3 controlOffset = {0.0f, 0.0f, 0.0f};
-	// Directionを保持する。
+	// 動く向き。
 	DirectX::XMFLOAT3 direction = {0.0f, 1.0f, 0.0f};
-	// Radiusを保持する。
+	// Stateを始める時の、基準からの半径（m）。
 	float radius = 1.0f;
-	// Radius Toを保持する。
+	// Stateを終える時の半径（m）。
 	float radiusTo = 1.0f;
-	// Height Fromを保持する。
+	// Stateを始める時の高さ（m）。
 	float heightFrom = 0.0f;
-	// Height Toを保持する。
+	// Stateを終える時の高さ（m）。
 	float heightTo = 0.0f;
-	// Angular Speedを保持する。
+	// 基準の周りを回る速さ（ラジアン/秒）。
 	float angularSpeed = 1.0f;
-	// Noise Strengthを保持する。
+	// 位置へ足す揺らぎの大きさ（m）。
 	float noiseStrength = 0.0f;
-	// Noise Speedを保持する。
+	// 揺らぎが変わる速さ。
 	float noiseSpeed = 1.0f;
-	// Spreadを保持する。
+	// 粒ごとに散らす広がり。
 	float spread = 0.0f;
-	// Staggerを保持する。
+	// 粒の番号ごとに動き出しを遅らせる秒数。
 	float stagger = 0.0f;
 
 };
@@ -98,11 +98,11 @@ struct ParticleMotionParams {
 /// </summary>
 struct ParticleStateTransition {
 
-	// Flag Nameを保持する。
+	// 遷移を起こすFlagの名前。
 	std::string flagName;
-	// Next State Nameを保持する。
+	// 遷移先のStateの名前。
 	std::string nextStateName;
-	// Next State Indexを保持する。
+	// 遷移先のStateの番号。読み込み後に名前から決める。
 	int nextStateIndex = -1;
 
 };
@@ -112,23 +112,23 @@ struct ParticleStateTransition {
 /// </summary>
 struct ParticleEffectState {
 
-	// Nameを保持する。
+	// Stateの名前。
 	std::string name;
-	// Motion Typeを保持する。
+	// 粒の動き方。
 	ParticleMotionType motionType = ParticleMotionType::Stationary;
-	// Ease Typeを保持する。
+	// Stateの中の進み方の緩急。
 	ParticleEaseType easeType = ParticleEaseType::Linear;
-	// Durationを保持する。
+	// Stateの長さ（秒）。
 	float duration = 0.0f;
-	// Loopかどうかを保持する。
+	// 終わったら最初から繰り返すか。
 	bool loop = false;
-	// Next State Nameを保持する。
+	// 終わった後に移るStateの名前。空なら終わる。
 	std::string nextStateName;
-	// Next State Indexを保持する。
+	// 終わった後に移るStateの番号。無ければ-1。
 	int nextStateIndex = -1;
-	// Transitionsを保持する。
+	// Flagで移る遷移。
 	std::vector<ParticleStateTransition> transitions;
-	// Paramsを保持する。
+	// 動きの値。
 	ParticleMotionParams params;
 
 };
@@ -138,15 +138,15 @@ struct ParticleEffectState {
 /// </summary>
 struct ParticleEmitterSettings {
 
-	// Countを保持する。
+	// 粒の数。
 	UINT count = 12;
-	// Phase Spreadかどうかを保持する。
+	// 粒ごとに動きの位相をずらすか。
 	bool phaseSpread = true;
-	// Phase Stepを保持する。
+	// 連続で出す時に、1粒ごとに進める位相。
 	float phaseStep = 2.4f;
-	// Spawn Modeを保持する。
+	// 最初に全部出すか、一定の間隔で出すか。
 	ParticleSpawnMode spawnMode = ParticleSpawnMode::Burst;
-	// Rateを保持する。
+	// 一定の間隔で出す時の、1秒あたりの数。
 	float rate = 8.0f;
 	// 生存時間を保持する。
 	float lifetime = 2.0f;
@@ -158,25 +158,27 @@ struct ParticleEmitterSettings {
 /// </summary>
 struct ParticleRenderSettings {
 
-	// Colorを保持する。
+	// 粒の色（RGBA）。
 	DirectX::XMFLOAT4 color = {1.0f, 1.0f, 1.0f, 1.0f};
-	// Textureを保持する。
+	// 粒のTextureのPack内のPath。
 	std::string texture;
 	// 粒の合成方法を保持する。
 	ParticleBlendMode blend = ParticleBlendMode::Additive;
-	// Head Sizeを保持する。
+	// 尾の合成方法を保持する。設定を省略した場合は本体と同じ方法を使う。
+	ParticleBlendMode trailBlend = ParticleBlendMode::Additive;
+	// 粒の本体の大きさ（m）。
 	float headSize = 0.16f;
-	// Head Brightnessを保持する。
+	// 粒の本体の明るさの倍率。
 	float headBrightness = 7.0f;
-	// Trail Enabledかどうかを保持する。
+	// 粒の尾を描くか。
 	bool trailEnabled = true;
 	// Trail履歴を粒の列ではなく連続した帯として描くかを保持する。
 	bool trailRibbon = false;
-	// Trail Sample Countを保持する。
+	// 尾に使う過去の位置の数。
 	UINT trailSampleCount = ParticleEffectTrailSampleCount;
-	// Trail Sizeを保持する。
+	// 尾の太さ（m）。
 	float trailSize = 0.11f;
-	// Trail Brightnessを保持する。
+	// 尾の明るさの倍率。
 	float trailBrightness = 3.5f;
 
 };
@@ -186,17 +188,17 @@ struct ParticleRenderSettings {
 /// </summary>
 struct ParticleEffectDefinition {
 
-	// Nameを保持する。
+	// 効果の名前。
 	std::string name;
-	// Loopかどうかを保持する。
+	// 終わったら最初から繰り返すか。
 	bool loop = false;
-	// Positionを保持する。
+	// 再生位置からのずれ。
 	DirectX::XMFLOAT3 position = {0.0f, 0.0f, 0.0f};
-	// Emitterを保持する。
+	// 粒の数と出し方。
 	ParticleEmitterSettings emitter;
-	// Renderを保持する。
+	// 粒の見た目。
 	ParticleRenderSettings render;
-	// Statesを保持する。
+	// 粒の動きの段階。最初の物から始める。
 	std::vector<ParticleEffectState> states;
 
 };
@@ -206,23 +208,23 @@ struct ParticleEffectDefinition {
 /// </summary>
 struct ParticleUnit {
 
-	// Indexを保持する。
+	// 効果の中での粒の番号。
 	UINT index = 0;
-	// Aliveかどうかを保持する。
+	// まだ寿命が残っているか。
 	bool alive = true;
-	// Ageを保持する。
+	// 粒が出てからの秒数。
 	float age = 0.0f;
-	// Positionを保持する。
+	// 粒のWorldの位置。
 	DirectX::XMFLOAT3 position = {0.0f, 0.0f, 0.0f};
-	// State Start Positionを保持する。
+	// 今のStateを始めた時の位置。
 	DirectX::XMFLOAT3 stateStartPosition = {0.0f, 0.0f, 0.0f};
-	// Scatter Directionを保持する。
+	// 粒ごとに散らす向き。
 	DirectX::XMFLOAT3 scatterDirection = {0.0f, 1.0f, 0.0f};
-	// Base Colorを保持する。
+	// 粒ごとの色（RGBA）。
 	DirectX::XMFLOAT4 baseColor = {1.0f, 1.0f, 1.0f, 1.0f};
-	// Trail Positionsを保持する。
+	// 尾に使う過去の位置。新しい順。
 	std::array<DirectX::XMFLOAT3, ParticleEffectTrailSampleCount> trailPositions{};
-	// Phaseを保持する。
+	// 粒ごとの位相。散らす向きや揺らぎを粒ごとに変える。
 	float phase = 0.0f;
 
 };
@@ -232,25 +234,25 @@ struct ParticleUnit {
 /// </summary>
 struct ParticleEffectInstance {
 
-	// Handleを保持する。
+	// C APIへ返したHandle。
 	int handle = -1;
-	// Definitionを保持する。
+	// 再生している効果の定義を借りて保持する。ParticleEffectManagerが所有する。
 	const ParticleEffectDefinition *definition = nullptr;
-	// Current State Indexを保持する。
+	// 今のStateの番号。
 	int currentStateIndex = 0;
-	// State Timeを保持する。
+	// 今のStateに入ってからの秒数。
 	float stateTime = 0.0f;
-	// Effect Timeを保持する。
+	// 再生を始めてからの秒数。
 	float effectTime = 0.0f;
-	// Trail Timerを保持する。
+	// 次に尾の位置を記録するまでの時計。
 	float trailTimer = 0.0f;
-	// Spawn Timerを保持する。
+	// 次に粒を出すまでの時計。
 	float spawnTimer = 0.0f;
-	// Spawn Counterを保持する。
+	// 今までに出した粒の数。
 	UINT spawnCounter = 0;
-	// Activeかどうかを保持する。
+	// 再生中か。
 	bool active = false;
-	// Positionを保持する。
+	// 再生しているWorldの位置。
 	DirectX::XMFLOAT3 position = {0.0f, 0.0f, 0.0f};
 	// Instance位置からの広がりと粒の大きさへ掛ける倍率を保持する。
 	float scale = 1.0f;
@@ -258,11 +260,11 @@ struct ParticleEffectInstance {
 	DirectX::XMFLOAT4 rotation = {0.0f, 0.0f, 0.0f, 1.0f};
 	// Instance単位の時間倍率(0で停止、1で通常速度)を保持する。
 	float timeScale = 1.0f;
-	// State Start Noise Strengthを保持する。
+	// 今のStateを始めた時の揺らぎの大きさ。
 	float stateStartNoiseStrength = 0.0f;
-	// Flagsかどうかを保持する。
+	// Gameから立てた名前付きの合図。立っている間だけ進む状態の切り替えに使う。
 	std::unordered_map<std::string, bool> flags;
-	// Particlesを保持する。
+	// 今出ている粒。
 	std::vector<ParticleUnit> particles;
 
 };
@@ -272,29 +274,33 @@ struct ParticleEffectInstance {
 /// </summary>
 struct ParticleDrawData {
 
-	// Positionを保持する。
+	// 粒のWorldの位置。
 	DirectX::XMFLOAT3 position = {0.0f, 0.0f, 0.0f};
-	// Base Colorを保持する。
+	// 粒の色（RGBA）。消える時の薄れも含む。
 	DirectX::XMFLOAT4 baseColor = {1.0f, 1.0f, 1.0f, 1.0f};
-	// Textureを保持する。
+	// 粒のTextureのPack内のPath。
 	std::string texture;
 	// 粒の合成方法を保持する。
 	ParticleBlendMode blend = ParticleBlendMode::Additive;
-	// Trail Positionsを保持する。
+	// 尾の合成方法を保持する。設定を省略した場合は本体と同じ方法を使う。
+	ParticleBlendMode trailBlend = ParticleBlendMode::Additive;
+	// 尾に使う過去の位置。新しい順。
 	std::array<DirectX::XMFLOAT3, ParticleEffectTrailSampleCount> trailPositions{};
-	// Head Sizeを保持する。
+	// 粒の本体の大きさ（m）。
 	float headSize = 0.16f;
-	// Head Brightnessを保持する。
+	// 粒の本体の明るさの倍率。
 	float headBrightness = 7.0f;
-	// Trail Enabledかどうかを保持する。
+	// 寿命と終了フェードで消えていく割合（1で不透明、0で消える）を保持する。
+	float opacity = 1.0f;
+	// 粒の尾を描くか。
 	bool trailEnabled = true;
 	// Trail履歴を連続した帯として描くかを保持する。
 	bool trailRibbon = false;
-	// Trail Sample Countを保持する。
+	// 尾に使う過去の位置の数。
 	UINT trailSampleCount = ParticleEffectTrailSampleCount;
-	// Trail Sizeを保持する。
+	// 尾の太さ（m）。
 	float trailSize = 0.11f;
-	// Trail Brightnessを保持する。
+	// 尾の明るさの倍率。
 	float trailBrightness = 3.5f;
 
 };
@@ -305,7 +311,7 @@ struct ParticleDrawData {
 class ParticleEffectManager {
 public:
 	/// <summary>
-	/// Definition Assetを読み込む。
+	/// 粒の定義のJSONを読み、状態ごとの設定へ変換する。
 	/// </summary>
 	/// <param name="effectAssetPath">Particle Effect AssetのPath</param>
 	/// <returns>読み込んだDefinition Assetを返す。</returns>
@@ -330,7 +336,7 @@ public:
 	/// <param name="handle">操作対象ResourceのHandle</param>
 	void Stop(int handle);
 	/// <summary>
-	/// Positionを設定する。
+	/// 再生中の粒の発生位置を動かす。
 	/// </summary>
 	/// <param name="handle">操作対象ResourceのHandle</param>
 	/// <param name="position">対象のPosition</param>
@@ -354,7 +360,7 @@ public:
 	/// <param name="timeScale">時間倍率（0で停止）</param>
 	void SetTimeScale(int handle, float timeScale);
 	/// <summary>
-	/// Flagを設定する。
+	/// 名前付きの合図を立てる・下ろす。合図を待つ状態の切り替えに使う。
 	/// </summary>
 	/// <param name="handle">操作対象ResourceのHandle</param>
 	/// <param name="flagName">Particle State Machineへ渡すFlag名</param>
@@ -372,18 +378,24 @@ public:
 	/// <param name="deltaSeconds">前Frameからの経過秒数</param>
 	void Update(float deltaSeconds);
 	/// <summary>
-	/// Draw Particlesを取得する。
+	/// 今のFrameに描く粒の一覧を返す。
 	/// </summary>
 	/// <returns>取得したDraw Particlesを返す。</returns>
 	const std::vector<ParticleDrawData> &GetDrawParticles() const;
 
 private:
 	/// <summary>
-	/// Definition Fileを読み込む。
+	/// Effectの定義FileをPackから読む。
 	/// </summary>
-	/// <param name="filePath">対象FileのPath</param>
-	/// <returns>読み込んだDefinition Fileを返す。</returns>
+	/// <param name="filePath">Pack内の定義FileのPath</param>
+	/// <returns>読み込んだ定義。State間の参照はまだ解決していない</returns>
 	ParticleEffectDefinition LoadDefinitionFile(const std::filesystem::path &filePath) const;
+	/// <summary>
+	/// 1つのStateの名前・動き・Ease・時間・次のState・動きの値・遷移を読む。
+	/// </summary>
+	/// <param name="json">1つのStateの設定</param>
+	/// <returns>読み込んだState</returns>
+	ParticleEffectState ReadState(const nlohmann::json &json) const;
 	/// <summary>
 	/// Motion Typeを文字列またはJSON値から解析する。
 	/// </summary>
@@ -405,7 +417,7 @@ private:
 	/// Stateへ遷移し、必要なRuntime状態を設定する。
 	/// </summary>
 	/// <param name="instance">更新または描画対象のRuntime Instance</param>
-	/// <param name="stateIndex">stateの0始まりIndex</param>
+	/// <param name="stateIndex">定義の中の状態の番号</param>
 	void EnterState(ParticleEffectInstance &instance, int stateIndex);
 	/// <summary>
 	/// Effect定義からParticleの初期位置、速度、寿命、色などを生成する。
@@ -414,30 +426,30 @@ private:
 	/// <param name="particle">更新対象Particle Instance</param>
 	void SpawnParticle(ParticleEffectInstance &instance, ParticleUnit &particle) const;
 	/// <summary>
-	/// Spawnを更新する。
+	/// 発生の間隔に従って、新しい粒を出す。
 	/// </summary>
 	/// <param name="instance">更新または描画対象のRuntime Instance</param>
 	/// <param name="deltaSeconds">前Frameからの経過秒数</param>
 	void UpdateSpawn(ParticleEffectInstance &instance, float deltaSeconds) const;
 	/// <summary>
-	/// Instanceを更新する。
+	/// 1つの再生の状態を進め、時間か合図で次の状態へ移す。
 	/// </summary>
 	/// <param name="instance">更新または描画対象のRuntime Instance</param>
 	/// <param name="deltaSeconds">前Frameからの経過秒数</param>
 	void UpdateInstance(ParticleEffectInstance &instance, float deltaSeconds);
 	/// <summary>
-	/// Instance Particlesを更新する。
+	/// 1つの再生の粒を動かし、寿命の尽きた粒を消す。
 	/// </summary>
 	/// <param name="instance">更新または描画対象のRuntime Instance</param>
 	/// <param name="deltaSeconds">前Frameからの経過秒数</param>
 	void UpdateInstanceParticles(ParticleEffectInstance &instance, float deltaSeconds);
 	/// <summary>
-	/// Trailを更新する。
+	/// 粒の尾に、今の位置を記録する。
 	/// </summary>
 	/// <param name="instance">更新または描画対象のRuntime Instance</param>
 	void UpdateTrail(ParticleEffectInstance &instance);
 	/// <summary>
-	/// Draw Particlesを追加する。
+	/// 1つの再生の粒を、描く一覧へ加える。
 	/// </summary>
 	/// <param name="instance">更新または描画対象のRuntime Instance</param>
 	void AppendDrawParticles(const ParticleEffectInstance &instance);
@@ -460,15 +472,15 @@ private:
 
 	// Runtime中に別Effectを追加Loadしても、再生中Instanceが持つDefinition Pointerを無効化しない。
 	std::deque<ParticleEffectDefinition> m_definitions;
-	// Definition Indicesを保持する。
+	// 効果の名前から、読み込んだ定義の番号を引く表。
 	std::unordered_map<std::string, size_t> m_definitionIndices;
-	// Definition Asset Namesを保持する。
+	// 効果の名前から、定義FileのPack内のPathを引く表。
 	std::unordered_map<std::string, std::string> m_definitionAssetNames;
-	// Instancesを保持する。
+	// 再生中の効果。
 	std::vector<ParticleEffectInstance> m_instances;
-	// Draw Particlesを保持する。
+	// 今のFrameに描く粒。毎Frame作り直す。
 	std::vector<ParticleDrawData> m_drawParticles;
-	// Next Handleを保持する。
+	// 次に再生する効果へ渡すHandle。
 	int m_nextHandle = 1;
 
 };

@@ -110,7 +110,7 @@ public sealed class Decal : IDisposable {
 
         ArgumentValidation.NotDisposed(_disposed, this);
         Transform.Validate();
-        // 投影箱の各辺は0.001m以上にする。NaNの判定は従来どおり通過させる。
+        // 投影箱の各辺は0.001m以上にする。NaNは後段の入力検証へ渡す。
         SettingsValidation.Require(Transform.Scale.All(value => !(value < 0.001f)), "decal.scale", "各辺は0.001m以上にしてください。");
         SettingsValidation.Number(Opacity, "decal.opacity", 0.0f, 1.0f);
         SettingsValidation.Number(NormalThreshold, "decal.normalThreshold", 0.0f, 1.0f, inclusiveMaximum: false);

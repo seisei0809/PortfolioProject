@@ -2,13 +2,13 @@
 
 #include "InputManager.h"
 
-// Current Keysかどうかを保持する。
+// 今のFrameで押されているKey。仮想Key Codeの番号順。
 std::array<bool, 256> InputManager::s_currentKeys{};
 // Client座標へ変換したマウス位置を保持する。
 DirectX::XMFLOAT2 InputManager::s_mousePosition{-1, -1};
-// Previous Keysかどうかを保持する。
+// 前のFrameで押されていたKey。押した瞬間と離した瞬間の判定に使う。
 std::array<bool, 256> InputManager::s_previousKeys{};
-// Mouse Deltaを保持する。
+// 前のFrameからのマウスの移動量（pixel）。
 DirectX::XMFLOAT2 InputManager::s_mouseDelta{};
 // Message Pump中に届いた相対Mouse移動量を保持する。
 DirectX::XMFLOAT2 InputManager::s_pendingMouseDelta{};
@@ -297,7 +297,7 @@ void InputManager::HandleRawInput(LPARAM lparam) {
 }
 
 /// <summary>
-/// Mouse Deltaを取得する。
+/// 前のFrameからのMouseの移動量を返す。
 /// </summary>
 /// <returns>現在状態から求めたベクトル値を返す。</returns>
 DirectX::XMFLOAT2 InputManager::GetMouseDelta() {
@@ -447,8 +447,91 @@ void InputManager::ConfirmRumbleStopped() {
 
 }
 
+namespace {
+
+/// <summary>
+/// SDLのGamepadの種類から、ボタンの刻印の配置を決める。
+/// </summary>
+/// <param name="type">SDLのGamepadの種類</param>
+/// <returns>刻印の配置</returns>
+CoreGamepadLayout ToGamepadLayout(SDL_GamepadType type) {
+
+	switch (type) {
+
+	case SDL_GAMEPAD_TYPE_XBOX360:
+	case SDL_GAMEPAD_TYPE_XBOXONE:
+		return CoreGamepadLayout_Xbox;
+	case SDL_GAMEPAD_TYPE_PS3:
+	case SDL_GAMEPAD_TYPE_PS4:
+	case SDL_GAMEPAD_TYPE_PS5:
+		return CoreGamepadLayout_PlayStation;
+	case SDL_GAMEPAD_TYPE_NINTENDO_SWITCH_PRO:
+	case SDL_GAMEPAD_TYPE_NINTENDO_SWITCH_JOYCON_LEFT:
+	case SDL_GAMEPAD_TYPE_NINTENDO_SWITCH_JOYCON_RIGHT:
+	case SDL_GAMEPAD_TYPE_NINTENDO_SWITCH_JOYCON_PAIR:
+		return CoreGamepadLayout_Nintendo;
+	default:
+		return CoreGamepadLayout_Generic;
+
+	}
+
+}
+
+/// <summary>
+/// 抜き差しの後も同じ個体と分かる識別子を作る。製造番号があれば機種と番号、無ければ接続先のPath、どちらも無ければ今回の接続の番号を使う。
+/// 型のGUIDは同型機で共通なので、個体識別の代わりには使わない。
+/// </summary>
+/// <param name="gamepad">開いたGamepad</param>
+/// <param name="joystickId">今回の接続の番号</param>
+/// <returns>個体の識別子</returns>
+std::string GetGamepadIdentity(SDL_Gamepad *gamepad, SDL_JoystickID joystickId) {
+
+	const char *serial = SDL_GetGamepadSerial(gamepad);
+	if (serial != nullptr && serial[0] != '\0') {
+
+		return "serial:" + std::to_string(SDL_GetGamepadVendor(gamepad)) + ":" +
+		       std::to_string(SDL_GetGamepadProduct(gamepad)) + ":" + serial;
+
+	}
+	const char *path = SDL_GetGamepadPath(gamepad);
+	if (path != nullptr && path[0] != '\0') {
+
+		return std::string("path:") + path;
+
+	}
+	return "session:" + std::to_string(joystickId);
+
+}
+
+/// <summary>
+/// 開いたGamepadの識別子・名前・刻印の配置を、C APIへ渡す情報にする。
+/// </summary>
+/// <param name="gamepad">開いたGamepad</param>
+/// <param name="joystickId">今回の接続の番号</param>
+/// <returns>接続中のGamepadの情報</returns>
+CoreGamepadInfo CreateGamepadInfo(SDL_Gamepad *gamepad, SDL_JoystickID joystickId) {
+
+	CoreGamepadInfo info{};
+	info.connected = 1;
+	const std::string identity = GetGamepadIdentity(gamepad, joystickId);
+	if (identity.size() >= sizeof(info.identity)) {
+
+		throw std::runtime_error("コントローラーの識別子が対応するUTF-8容量を超えています。");
+
+	}
+	SDL_utf8strlcpy(info.identity, identity.c_str(), sizeof(info.identity));
+	const char *name = SDL_GetGamepadName(gamepad);
+	SDL_utf8strlcpy(info.name, name != nullptr ? name : "Gamepad", sizeof(info.name));
+	info.layout = ToGamepadLayout(SDL_GetGamepadType(gamepad));
+	return info;
+
+}
+
+} // namespace
+
 /// <summary>
 /// SDLのGamepad状態を更新し、抜かれたGamepadを閉じて新しく繋がれたGamepadを空きSlotへ割り当てる。
+/// 既にSlotへ割り当て済みのGamepadは同じSlotのまま使う。
 /// </summary>
 void InputManager::RefreshGamepadSlots() {
 
@@ -457,11 +540,9 @@ void InputManager::RefreshGamepadSlots() {
 		return;
 
 	}
-
 	// Event生成を止めているため、接続検出と状態更新はSDL_UpdateGamepadsで明示的に進める。
 	SDL_UpdateGamepads();
 	ConfirmRumbleStopped();
-
 	for (SDL_Gamepad *&gamepad : s_openedGamepads) {
 
 		if (gamepad != nullptr && !SDL_GamepadConnected(gamepad)) {
@@ -475,29 +556,23 @@ void InputManager::RefreshGamepadSlots() {
 	}
 
 	int connectedCount = 0;
-	SDL_JoystickID *connectedIds = SDL_GetGamepads(&connectedCount);
+	const std::unique_ptr<SDL_JoystickID, void (*)(void *)> connectedIds(SDL_GetGamepads(&connectedCount), SDL_free);
 	if (connectedIds == nullptr) {
 
 		return;
 
 	}
-
-	// 既にSlotへ割り当て済みのGamepadは同じSlotのまま使い、未割り当ての物だけ空きSlotへ入れる。
 	for (int connectedIndex = 0; connectedIndex < connectedCount; ++connectedIndex) {
 
-		const SDL_JoystickID joystickId = connectedIds[connectedIndex];
-		const bool alreadyOpened =
-		    std::any_of(s_openedGamepads.begin(), s_openedGamepads.end(), [joystickId](SDL_Gamepad *gamepad) {
-
-			    return gamepad != nullptr && SDL_GetGamepadID(gamepad) == joystickId;
-
-		    });
+		const SDL_JoystickID joystickId = connectedIds.get()[connectedIndex];
+		const bool alreadyOpened = std::any_of(s_openedGamepads.begin(), s_openedGamepads.end(), [joystickId](SDL_Gamepad *gamepad) {
+			return gamepad != nullptr && SDL_GetGamepadID(gamepad) == joystickId;
+		});
 		if (alreadyOpened) {
 
 			continue;
 
 		}
-
 		const auto freeSlot = std::find(s_openedGamepads.begin(), s_openedGamepads.end(), nullptr);
 		if (freeSlot == s_openedGamepads.end()) {
 
@@ -508,54 +583,9 @@ void InputManager::RefreshGamepadSlots() {
 		const auto slot = static_cast<size_t>(std::distance(s_openedGamepads.begin(), freeSlot));
 		s_gamepads[slot] = {};
 		s_gamepadArmed[slot] = false;
-		s_gamepadInfos[slot] = {};
-		if (*freeSlot != nullptr) {
-
-			CoreGamepadInfo &info = s_gamepadInfos[slot];
-			info.connected = 1;
-			// 型のGUIDは同型機で共通なので、個体識別の代わりには使わない。
-			const char *serial = SDL_GetGamepadSerial(*freeSlot);
-			const char *path = SDL_GetGamepadPath(*freeSlot);
-			const std::string identity = serial != nullptr && serial[0] != '\0'
-			                                 ? "serial:" + std::to_string(SDL_GetGamepadVendor(*freeSlot)) + ":" +
-			                                       std::to_string(SDL_GetGamepadProduct(*freeSlot)) + ":" + serial
-			                             : path != nullptr && path[0] != '\0' ? std::string("path:") + path
-			                                                                  : "session:" + std::to_string(joystickId);
-			if (identity.size() >= sizeof(info.identity)) {
-
-				throw std::runtime_error("コントローラーの識別子が対応するUTF-8容量を超えています。");
-
-			}
-			SDL_utf8strlcpy(info.identity, identity.c_str(), sizeof(info.identity));
-			const char *name = SDL_GetGamepadName(*freeSlot);
-			SDL_utf8strlcpy(info.name, name != nullptr ? name : "Gamepad", sizeof(info.name));
-			switch (SDL_GetGamepadType(*freeSlot)) {
-
-			case SDL_GAMEPAD_TYPE_XBOX360:
-			case SDL_GAMEPAD_TYPE_XBOXONE:
-				info.layout = CoreGamepadLayout_Xbox;
-				break;
-			case SDL_GAMEPAD_TYPE_PS3:
-			case SDL_GAMEPAD_TYPE_PS4:
-			case SDL_GAMEPAD_TYPE_PS5:
-				info.layout = CoreGamepadLayout_PlayStation;
-				break;
-			case SDL_GAMEPAD_TYPE_NINTENDO_SWITCH_PRO:
-			case SDL_GAMEPAD_TYPE_NINTENDO_SWITCH_JOYCON_LEFT:
-			case SDL_GAMEPAD_TYPE_NINTENDO_SWITCH_JOYCON_RIGHT:
-			case SDL_GAMEPAD_TYPE_NINTENDO_SWITCH_JOYCON_PAIR:
-				info.layout = CoreGamepadLayout_Nintendo;
-				break;
-			default:
-				info.layout = CoreGamepadLayout_Generic;
-				break;
-
-			}
-
-		}
+		s_gamepadInfos[slot] = *freeSlot != nullptr ? CreateGamepadInfo(*freeSlot, joystickId) : CoreGamepadInfo{};
 
 	}
-	SDL_free(connectedIds);
 
 }
 

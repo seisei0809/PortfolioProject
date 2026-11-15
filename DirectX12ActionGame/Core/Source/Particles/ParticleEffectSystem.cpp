@@ -7,47 +7,80 @@
 
 namespace {
 
-// Scatter Yaw Multiplierを保持する。
+// 位相から、散らす向きの水平の角度を作る倍率。
 constexpr float ScatterYawMultiplier = 3.0f;
-// Scatter Pitch Multiplierを保持する。
+// 位相から、散らす向きの上下の角度を作る倍率。
 constexpr float ScatterPitchMultiplier = 2.0f;
-// Noise XTime Scaleを保持する。
+// 揺らぎのX成分が時間で変わる速さの倍率。
 constexpr float NoiseXTimeScale = 1.7f;
-// Noise YTime Scaleを保持する。
+// 揺らぎのY成分が時間で変わる速さの倍率。
 constexpr float NoiseYTimeScale = 2.3f;
-// Noise ZTime Scaleを保持する。
+// 揺らぎのZ成分が時間で変わる速さの倍率。
 constexpr float NoiseZTimeScale = 1.3f;
-// Noise XPhase Scaleを保持する。
+// 揺らぎのX成分を粒ごとにずらす倍率。
 constexpr float NoiseXPhaseScale = 3.0f;
-// Noise YPhase Scaleを保持する。
+// 揺らぎのY成分を粒ごとにずらす倍率。
 constexpr float NoiseYPhaseScale = 5.0f;
-// Noise ZPhase Scaleを保持する。
+// 揺らぎのZ成分を粒ごとにずらす倍率。
 constexpr float NoiseZPhaseScale = 7.0f;
-// State Transition Blend Secondsを保持する。
+// 長さの無いStateへ移る時に、位置をなじませる秒数。
 constexpr float StateTransitionBlendSeconds = 0.2f;
-// Sphere Vertical Angle Scaleを保持する。
+// 球の上を回る動きで、上下の揺れを回転より遅くする倍率。
 constexpr float SphereVerticalAngleScale = 0.7f;
-// Sphere Vertical Radius Scaleを保持する。
+// 球の上を回る動きで、上下の揺れの大きさを半径に対して決める倍率。
 constexpr float SphereVerticalRadiusScale = 0.5f;
-// Ease Out Back Overshootを保持する。
+// 行き過ぎて戻るEaseの、行き過ぎる量。
 constexpr float EaseOutBackOvershoot = 1.7f;
-// Direction Length Epsilonを保持する。
+// これより短い向きは長さ0とみなす。
 constexpr float DirectionLengthEpsilon = 0.0001f;
-// Direction Parallel Thresholdを保持する。
+// 回る軸がほぼ真上と平行とみなす内積の値。基準の向きを変える判定に使う。
 constexpr float DirectionParallelThreshold = 0.99f;
-// Ping Pong Period Scaleを保持する。
+// 往復の動きの1周期が、片道の長さの何倍か。
 constexpr float PingPongPeriodScale = 2.0f;
+
+/// <summary>
+/// 合成方法を読み取り、省略された項目には呼び出し元の既定値を使う。
+/// </summary>
+/// <param name="render">描画設定</param>
+/// <param name="key">合成方法の設定キー</param>
+/// <param name="fallback">省略時の合成方法</param>
+/// <param name="effectName">エラーへ表示するエフェクト名</param>
+/// <returns>読み取った合成方法を返す。</returns>
+ParticleBlendMode ReadBlendMode(const nlohmann::json &render, const char *key, ParticleBlendMode fallback,
+                                const std::string &effectName) {
+
+	std::string text;
+	if (!JsonHelpers::TryReadString(render, key, text)) {
+
+		return fallback;
+
+	}
+	const std::string name = JsonHelpers::ToLowerString(text);
+	if (name == "additive") {
+
+		return ParticleBlendMode::Additive;
+
+	}
+	if (name == "alpha") {
+
+		return ParticleBlendMode::Alpha;
+
+	}
+	throw std::runtime_error("パーティクルのrender." + std::string(key) + "の値'" + text +
+	                         "'は使えません。additiveまたはalphaを指定してください。エフェクト: " + effectName);
+
+}
 
 /// <summary>
 /// OrbitBasisで受け渡すDataをまとめる構造体。
 /// </summary>
 struct OrbitBasis {
 
-	// axisを保持する。
+	// 回る軸（長さ1）。
 	DirectX::XMFLOAT3 axis = {0.0f, 1.0f, 0.0f};
-	// rightを保持する。
+	// 回る面の1つ目の向き（長さ1）。
 	DirectX::XMFLOAT3 right = {1.0f, 0.0f, 0.0f};
-	// forwardを保持する。
+	// 回る面の2つ目の向き（長さ1）。
 	DirectX::XMFLOAT3 forward = {0.0f, 0.0f, 1.0f};
 
 };
@@ -260,10 +293,108 @@ DirectX::XMFLOAT3 EvaluateNoiseOffset(float time, float phase) {
 
 }
 
+/// <summary>
+/// 粒の数・出し方・寿命を読む。粒の数は1からInstanceの上限までに収める。
+/// </summary>
+/// <param name="json">emitterの設定</param>
+/// <param name="emitter">書き込む先。省略された項目は既定値のまま残す</param>
+void ReadEmitterSettings(const nlohmann::json &json, ParticleEmitterSettings &emitter) {
+
+	JsonHelpers::TryReadUnsignedInt(json, "count", emitter.count);
+	JsonHelpers::TryReadBool(json, "phaseSpread", emitter.phaseSpread);
+	JsonHelpers::TryReadFloat(json, "phaseStep", emitter.phaseStep);
+	emitter.count = std::clamp<UINT>(emitter.count, 1, ParticleEffectMaxParticlesPerInstance);
+
+	std::string spawnModeText;
+	if (JsonHelpers::TryReadString(json, "spawnMode", spawnModeText) &&
+	    JsonHelpers::ToLowerString(spawnModeText) == "rate") {
+
+		emitter.spawnMode = ParticleSpawnMode::Rate;
+
+	}
+	JsonHelpers::TryReadFloat(json, "rate", emitter.rate);
+	JsonHelpers::TryReadFloat(json, "lifetime", emitter.lifetime);
+
+}
+
+/// <summary>
+/// 色・Texture・合成と、本体と尾の大きさ・明るさを読む。尾の合成を省略した場合は本体と同じにする。
+/// </summary>
+/// <param name="json">renderの設定</param>
+/// <param name="render">書き込む先。省略された項目は既定値のまま残す</param>
+/// <param name="effectName">エラーへ表示するエフェクト名</param>
+void ReadRenderSettings(const nlohmann::json &json, ParticleRenderSettings &render, const std::string &effectName) {
+
+	JsonHelpers::TryReadFloat4(json, "color", render.color);
+	JsonHelpers::TryReadString(json, "texture", render.texture);
+	render.blend = ReadBlendMode(json, "blend", render.blend, effectName);
+	render.trailBlend = ReadBlendMode(json, "trailBlend", render.blend, effectName);
+	JsonHelpers::TryReadFloat(json, "headSize", render.headSize);
+	JsonHelpers::TryReadFloat(json, "headBrightness", render.headBrightness);
+	JsonHelpers::TryReadBool(json, "trailEnabled", render.trailEnabled);
+	JsonHelpers::TryReadBool(json, "trailRibbon", render.trailRibbon);
+	JsonHelpers::TryReadUnsignedInt(json, "trailSampleCount", render.trailSampleCount);
+	render.trailSampleCount = std::min(render.trailSampleCount, ParticleEffectTrailSampleCount);
+	JsonHelpers::TryReadFloat(json, "trailSize", render.trailSize);
+	JsonHelpers::TryReadFloat(json, "trailBrightness", render.trailBrightness);
+
+}
+
+/// <summary>
+/// Stateの動きの値（位置・方向・半径・高さ・回転・揺らぎ）を読む。
+/// </summary>
+/// <param name="json">1つのStateの設定</param>
+/// <param name="params">書き込む先。省略された項目は既定値のまま残す</param>
+void ReadMotionParams(const nlohmann::json &json, ParticleMotionParams &params) {
+
+	JsonHelpers::TryReadFloat3(json, "localPosition", params.localPosition);
+	JsonHelpers::TryReadFloat3(json, "controlOffset", params.controlOffset);
+	JsonHelpers::TryReadFloat3(json, "direction", params.direction);
+	JsonHelpers::TryReadFloat(json, "radius", params.radius);
+	JsonHelpers::TryReadFloat(json, "radiusTo", params.radiusTo);
+	JsonHelpers::TryReadFloat(json, "heightFrom", params.heightFrom);
+	JsonHelpers::TryReadFloat(json, "heightTo", params.heightTo);
+	JsonHelpers::TryReadFloat(json, "angularSpeed", params.angularSpeed);
+	JsonHelpers::TryReadFloat(json, "noiseStrength", params.noiseStrength);
+	JsonHelpers::TryReadFloat(json, "noiseSpeed", params.noiseSpeed);
+	JsonHelpers::TryReadFloat(json, "spread", params.spread);
+	JsonHelpers::TryReadFloat(json, "stagger", params.stagger);
+
+}
+
+/// <summary>
+/// Flagで次のStateへ移る遷移を読む。Objectでない要素は無視する。
+/// </summary>
+/// <param name="json">1つのStateの設定</param>
+/// <param name="transitions">追加する先</param>
+void ReadStateTransitions(const nlohmann::json &json, std::vector<ParticleStateTransition> &transitions) {
+
+	const auto transitionsIterator = json.find("transitions");
+	if (transitionsIterator == json.end() || !transitionsIterator->is_array()) {
+
+		return;
+
+	}
+	for (const nlohmann::json &transitionJson : *transitionsIterator) {
+
+		if (!transitionJson.is_object()) {
+
+			continue;
+
+		}
+		ParticleStateTransition transition;
+		JsonHelpers::TryReadString(transitionJson, "flag", transition.flagName);
+		JsonHelpers::TryReadString(transitionJson, "next", transition.nextStateName);
+		transitions.push_back(transition);
+
+	}
+
+}
+
 } // namespace
 
 /// <summary>
-/// Definition Assetを読み込む。
+/// 粒の定義のJSONを読み、状態ごとの設定へ変換する。
 /// </summary>
 /// <param name="effectAssetPath">Particle Effect AssetのPath</param>
 /// <returns>読み込んだDefinition Assetを返す。</returns>
@@ -482,7 +613,7 @@ void ParticleEffectManager::SetTimeScale(int handle, float timeScale) {
 }
 
 /// <summary>
-/// Positionを設定する。
+/// 再生中の粒の発生位置を動かす。
 /// </summary>
 /// <param name="handle">操作対象ResourceのHandle</param>
 /// <param name="position">対象のPosition</param>
@@ -503,7 +634,7 @@ void ParticleEffectManager::SetPosition(int handle, const DirectX::XMFLOAT3 &pos
 }
 
 /// <summary>
-/// Flagを設定する。
+/// 名前付きの合図を立てる・下ろす。合図を待つ状態の切り替えに使う。
 /// </summary>
 /// <param name="handle">操作対象ResourceのHandle</param>
 /// <param name="flagName">Particle State Machineへ渡すFlag名</param>
@@ -573,7 +704,7 @@ void ParticleEffectManager::Update(float deltaSeconds) {
 }
 
 /// <summary>
-/// Draw Particlesを取得する。
+/// 今のFrameに描く粒の一覧を返す。
 /// </summary>
 /// <returns>取得したDraw Particlesを返す。</returns>
 const std::vector<ParticleDrawData> &ParticleEffectManager::GetDrawParticles() const {
@@ -583,10 +714,10 @@ const std::vector<ParticleDrawData> &ParticleEffectManager::GetDrawParticles() c
 }
 
 /// <summary>
-/// Definition Fileを読み込む。
+/// Effectの定義FileをPackから読む。名前を省略した場合はFile名を使う。statesが無ければStateの無い定義を返す。
 /// </summary>
-/// <param name="filePath">対象FileのPath</param>
-/// <returns>読み込んだDefinition Fileを返す。</returns>
+/// <param name="filePath">Pack内の定義FileのPath</param>
+/// <returns>読み込んだ定義。State間の参照はまだ解決していない</returns>
 ParticleEffectDefinition ParticleEffectManager::LoadDefinitionFile(const std::filesystem::path &filePath) const {
 
 	const nlohmann::json json = nlohmann::json::parse(AssetStore::ReadText(filePath));
@@ -599,138 +730,61 @@ ParticleEffectDefinition ParticleEffectManager::LoadDefinitionFile(const std::fi
 	const auto emitterIterator = json.find("emitter");
 	if (emitterIterator != json.end() && emitterIterator->is_object()) {
 
-		JsonHelpers::TryReadUnsignedInt(*emitterIterator, "count", definition.emitter.count);
-		JsonHelpers::TryReadBool(*emitterIterator, "phaseSpread", definition.emitter.phaseSpread);
-		JsonHelpers::TryReadFloat(*emitterIterator, "phaseStep", definition.emitter.phaseStep);
-		definition.emitter.count = std::clamp<UINT>(definition.emitter.count, 1, ParticleEffectMaxParticlesPerInstance);
-
-		std::string spawnModeText;
-		if (JsonHelpers::TryReadString(*emitterIterator, "spawnMode", spawnModeText)) {
-
-			if (JsonHelpers::ToLowerString(spawnModeText) == "rate") {
-
-				definition.emitter.spawnMode = ParticleSpawnMode::Rate;
-
-			}
-
-		}
-
-		JsonHelpers::TryReadFloat(*emitterIterator, "rate", definition.emitter.rate);
-		JsonHelpers::TryReadFloat(*emitterIterator, "lifetime", definition.emitter.lifetime);
+		ReadEmitterSettings(*emitterIterator, definition.emitter);
 
 	}
-
 	const auto renderIterator = json.find("render");
 	if (renderIterator != json.end() && renderIterator->is_object()) {
 
-		JsonHelpers::TryReadFloat4(*renderIterator, "color", definition.render.color);
-		JsonHelpers::TryReadString(*renderIterator, "texture", definition.render.texture);
-		std::string blendText;
-		if (JsonHelpers::TryReadString(*renderIterator, "blend", blendText)) {
-
-			const std::string blendName = JsonHelpers::ToLowerString(blendText);
-			if (blendName == "additive") {
-
-				definition.render.blend = ParticleBlendMode::Additive;
-
-			} else if (blendName == "alpha") {
-
-				definition.render.blend = ParticleBlendMode::Alpha;
-
-			} else {
-
-				throw std::runtime_error("パーティクルのrender.blendの値'" + blendText +
-				                         "'は使えません。additiveまたはalphaを指定してください。エフェクト: " + definition.name);
-
-			}
-
-		}
-		JsonHelpers::TryReadFloat(*renderIterator, "headSize", definition.render.headSize);
-		JsonHelpers::TryReadFloat(*renderIterator, "headBrightness", definition.render.headBrightness);
-		JsonHelpers::TryReadBool(*renderIterator, "trailEnabled", definition.render.trailEnabled);
-		JsonHelpers::TryReadBool(*renderIterator, "trailRibbon", definition.render.trailRibbon);
-		JsonHelpers::TryReadUnsignedInt(*renderIterator, "trailSampleCount", definition.render.trailSampleCount);
-		definition.render.trailSampleCount =
-		    std::min(definition.render.trailSampleCount, ParticleEffectTrailSampleCount);
-		JsonHelpers::TryReadFloat(*renderIterator, "trailSize", definition.render.trailSize);
-		JsonHelpers::TryReadFloat(*renderIterator, "trailBrightness", definition.render.trailBrightness);
+		ReadRenderSettings(*renderIterator, definition.render, definition.name);
 
 	}
-
 	const auto statesIterator = json.find("states");
 	if (statesIterator == json.end() || !statesIterator->is_array()) {
 
 		return definition;
 
 	}
-
 	for (const nlohmann::json &stateJson : *statesIterator) {
 
-		if (!stateJson.is_object()) {
+		if (stateJson.is_object()) {
 
-			continue;
-
-		}
-
-		ParticleEffectState state;
-		JsonHelpers::TryReadString(stateJson, "name", state.name);
-
-		std::string motionTypeText;
-		if (JsonHelpers::TryReadString(stateJson, "motion", motionTypeText)) {
-
-			state.motionType = ParseMotionType(motionTypeText);
+			definition.states.push_back(ReadState(stateJson));
 
 		}
-
-		std::string easeTypeText;
-		if (JsonHelpers::TryReadString(stateJson, "ease", easeTypeText)) {
-
-			state.easeType = ParseEaseType(easeTypeText);
-
-		}
-
-		JsonHelpers::TryReadFloat(stateJson, "duration", state.duration);
-		JsonHelpers::TryReadBool(stateJson, "loop", state.loop);
-		JsonHelpers::TryReadString(stateJson, "next", state.nextStateName);
-
-		JsonHelpers::TryReadFloat3(stateJson, "localPosition", state.params.localPosition);
-		JsonHelpers::TryReadFloat3(stateJson, "controlOffset", state.params.controlOffset);
-		JsonHelpers::TryReadFloat3(stateJson, "direction", state.params.direction);
-		JsonHelpers::TryReadFloat(stateJson, "radius", state.params.radius);
-		JsonHelpers::TryReadFloat(stateJson, "radiusTo", state.params.radiusTo);
-		JsonHelpers::TryReadFloat(stateJson, "heightFrom", state.params.heightFrom);
-		JsonHelpers::TryReadFloat(stateJson, "heightTo", state.params.heightTo);
-		JsonHelpers::TryReadFloat(stateJson, "angularSpeed", state.params.angularSpeed);
-		JsonHelpers::TryReadFloat(stateJson, "noiseStrength", state.params.noiseStrength);
-		JsonHelpers::TryReadFloat(stateJson, "noiseSpeed", state.params.noiseSpeed);
-		JsonHelpers::TryReadFloat(stateJson, "spread", state.params.spread);
-		JsonHelpers::TryReadFloat(stateJson, "stagger", state.params.stagger);
-
-		const auto transitionsIterator = stateJson.find("transitions");
-		if (transitionsIterator != stateJson.end() && transitionsIterator->is_array()) {
-
-			for (const nlohmann::json &transitionJson : *transitionsIterator) {
-
-				if (!transitionJson.is_object()) {
-
-					continue;
-
-				}
-
-				ParticleStateTransition transition;
-				JsonHelpers::TryReadString(transitionJson, "flag", transition.flagName);
-				JsonHelpers::TryReadString(transitionJson, "next", transition.nextStateName);
-				state.transitions.push_back(transition);
-
-			}
-
-		}
-
-		definition.states.push_back(std::move(state));
 
 	}
-
 	return definition;
+
+}
+
+/// <summary>
+/// 1つのStateの名前・動き・Ease・時間・次のState・動きの値・遷移を読む。
+/// </summary>
+/// <param name="json">1つのStateの設定</param>
+/// <returns>読み込んだState</returns>
+ParticleEffectState ParticleEffectManager::ReadState(const nlohmann::json &json) const {
+
+	ParticleEffectState state;
+	JsonHelpers::TryReadString(json, "name", state.name);
+	std::string motionTypeText;
+	if (JsonHelpers::TryReadString(json, "motion", motionTypeText)) {
+
+		state.motionType = ParseMotionType(motionTypeText);
+
+	}
+	std::string easeTypeText;
+	if (JsonHelpers::TryReadString(json, "ease", easeTypeText)) {
+
+		state.easeType = ParseEaseType(easeTypeText);
+
+	}
+	JsonHelpers::TryReadFloat(json, "duration", state.duration);
+	JsonHelpers::TryReadBool(json, "loop", state.loop);
+	JsonHelpers::TryReadString(json, "next", state.nextStateName);
+	ReadMotionParams(json, state.params);
+	ReadStateTransitions(json, state.transitions);
+	return state;
 
 }
 
@@ -847,7 +901,7 @@ void ParticleEffectManager::ResolveStateLinks(ParticleEffectDefinition &definiti
 /// Stateへ遷移し、必要なRuntime状態を設定する。
 /// </summary>
 /// <param name="instance">更新または描画対象のRuntime Instance</param>
-/// <param name="stateIndex">stateの0始まりIndex</param>
+/// <param name="stateIndex">定義の中の状態の番号</param>
 void ParticleEffectManager::EnterState(ParticleEffectInstance &instance, int stateIndex) {
 
 	if (instance.definition == nullptr || stateIndex < 0 ||
@@ -903,7 +957,7 @@ void ParticleEffectManager::SpawnParticle(ParticleEffectInstance &instance, Part
 }
 
 /// <summary>
-/// Spawnを更新する。
+/// 発生の間隔に従って、新しい粒を出す。
 /// </summary>
 /// <param name="instance">更新または描画対象のRuntime Instance</param>
 /// <param name="deltaSeconds">前Frameからの経過秒数</param>
@@ -939,7 +993,7 @@ void ParticleEffectManager::UpdateSpawn(ParticleEffectInstance &instance, float 
 }
 
 /// <summary>
-/// Instanceを更新する。
+/// 1つの再生の状態を進め、時間か合図で次の状態へ移す。
 /// </summary>
 /// <param name="instance">更新または描画対象のRuntime Instance</param>
 /// <param name="deltaSeconds">前Frameからの経過秒数</param>
@@ -1005,7 +1059,7 @@ void ParticleEffectManager::UpdateInstance(ParticleEffectInstance &instance, flo
 }
 
 /// <summary>
-/// Instance Particlesを更新する。
+/// 1つの再生の粒を動かし、寿命の尽きた粒を消す。
 /// </summary>
 /// <param name="instance">更新または描画対象のRuntime Instance</param>
 /// <param name="deltaSeconds">前Frameからの経過秒数</param>
@@ -1047,7 +1101,7 @@ void ParticleEffectManager::UpdateInstanceParticles(ParticleEffectInstance &inst
 }
 
 /// <summary>
-/// Trailを更新する。
+/// 粒の尾に、今の位置を記録する。
 /// </summary>
 /// <param name="instance">更新または描画対象のRuntime Instance</param>
 void ParticleEffectManager::UpdateTrail(ParticleEffectInstance &instance) {
@@ -1073,7 +1127,7 @@ void ParticleEffectManager::UpdateTrail(ParticleEffectInstance &instance) {
 }
 
 /// <summary>
-/// Draw Particlesを追加する。
+/// 1つの再生の粒を、描く一覧へ加える。
 /// </summary>
 /// <param name="instance">更新または描画対象のRuntime Instance</param>
 void ParticleEffectManager::AppendDrawParticles(const ParticleEffectInstance &instance) {
@@ -1123,6 +1177,7 @@ void ParticleEffectManager::AppendDrawParticles(const ParticleEffectInstance &in
 		drawData.baseColor = particle.baseColor;
 		drawData.texture = instance.definition->render.texture;
 		drawData.blend = instance.definition->render.blend;
+		drawData.trailBlend = instance.definition->render.trailBlend;
 		drawData.trailPositions = particle.trailPositions;
 		// 角度を指定したInstanceだけ、本体と全Trailを同じ原点で回す。履歴へ累積しない。
 		if (hasRotation) {
@@ -1145,12 +1200,13 @@ void ParticleEffectManager::AppendDrawParticles(const ParticleEffectInstance &in
 
 		}
 		drawData.headSize = instance.definition->render.headSize * instance.scale;
-		drawData.headBrightness = instance.definition->render.headBrightness * lifeFade;
+		drawData.headBrightness = instance.definition->render.headBrightness;
+		drawData.opacity = lifeFade;
 		drawData.trailEnabled = instance.definition->render.trailEnabled;
 		drawData.trailRibbon = instance.definition->render.trailRibbon;
 		drawData.trailSampleCount = instance.definition->render.trailSampleCount;
 		drawData.trailSize = instance.definition->render.trailSize * instance.scale;
-		drawData.trailBrightness = instance.definition->render.trailBrightness * lifeFade;
+		drawData.trailBrightness = instance.definition->render.trailBrightness;
 		m_drawParticles.push_back(drawData);
 
 	}

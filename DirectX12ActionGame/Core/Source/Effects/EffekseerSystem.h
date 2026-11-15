@@ -11,7 +11,7 @@
 class EffekseerSystem final {
 public:
 	/// <summary>
-	/// Effekseer Systemを初期化する。
+	/// 未初期化の状態で作る。描画の準備はInitializeで行う。
 	/// </summary>
 	EffekseerSystem();
 	/// <summary>
@@ -133,7 +133,7 @@ public:
 private:
 	struct Implementation;
 
-	// Implementationを保持する。
+	// Effekseerの管理・Frameごとの描画の資源・読み込んだEffectの実体。
 	std::unique_ptr<Implementation> m_implementation;
 
 };

@@ -1,6 +1,7 @@
 ﻿#include "pch.h"
 
 #include "SceneLightManager.h"
+#include "RuntimeTable.h"
 
 namespace {
 
@@ -38,7 +39,7 @@ void SceneLightManager::Initialize() {
 }
 
 /// <summary>
-/// Lightを生成する。
+/// Lightを作り、実行時IDを返す。
 /// </summary>
 /// <param name="lightId">対象LightのRuntime ID</param>
 /// <param name="lightData">Lightへ適用する描画Data</param>
@@ -62,7 +63,7 @@ void SceneLightManager::CreateLight(std::uint64_t lightId, const CoreLightData &
 }
 
 /// <summary>
-/// Light Enabledを設定する。
+/// Lightを点けるか消すかを切り替える。
 /// </summary>
 /// <param name="lightId">対象LightのRuntime ID</param>
 /// <param name="enabled">有効にする場合はtrue</param>
@@ -84,7 +85,7 @@ void SceneLightManager::SetLightEnabled(std::uint64_t lightId, bool enabled) {
 }
 
 /// <summary>
-/// Light Dataを設定する。
+/// Lightの色・強さ・向き・範囲を変える。
 /// </summary>
 /// <param name="lightId">対象LightのRuntime ID</param>
 /// <param name="lightData">Lightへ適用する描画Data</param>
@@ -102,13 +103,7 @@ void SceneLightManager::SetLightData(std::uint64_t lightId, const CoreLightData 
 /// <param name="lightId">対象LightのRuntime ID</param>
 void SceneLightManager::DestroyLight(std::uint64_t lightId) {
 
-	const auto iterator = std::find_if(m_lights.begin(), m_lights.end(),
-	                                   [lightId](const RuntimeLight &light) { return light.id == lightId; });
-	if (iterator == m_lights.end()) {
-
-		throw std::runtime_error("ライトのリソースが見つかりません。");
-
-	}
+	const auto iterator = FindRuntimeEntry(m_lights, lightId, "ライト");
 	m_lights.erase(iterator);
 
 }
@@ -180,7 +175,7 @@ void SceneLightManager::FillSceneConstants(SceneConstantBuffer &constantBuffer,
 }
 
 /// <summary>
-/// Directional Light Directionを取得する。
+/// 点いている平行光の向きを返す。
 /// </summary>
 /// <returns>現在状態から求めたベクトル値を返す。</returns>
 DirectX::XMFLOAT3 SceneLightManager::GetDirectionalLightDirection() const {
@@ -248,9 +243,9 @@ Light SceneLightManager::ConvertLightData(const CoreLightData &lightData) {
 }
 
 /// <summary>
-/// Light Countを検証する。
+/// 点いているLightの数が、平行光とPoint / Spot Lightの上限を超えないかを調べる。
 /// </summary>
-/// <param name="replacingLightId">操作対象replacingLightのRuntime ID</param>
+/// <param name="replacingLightId">設定を差し替えるLightの実行時ID。数に含めない。新しく作る時は0</param>
 /// <param name="type">生成または変換対象の種別</param>
 void SceneLightManager::ValidateLightCount(std::uint64_t replacingLightId, LightType type) const {
 
@@ -295,13 +290,7 @@ void SceneLightManager::ValidateLightCount(std::uint64_t replacingLightId, Light
 /// <returns>検索したLightを返す。</returns>
 SceneLightManager::RuntimeLight &SceneLightManager::FindLight(std::uint64_t lightId) {
 
-	const auto iterator = std::find_if(m_lights.begin(), m_lights.end(),
-	                                   [lightId](const RuntimeLight &light) { return light.id == lightId; });
-	if (iterator == m_lights.end()) {
-
-		throw std::runtime_error("ライトのリソースが見つかりません。");
-
-	}
+	const auto iterator = FindRuntimeEntry(m_lights, lightId, "ライト");
 	return *iterator;
 
 }

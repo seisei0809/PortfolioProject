@@ -343,7 +343,8 @@ function Build-PhysX {
         "PhysXCommon",
         "PhysXFoundation",
         "PhysXExtensions",
-        "PhysXPvdSDK"
+        "PhysXPvdSDK",
+        "PhysXCooking"
     )
 
     $destination = Join-Path $ThirdPartyDirectory "PhysX\lib-static\$BuildConfiguration"
@@ -352,7 +353,8 @@ function Build-PhysX {
         "PhysXCommon_static_64.lib",
         "PhysXFoundation_static_64.lib",
         "PhysXExtensions_static_64.lib",
-        "PhysXPvdSDK_static_64.lib"
+        "PhysXPvdSDK_static_64.lib",
+        "PhysXCooking_static_64.lib"
     )) {
         $library = Get-OnlyFile -Root $outputLibraryDirectory -Filter $libraryName
         Copy-Library -Source $library -DestinationDirectory $destination

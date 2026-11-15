@@ -18,7 +18,7 @@ void CheckHResult(HRESULT result, std::string_view operation) {
 	}
 
 	std::ostringstream message;
-	message << operation << "が失敗しました。HRESULT: 0x" << std::hex << static_cast<unsigned long>(result);
+	message << operation << "が失敗しました。HRESULT: 0x" << std::hex << std::uppercase << static_cast<unsigned long>(result);
 	throw std::runtime_error(message.str());
 
 }

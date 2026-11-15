@@ -83,7 +83,7 @@ void InstanceVisibility::Prepare(const VisibilityBounds &bounds, const std::vect
 		                     std::abs(m._32) * bounds.extents.z,
 		                 std::abs(m._13) * bounds.extents.x + std::abs(m._23) * bounds.extents.y +
 		                     std::abs(m._33) * bounds.extents.z};
-		// 有限の入力同士でも乗算が範囲を超えたら、誤除外せず従来描画へ戻す。
+		// 有限の入力同士でも乗算が範囲を超えたら、除外せず描画対象へ残す。
 		if (!std::isfinite(world.center.x) || !std::isfinite(world.center.y) || !std::isfinite(world.center.z) ||
 		    !std::isfinite(world.extents.x) || !std::isfinite(world.extents.y) || !std::isfinite(world.extents.z)) {
 

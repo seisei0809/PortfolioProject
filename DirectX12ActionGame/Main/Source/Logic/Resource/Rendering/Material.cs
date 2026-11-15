@@ -55,9 +55,13 @@ public sealed class Material : IDisposable {
     /// </summary>
     public MaterialBlendMode BlendMode { get; private set; } = MaterialBlendMode.Opaque;
     /// <summary>
+    /// 元Slotの質感をどこまで引き継ぐかを取得する。
+    /// </summary>
+    public MaterialSurfaceInheritance SurfaceInheritance { get; private set; }
+    /// <summary>
     /// 元SlotのTextureとDiffuse色を引き継ぐかを取得する。
     /// </summary>
-    public bool InheritSurface { get; private set; }
+    public bool InheritSurface => SurfaceInheritance != MaterialSurfaceInheritance.None;
     /// <summary>
     /// 元SlotがOpaqueの時だけ演出を表示するかを取得する。
     /// </summary>
@@ -80,14 +84,14 @@ public sealed class Material : IDisposable {
     }
 
     /// <summary>
-    /// 非Instanced Modelの元SlotからBaseTextureとDiffuse色を引き継ぐか設定する。
+    /// 非Instanced Modelの元Slotから質感をどこまで引き継ぐかを設定する。
     /// </summary>
-    /// <param name = "enabled">継承する場合はtrue</param>
+    /// <param name = "inheritance">引き継ぐ範囲</param>
     /// <returns>このMaterial</returns>
-    public Material SetSurfaceInheritance(bool enabled) {
+    public Material SetSurfaceInheritance(MaterialSurfaceInheritance inheritance) {
 
-        InheritSurface = enabled;
-        _nativeMaterial?.SetSurfaceInheritance(enabled);
+        SurfaceInheritance = inheritance;
+        _nativeMaterial?.SetSurfaceInheritance(ToNativeSurfaceInheritance(inheritance));
         return this;
 
     }
@@ -298,6 +302,11 @@ public sealed class Material : IDisposable {
                 nativeMaterial.SetCustomShader(customShaderPath);
 
             }
+            if (Shader.Shadow is not null) {
+
+                nativeMaterial.SetCustomShadowShader(Shader.Shadow);
+
+            }
 
             foreach ( // name、logicalPathを保持する。
             (string name, string logicalPath) in Textures) {
@@ -307,7 +316,7 @@ public sealed class Material : IDisposable {
             }
 
             nativeMaterial.SetVisible(Visible);
-            nativeMaterial.SetSurfaceInheritance(InheritSurface);
+            nativeMaterial.SetSurfaceInheritance(ToNativeSurfaceInheritance(SurfaceInheritance));
             nativeMaterial.SetSurfaceSelection(OpaqueSurfaceOnly, ExcludedSourceSlots);
             nativeMaterial.SetBlendMode(ToNativeBlendMode(BlendMode));
             foreach ( // name、valueを保持する。
@@ -359,6 +368,18 @@ public sealed class Material : IDisposable {
 
             string customShaderPath = customElement.Kind == DataKind.String ? customElement.AsString() : throw new InvalidDataException("独自シェーダーのパスが空です。");
             shader.Custom = AssetPathUtility(customShaderPath);
+
+        }
+
+        if (shaderJson.TryGet("shadow", out DataNode shadowElement)) {
+
+            string shadowPath = shadowElement.Kind == DataKind.String ? shadowElement.AsString() : throw new InvalidDataException("影用シェーダーのパスが空です。");
+            shader.Shadow = AssetPathUtility(shadowPath);
+            if (!string.Equals(Path.GetExtension(shader.Shadow), ".cso", StringComparison.OrdinalIgnoreCase) || !assets.Exists(shader.Shadow)) {
+
+                throw new InvalidDataException($"影用シェーダーにはGameAssets.packにあるコンパイル済みの.csoを指定してください: {shader.Shadow}");
+
+            }
 
         }
 
@@ -426,11 +447,17 @@ public sealed class Material : IDisposable {
 
         }
 
-        if (renderSettings.TryGet("inheritSurface", out DataNode inheritance)) {
+        // inheritLightingはinheritSurfaceを前提に、照明に使う元の質感まで引き継ぐ。
+        bool inheritSurface = renderSettings.TryGet("inheritSurface", out DataNode inheritance) && inheritance.AsBool();
+        bool inheritLighting = renderSettings.TryGet("inheritLighting", out DataNode lighting) && lighting.AsBool();
+        if (inheritLighting && !inheritSurface) {
 
-            material.SetSurfaceInheritance(inheritance.AsBool());
+            throw new InvalidDataException("inheritLightingを使う場合はinheritSurfaceもtrueにしてください。");
 
         }
+
+        material.SetSurfaceInheritance(inheritLighting ? MaterialSurfaceInheritance.Lighting
+            : inheritSurface ? MaterialSurfaceInheritance.BaseColor : MaterialSurfaceInheritance.None);
 
         bool opaqueOnly = renderSettings.TryGet("opaqueSurfaceOnly", out DataNode opaqueNode) && opaqueNode.AsBool();
         string[] excluded = [];
@@ -535,6 +562,19 @@ public sealed class Material : IDisposable {
         MaterialBlendMode.Transparent => CoreBlendMode.CoreBlendMode_Transparent,
         MaterialBlendMode.Additive => CoreBlendMode.CoreBlendMode_Additive,
         _ => throw new ArgumentOutOfRangeException(nameof(blendMode), "指定された値が許容範囲外です。")
+
+    };
+    /// <summary>
+    /// 元の質感を引き継ぐ範囲をNative形式へ変換する。
+    /// </summary>
+    /// <param name = "inheritance">引き継ぐ範囲</param>
+    /// <returns>Native境界で使う列挙値</returns>
+    private static CoreSurfaceInheritance ToNativeSurfaceInheritance(MaterialSurfaceInheritance inheritance) => inheritance switch {
+
+        MaterialSurfaceInheritance.None => CoreSurfaceInheritance.CoreSurfaceInheritance_None,
+        MaterialSurfaceInheritance.BaseColor => CoreSurfaceInheritance.CoreSurfaceInheritance_BaseColor,
+        MaterialSurfaceInheritance.Lighting => CoreSurfaceInheritance.CoreSurfaceInheritance_Lighting,
+        _ => throw new ArgumentOutOfRangeException(nameof(inheritance), "指定された値が許容範囲外です。")
 
     };
     /// <summary>

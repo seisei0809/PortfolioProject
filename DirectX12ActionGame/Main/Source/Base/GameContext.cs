@@ -3,6 +3,7 @@ using Seisei3DActionGame.Native;
 using Seisei3DActionGame.UI;
 using Seisei3DActionGame.Audio;
 using Seisei3DActionGame.Rendering;
+using Seisei3DActionGame.Physics;
 
 namespace Seisei3DActionGame.Framework;
 
@@ -82,6 +83,11 @@ public sealed class GameContext {
     /// Game Loop終了要求が出ているかを取得する。
     /// </summary>
     public bool ExitRequested { get; private set; }
+
+    /// <summary>
+    /// Nativeの命中番号とGameObjectの対応を、このContextの寿命で保持する。
+    /// </summary>
+    internal PhysicsBodyRegistry PhysicsBodies { get; } = new();
 
     /// <summary>
     /// 検証済みBuilderの値を、このGameContextへ固定する。

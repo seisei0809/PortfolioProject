@@ -17,11 +17,11 @@ public:
 	double Fps() const;
 
 private:
-	// elapsed Secondsを保持する。
+	// 今の計測区間の経過秒数。
 	double m_elapsedSeconds = 0.0;
-	// current Fpsを保持する。
+	// 直前の計測区間の1秒あたりのFrame数。
 	double m_currentFps = 0.0;
-	// frame Countを保持する。
+	// 今の計測区間で数えたFrameの数。
 	uint32_t m_frameCount = 0;
 
 };

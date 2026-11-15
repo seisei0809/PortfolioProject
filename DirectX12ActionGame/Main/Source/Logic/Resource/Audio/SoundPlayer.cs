@@ -135,7 +135,27 @@ public sealed class SoundPlayer : IDisposable {
             throw new InvalidOperationException($"継続再生するエフェクトではありません: {id}");
 
         }
-        cue.SetLoop(owner, active, paused, position);
+        SetOwned(id, owner, active, position);
+
+    }
+    /// <summary>
+    /// 繰返しの有無にかかわらず、所有者付きSEを開始・停止する。
+    /// </summary>
+    /// <param name="id">SEの登録名</param>
+    /// <param name="owner">音の寿命を持つ対象</param>
+    /// <param name="active">再生を維持するか</param>
+    /// <param name="position">現在の発音地点</param>
+    public void SetOwned(string id, object owner, bool active, Vector3 position) {
+
+        ValidatePosition(position);
+        ArgumentValidation.NotNull(owner);
+        SoundCue cue = cues[id];
+        if (cue.Settings.Music) {
+
+            throw new InvalidOperationException($"所有者付きのSEにBGMは指定できません: {id}");
+
+        }
+        cue.SetOwned(owner, active, paused, position);
 
     }
     /// <summary>
@@ -146,9 +166,9 @@ public sealed class SoundPlayer : IDisposable {
 
         foreach (SoundCue cue in cues.Values) {
 
-            if (!cue.Settings.Music && cue.Settings.Loop) {
+            if (!cue.Settings.Music) {
 
-                cue.SetLoop(owner, false, paused);
+                cue.SetOwned(owner, false, paused);
 
             }
 

@@ -108,7 +108,7 @@ internal sealed class SoundCue : IDisposable {
     /// <param name="active">再生を維持するか</param>
     /// <param name="paused">一時停止中か</param>
     /// <param name="position">持続音の現在の発音地点</param>
-    internal void SetLoop(object owner, bool active, bool paused, Vector3 position = default) {
+    internal void SetOwned(object owner, bool active, bool paused, Vector3 position = default) {
 
         int index = -1;
         for (int candidate = 0; candidate < Owners.Length; ++candidate) {
@@ -147,7 +147,7 @@ internal sealed class SoundCue : IDisposable {
         index = Array.FindIndex(Owners, value => value is null);
         if (index < 0) {
 
-            throw new InvalidOperationException($"ループ音の同時再生数が上限に達しました: {Settings.Path}");
+            throw new InvalidOperationException($"所有者付きSEの同時再生数が上限に達しました: {Settings.Path}");
 
         }
         Owners[index] = owner;

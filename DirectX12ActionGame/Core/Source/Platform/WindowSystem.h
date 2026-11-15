@@ -11,7 +11,7 @@ struct CoreBuildSettings;
 class WindowSystem final {
 public:
 	/// <summary>
-	/// Window Systemを初期化する。
+	/// Windowを作る前の状態で作る。
 	/// </summary>
 	WindowSystem() = default;
 	/// <summary>
@@ -74,7 +74,7 @@ public:
 	/// <param name="height">Client領域の縦幅</param>
 	void SetWindowSize(std::uint32_t width, std::uint32_t height);
 	/// <summary>
-	/// Client Sizeを取得する。
+	/// 描画領域の大きさを返す。最小化中は直前の有効な大きさを返す。
 	/// 最小化への遷移中は、UI計算用に直前の非Zero Sizeを返す。
 	/// </summary>
 	/// <param name="width">対象の横幅</param>
@@ -105,7 +105,7 @@ private:
 	/// </summary>
 	void ApplyCursorLockState();
 
-	// Windowを保持する。
+	// 作ったWindowのHandle。
 	HWND m_window = nullptr;
 	// このWindow専用に登録したClass名を保持する。
 	std::wstring m_windowClassName;
@@ -113,13 +113,13 @@ private:
 	HICON m_largeIcon = nullptr;
 	// Title Bar用の小さいIconを所有する。
 	HICON m_smallIcon = nullptr;
-	// Windowed Rectを保持する。
+	// Fullscreenにする前のWindowの位置と大きさ。戻す時に使う。
 	RECT m_windowedRect{};
-	// Windowed Styleを保持する。
+	// Fullscreenにする前のWindowのStyle。戻す時に使う。
 	LONG_PTR m_windowedStyle = 0;
-	// Borderless Fullscreenかどうかを保持する。
+	// 枠なしの全画面表示か。
 	bool m_borderlessFullscreen = false;
-	// Visibleかどうかを保持する。
+	// 表示しているか。
 	bool m_visible = false;
 	// Cursor Lock要求中かを保持する。
 	bool m_cursorLocked = false;

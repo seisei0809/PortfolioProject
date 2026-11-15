@@ -67,7 +67,7 @@ public:
 	/// <returns>このFrameで離された場合はtrue</returns>
 	static bool IsKeyReleased(int virtualKey);
 	/// <summary>
-	/// Mouse Deltaを取得する。
+	/// 前のFrameからのMouseの移動量を返す。
 	/// </summary>
 	/// <returns>現在状態から求めたベクトル値を返す。</returns>
 	static DirectX::XMFLOAT2 GetMouseDelta();
@@ -100,11 +100,11 @@ private:
 	/// </summary>
 	static void ConfirmRumbleStopped();
 
-	// current Keysかどうかを保持する。
+	// 今のFrameで押されているKey。仮想Key Codeの番号順。
 	static std::array<bool, 256> s_currentKeys;
-	// previous Keysかどうかを保持する。
+	// 前のFrameで押されていたKey。押した瞬間と離した瞬間の判定に使う。
 	static std::array<bool, 256> s_previousKeys;
-	// mouse Deltaを保持する。
+	// 前のFrameからのマウスの移動量（pixel）。
 	static DirectX::XMFLOAT2 s_mouseDelta;
 	// Client座標へ変換したマウス位置を保持する。
 	static DirectX::XMFLOAT2 s_mousePosition;

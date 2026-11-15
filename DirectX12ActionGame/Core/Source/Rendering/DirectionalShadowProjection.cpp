@@ -69,7 +69,7 @@ DirectionalShadowFrame DirectionalShadowProjection::Create(const Camera &camera,
 		// 深度方向も同じWorld Texelへ合わせ、微小なCamera振動で投影全体を作り直さない。
 		const float lightEyeZ = std::floor((center.z - radius - settings.lightDistance) / texel) * texel;
 		const auto view = orientation * XMMatrixTranslation(-centerX, -centerY, -lightEyeZ);
-		// 奥へ丸めた分だけ受信範囲のFarを広げ、従来含んでいた面を切り落とさない。
+		// 奥へ丸めた分だけ受信範囲のFarを広げ、丸める前の受信範囲を切り落とさない。
 		const float farZ = std::max(settings.farZ, radius * 2 + settings.lightDistance + settings.nearZ) + texel;
 		frame.projections[cascade] =
 		    view * XMMatrixOrthographicLH(size + 2 * texel, size + 2 * texel, settings.nearZ, farZ);

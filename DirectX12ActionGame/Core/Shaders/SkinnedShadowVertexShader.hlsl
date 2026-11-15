@@ -43,12 +43,14 @@ float4x4 CreateSkinMatrix(uint4 boneIndices, float4 boneWeights){
 
 }
 
-float4 CalculateShadowPosition(VSInput input){
+float4 CalculateShadowPosition(VSInput input, out float3 worldPosition){
 
 	ApplyMorphPosition(input.vertexId, input.position);
 	float4x4 skinMatrix = CreateSkinMatrix(input.boneIndices, input.boneWeights);
 	float4 localPosition = mul(float4(input.position, 1.0f), skinMatrix);
-	return mul(mul(localPosition, world), cascadeProjections[shadowCascadeIndex]);
+	float4 position = mul(localPosition, world);
+	worldPosition = position.xyz;
+	return mul(position, cascadeProjections[shadowCascadeIndex]);
 
 }
 
@@ -56,13 +58,15 @@ struct ShadowOutput {
 
     float4 position : SV_POSITION;
     float2 texcoord : TEXCOORD;
+    // 影用のCustom PixelShaderが高さなどで切り抜けるよう、World位置も渡す
+    float3 worldPosition : TEXCOORD1;
 
 };
 
 ShadowOutput VSMain(VSInput input) {
 
     ShadowOutput output;
-    output.position = CalculateShadowPosition(input);
+    output.position = CalculateShadowPosition(input, output.worldPosition);
     output.texcoord = input.texcoord;
     return output;
 

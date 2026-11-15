@@ -1,6 +1,6 @@
 ﻿#pragma once
 
-#include "GameTypes.h"
+#include "SceneTypes.h"
 
 // 近景・中景・遠景の影を独立したTexture Sliceへ描く。
 constexpr UINT DirectionalShadowCascadeCount = 3;

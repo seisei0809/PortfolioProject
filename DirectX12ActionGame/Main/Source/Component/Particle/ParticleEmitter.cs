@@ -38,10 +38,6 @@ public sealed class ParticleEmitter : Component {
     /// </summary>
     private NativeParticleEffect? _nativeEffect;
     /// <summary>
-    /// Startを終えたかを保持する。Start前のSetEffectはPathの差し替えだけにする。
-    /// </summary>
-    private bool _started;
-    /// <summary>
     /// Textureを保持する。
     /// </summary>
     private string? _texture;
@@ -115,7 +111,6 @@ public sealed class ParticleEmitter : Component {
 
         ResolveEffect(effect);
         _playPending = playOnStart;
-        _started = true;
 
     }
     /// <summary>
@@ -215,7 +210,7 @@ public sealed class ParticleEmitter : Component {
 
         }
 
-        if (!_started) {
+        if (!IsRuntimeStarted) {
 
             effect = effectPath;
             return;

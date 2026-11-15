@@ -1,11 +1,12 @@
 ﻿#include "pch.h"
 
 #include "PipelineStateManager.h"
+#include "CoreUtilities.h"
 
 namespace {
 
 /// <summary>
-/// Info Queue Messagesを取得する。
+/// Debug LayerのMessageを集め、Pipeline Stateの作成に失敗した理由として返す。
 /// </summary>
 /// <param name="device">Resource生成または出力に使用するDevice</param>
 /// <returns>取得したInfo Queue Messagesを返す。</returns>
@@ -40,24 +41,6 @@ std::string GetInfoQueueMessages(ID3D12Device *device) {
 	}
 
 	return stream.str();
-
-}
-
-/// <summary>
-/// HRESULTの失敗を検出し、DirectX処理の例外へ変換する。
-/// </summary>
-/// <param name="result">API呼出しの成功・失敗結果</param>
-/// <param name="message">失敗時に例外へ含める処理名</param>
-void CheckHResult(HRESULT result, const char *message) {
-
-	if (FAILED(result)) {
-
-		std::stringstream stream;
-		stream << message << "が失敗しました。HRESULT: 0x" << std::hex << std::uppercase << static_cast<unsigned long>(result);
-
-		throw std::runtime_error(stream.str());
-
-	}
 
 }
 
@@ -131,7 +114,7 @@ void PipelineStateManager::Initialize(ID3D12Device *device, const BuildSettings 
 }
 
 /// <summary>
-/// Pipeline Stateを取得する。
+/// 合成方法に合う、Modelの通常のPipeline Stateを返す。
 /// </summary>
 /// <param name="renderMode">Debug表示に使用するRenderer Mode</param>
 /// <param name="blendMode">適用するOpaque / Transparent / Additive Blend Mode</param>
@@ -143,7 +126,7 @@ ID3D12PipelineState *PipelineStateManager::GetPipelineState(RenderMode renderMod
 }
 
 /// <summary>
-/// Instanced Pipeline Stateを取得する。
+/// 合成方法に合う、InstancingのPipeline Stateを返す。
 /// </summary>
 /// <param name="renderMode">Debug表示に使用するRenderer Mode</param>
 /// <param name="blendMode">適用するOpaque / Transparent / Additive Blend Mode</param>
@@ -155,7 +138,7 @@ ID3D12PipelineState *PipelineStateManager::GetInstancedPipelineState(RenderMode 
 }
 
 /// <summary>
-/// Skinned Pipeline Stateを取得する。
+/// 合成方法に合う、SkinningのPipeline Stateを返す。
 /// </summary>
 /// <param name="renderMode">Debug表示に使用するRenderer Mode</param>
 /// <param name="blendMode">適用するOpaque / Transparent / Additive Blend Mode</param>
@@ -167,7 +150,7 @@ ID3D12PipelineState *PipelineStateManager::GetSkinnedPipelineState(RenderMode re
 }
 
 /// <summary>
-/// Skinned Instanced Pipeline Stateを取得する。
+/// 合成方法に合う、SkinningとInstancingのPipeline Stateを返す。
 /// </summary>
 /// <param name="renderMode">Debug表示に使用するRenderer Mode</param>
 /// <param name="blendMode">適用するOpaque / Transparent / Additive Blend Mode</param>
@@ -180,7 +163,7 @@ ID3D12PipelineState *PipelineStateManager::GetSkinnedInstancedPipelineState(Rend
 }
 
 /// <summary>
-/// Shadow Pipeline Stateを取得する。
+/// 影のPipeline Stateを返す。
 /// </summary>
 /// <param name="alphaCutout">Alpha切り抜きを使うか</param>
 /// <returns>取得したShadow Pipeline Stateを返す。</returns>
@@ -191,7 +174,7 @@ ID3D12PipelineState *PipelineStateManager::GetShadowPipelineState(bool alphaCuto
 }
 
 /// <summary>
-/// Skinned Shadow Pipeline Stateを取得する。
+/// Skinningの影のPipeline Stateを返す。
 /// </summary>
 /// <param name="alphaCutout">Alpha切り抜きを使うか</param>
 /// <returns>取得したSkinned Shadow Pipeline Stateを返す。</returns>
@@ -202,7 +185,7 @@ ID3D12PipelineState *PipelineStateManager::GetSkinnedShadowPipelineState(bool al
 }
 
 /// <summary>
-/// Skinned Instanced Shadow Pipeline Stateを取得する。
+/// SkinningとInstancingの影のPipeline Stateを返す。
 /// </summary>
 /// <param name="alphaCutout">Alpha切り抜きを使うか</param>
 /// <returns>取得したSkinned Instanced Shadow Pipeline Stateを返す。</returns>
@@ -214,7 +197,7 @@ ID3D12PipelineState *PipelineStateManager::GetSkinnedInstancedShadowPipelineStat
 }
 
 /// <summary>
-/// Instanced Shadow Pipeline Stateを取得する。
+/// Instancingの影のPipeline Stateを返す。
 /// </summary>
 /// <param name="alphaCutout">Alpha切り抜きを使うか</param>
 /// <returns>取得したInstanced Shadow Pipeline Stateを返す。</returns>
@@ -225,7 +208,7 @@ ID3D12PipelineState *PipelineStateManager::GetInstancedShadowPipelineState(bool 
 }
 
 /// <summary>
-/// Fullscreen Pipeline Stateを取得する。
+/// 画面へ写すPipeline Stateを返す。
 /// </summary>
 /// <returns>取得したFullscreen Pipeline Stateを返す。</returns>
 ID3D12PipelineState *PipelineStateManager::GetFullscreenPipelineState() const {
@@ -235,7 +218,7 @@ ID3D12PipelineState *PipelineStateManager::GetFullscreenPipelineState() const {
 }
 
 /// <summary>
-/// Bloom Extract Pipeline Stateを取得する。
+/// Bloomで明るい所を抜き出すPipeline Stateを返す。
 /// </summary>
 /// <returns>取得したBloom Extract Pipeline Stateを返す。</returns>
 ID3D12PipelineState *PipelineStateManager::GetBloomExtractPipelineState() const {
@@ -245,7 +228,7 @@ ID3D12PipelineState *PipelineStateManager::GetBloomExtractPipelineState() const 
 }
 
 /// <summary>
-/// Bloom Blur Pipeline Stateを取得する。
+/// Bloomのぼかしの、Pipeline Stateを返す。
 /// </summary>
 /// <returns>取得したBloom Blur Pipeline Stateを返す。</returns>
 ID3D12PipelineState *PipelineStateManager::GetBloomBlurPipelineState() const {
@@ -255,7 +238,7 @@ ID3D12PipelineState *PipelineStateManager::GetBloomBlurPipelineState() const {
 }
 
 /// <summary>
-/// Bloom Composite Pipeline Stateを取得する。
+/// Bloomを場面へ足すPipeline Stateを返す。
 /// </summary>
 /// <returns>取得したBloom Composite Pipeline Stateを返す。</returns>
 ID3D12PipelineState *PipelineStateManager::GetBloomCompositePipelineState() const {
@@ -265,7 +248,7 @@ ID3D12PipelineState *PipelineStateManager::GetBloomCompositePipelineState() cons
 }
 
 /// <summary>
-/// Particle Pipeline Stateを取得する。
+/// 合成方法に合う、粒のPipeline Stateを返す。
 /// </summary>
 /// <returns>取得したParticle Pipeline Stateを返す。</returns>
 ID3D12PipelineState *PipelineStateManager::GetParticlePipelineState() const {
@@ -285,7 +268,7 @@ ID3D12PipelineState *PipelineStateManager::GetParticleAlphaPipelineState() const
 }
 
 /// <summary>
-/// Physics Debug Pipeline Stateを取得する。
+/// 物理のDebug線のPipeline Stateを返す。
 /// </summary>
 /// <returns>取得したPhysics Debug Pipeline Stateを返す。</returns>
 ID3D12PipelineState *PipelineStateManager::GetPhysicsDebugPipelineState() const {
@@ -296,7 +279,7 @@ ID3D12PipelineState *PipelineStateManager::GetPhysicsDebugPipelineState() const 
 
 Microsoft::WRL::ComPtr<ID3D12PipelineState>
 /// <summary>
-/// Custom Fullscreen Pipeline Stateを生成する。
+/// Custom Shaderの全画面効果のPipeline Stateを作る。
 /// </summary>
 /// <param name="pixelShaderData">pixelShaderへ適用するData</param>
 /// <param name="pixelShaderSize">pixelShaderのSize</param>
@@ -319,7 +302,77 @@ PipelineStateManager::CreateCustomFullscreenPipelineState(const std::uint8_t *pi
 
 Microsoft::WRL::ComPtr<ID3D12PipelineState>
 /// <summary>
-/// Custom Model Pipeline Stateを生成する。
+/// 影の深度だけを書く、Custom Pixel Shaderの影用Pipeline Stateを生成する。
+/// </summary>
+/// <param name="pixelShaderData">影用Pixel ShaderのByte列</param>
+/// <param name="pixelShaderSize">影用Pixel ShaderのByte数</param>
+/// <param name="useSkinning">Skinningする場合はtrue</param>
+/// <param name="useInstancing">Instancingする場合はtrue</param>
+/// <returns>生成したPipeline State</returns>
+PipelineStateManager::CreateCustomShadowPipelineState(const std::uint8_t *pixelShaderData, size_t pixelShaderSize,
+                                                      bool useSkinning, bool useInstancing) const {
+
+	if (pixelShaderData == nullptr || pixelShaderSize == 0) {
+
+		throw std::invalid_argument("影用の独自PixelShaderのバイトコードが空です。");
+
+	}
+
+	// 既定の影と同じ深度の偏りと面の向きを使い、Pixel Shaderだけを差し替える。
+	D3D12_RASTERIZER_DESC rasterizerDesc{};
+	rasterizerDesc.FillMode = D3D12_FILL_MODE_SOLID;
+	rasterizerDesc.CullMode = useSkinning ? D3D12_CULL_MODE_NONE : D3D12_CULL_MODE_BACK;
+	rasterizerDesc.DepthBias = 1000;
+	rasterizerDesc.SlopeScaledDepthBias = 1.0f;
+	rasterizerDesc.DepthClipEnable = TRUE;
+
+	D3D12_GRAPHICS_PIPELINE_STATE_DESC pipelineStateDesc{};
+	pipelineStateDesc.pRootSignature = m_settings.rootSignature;
+	if (useSkinning) {
+
+		pipelineStateDesc.VS = useInstancing ? D3D12_SHADER_BYTECODE{m_settings.skinnedInstancedShadowVertexShaderData,
+		                                                              m_settings.skinnedInstancedShadowVertexShaderSize}
+		                                     : D3D12_SHADER_BYTECODE{m_settings.skinnedShadowVertexShaderData,
+		                                                              m_settings.skinnedShadowVertexShaderSize};
+		pipelineStateDesc.InputLayout =
+		    useInstancing ? D3D12_INPUT_LAYOUT_DESC{m_settings.skinnedInstancedInputElements,
+		                                            m_settings.skinnedInstancedInputElementCount}
+		                  : D3D12_INPUT_LAYOUT_DESC{m_settings.skinnedInputElements, m_settings.skinnedInputElementCount};
+
+	} else {
+
+		pipelineStateDesc.VS = useInstancing ? D3D12_SHADER_BYTECODE{m_settings.instancedShadowVertexShaderData,
+		                                                              m_settings.instancedShadowVertexShaderSize}
+		                                     : D3D12_SHADER_BYTECODE{m_settings.shadowVertexShaderData,
+		                                                              m_settings.shadowVertexShaderSize};
+		pipelineStateDesc.InputLayout =
+		    useInstancing ? D3D12_INPUT_LAYOUT_DESC{m_settings.instancedInputElements, m_settings.instancedInputElementCount}
+		                  : D3D12_INPUT_LAYOUT_DESC{m_settings.inputElements, m_settings.inputElementCount};
+
+	}
+	pipelineStateDesc.PS = {pixelShaderData, pixelShaderSize};
+	pipelineStateDesc.SampleMask = UINT_MAX;
+	pipelineStateDesc.RasterizerState = rasterizerDesc;
+	pipelineStateDesc.DepthStencilState.DepthEnable = TRUE;
+	pipelineStateDesc.DepthStencilState.DepthWriteMask = D3D12_DEPTH_WRITE_MASK_ALL;
+	pipelineStateDesc.DepthStencilState.DepthFunc = D3D12_COMPARISON_FUNC_LESS_EQUAL;
+	pipelineStateDesc.DepthStencilState.StencilEnable = FALSE;
+	pipelineStateDesc.BlendState = CreateOpaqueBlendDesc();
+	pipelineStateDesc.PrimitiveTopologyType = D3D12_PRIMITIVE_TOPOLOGY_TYPE_TRIANGLE;
+	pipelineStateDesc.NumRenderTargets = 0;
+	pipelineStateDesc.DSVFormat = m_settings.depthBufferFormat;
+	pipelineStateDesc.SampleDesc.Count = 1;
+
+	Microsoft::WRL::ComPtr<ID3D12PipelineState> pipelineState;
+	CoreUtilities::CheckHResult(m_device->CreateGraphicsPipelineState(&pipelineStateDesc, IID_PPV_ARGS(&pipelineState)),
+	             "CreateGraphicsPipelineState Custom Shadow");
+	return pipelineState;
+
+}
+
+Microsoft::WRL::ComPtr<ID3D12PipelineState>
+/// <summary>
+/// Custom ShaderのModelのPipeline Stateを作る。
 /// </summary>
 /// <param name="pixelShaderData">pixelShaderへ適用するData</param>
 /// <param name="pixelShaderSize">pixelShaderのSize</param>
@@ -373,14 +426,14 @@ PipelineStateManager::CreateCustomModelPipelineState(const std::uint8_t *pixelSh
 	}
 
 	Microsoft::WRL::ComPtr<ID3D12PipelineState> pipelineState;
-	CheckHResult(m_device->CreateGraphicsPipelineState(&pipelineStateDesc, IID_PPV_ARGS(&pipelineState)),
+	CoreUtilities::CheckHResult(m_device->CreateGraphicsPipelineState(&pipelineStateDesc, IID_PPV_ARGS(&pipelineState)),
 	             "CreateGraphicsPipelineState Custom Model");
 	return pipelineState;
 
 }
 
 /// <summary>
-/// Opaque Blend Descを生成する。
+/// 上書きで描く合成の設定を作る。
 /// </summary>
 /// <returns>生成したOpaque Blend Descを返す。</returns>
 D3D12_BLEND_DESC PipelineStateManager::CreateOpaqueBlendDesc() const {
@@ -404,7 +457,7 @@ D3D12_BLEND_DESC PipelineStateManager::CreateOpaqueBlendDesc() const {
 }
 
 /// <summary>
-/// Transparent Blend Descを生成する。
+/// Alphaで重ねる合成の設定を作る。
 /// </summary>
 /// <returns>生成したTransparent Blend Descを返す。</returns>
 D3D12_BLEND_DESC PipelineStateManager::CreateTransparentBlendDesc() const {
@@ -423,7 +476,7 @@ D3D12_BLEND_DESC PipelineStateManager::CreateTransparentBlendDesc() const {
 }
 
 /// <summary>
-/// Additive Blend Descを生成する。
+/// 色を足して光らせる合成の設定を作る。
 /// </summary>
 /// <returns>生成したAdditive Blend Descを返す。</returns>
 D3D12_BLEND_DESC PipelineStateManager::CreateAdditiveBlendDesc() const {
@@ -442,7 +495,7 @@ D3D12_BLEND_DESC PipelineStateManager::CreateAdditiveBlendDesc() const {
 }
 
 /// <summary>
-/// Base Pipeline State Descを生成する。
+/// 通常のModelのPipeline Stateの共通の設定を作る。
 /// </summary>
 /// <param name="renderMode">Debug表示に使用するRenderer Mode</param>
 /// <returns>生成したBase Pipeline State Descを返す。</returns>
@@ -482,7 +535,7 @@ D3D12_GRAPHICS_PIPELINE_STATE_DESC PipelineStateManager::CreateBasePipelineState
 }
 
 /// <summary>
-/// Instanced Base Pipeline State Descを生成する。
+/// InstancingのModelのPipeline Stateの共通の設定を作る。
 /// </summary>
 /// <param name="renderMode">Debug表示に使用するRenderer Mode</param>
 /// <returns>生成したInstanced Base Pipeline State Descを返す。</returns>
@@ -498,7 +551,7 @@ D3D12_GRAPHICS_PIPELINE_STATE_DESC PipelineStateManager::CreateInstancedBasePipe
 }
 
 /// <summary>
-/// Skinned Base Pipeline State Descを生成する。
+/// SkinningのModelのPipeline Stateの共通の設定を作る。
 /// </summary>
 /// <param name="renderMode">Debug表示に使用するRenderer Mode</param>
 /// <returns>生成したSkinned Base Pipeline State Descを返す。</returns>
@@ -514,7 +567,7 @@ D3D12_GRAPHICS_PIPELINE_STATE_DESC PipelineStateManager::CreateSkinnedBasePipeli
 }
 
 /// <summary>
-/// Skinned Instanced Base Pipeline State Descを生成する。
+/// SkinningとInstancingのModelのPipeline Stateの共通の設定を作る。
 /// </summary>
 /// <param name="renderMode">Debug表示に使用するRenderer Mode</param>
 /// <returns>生成したSkinned Instanced Base Pipeline State Descを返す。</returns>
@@ -531,7 +584,7 @@ D3D12_GRAPHICS_PIPELINE_STATE_DESC PipelineStateManager::CreateSkinnedInstancedB
 }
 
 /// <summary>
-/// Shadow Pipeline Stateを生成する。
+/// 影のPipeline Stateを作る。
 /// </summary>
 void PipelineStateManager::CreateShadowPipelineState() {
 
@@ -559,18 +612,18 @@ void PipelineStateManager::CreateShadowPipelineState() {
 	pipelineStateDesc.DSVFormat = m_settings.depthBufferFormat;
 	pipelineStateDesc.SampleDesc.Count = 1;
 
-	CheckHResult(m_device->CreateGraphicsPipelineState(&pipelineStateDesc, IID_PPV_ARGS(&m_shadowPipelineState)),
+	CoreUtilities::CheckHResult(m_device->CreateGraphicsPipelineState(&pipelineStateDesc, IID_PPV_ARGS(&m_shadowPipelineState)),
 	             "CreateGraphicsPipelineState Shadow");
 	// 不透明Meshの影はPixel Shader自体が不要。葉だけ上の切り抜きPSOを使う。
 	pipelineStateDesc.RasterizerState.CullMode = D3D12_CULL_MODE_BACK;
 	pipelineStateDesc.PS = {};
-	CheckHResult(m_device->CreateGraphicsPipelineState(&pipelineStateDesc, IID_PPV_ARGS(&m_opaqueShadowPipelineState)),
+	CoreUtilities::CheckHResult(m_device->CreateGraphicsPipelineState(&pipelineStateDesc, IID_PPV_ARGS(&m_opaqueShadowPipelineState)),
 	             "CreateGraphicsPipelineState Opaque Shadow");
 
 }
 
 /// <summary>
-/// Instanced Shadow Pipeline Stateを生成する。
+/// Instancingの影のPipeline Stateを作る。
 /// </summary>
 void PipelineStateManager::CreateInstancedShadowPipelineState() {
 
@@ -598,19 +651,19 @@ void PipelineStateManager::CreateInstancedShadowPipelineState() {
 	pipelineStateDesc.DSVFormat = m_settings.depthBufferFormat;
 	pipelineStateDesc.SampleDesc.Count = 1;
 
-	CheckHResult(
+	CoreUtilities::CheckHResult(
 	    m_device->CreateGraphicsPipelineState(&pipelineStateDesc, IID_PPV_ARGS(&m_instancedShadowPipelineState)),
 	    "CreateGraphicsPipelineState Instanced Shadow");
 	pipelineStateDesc.RasterizerState.CullMode = D3D12_CULL_MODE_BACK;
 	pipelineStateDesc.PS = {};
-	CheckHResult(
+	CoreUtilities::CheckHResult(
 	    m_device->CreateGraphicsPipelineState(&pipelineStateDesc, IID_PPV_ARGS(&m_opaqueInstancedShadowPipelineState)),
 	    "CreateGraphicsPipelineState Opaque Instanced Shadow");
 
 }
 
 /// <summary>
-/// Skinned Shadow Pipeline Stateを生成する。
+/// Skinningの影のPipeline Stateを作る。
 /// </summary>
 void PipelineStateManager::CreateSkinnedShadowPipelineState() {
 
@@ -638,17 +691,17 @@ void PipelineStateManager::CreateSkinnedShadowPipelineState() {
 	pipelineStateDesc.DSVFormat = m_settings.depthBufferFormat;
 	pipelineStateDesc.SampleDesc.Count = 1;
 
-	CheckHResult(m_device->CreateGraphicsPipelineState(&pipelineStateDesc, IID_PPV_ARGS(&m_skinnedShadowPipelineState)),
+	CoreUtilities::CheckHResult(m_device->CreateGraphicsPipelineState(&pipelineStateDesc, IID_PPV_ARGS(&m_skinnedShadowPipelineState)),
 	             "CreateGraphicsPipelineState Skinned Shadow");
 	pipelineStateDesc.PS = {};
-	CheckHResult(
+	CoreUtilities::CheckHResult(
 	    m_device->CreateGraphicsPipelineState(&pipelineStateDesc, IID_PPV_ARGS(&m_opaqueSkinnedShadowPipelineState)),
 	    "CreateGraphicsPipelineState Opaque Skinned Shadow");
 
 }
 
 /// <summary>
-/// Skinned Instanced Shadow Pipeline Stateを生成する。
+/// SkinningとInstancingの影のPipeline Stateを作る。
 /// </summary>
 void PipelineStateManager::CreateSkinnedInstancedShadowPipelineState() {
 
@@ -678,18 +731,18 @@ void PipelineStateManager::CreateSkinnedInstancedShadowPipelineState() {
 	pipelineStateDesc.DSVFormat = m_settings.depthBufferFormat;
 	pipelineStateDesc.SampleDesc.Count = 1;
 
-	CheckHResult(
+	CoreUtilities::CheckHResult(
 	    m_device->CreateGraphicsPipelineState(&pipelineStateDesc, IID_PPV_ARGS(&m_skinnedInstancedShadowPipelineState)),
 	    "CreateGraphicsPipelineState Skinned Instanced Shadow");
 	pipelineStateDesc.PS = {};
-	CheckHResult(m_device->CreateGraphicsPipelineState(&pipelineStateDesc,
+	CoreUtilities::CheckHResult(m_device->CreateGraphicsPipelineState(&pipelineStateDesc,
 	                                                   IID_PPV_ARGS(&m_opaqueSkinnedInstancedShadowPipelineState)),
 	             "CreateGraphicsPipelineState Opaque Skinned Instanced Shadow");
 
 }
 
 /// <summary>
-/// Fullscreen Pipeline Stateを生成する。
+/// 画面へ写すPipeline Stateを作る。
 /// </summary>
 void PipelineStateManager::CreateFullscreenPipelineState() {
 
@@ -700,7 +753,7 @@ void PipelineStateManager::CreateFullscreenPipelineState() {
 }
 
 /// <summary>
-/// Bloom Pipeline Statesを生成する。
+/// Bloomの抜き出し・ぼかし・合成のPipeline Stateを作る。
 /// </summary>
 void PipelineStateManager::CreateBloomPipelineStates() {
 
@@ -719,7 +772,7 @@ void PipelineStateManager::CreateBloomPipelineStates() {
 }
 
 /// <summary>
-/// Particle Pipeline Stateを生成する。
+/// 粒の合成方法ごとのPipeline Stateを作る。
 /// </summary>
 void PipelineStateManager::CreateParticlePipelineState() {
 
@@ -746,7 +799,7 @@ void PipelineStateManager::CreateParticlePipelineState() {
 	pipelineStateDesc.DSVFormat = m_settings.depthBufferFormat;
 	pipelineStateDesc.SampleDesc.Count = 1;
 
-	CheckHResult(m_device->CreateGraphicsPipelineState(&pipelineStateDesc, IID_PPV_ARGS(&m_particlePipelineState)),
+	CoreUtilities::CheckHResult(m_device->CreateGraphicsPipelineState(&pipelineStateDesc, IID_PPV_ARGS(&m_particlePipelineState)),
 	             "CreateGraphicsPipelineState Particle");
 
 	// アルファ合成は、背景を (1 - srcAlpha) 倍して粒の色を重ねる。深度は加算と同じく比較だけで書き込まない。
@@ -759,13 +812,13 @@ void PipelineStateManager::CreateParticlePipelineState() {
 	alphaBlendDesc.RenderTarget[0].DestBlendAlpha = D3D12_BLEND_INV_SRC_ALPHA;
 	alphaBlendDesc.RenderTarget[0].BlendOpAlpha = D3D12_BLEND_OP_ADD;
 	pipelineStateDesc.BlendState = alphaBlendDesc;
-	CheckHResult(m_device->CreateGraphicsPipelineState(&pipelineStateDesc, IID_PPV_ARGS(&m_particleAlphaPipelineState)),
+	CoreUtilities::CheckHResult(m_device->CreateGraphicsPipelineState(&pipelineStateDesc, IID_PPV_ARGS(&m_particleAlphaPipelineState)),
 	             "CreateGraphicsPipelineState Particle Alpha");
 
 }
 
 /// <summary>
-/// Physics Debug Pipeline Stateを生成する。
+/// 物理のDebug線のPipeline Stateを作る。
 /// </summary>
 void PipelineStateManager::CreatePhysicsDebugPipelineState() {
 
@@ -791,13 +844,13 @@ void PipelineStateManager::CreatePhysicsDebugPipelineState() {
 	pipelineStateDesc.DSVFormat = DXGI_FORMAT_UNKNOWN;
 	pipelineStateDesc.SampleDesc.Count = 1;
 
-	CheckHResult(m_device->CreateGraphicsPipelineState(&pipelineStateDesc, IID_PPV_ARGS(&m_physicsDebugPipelineState)),
+	CoreUtilities::CheckHResult(m_device->CreateGraphicsPipelineState(&pipelineStateDesc, IID_PPV_ARGS(&m_physicsDebugPipelineState)),
 	             "CreateGraphicsPipelineState Physics Debug");
 
 }
 
 /// <summary>
-/// Fullscreen Pipeline Stateを生成する。
+/// 画面へ写すPipeline Stateを作る。
 /// </summary>
 /// <param name="pixelShaderData">pixelShaderへ適用するData</param>
 /// <param name="pixelShaderSize">pixelShaderのSize</param>
@@ -833,125 +886,73 @@ Microsoft::WRL::ComPtr<ID3D12PipelineState> PipelineStateManager::CreateFullscre
 	pipelineStateDesc.SampleDesc.Count = 1;
 
 	ComPtr<ID3D12PipelineState> pipelineState;
-	CheckHResult(m_device->CreateGraphicsPipelineState(&pipelineStateDesc, IID_PPV_ARGS(&pipelineState)), label);
+	CoreUtilities::CheckHResult(m_device->CreateGraphicsPipelineState(&pipelineStateDesc, IID_PPV_ARGS(&pipelineState)), label);
 
 	return pipelineState;
 
 }
 
 /// <summary>
-/// Pipeline Statesを生成する。
+/// Modelを描くPipeline Stateを、RenderMode・頂点の種類・Materialの合成のすべての組み合わせで作る。
 /// </summary>
 void PipelineStateManager::CreatePipelineStates() {
 
+	// 合成ごとの設定。不透明だけが深度を書き、半透明と加算は後ろの物を深度で隠さない。
+	struct BlendVariant {
+
+		// 格納先の番号に使う合成方法を保持する。
+		BlendMode blendMode;
+		// 色の合成を保持する。
+		D3D12_BLEND_DESC blend;
+		// 深度を書くかを保持する。
+		D3D12_DEPTH_WRITE_MASK depthWrite;
+		// エラーへ表示する名前を保持する。
+		const char *name;
+
+	};
+	const std::array<BlendVariant, 3> blendVariants = {{
+	    {BlendMode::Opaque, CreateOpaqueBlendDesc(), D3D12_DEPTH_WRITE_MASK_ALL, "Opaque"},
+	    {BlendMode::Transparent, CreateTransparentBlendDesc(), D3D12_DEPTH_WRITE_MASK_ZERO, "Transparent"},
+	    {BlendMode::Additive, CreateAdditiveBlendDesc(), D3D12_DEPTH_WRITE_MASK_ZERO, "Additive"},
+	}};
+
+	// 頂点の種類ごとの基本設定と、作ったPipeline Stateの格納先。
+	struct VertexVariant {
+
+		// 合成以外を設定済みのDescを保持する。
+		D3D12_GRAPHICS_PIPELINE_STATE_DESC desc;
+		// 作ったPipeline Stateの格納先を保持する。
+		PipelineStateTable *table;
+		// エラーへ表示する名前の前置きを保持する。
+		const char *name;
+
+	};
 	for (size_t renderModeIndex = 0; renderModeIndex < m_pipelineStates.size(); ++renderModeIndex) {
 
 		const RenderMode renderMode = static_cast<RenderMode>(renderModeIndex);
-		D3D12_GRAPHICS_PIPELINE_STATE_DESC pipelineStateDesc = CreateBasePipelineStateDesc(renderMode);
-		D3D12_GRAPHICS_PIPELINE_STATE_DESC instancedPipelineStateDesc =
-		    CreateInstancedBasePipelineStateDesc(renderMode);
-		D3D12_GRAPHICS_PIPELINE_STATE_DESC skinnedPipelineStateDesc = CreateSkinnedBasePipelineStateDesc(renderMode);
-		D3D12_GRAPHICS_PIPELINE_STATE_DESC skinnedInstancedPipelineStateDesc =
-		    CreateSkinnedInstancedBasePipelineStateDesc(renderMode);
+		std::array<VertexVariant, 4> vertexVariants = {{
+		    {CreateBasePipelineStateDesc(renderMode), &m_pipelineStates, ""},
+		    {CreateInstancedBasePipelineStateDesc(renderMode), &m_instancedPipelineStates, "Instanced "},
+		    {CreateSkinnedBasePipelineStateDesc(renderMode), &m_skinnedPipelineStates, "Skinned "},
+		    {CreateSkinnedInstancedBasePipelineStateDesc(renderMode), &m_skinnedInstancedPipelineStates,
+		     "Skinned Instanced "},
+		}};
+		for (const BlendVariant &blendVariant : blendVariants) {
 
-		// 不透明Material用。
-		// Blendは無効、DepthWriteは有効にする。
-		pipelineStateDesc.BlendState = CreateOpaqueBlendDesc();
-		pipelineStateDesc.DepthStencilState.DepthWriteMask = D3D12_DEPTH_WRITE_MASK_ALL;
-		instancedPipelineStateDesc.BlendState = pipelineStateDesc.BlendState;
-		instancedPipelineStateDesc.DepthStencilState.DepthWriteMask =
-		    pipelineStateDesc.DepthStencilState.DepthWriteMask;
-		skinnedPipelineStateDesc.BlendState = pipelineStateDesc.BlendState;
-		skinnedPipelineStateDesc.DepthStencilState.DepthWriteMask = pipelineStateDesc.DepthStencilState.DepthWriteMask;
-		skinnedInstancedPipelineStateDesc.BlendState = pipelineStateDesc.BlendState;
-		skinnedInstancedPipelineStateDesc.DepthStencilState.DepthWriteMask =
-		    pipelineStateDesc.DepthStencilState.DepthWriteMask;
-		CheckHResult(m_device->CreateGraphicsPipelineState(
-		                 &pipelineStateDesc,
-		                 IID_PPV_ARGS(&m_pipelineStates[renderModeIndex][static_cast<size_t>(BlendMode::Opaque)])),
-		             "CreateGraphicsPipelineState Opaque");
-		CheckHResult(
-		    m_device->CreateGraphicsPipelineState(
-		        &instancedPipelineStateDesc,
-		        IID_PPV_ARGS(&m_instancedPipelineStates[renderModeIndex][static_cast<size_t>(BlendMode::Opaque)])),
-		    "CreateGraphicsPipelineState Instanced Opaque");
-		CheckHResult(
-		    m_device->CreateGraphicsPipelineState(
-		        &skinnedPipelineStateDesc,
-		        IID_PPV_ARGS(&m_skinnedPipelineStates[renderModeIndex][static_cast<size_t>(BlendMode::Opaque)])),
-		    "CreateGraphicsPipelineState Skinned Opaque");
-		CheckHResult(
-		    m_device->CreateGraphicsPipelineState(
-		        &skinnedInstancedPipelineStateDesc,
-		        IID_PPV_ARGS(
-		            &m_skinnedInstancedPipelineStates[renderModeIndex][static_cast<size_t>(BlendMode::Opaque)])),
-		    "CreateGraphicsPipelineState Skinned Instanced Opaque");
+			for (VertexVariant &vertexVariant : vertexVariants) {
 
-		// 半透明Material用。
-		// Alpha Blendを有効にし、DepthWriteは無効にする。
-		pipelineStateDesc.BlendState = CreateTransparentBlendDesc();
-		pipelineStateDesc.DepthStencilState.DepthWriteMask = D3D12_DEPTH_WRITE_MASK_ZERO;
-		instancedPipelineStateDesc.BlendState = pipelineStateDesc.BlendState;
-		instancedPipelineStateDesc.DepthStencilState.DepthWriteMask =
-		    pipelineStateDesc.DepthStencilState.DepthWriteMask;
-		skinnedPipelineStateDesc.BlendState = pipelineStateDesc.BlendState;
-		skinnedPipelineStateDesc.DepthStencilState.DepthWriteMask = pipelineStateDesc.DepthStencilState.DepthWriteMask;
-		skinnedInstancedPipelineStateDesc.BlendState = pipelineStateDesc.BlendState;
-		skinnedInstancedPipelineStateDesc.DepthStencilState.DepthWriteMask =
-		    pipelineStateDesc.DepthStencilState.DepthWriteMask;
-		CheckHResult(m_device->CreateGraphicsPipelineState(
-		                 &pipelineStateDesc,
-		                 IID_PPV_ARGS(&m_pipelineStates[renderModeIndex][static_cast<size_t>(BlendMode::Transparent)])),
-		             "CreateGraphicsPipelineState Transparent");
-		CheckHResult(
-		    m_device->CreateGraphicsPipelineState(
-		        &instancedPipelineStateDesc,
-		        IID_PPV_ARGS(&m_instancedPipelineStates[renderModeIndex][static_cast<size_t>(BlendMode::Transparent)])),
-		    "CreateGraphicsPipelineState Instanced Transparent");
-		CheckHResult(
-		    m_device->CreateGraphicsPipelineState(
-		        &skinnedPipelineStateDesc,
-		        IID_PPV_ARGS(&m_skinnedPipelineStates[renderModeIndex][static_cast<size_t>(BlendMode::Transparent)])),
-		    "CreateGraphicsPipelineState Skinned Transparent");
-		CheckHResult(
-		    m_device->CreateGraphicsPipelineState(
-		        &skinnedInstancedPipelineStateDesc,
-		        IID_PPV_ARGS(
-		            &m_skinnedInstancedPipelineStates[renderModeIndex][static_cast<size_t>(BlendMode::Transparent)])),
-		    "CreateGraphicsPipelineState Skinned Instanced Transparent");
+				vertexVariant.desc.BlendState = blendVariant.blend;
+				vertexVariant.desc.DepthStencilState.DepthWriteMask = blendVariant.depthWrite;
+				ComPtr<ID3D12PipelineState> &target =
+				    (*vertexVariant.table)[renderModeIndex][static_cast<size_t>(blendVariant.blendMode)];
+				const std::string label =
+				    std::string("CreateGraphicsPipelineState ") + vertexVariant.name + blendVariant.name;
+				CoreUtilities::CheckHResult(m_device->CreateGraphicsPipelineState(&vertexVariant.desc, IID_PPV_ARGS(&target)),
+				             label.c_str());
 
-		// 加算合成Material用。
-		// SrcAlpha + Destinationで加算し、DepthWriteは無効にする。
-		pipelineStateDesc.BlendState = CreateAdditiveBlendDesc();
-		pipelineStateDesc.DepthStencilState.DepthWriteMask = D3D12_DEPTH_WRITE_MASK_ZERO;
-		instancedPipelineStateDesc.BlendState = pipelineStateDesc.BlendState;
-		instancedPipelineStateDesc.DepthStencilState.DepthWriteMask =
-		    pipelineStateDesc.DepthStencilState.DepthWriteMask;
-		skinnedPipelineStateDesc.BlendState = pipelineStateDesc.BlendState;
-		skinnedPipelineStateDesc.DepthStencilState.DepthWriteMask = pipelineStateDesc.DepthStencilState.DepthWriteMask;
-		skinnedInstancedPipelineStateDesc.BlendState = pipelineStateDesc.BlendState;
-		skinnedInstancedPipelineStateDesc.DepthStencilState.DepthWriteMask =
-		    pipelineStateDesc.DepthStencilState.DepthWriteMask;
-		CheckHResult(m_device->CreateGraphicsPipelineState(
-		                 &pipelineStateDesc,
-		                 IID_PPV_ARGS(&m_pipelineStates[renderModeIndex][static_cast<size_t>(BlendMode::Additive)])),
-		             "CreateGraphicsPipelineState Additive");
-		CheckHResult(
-		    m_device->CreateGraphicsPipelineState(
-		        &instancedPipelineStateDesc,
-		        IID_PPV_ARGS(&m_instancedPipelineStates[renderModeIndex][static_cast<size_t>(BlendMode::Additive)])),
-		    "CreateGraphicsPipelineState Instanced Additive");
-		CheckHResult(
-		    m_device->CreateGraphicsPipelineState(
-		        &skinnedPipelineStateDesc,
-		        IID_PPV_ARGS(&m_skinnedPipelineStates[renderModeIndex][static_cast<size_t>(BlendMode::Additive)])),
-		    "CreateGraphicsPipelineState Skinned Additive");
-		CheckHResult(
-		    m_device->CreateGraphicsPipelineState(
-		        &skinnedInstancedPipelineStateDesc,
-		        IID_PPV_ARGS(
-		            &m_skinnedInstancedPipelineStates[renderModeIndex][static_cast<size_t>(BlendMode::Additive)])),
-		    "CreateGraphicsPipelineState Skinned Instanced Additive");
+			}
+
+		}
 
 	}
 

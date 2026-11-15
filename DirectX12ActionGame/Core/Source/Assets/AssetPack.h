@@ -7,7 +7,7 @@
 class AssetNotFoundError final : public std::runtime_error {
 public:
 	/// <summary>
-	/// Asset Not Found Errorを初期化する。
+	/// 見つからなかったAssetのPathを持つ例外を作る。
 	/// </summary>
 	/// <param name="message">Asset欠損理由を表すError Message</param>
 	explicit AssetNotFoundError(const std::string &message) : std::runtime_error(message) {
@@ -21,9 +21,9 @@ public:
 /// </summary>
 struct AssetView {
 
-	// Dataを保持する。
+	// Pack内のAssetの先頭を借りて保持する。Packが生きている間だけ使える。
 	const std::uint8_t *data = nullptr;
-	// Sizeを保持する。
+	// Assetのバイト数。
 	std::size_t size = 0;
 
 };
@@ -76,16 +76,30 @@ private:
 	/// </summary>
 	struct Entry {
 
-		// Offsetを保持する。
+		// Pack内でのAssetの位置（バイト）。
 		std::uint64_t offset = 0;
-		// Sizeを保持する。
+		// Assetのバイト数。
 		std::uint64_t size = 0;
 
 	};
 
-	// Dataを保持する。
+	/// <summary>
+	/// PackのFileの全体をm_dataへ読む。
+	/// </summary>
+	/// <param name="path">PackのFileのPath</param>
+	void ReadPackFile(const std::filesystem::path &path);
+	/// <summary>
+	/// 今の形式の表を読む。
+	/// </summary>
+	void ReadEntries();
+	/// <summary>
+	/// 旧形式の表を読む。
+	/// </summary>
+	void ReadLegacyEntries();
+
+	// Packの全体を保持する。各項目はこの中の位置と大きさで参照する。
 	std::vector<std::uint8_t> m_data;
-	// Entriesを保持する。
+	// 論理パスから、Pack内の位置と大きさを引く表。
 	std::unordered_map<std::string, Entry> m_entries;
 
 };
@@ -139,7 +153,7 @@ public:
 	static std::string ReadText(const std::filesystem::path &logicalPath);
 
 private:
-	// Asset Packを保持する。
+	// 読み込み済みのPackを借りて保持する。CoreRuntimeが所有し、終了時に外す。
 	static const AssetPack *s_assetPack;
 
 };

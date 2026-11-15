@@ -10,7 +10,7 @@
 
 namespace {
 
-// Window Class Nameを保持する。
+// 登録するWindow Classの名前の元。WindowSystemごとに番号を足す。
 constexpr wchar_t WindowClassName[] = L"Seisei3DActionCoreWindowClass";
 // Windowed時に使用する固定Size Window Styleを保持する。
 constexpr DWORD WindowedStyle = WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX;
@@ -99,7 +99,7 @@ HICON CreatePackedIcon(const std::string &logicalPath, int width, int height) {
 }
 
 /// <summary>
-/// Main Windowを生成する。
+/// Windowを作る。最初の描画が済むまで表示しない。
 /// </summary>
 /// <param name="settings">CreateMainWindowへ適用する設定Data</param>
 /// <param name="className">このWindowSystemが所有するClass名</param>
@@ -425,7 +425,7 @@ void WindowSystem::SetWindowSize(std::uint32_t width, std::uint32_t height) {
 }
 
 /// <summary>
-/// Client Sizeを取得する。
+/// 描画領域の大きさを返す。最小化中は直前の有効な大きさを返す。
 /// </summary>
 /// <param name="width">対象の横幅</param>
 /// <param name="height">対象の縦幅</param>

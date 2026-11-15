@@ -24,9 +24,14 @@ public readonly record struct AnimationPlayback {
     /// Clipの基準速度に掛ける再生倍率を取得する。
     /// </summary>
     public float Speed { get; init; } = 1.0f;
+    /// <summary>
+    /// この切り替えだけに使う補間秒数を取得する。nullなら通常の補間秒数。
+    /// 体の向きをClipの中で回し、終わりに論理の向きをまとめて切り替える時は0にして、前の姿勢が回った向きで混ざらないようにする。
+    /// </summary>
+    public float? Crossfade { get; init; }
 
     /// <summary>
-    /// 任意の再生・合成値を従来の既定値で初期化する。
+    /// 指定を省略した再生・合成項目へ既定値を設定する。
     /// </summary>
     public AnimationPlayback() {
 

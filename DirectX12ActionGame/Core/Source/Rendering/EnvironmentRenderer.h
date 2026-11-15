@@ -1,7 +1,7 @@
 ﻿#pragma once
 
 #include <Core/CoreAPI.h>
-#include "GameTypes.h"
+#include "SceneTypes.h"
 
 class PipelineStateManager;
 

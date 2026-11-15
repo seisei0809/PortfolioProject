@@ -78,6 +78,16 @@ internal unsafe sealed class NativeMaterial : IDisposable {
 
     }
     /// <summary>
+    /// 影を描く時に使うCustom Pixel Shaderを設定する。
+    /// </summary>
+    /// <param name = "compiledAssetPath">影用compiledAssetのLogical Path</param>
+    internal void SetCustomShadowShader(string compiledAssetPath) {
+
+        using NativeUtf8String nativePath = new(compiledAssetPath);
+        CoreException.ThrowIfFailed(NativeMethods.Material_SetCustomShadowShader(Handle, nativePath.Pointer));
+
+    }
+    /// <summary>
     /// Floatを設定する。
     /// </summary>
     /// <param name = "name">Material ParameterまたはTexture Slotを識別する名前</param>
@@ -123,11 +133,11 @@ internal unsafe sealed class NativeMaterial : IDisposable {
     internal void SetBlendMode(CoreBlendMode blendMode) => CoreException.ThrowIfFailed(NativeMethods.Material_SetBlendMode(Handle,
         blendMode));
     /// <summary>
-    /// 元SlotのTextureとDiffuse色を引き継ぐか設定する。
+    /// 元Slotの質感をどこまで引き継ぐかを設定する。
     /// </summary>
-    /// <param name = "enabled">継承するか</param>
-    internal void SetSurfaceInheritance(bool enabled) => CoreException.ThrowIfFailed(NativeMethods.Material_SetSurfaceInheritance(Handle,
-        enabled ? 1 : 0));
+    /// <param name = "inheritance">引き継ぐ範囲</param>
+    internal void SetSurfaceInheritance(CoreSurfaceInheritance inheritance) => CoreException.ThrowIfFailed(
+        NativeMethods.Material_SetSurfaceInheritance(Handle, inheritance));
     /// <summary>
     /// 元Slotの合成と除外名を描画側へ渡す。
     /// </summary>

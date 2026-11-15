@@ -5,7 +5,7 @@
 namespace {
 
 /// <summary>
-/// Audio Device Display Nameを取得する。
+/// 再生機器の名前を、Debug表示用の短い形にする。
 /// </summary>
 /// <param name="deviceName">切替先Audio Device名</param>
 /// <returns>取得したAudio Device Display Nameを返す。</returns>
@@ -105,7 +105,7 @@ void DebugUi::Initialize(HWND hwnd, ID3D12Device *device, ID3D12CommandQueue *co
 }
 
 /// <summary>
-/// Frameを開始する。
+/// Dear ImGuiの1Frameを始める。
 /// </summary>
 void DebugUi::BeginFrame() {
 
@@ -122,7 +122,7 @@ void DebugUi::BeginFrame() {
 }
 
 /// <summary>
-/// Performance Debug UIの表示内容を構築する。
+/// Performance Debug UIの表示内容を構築する。表示の値は指定の間隔でだけ入れ替え、Frame Timeの履歴へ足す。
 /// </summary>
 /// <param name="frameData">frameへ適用するData</param>
 /// <param name="controls">Dear ImGuiへ表示・更新するDebug Control集合</param>
@@ -160,6 +160,19 @@ void DebugUi::Build(const DebugUiFrameData &frameData, DebugUiControls &controls
 
 	}
 
+	BuildPerformanceSection();
+	BuildAudioSection(frameData, controls);
+	BuildStartupSection();
+	BuildRenderingSection(controls);
+	ImGui::End();
+
+}
+
+/// <summary>
+/// Build・FPS・Frame Time・表示の更新間隔とFrame Timeの履歴のGraphを表示する。
+/// </summary>
+void DebugUi::BuildPerformanceSection() {
+
 #ifdef _DEBUG
 	ImGui::TextUnformatted("Build               Debug");
 #else
@@ -178,6 +191,15 @@ void DebugUi::Build(const DebugUiFrameData &frameData, DebugUiControls &controls
 	    std::max(33.3f, *std::max_element(m_frameTimeHistory.begin(), m_frameTimeHistory.end()));
 	ImGui::PlotLines("##FrameTime", m_frameTimeHistory.data(), static_cast<int>(m_frameTimeHistory.size()), 0, nullptr,
 	                 0.0f, historyMaximum, ImVec2(-1.0f, 80.0f));
+
+}
+
+/// <summary>
+/// 今の出力先・OSの既定の出力先と、出力先を選ぶ一覧を表示する。
+/// </summary>
+/// <param name="frameData">出力先の一覧を持つData</param>
+/// <param name="controls">選んだ出力先を書き込む先</param>
+void DebugUi::BuildAudioSection(const DebugUiFrameData &frameData, DebugUiControls &controls) {
 
 	if (ImGui::CollapsingHeader("Audio", ImGuiTreeNodeFlags_DefaultOpen)) {
 
@@ -228,6 +250,13 @@ void DebugUi::Build(const DebugUiFrameData &frameData, DebugUiControls &controls
 
 	}
 
+}
+
+/// <summary>
+/// 起動の合計時間と、段階ごとの時間の表を表示する。
+/// </summary>
+void DebugUi::BuildStartupSection() const {
+
 	if (ImGui::CollapsingHeader("Startup", ImGuiTreeNodeFlags_DefaultOpen)) {
 
 		ImGui::Text("Total               %.2f ms", m_displayFrameData.startupTimeMilliseconds);
@@ -251,6 +280,14 @@ void DebugUi::Build(const DebugUiFrameData &frameData, DebugUiControls &controls
 
 	}
 
+}
+
+/// <summary>
+/// 描画とDebug表示の切り替えを表示する。
+/// </summary>
+/// <param name="controls">切り替えを書き込む先</param>
+void DebugUi::BuildRenderingSection(DebugUiControls &controls) {
+
 	if (ImGui::CollapsingHeader("Rendering", ImGuiTreeNodeFlags_DefaultOpen)) {
 
 		ImGui::Checkbox("VSync", &controls.vsyncEnabled);
@@ -261,8 +298,6 @@ void DebugUi::Build(const DebugUiFrameData &frameData, DebugUiControls &controls
 		ImGui::Checkbox("Sway", &controls.swayEnabled);
 
 	}
-
-	ImGui::End();
 
 }
 
@@ -364,8 +399,8 @@ bool DebugUi::HandleWindowMessage(HWND hwnd, UINT message, WPARAM wparam, LPARAM
 /// Srv Descriptorを未使用Poolから確保する。
 /// </summary>
 /// <param name="initInfo">Dear ImGui DirectX12初期化情報</param>
-/// <param name="cpuHandle">操作対象cpuのOpaque Handle</param>
-/// <param name="gpuHandle">操作対象gpuのOpaque Handle</param>
+/// <param name="cpuHandle">Dear ImGuiが使うViewのCPU側の位置</param>
+/// <param name="gpuHandle">Dear ImGuiが使うViewのGPU側の位置</param>
 void DebugUi::AllocateSrvDescriptor(ImGui_ImplDX12_InitInfo *initInfo, D3D12_CPU_DESCRIPTOR_HANDLE *cpuHandle,
                                     D3D12_GPU_DESCRIPTOR_HANDLE *gpuHandle) {
 
@@ -395,7 +430,7 @@ void DebugUi::AllocateSrvDescriptor(ImGui_ImplDX12_InitInfo *initInfo, D3D12_CPU
 /// Srv Descriptorを解放して再利用Poolへ戻す。
 /// </summary>
 /// <param name="initInfo">Dear ImGui DirectX12初期化情報</param>
-/// <param name="cpuHandle">操作対象cpuのOpaque Handle</param>
+/// <param name="cpuHandle">Dear ImGuiが使うViewのCPU側の位置</param>
 /// <param name="D3D12_GPU_DESCRIPTOR_HANDLE">Shaderから参照するGPU Descriptor Handle</param>
 void DebugUi::FreeSrvDescriptor(ImGui_ImplDX12_InitInfo *initInfo, D3D12_CPU_DESCRIPTOR_HANDLE cpuHandle,
                                 D3D12_GPU_DESCRIPTOR_HANDLE) {

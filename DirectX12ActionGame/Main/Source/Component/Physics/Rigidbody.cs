@@ -1,4 +1,4 @@
-using Seisei3DActionGame.Framework;
+﻿using Seisei3DActionGame.Framework;
 using Seisei3DActionGame.Native;
 using System.Numerics;
 
@@ -66,6 +66,10 @@ public sealed class Rigidbody : Component {
     /// </summary>
     private NativePhysicsBody? _nativeBody;
     /// <summary>
+    /// Nativeの命中結果からこのGameObjectを引く識別番号を保持する。
+    /// </summary>
+    private ulong ownerId;
+    /// <summary>
     /// 最後にNativeへ反映したPhysics Body Dataを保持する。
     /// </summary>
     private CorePhysicsBodyData _lastNativeData;
@@ -91,8 +95,21 @@ public sealed class Rigidbody : Component {
         PhysicsCollider collider = RequireCollider();
         collider.ValidateSettings();
         ValidateSettings();
-        CorePhysicsBodyData data = CreateNativeData(collider);
-        _nativeBody = Core.CreatePhysicsBody(GameObject.Transform, data);
+        ownerId = Context.PhysicsBodies.Register(GameObject);
+        CorePhysicsBodyData data;
+        try {
+
+            data = CreateNativeData(collider);
+            _nativeBody = Core.CreatePhysicsBody(GameObject.Transform, data);
+
+        }
+        catch {
+
+            Context.PhysicsBodies.Remove(ownerId);
+            ownerId = 0;
+            throw;
+
+        }
         _lastNativeData = data;
         _hasLastNativeData = true;
 
@@ -196,8 +213,22 @@ public sealed class Rigidbody : Component {
     public override void OnDestroy() {
 
         // 二重解放を避けながら、所有しているResourceを安全に破棄する。
-        _nativeBody?.Dispose();
-        _nativeBody = null;
+        try {
+
+            _nativeBody?.Dispose();
+
+        }
+        finally {
+
+            _nativeBody = null;
+            if (ownerId != 0) {
+
+                Context.PhysicsBodies.Remove(ownerId);
+                ownerId = 0;
+
+            }
+
+        }
         _hasLastNativeData = false;
 
     }
@@ -297,12 +328,18 @@ public sealed class Rigidbody : Component {
             collisionLayer = collider.CollisionLayer,
             collisionMask = collider.CollisionMask,
             collisionId = collider.CollisionId,
-            ignoredCollisionIds = collider.IgnoredCollisionIds
+            ignoredCollisionIds = collider.IgnoredCollisionIds,
+            userId = ownerId
 
         };
         data.size[0] = collider.Size[0];
         data.size[1] = collider.Size[1];
         data.size[2] = collider.Size[2];
+        unsafe {
+
+            data.meshAssetPathUtf8 = collider.GetMeshAssetPath();
+
+        }
         return data;
 
     }
@@ -313,7 +350,39 @@ public sealed class Rigidbody : Component {
     /// <param name = "right">比較先Data</param>
     /// <returns>すべてのRuntime設定が一致する場合はtrue</returns>
     private static bool NativeDataEquals(in CorePhysicsBodyData left,
-        in CorePhysicsBodyData right) => left.bodyType == right.bodyType && left.shapeType == right.shapeType && left.size[0] == right.size[0] && left.size[1] == right.size[1] && left.size[2] == right.size[2] && left.density == right.density && left.gravityScale == right.gravityScale && left.linearDamping == right.linearDamping && left.angularDamping == right.angularDamping && left.staticFriction == right.staticFriction && left.dynamicFriction == right.dynamicFriction && left.restitution == right.restitution && left.isTrigger == right.isTrigger && left.debugDraw == right.debugDraw && left.disableGravity == right.disableGravity && left.disableCollision == right.disableCollision && left.enableSpeculativeCcd == right.enableSpeculativeCcd && left.solverPositionIterations == right.solverPositionIterations && left.solverVelocityIterations == right.solverVelocityIterations && left.maximumDepenetrationVelocity == right.maximumDepenetrationVelocity && left.collisionLayer == right.collisionLayer && left.collisionMask == right.collisionMask && left.collisionId == right.collisionId && left.ignoredCollisionIds == right.ignoredCollisionIds;
+        in CorePhysicsBodyData right) => left.bodyType == right.bodyType
+        && left.shapeType == right.shapeType
+        && left.size[0] == right.size[0]
+        && left.size[1] == right.size[1]
+        && left.size[2] == right.size[2]
+        && left.density == right.density
+        && left.gravityScale == right.gravityScale
+        && left.linearDamping == right.linearDamping
+        && left.angularDamping == right.angularDamping
+        && left.staticFriction == right.staticFriction
+        && left.dynamicFriction == right.dynamicFriction
+        && left.restitution == right.restitution
+        && left.isTrigger == right.isTrigger
+        && left.debugDraw == right.debugDraw
+        && left.disableGravity == right.disableGravity
+        && left.disableCollision == right.disableCollision
+        && left.enableSpeculativeCcd == right.enableSpeculativeCcd
+        && left.solverPositionIterations == right.solverPositionIterations
+        && left.solverVelocityIterations == right.solverVelocityIterations
+        && left.maximumDepenetrationVelocity == right.maximumDepenetrationVelocity
+        && left.collisionLayer == right.collisionLayer
+        && left.collisionMask == right.collisionMask
+        && left.collisionId == right.collisionId
+        && left.ignoredCollisionIds == right.ignoredCollisionIds
+        && left.userId == right.userId
+        && SameMeshAssetPath(left, right);
+    /// <summary>
+    /// 三角形メッシュの読込元が同じ領域を指しているかを比較する。
+    /// </summary>
+    /// <param name = "left">比較元Data</param>
+    /// <param name = "right">比較先Data</param>
+    /// <returns>同じ読込元を指す場合はtrue</returns>
+    private static unsafe bool SameMeshAssetPath(in CorePhysicsBodyData left, in CorePhysicsBodyData right) => left.meshAssetPathUtf8 == right.meshAssetPathUtf8;
     /// <summary>
     /// 生成済みNative Physics Bodyを取得し、未生成なら例外にする。
     /// </summary>

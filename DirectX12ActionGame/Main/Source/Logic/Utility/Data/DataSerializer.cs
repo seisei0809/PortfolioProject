@@ -6,7 +6,7 @@ using Seisei3DActionGame.Assets;
 namespace Seisei3DActionGame.Data;
 
 /// <summary>
-/// ゲームのデータ（Profile、Timeline、Effect設定、Sceneなど）を読み書きする窓口。 JSON Libraryの差し替えに備え、Data層の外ではSystem.Text.Jsonを直接使わない。 設定は1か所に集め、名前の大文字小文字を区別せず、列挙値は文字列、コメントと末尾のカンマを許可する。
+/// 設定とSceneの読み書きを提供する。JSONの参照解決・Converter・コメントの扱いをここへ集約する。
 /// </summary>
 public static class DataSerializer {
 

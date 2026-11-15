@@ -26,6 +26,10 @@ public sealed class ShaderReference {
     /// </summary>
     public string? Custom { get; set; }
     /// <summary>
+    /// 影を描く時に使うPack内のCustom Pixel Shader Pathを取得または設定する。nullなら既定の影を使う。
+    /// </summary>
+    public string? Shadow { get; set; }
+    /// <summary>
     /// 対象の設定値を検証する。
     /// </summary>
     public void Validate() {

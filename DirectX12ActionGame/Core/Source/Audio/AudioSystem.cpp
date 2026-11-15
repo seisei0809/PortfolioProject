@@ -11,9 +11,9 @@ namespace {
 /// </summary>
 struct DefaultRenderEndpointInfo {
 
-	// idを保持する。
+	// OSの既定の出力先の識別子。変わったかの判定に使う。
 	std::wstring id;
-	// friendly Nameを保持する。
+	// OSの既定の出力先の表示名。
 	std::wstring friendlyName;
 
 };
@@ -23,17 +23,17 @@ struct DefaultRenderEndpointInfo {
 /// </summary>
 struct PreparedAudioData {
 
-	// samplesを保持する。
+	// 16bitに復号した音の標本。Channelを交互に並べる。
 	std::vector<ma_int16> samples;
-	// channel Countを保持する。
+	// Channelの数。
 	ma_uint32 channelCount = 0;
-	// sample Rateを保持する。
+	// 1秒あたりの標本の数。
 	ma_uint32 sampleRate = 0;
 
 };
 
 /// <summary>
-/// Prepared Audio Keyを構築する。
+/// 音のPathから、同じ音を見分ける文字列を作る。
 /// </summary>
 /// <param name="filePath">対象FileのPath</param>
 /// <param name="channelMode">Audio Channelの変換方法</param>
@@ -126,7 +126,7 @@ std::string WideStringToUtf8(std::wstring_view text) {
 }
 
 /// <summary>
-/// Default Render Endpoint Infoを取得する。
+/// Windowsの既定の再生機器の名前とIDを問い合わせる。
 /// </summary>
 /// <returns>取得したDefaultRenderEndpointInfoを返す。</returns>
 DefaultRenderEndpointInfo GetDefaultRenderEndpointInfo() {
@@ -227,7 +227,7 @@ void ThrowIfOpenAlError(const char *operation) {
 }
 
 /// <summary>
-/// Open Al Formatを取得する。
+/// Channel数とbit数から、OpenALの音の形式を選ぶ。
 /// </summary>
 /// <param name="channelCount">channelの要素数</param>
 /// <returns>取得したOpenAlFormatを返す。</returns>
@@ -250,9 +250,9 @@ ALenum GetOpenAlFormat(ma_uint32 channelCount) {
 }
 
 /// <summary>
-/// Source Settingsを適用する。
+/// 音源へ音量・高さ・位置・距離の減衰・繰り返しを設定する。
 /// </summary>
-/// <param name="sourceId">操作対象sourceのRuntime ID</param>
+/// <param name="sourceId">音源の実行時ID</param>
 /// <param name="settings">ApplySourceSettingsへ適用する設定Data</param>
 /// <param name="openAlLooping">OpenAL SourceへLoop設定を反映する場合はtrue</param>
 void ApplySourceSettings(ALuint sourceId, const AudioSourceSettings &settings, bool openAlLooping) {
@@ -315,14 +315,14 @@ struct AudioSystem::Implementation {
 	/// </summary>
 	struct SourceRecord {
 
-		// source Idを保持する。
+		// OpenALの音源の番号。
 		ALuint sourceId = 0;
-		// buffer Handleを保持する。
+		// 音源が鳴らすBufferのHandle。
 		AudioBufferHandle bufferHandle = InvalidAudioBufferHandle;
 
 	};
 	/// <summary>
-	/// Buffer Idを取得する。
+	/// 準備済みの音のOpenAL Bufferを返す。
 	/// </summary>
 	/// <param name="bufferHandle">対象Audio BufferのHandle</param>
 	/// <returns>取得したBufferIdを返す。</returns>
@@ -339,7 +339,7 @@ struct AudioSystem::Implementation {
 
 	}
 	/// <summary>
-	/// Sourceを取得する。
+	/// 実行時IDの音源を返す。
 	/// </summary>
 	/// <param name="sourceHandle">対象Audio SourceのHandle</param>
 	/// <returns>取得したSourceを返す。</returns>
@@ -356,7 +356,7 @@ struct AudioSystem::Implementation {
 
 	}
 	/// <summary>
-	/// Sourceを取得する。
+	/// 実行時IDの音源を返す。
 	/// </summary>
 	/// <param name="sourceHandle">対象Audio SourceのHandle</param>
 	/// <returns>取得したSourceを返す。</returns>
@@ -392,36 +392,120 @@ struct AudioSystem::Implementation {
 		alDeleteSources(1, &source.sourceId);
 
 	}
+	/// <summary>
+	/// OSの既定の出力先を開き、Contextを作って現在のContextにする。HRTF拡張があれば立体音響を有効にする。
+	/// 途中で失敗した場合は、開いた物を閉じてから例外を投げる。
+	/// </summary>
+	void OpenDefaultDevice() {
 
-	// deviceを保持する。
+		device = alcOpenDevice(nullptr);
+		if (device == nullptr) {
+
+			throw std::runtime_error("alcOpenDeviceに失敗しました。");
+
+		}
+		if (alcIsExtensionPresent(device, "ALC_SOFT_HRTF") == ALC_TRUE) {
+
+			const ALCint contextAttributes[] = {ALC_HRTF_SOFT, ALC_TRUE, 0};
+			context = alcCreateContext(device, contextAttributes);
+
+		}
+		if (context == nullptr) {
+
+			context = alcCreateContext(device, nullptr);
+
+		}
+		if (context == nullptr) {
+
+			alcCloseDevice(device);
+			device = nullptr;
+			throw std::runtime_error("alcCreateContextに失敗しました。");
+
+		}
+		if (alcMakeContextCurrent(context) == ALC_FALSE) {
+
+			alcDestroyContext(context);
+			alcCloseDevice(device);
+			context = nullptr;
+			device = nullptr;
+			throw std::runtime_error("alcMakeContextCurrentに失敗しました。");
+
+		}
+
+	}
+	/// <summary>
+	/// 全Sourceと全Bufferを削除し、準備済みの音声Dataを捨てる。Contextが現在のContextである状態で呼ぶ。
+	/// </summary>
+	void ReleasePlaybackResources() {
+
+		for (auto &[sourceHandle, source] : sources) {
+
+			static_cast<void>(sourceHandle);
+			DeleteSource(source);
+
+		}
+		sources.clear();
+		for (const auto &[bufferHandle, bufferId] : buffers) {
+
+			static_cast<void>(bufferHandle);
+			alDeleteBuffers(1, &bufferId);
+
+		}
+		buffers.clear();
+		std::scoped_lock lock(preparedAudioMutex);
+		preparedAudio.clear();
+
+	}
+	/// <summary>
+	/// 現在のContextを外し、Contextと出力先を閉じる。
+	/// </summary>
+	void CloseDevice() {
+
+		alcMakeContextCurrent(nullptr);
+		if (context != nullptr) {
+
+			alcDestroyContext(context);
+			context = nullptr;
+
+		}
+		if (device != nullptr) {
+
+			alcCloseDevice(device);
+			device = nullptr;
+
+		}
+
+	}
+
+	// OpenALの出力先。
 	ALCdevice *device = nullptr;
-	// contextを保持する。
+	// 出力先のOpenALのContext。
 	ALCcontext *context = nullptr;
-	// buffersを保持する。
+	// HandleごとのOpenALのBufferの番号。
 	std::unordered_map<AudioBufferHandle, ALuint> buffers;
-	// sourcesを保持する。
+	// Handleごとの音源。
 	std::unordered_map<AudioSourceHandle, SourceRecord> sources;
-	// prepared Audio Mutexを保持する。
+	// Worker Threadと描画Threadが復号済みの音を同時に読み書きしないための排他。
 	std::mutex preparedAudioMutex;
-	// prepared Audioを保持する。
+	// Pathごとの、Worker Threadで復号した音。
 	std::unordered_map<std::string, std::shared_ptr<const PreparedAudioData>> preparedAudio;
-	// next Buffer Handleを保持する。
+	// 次に作るBufferへ渡すHandle。
 	AudioBufferHandle nextBufferHandle = 1;
-	// next Source Handleを保持する。
+	// 次に作る音源へ渡すHandle。
 	AudioSourceHandle nextSourceHandle = 1;
-	// requested Device Nameを保持する。
+	// 使うよう指定された出力先の名前。空ならOSの既定。
 	std::string requestedDeviceName;
-	// last Default Endpoint Idを保持する。
+	// 前に確かめたOSの既定の出力先の識別子。
 	std::wstring lastDefaultEndpointId;
-	// default Device Check Elapsed Secondsを保持する。
+	// 最後にOSの既定の出力先を確かめてからの秒数。
 	float defaultDeviceCheckElapsedSeconds = 0.0f;
-	// initializedかどうかを保持する。
+	// 初期化が済んでいるか。
 	bool initialized = false;
 
 };
 
 /// <summary>
-/// Audio Systemを初期化する。
+/// 未初期化の状態で作る。出力はInitializeで開く。
 /// </summary>
 AudioSystem::AudioSystem() : m_implementation(std::make_unique<Implementation>()) {
 
@@ -437,7 +521,7 @@ AudioSystem::~AudioSystem() {
 }
 
 /// <summary>
-/// 使用するResourceと初期状態を構築する。
+/// OSの既定の出力先で音声を初期化し、距離減衰とDopplerの全体設定を行う。初期化済みなら何もしない。
 /// </summary>
 void AudioSystem::Initialize() {
 
@@ -446,45 +530,7 @@ void AudioSystem::Initialize() {
 		return;
 
 	}
-
-	m_implementation->device = alcOpenDevice(nullptr);
-	if (m_implementation->device == nullptr) {
-
-		throw std::runtime_error("alcOpenDeviceに失敗しました。");
-
-	}
-
-	if (alcIsExtensionPresent(m_implementation->device, "ALC_SOFT_HRTF") == ALC_TRUE) {
-
-		const ALCint contextAttributes[] = {ALC_HRTF_SOFT, ALC_TRUE, 0};
-		m_implementation->context = alcCreateContext(m_implementation->device, contextAttributes);
-
-	}
-
-	if (m_implementation->context == nullptr) {
-
-		m_implementation->context = alcCreateContext(m_implementation->device, nullptr);
-
-	}
-
-	if (m_implementation->context == nullptr) {
-
-		alcCloseDevice(m_implementation->device);
-		m_implementation->device = nullptr;
-		throw std::runtime_error("alcCreateContextに失敗しました。");
-
-	}
-
-	if (alcMakeContextCurrent(m_implementation->context) == ALC_FALSE) {
-
-		alcDestroyContext(m_implementation->context);
-		alcCloseDevice(m_implementation->device);
-		m_implementation->context = nullptr;
-		m_implementation->device = nullptr;
-		throw std::runtime_error("alcMakeContextCurrentに失敗しました。");
-
-	}
-
+	m_implementation->OpenDefaultDevice();
 	m_implementation->initialized = true;
 	m_implementation->lastDefaultEndpointId = GetDefaultRenderEndpointInfo().id;
 	try {
@@ -505,7 +551,7 @@ void AudioSystem::Initialize() {
 }
 
 /// <summary>
-/// 所有するResourceを終了処理して解放する。
+/// 全Sourceと全Bufferを削除し、出力先を閉じる。初期化していなければ何もしない。
 /// </summary>
 void AudioSystem::Shutdown() {
 
@@ -514,49 +560,14 @@ void AudioSystem::Shutdown() {
 		return;
 
 	}
-
+	// 削除するSourceとBufferが属するContextを、先に現在のContextへ戻す。
 	if (m_implementation->context != nullptr) {
 
 		alcMakeContextCurrent(m_implementation->context);
 
 	}
-
-	for (auto &[sourceHandle, source] : m_implementation->sources) {
-
-		static_cast<void>(sourceHandle);
-		m_implementation->DeleteSource(source);
-
-	}
-	m_implementation->sources.clear();
-
-	for (const auto &[bufferHandle, bufferId] : m_implementation->buffers) {
-
-		static_cast<void>(bufferHandle);
-		alDeleteBuffers(1, &bufferId);
-
-	}
-	m_implementation->buffers.clear();
-	{
-
-		std::scoped_lock lock(m_implementation->preparedAudioMutex);
-		m_implementation->preparedAudio.clear();
-
-	}
-
-	alcMakeContextCurrent(nullptr);
-	if (m_implementation->context != nullptr) {
-
-		alcDestroyContext(m_implementation->context);
-		m_implementation->context = nullptr;
-
-	}
-	if (m_implementation->device != nullptr) {
-
-		alcCloseDevice(m_implementation->device);
-		m_implementation->device = nullptr;
-
-	}
-
+	m_implementation->ReleasePlaybackResources();
+	m_implementation->CloseDevice();
 	m_implementation->initialized = false;
 	m_implementation->requestedDeviceName.clear();
 	m_implementation->lastDefaultEndpointId.clear();
@@ -600,7 +611,7 @@ void AudioSystem::Update(float deltaSeconds) {
 }
 
 /// <summary>
-/// Output Device Namesを取得する。
+/// 使える再生機器の名前の一覧を返す。
 /// </summary>
 /// <returns>取得したOutput Device Namesを返す。</returns>
 std::vector<std::string> AudioSystem::GetOutputDeviceNames() const {
@@ -612,7 +623,7 @@ std::vector<std::string> AudioSystem::GetOutputDeviceNames() const {
 }
 
 /// <summary>
-/// Default Output Device Nameを取得する。
+/// Windowsの既定の再生機器の名前を返す。
 /// </summary>
 /// <returns>取得したDefault Output Device Nameを返す。</returns>
 std::string AudioSystem::GetDefaultOutputDeviceName() const {
@@ -623,7 +634,7 @@ std::string AudioSystem::GetDefaultOutputDeviceName() const {
 }
 
 /// <summary>
-/// Current Output Device Nameを取得する。
+/// 今使っている再生機器の名前を返す。
 /// </summary>
 /// <returns>取得したCurrent Output Device Nameを返す。</returns>
 std::string AudioSystem::GetCurrentOutputDeviceName() const {
@@ -643,7 +654,7 @@ std::string AudioSystem::GetCurrentOutputDeviceName() const {
 }
 
 /// <summary>
-/// Output Deviceを設定する。
+/// 再生機器を切り替える。音源は作り直さずに続ける。
 /// </summary>
 /// <param name="deviceName">切替先Audio Device名</param>
 /// <returns>条件を満たす場合はtrueを返す。</returns>
@@ -728,7 +739,7 @@ void AudioSystem::PrepareBuffer(const std::filesystem::path &filePath, AudioChan
 }
 
 /// <summary>
-/// Bufferを読み込む。
+/// 復号済みの音をOpenAL Bufferへ送る。
 /// </summary>
 /// <param name="filePath">対象FileのPath</param>
 /// <param name="channelMode">Audio Channelの変換方法</param>
@@ -826,7 +837,7 @@ void AudioSystem::DestroyBuffer(AudioBufferHandle bufferHandle) {
 }
 
 /// <summary>
-/// Sourceを生成する。
+/// Bufferを鳴らす音源を作る。
 /// </summary>
 /// <param name="bufferHandle">対象Audio BufferのHandle</param>
 /// <param name="settings">CreateSourceへ適用する設定Data</param>
@@ -943,7 +954,7 @@ bool AudioSystem::IsPlaying(AudioSourceHandle sourceHandle) const {
 }
 
 /// <summary>
-/// Playback Stateを取得する。
+/// 音源が再生中・一時停止・停止のどれかを返す。
 /// </summary>
 /// <param name="sourceHandle">対象Audio SourceのHandle</param>
 /// <returns>取得したPlaybackStateを返す。</returns>
@@ -976,7 +987,7 @@ AudioPlaybackState AudioSystem::GetPlaybackState(AudioSourceHandle sourceHandle)
 }
 
 /// <summary>
-/// Loopを設定する。
+/// 終わったら最初から繰り返すかを設定する。
 /// </summary>
 /// <param name="sourceHandle">対象Audio SourceのHandle</param>
 /// <param name="loop">Loop再生する場合はtrue</param>
@@ -994,7 +1005,7 @@ void AudioSystem::SetLoop(AudioSourceHandle sourceHandle, bool loop) {
 }
 
 /// <summary>
-/// Gainを設定する。
+/// 音量を設定する。
 /// </summary>
 /// <param name="sourceHandle">対象Audio SourceのHandle</param>
 /// <param name="gain">Audio SourceのGain</param>
@@ -1012,7 +1023,7 @@ void AudioSystem::SetGain(AudioSourceHandle sourceHandle, float gain) {
 }
 
 /// <summary>
-/// Pitchを設定する。
+/// 再生の速さと音の高さを設定する。
 /// </summary>
 /// <param name="sourceHandle">対象Audio SourceのHandle</param>
 /// <param name="pitch">Audio Sourceの再生Pitch倍率</param>
@@ -1030,7 +1041,7 @@ void AudioSystem::SetPitch(AudioSourceHandle sourceHandle, float pitch) {
 }
 
 /// <summary>
-/// Source Positionを設定する。
+/// 3Dの音の発生位置を設定する。
 /// </summary>
 /// <param name="sourceHandle">対象Audio SourceのHandle</param>
 /// <param name="position">対象のPosition</param>
@@ -1049,7 +1060,7 @@ void AudioSystem::SetSourcePosition(AudioSourceHandle sourceHandle, const Direct
 }
 
 /// <summary>
-/// Source Velocityを設定する。
+/// 3Dの音の移動速度を設定する。
 /// </summary>
 /// <param name="sourceHandle">対象Audio SourceのHandle</param>
 /// <param name="velocity">PhysicsまたはAudioへ適用する速度</param>
@@ -1068,7 +1079,7 @@ void AudioSystem::SetSourceVelocity(AudioSourceHandle sourceHandle, const Direct
 }
 
 /// <summary>
-/// Listenerを設定する。
+/// 聞く位置・向き・速度を設定する。
 /// </summary>
 /// <param name="position">対象のPosition</param>
 /// <param name="forward">CameraまたはListenerの前方向Vector</param>

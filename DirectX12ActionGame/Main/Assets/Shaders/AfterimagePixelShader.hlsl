@@ -1,40 +1,7 @@
-cbuffer SceneConstants : register(b0) {
+#include "../../../Core/Shaders/ModelShaderCommon.hlsli"
 
-    float4x4 worldViewProjection;
-    float4x4 lightWorldViewProjection;
-    float4x4 viewProjection;
-    float4x4 lightViewProjection;
-    float4x4 world;
-    float4 cameraPosition;
-
-};
-
-cbuffer MaterialConstants : register(b1) {
-
-    float4 diffuseColor;
-    float4 ambientColor;
-    float4 specularColor;
-    float4 emissiveColor;
-    float4 shadeColor;
-    float4 materialOptions;
-    // リム強度、リム指数、寿命秒、発生時の内部Alpha
-    float4 customParameters0;
-    // 横縞のPixel間隔、下向き速度Pixel/秒
-    float4 customParameters1;
-
-};
-
-struct PSInput {
-
-    float4 position : SV_POSITION;
-    float3 worldPosition : TEXCOORD1;
-    float4 lightClipPosition : TEXCOORD2;
-    float4 color : COLOR;
-    float3 normal : NORMAL;
-    float4 tangent : TANGENT;
-    float2 texcoord : TEXCOORD;
-
-};
+// customParameters0: リム強度、リム指数、寿命秒、発生時の内部Alpha
+// customParameters1: 横縞のPixel間隔、下向き速度Pixel/秒
 
 // Skinned VSが出すWorld法線と視線を使用し、Texture・光源・影を参照しない。
 float4 PSMain(PSInput input) : SV_TARGET {

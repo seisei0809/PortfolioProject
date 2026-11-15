@@ -5,11 +5,11 @@
 
 namespace {
 
-// Asset Pack Magicを保持する。
+// 今の形式のPackの先頭に置く印。
 constexpr std::array<char, 8> AssetPackMagic = {'S', '3', 'D', 'P', 'A', 'C', 'K', '\0'};
-// Asset Pack Versionを保持する。
+// 読めるPackの形式の版。
 constexpr std::uint32_t AssetPackVersion = 1;
-// Legacy Path Separatorを保持する。
+// 旧形式のPackでFolderの区切りの代わりに使った文字列。
 constexpr std::wstring_view LegacyPathSeparator = L"__S3DSEP__";
 
 /// <summary>
@@ -55,14 +55,37 @@ std::string DecodeLegacyLogicalPath(std::wstring logicalPath) {
 
 } // namespace
 
-// Asset Packを保持する。
+// 読み込み済みのPackを借りて保持する。CoreRuntimeが所有し、終了時に外す。
 const AssetPack *AssetStore::s_assetPack = nullptr;
 
 /// <summary>
-/// 対象を読み込む。
+/// Packの全体をメモリへ読み、論理パスごとの位置の表を作る。先頭に形式の印があれば今の形式、無ければ旧形式として読む。
 /// </summary>
-/// <param name="path">対象ResourceのPath</param>
+/// <param name="path">PackのFileのPath</param>
 void AssetPack::Load(const std::filesystem::path &path) {
+
+	ReadPackFile(path);
+	m_entries.clear();
+	const bool currentFormat =
+	    m_data.size() >= AssetPackMagic.size() &&
+	    std::equal(AssetPackMagic.begin(), AssetPackMagic.end(), reinterpret_cast<const char *>(m_data.data()));
+	if (currentFormat) {
+
+		ReadEntries();
+
+	} else {
+
+		ReadLegacyEntries();
+
+	}
+
+}
+
+/// <summary>
+/// PackのFileの全体をm_dataへ読む。開けない・空・途中で読めない場合は例外にする。
+/// </summary>
+/// <param name="path">PackのFileのPath</param>
+void AssetPack::ReadPackFile(const std::filesystem::path &path) {
 
 	std::ifstream file(path, std::ios::binary | std::ios::ate);
 	if (!file) {
@@ -86,53 +109,12 @@ void AssetPack::Load(const std::filesystem::path &path) {
 
 	}
 
-	m_entries.clear();
+}
 
-	const bool currentFormat =
-	    m_data.size() >= AssetPackMagic.size() &&
-	    std::equal(AssetPackMagic.begin(), AssetPackMagic.end(), reinterpret_cast<const char *>(m_data.data()));
-	if (!currentFormat) {
-
-		std::size_t cursor = 0;
-		while (cursor < m_data.size()) {
-
-			const std::uint32_t nameLength = ReadValue<std::uint32_t>(m_data, cursor, "legacy file name length");
-			if (nameLength == 0) {
-
-				throw std::runtime_error("旧形式のアセットパックに空のファイル名があります。");
-
-			}
-
-			const std::size_t nameByteSize = static_cast<std::size_t>(nameLength) * sizeof(wchar_t);
-			if (cursor > m_data.size() || m_data.size() - cursor < nameByteSize) {
-
-				throw std::runtime_error("旧形式のアセットパックがファイル名の読み込み途中で途切れています。");
-
-			}
-
-			std::wstring encodedName(nameLength, L'\0');
-			std::memcpy(encodedName.data(), m_data.data() + cursor, nameByteSize);
-			cursor += nameByteSize;
-
-			const std::uint32_t dataSize = ReadValue<std::uint32_t>(m_data, cursor, "legacy data size");
-			if (cursor > m_data.size() || m_data.size() - cursor < dataSize) {
-
-				throw std::runtime_error("旧形式のアセットパックがアセットの読み込み途中で途切れています。");
-
-			}
-
-			const std::string logicalPath = NormalizeLogicalPath(DecodeLegacyLogicalPath(std::move(encodedName)));
-			if (!m_entries.emplace(logicalPath, Entry{cursor, dataSize}).second) {
-
-				throw std::runtime_error("旧形式のアセットパックの論理パスが重複しています: " + logicalPath);
-
-			}
-			cursor += dataSize;
-
-		}
-		return;
-
-	}
+/// <summary>
+/// 今の形式の表を読む。版の番号・項目数の後に、項目ごとの論理パスの長さ・位置・大きさ・論理パスが並ぶ。範囲外や重複は例外にする。
+/// </summary>
+void AssetPack::ReadEntries() {
 
 	std::size_t cursor = AssetPackMagic.size();
 
@@ -170,6 +152,51 @@ void AssetPack::Load(const std::filesystem::path &path) {
 			throw std::runtime_error("アセットパックの論理パスが重複しています: " + logicalPath);
 
 		}
+
+	}
+
+}
+
+/// <summary>
+/// 旧形式の表を読む。項目ごとに、ワイド文字のFile名の長さ・File名・データの大きさ・データが並ぶ。
+/// </summary>
+void AssetPack::ReadLegacyEntries() {
+
+	std::size_t cursor = 0;
+	while (cursor < m_data.size()) {
+
+		const std::uint32_t nameLength = ReadValue<std::uint32_t>(m_data, cursor, "legacy file name length");
+		if (nameLength == 0) {
+
+			throw std::runtime_error("旧形式のアセットパックに空のファイル名があります。");
+
+		}
+
+		const std::size_t nameByteSize = static_cast<std::size_t>(nameLength) * sizeof(wchar_t);
+		if (cursor > m_data.size() || m_data.size() - cursor < nameByteSize) {
+
+			throw std::runtime_error("旧形式のアセットパックがファイル名の読み込み途中で途切れています。");
+
+		}
+
+		std::wstring encodedName(nameLength, L'\0');
+		std::memcpy(encodedName.data(), m_data.data() + cursor, nameByteSize);
+		cursor += nameByteSize;
+
+		const std::uint32_t dataSize = ReadValue<std::uint32_t>(m_data, cursor, "legacy data size");
+		if (cursor > m_data.size() || m_data.size() - cursor < dataSize) {
+
+			throw std::runtime_error("旧形式のアセットパックがアセットの読み込み途中で途切れています。");
+
+		}
+
+		const std::string logicalPath = NormalizeLogicalPath(DecodeLegacyLogicalPath(std::move(encodedName)));
+		if (!m_entries.emplace(logicalPath, Entry{cursor, dataSize}).second) {
+
+			throw std::runtime_error("旧形式のアセットパックの論理パスが重複しています: " + logicalPath);
+
+		}
+		cursor += dataSize;
 
 	}
 

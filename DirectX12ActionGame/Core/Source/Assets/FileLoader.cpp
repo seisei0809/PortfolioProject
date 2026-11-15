@@ -4,7 +4,7 @@
 #include "AssetPack.h"
 
 /// <summary>
-/// Binary Fileを読み込む。
+/// Fileの中身をすべてバイト列として読む。
 /// </summary>
 /// <param name="path">対象ResourceのPath</param>
 /// <returns>読み込んだBinary Fileを返す。</returns>
