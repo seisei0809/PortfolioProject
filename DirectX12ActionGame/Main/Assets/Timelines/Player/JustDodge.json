@@ -2,6 +2,7 @@
   "name": "JustDodge",
   "animation": "JustDodgeFlip",
   "animationSpeed": 1.0,
+  "groundEdgeMargin": 0.35,
   "duration": 0.7,
   "windows": [
     {

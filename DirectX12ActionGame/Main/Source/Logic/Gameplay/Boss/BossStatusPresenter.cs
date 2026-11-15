@@ -43,7 +43,7 @@ internal sealed class BossStatusPresenter {
         float span = stages.Ceiling(_boss.StageIndex) - floor;
         float current = _boss.Health.Current - floor;
         float healthRatio = span > 0.0f ? current / span : 0.0f;
-        return new BossStatusSnapshot(_boss.Profile.DisplayName, _hudVisible, _boss.BannerRemaining, healthRatio,
+        return new BossStatusSnapshot(_boss.Profile.DisplayName, _hudVisible, healthRatio,
             _boss.BarrierActive, _boss.Defense.BreakRatio, _boss.Defense.IsBroken, _boss.Clash,
             _boss.Cinematic ? [] : _boss.Debuffs.Snapshot()) {
 

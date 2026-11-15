@@ -118,7 +118,7 @@ internal sealed class PlayerVictoryCamera : ICameraDirector {
 
         }
         float t = Math.Clamp(elapsed / shot.BlendSeconds, 0, 1);
-        float blend = shot.Ease == "out" ? EaseCurves.EaseOutCubic(t) : GameMath.SmoothStep(t);
+        float blend = CinematicEasing.Apply(shot.Ease, t);
         CameraView next = new(Vector3.Lerp(views.From.Position, desired.Position, blend),
             Vector3.Lerp(views.From.LookAt, desired.LookAt, blend), float.Lerp(views.From.FieldOfView, desired.FieldOfView, blend));
         if (shot.OrbitBlend && t < 1) {
@@ -170,7 +170,7 @@ internal sealed class PlayerVictoryCamera : ICameraDirector {
 
     }
     /// <summary>
-    /// 描画中の胴体へ水平の中心を合わせ、高さは従来の構図の基準を保つ。
+    /// 描画中の胴体へ水平の中心を合わせ、高さはショットの構図の基準を保つ。
     /// </summary>
     /// <returns>撮影する上半身の基準点</returns>
     private Vector3 FocusPoint() {

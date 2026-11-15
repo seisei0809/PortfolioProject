@@ -1,4 +1,4 @@
-using Seisei3DActionGame.Data;
+﻿using Seisei3DActionGame.Data;
 
 namespace Seisei3DActionGame.Gameplay;
 
@@ -56,9 +56,9 @@ public sealed class CinematicShotSettings : IValidatable {
     /// </summary>
     public float LookHeight { get; set; }
     /// <summary>
-    /// 合流の進み方（smooth / out）を取得または設定する。outは速度を持ち越さず、急に止まる。
+    /// 合流の進み方を取得または設定する。Smoothは直前の速度を持ち越し、EaseOutは速度を持ち越さずに止まる。
     /// </summary>
-    public string Ease { get; set; } = "smooth";
+    public CinematicEase Ease { get; set; } = CinematicEase.Smooth;
     /// <summary>
     /// 両構図と正の有限時間を検証する。
     /// </summary>
@@ -77,7 +77,7 @@ public sealed class CinematicShotSettings : IValidatable {
         SettingsValidation.Number(FrameX, path + ".frameX", 0, 1);
         SettingsValidation.Number(FrameY, path + ".frameY", 0, 1);
         SettingsValidation.Number(LookHeight, path + ".lookHeight", float.NegativeInfinity);
-        SettingsValidation.Require(Ease is "smooth" or "out", path + ".ease", "smoothまたはoutを指定してください。");
+        SettingsValidation.Require(Enum.IsDefined(Ease), path + ".ease", "合流の進み方の名前を指定してください。");
 
     }
 

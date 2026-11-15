@@ -1,3 +1,4 @@
+using System.Numerics;
 using Seisei3DActionGame.Rendering;
 
 namespace Seisei3DActionGame.Gameplay;
@@ -39,6 +40,10 @@ internal sealed class PlayerAirState : PlayerState {
     /// 空中Loopに落下用Clipを選択しているかを保持する。
     /// </summary>
     private bool _falling;
+    /// <summary>
+    /// 空中で移動入力した時の水平速度（m/s）を保持する。踏み切り時の速さと空中の移動速度の大きい方。
+    /// </summary>
+    private float _airSpeed;
 
     /// <summary>
     /// HUDへ表示する空中動作名を取得する。Phaseごとの表示はProfileのvariantsで決める。
@@ -53,6 +58,15 @@ internal sealed class PlayerAirState : PlayerState {
     /// 一段目の予備動作中（まだ踏み切っていない）かを取得する。まだ地面にいても着地として扱わない。
     /// </summary>
     internal bool TakeoffPending => _phase == AirPhase.Takeoff;
+
+    /// <summary>
+    /// 踏み切りの予備動作中は地面にいても着地と扱わない。
+    /// </summary>
+    internal override bool DefersGroundContact => TakeoffPending;
+    /// <summary>
+    /// 空中行動からの接地では着地のClipを使う。
+    /// </summary>
+    internal override bool UsesLandingAnimation => true;
 
     /// <summary>
     /// 空中Phaseに対応するProfileのvariant名を取得する。踏み切りの前後は同じ表示を使う。
@@ -93,6 +107,7 @@ internal sealed class PlayerAirState : PlayerState {
         _elapsed = 0.0f;
         PlayerJumpSettings jump = _jumpSettings;
         _falling = _motion.Motor.VerticalVelocity <= 0.0f;
+        _airSpeed = MathF.Max(jump.AirMoveSpeed * _motion.MovementSpeedScale, _motion.HorizontalVelocity.Length());
         string clip = _phase switch {
 
             AirPhase.Takeoff or AirPhase.Rising => jump.StartAnimation,
@@ -147,7 +162,19 @@ internal sealed class PlayerAirState : PlayerState {
 
         }
 
-        // 空中の通常入力では方向・速さを上書きせず、二段ジャンプも現在の水平速度を保つ。
+        // 空中でも移動入力の向きへ自由に動かし、入力がなければその場で止まる。走って跳んだ時は踏み切りの速さを保つ。
+        if (_input.HasMoveInput) {
+
+            float amount = MathF.Min(_input.MoveInput.Length(), 1.0f);
+            _motion.HorizontalVelocity = Vector3.Normalize(_input.MoveInput) * _airSpeed * amount;
+            _motion.Motor.Face(_input.MoveInput, jump.AirRotationSpeed * deltaSeconds);
+
+        }
+        else {
+
+            _motion.HorizontalVelocity = Vector3.Zero;
+
+        }
         _motion.Motor.MoveHorizontal(_motion.HorizontalVelocity * deltaSeconds);
 
         if ((IsStartPhase && _elapsed >= jump.StartSeconds) || (_phase == AirPhase.Double && _elapsed >= jump.DoubleSeconds)) {
@@ -189,7 +216,7 @@ internal sealed class PlayerAirState : PlayerState {
 
         }
 
-        if (context.CurrentState is PlayerAirState { TakeoffPending: true }) {
+        if (context.CurrentState is PlayerState { DefersGroundContact: true }) {
 
             return;
 
@@ -197,7 +224,7 @@ internal sealed class PlayerAirState : PlayerState {
 
         context.StopHorizontalMotion();
         context.Airborne.Reset();
-        if (context.CurrentState is PlayerAirState) {
+        if (context.CurrentState is PlayerState { UsesLandingAnimation: true }) {
 
             context.ChangeState(context.States.Create<PlayerAirState, AirArguments>(new(AirPhase.Land)));
 

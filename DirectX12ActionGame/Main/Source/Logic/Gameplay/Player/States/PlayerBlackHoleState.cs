@@ -3,7 +3,7 @@
 namespace Seisei3DActionGame.Gameplay;
 
 /// <summary>
-/// 紫影のスキル。ブラックホールの詠唱を専用Clipで再生し、Profileで決めた時刻にブラックホールを置く。 詠唱の開始時に置く地点を決めて地面へ目印を出し、狙う向きへ体を向ける。 回避で詠唱を中断できる。置く前に中断した場合はブラックホールも再使用待ちも発生しない。 置いた後もブラックホールは残り、Playerは詠唱が終わればそのまま動ける。
+/// 詠唱開始時に設置位置を決め、指定時刻に重力場を出す。設置前の中断では再使用待ちを開始しない。
 /// </summary>
 internal sealed class PlayerBlackHoleState : TimedSkillActionState {
 

@@ -7,7 +7,7 @@ namespace Seisei3DActionGame.Gameplay;
 /// 負けるとボスが少し回復して再挑戦になる。最後の区切りで残すHPはオーク戦の演出設定（Qte）に従う。
 /// </summary>
 [SceneComponent("OrcClashQte")]
-public sealed class OrcClashQte : BossQteSequence {
+public sealed class OrcClashQte : BossSequence<OrcBossController>, IBossQteSequence {
 
     /// <summary>
     /// せめぎあいを進める状態を保持する。
@@ -17,16 +17,10 @@ public sealed class OrcClashQte : BossQteSequence {
     /// <summary>
     /// 最後の区切りで残すHPを取得する。
     /// </summary>
-    internal override float FinalHealth => Orc.Encounter.Qte.FinalHealth;
+    float IBossQteSequence.FinalHealth => Boss.Encounter.Qte.FinalHealth;
     /// <summary>
     /// 共通のStateMachineへ渡すせめぎあいの状態を取得する。
     /// </summary>
-    internal override IBossState State => Orc.Adapt(_state);
-
-    /// <summary>
-    /// 同じGameObjectのオークを取得する。
-    /// </summary>
-    private OrcBossController Orc => Boss as OrcBossController ??
-        throw new InvalidOperationException("OrcClashQteは同じGameObjectにOrcBossControllerが必要です。");
+    internal override IBossState State => Boss.Adapt(_state);
 
 }

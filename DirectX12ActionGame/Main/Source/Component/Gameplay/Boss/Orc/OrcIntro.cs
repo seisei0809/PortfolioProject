@@ -7,7 +7,7 @@ namespace Seisei3DActionGame.Gameplay;
 /// 再生する条件はオークのProfileの登場設定（Intro）に従う。
 /// </summary>
 [SceneComponent("OrcIntro")]
-public sealed class OrcIntro : BossIntroSequence {
+public sealed class OrcIntro : BossSequence<OrcBossController>, IBossIntroSequence {
 
     /// <summary>
     /// 着地から咆哮までを進める状態を保持する。
@@ -17,20 +17,14 @@ public sealed class OrcIntro : BossIntroSequence {
     /// <summary>
     /// 最初の開始で登場演出を再生するかを取得する。
     /// </summary>
-    internal override bool PlaysOnStart => Orc.Profile.Intro.PlayOnStart;
+    bool IBossIntroSequence.PlaysOnStart => Boss.Intro.PlayOnStart;
     /// <summary>
     /// 再戦の開始で登場演出を再生するかを取得する。
     /// </summary>
-    internal override bool PlaysOnRestart => Orc.Profile.Intro.PlayOnRestart;
+    bool IBossIntroSequence.PlaysOnRestart => Boss.Intro.PlayOnRestart;
     /// <summary>
     /// 共通のStateMachineへ渡す登場の状態を取得する。
     /// </summary>
-    internal override IBossState State => Orc.Adapt(_state);
-
-    /// <summary>
-    /// 同じGameObjectのオークを取得する。
-    /// </summary>
-    private OrcBossController Orc => Boss as OrcBossController ??
-        throw new InvalidOperationException("OrcIntroは同じGameObjectにOrcBossControllerが必要です。");
+    internal override IBossState State => Boss.Adapt(_state);
 
 }

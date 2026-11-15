@@ -3,9 +3,7 @@ using System.Numerics;
 namespace Seisei3DActionGame.Gameplay;
 
 /// <summary>
-/// せめぎあいのカメラ。構図（接点の寄り、ボスの顔、Playerの顔、全景、基準の横位置）を時間で一定間隔に切り替える。
-/// 入力では構図も寄りも揺れも変えず、背景の戦いを独立して見せる。接点の構図は基準を保って細かく振動し、人物の構図も常時の細かな揺れを加える。闘技場の壁の外や向こうへは回り込まない。
-/// 構図の選択は ClashShotSelector、壁際の制限は ClashArenaLimit が担当する。
+/// 押し合いの構図を時間で切り替える。構図の選択と壁際の制限は専用部品へ委ねる。
 /// </summary>
 internal sealed class ClashCameraShot : ICameraDirector {
 

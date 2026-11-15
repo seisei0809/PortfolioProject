@@ -1,4 +1,4 @@
-﻿using System.Numerics;
+using System.Numerics;
 
 namespace Seisei3DActionGame.Gameplay;
 
@@ -35,6 +35,11 @@ public readonly record struct DamageInfo {
     /// 相手のBreakゲージの溜まりへ掛ける倍率を取得する。
     /// </summary>
     public float BreakScale { get; init; } = 1.0f;
+
+    /// <summary>
+    /// 命中時の固定Breakゲージ量を取得する。nullなら通常のダメージ比例式を使う。
+    /// </summary>
+    public float? BreakGain { get; init; }
 
     /// <summary>
     /// 通常怯みを有効にし、追加の怯み時間を0で初期化する。

@@ -25,7 +25,7 @@ public sealed class PlayerAnimationSettings : IValidatable {
     /// <summary>
     /// Clipを切り替える時に前のClipから補間する秒数を取得または設定する。0ならカットで切り替える。
     /// </summary>
-    public float Crossfade { get; set; } = 0.12f;
+    public float Crossfade { get; set; }
     /// <summary>
     /// 死亡Animation名を取得または設定する。
     /// </summary>

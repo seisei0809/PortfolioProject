@@ -24,11 +24,7 @@ internal sealed class OrcFinisherSequence : IDisposable {
     /// <summary>
     /// 一度だけ実行する段階の順序を保持する。
     /// </summary>
-    private readonly IFinisherStep[] _steps;
-    /// <summary>
-    /// 現在の段階番号を保持する。
-    /// </summary>
-    private int _index;
+    private readonly StepSequence<ISequenceStep> _steps;
     /// <summary>
     /// 二重解放を防ぐ状態を保持する。
     /// </summary>
@@ -37,7 +33,7 @@ internal sealed class OrcFinisherSequence : IDisposable {
     /// <summary>
     /// 全段階が終了したかを取得する。
     /// </summary>
-    internal bool Finished => _index >= _steps.Length;
+    internal bool Finished => _steps.Finished;
     /// <summary>
     /// Playerの死亡・無効化で中断したかを取得する。
     /// </summary>
@@ -59,15 +55,15 @@ internal sealed class OrcFinisherSequence : IDisposable {
         _camera = new(_actors);
         _fairies = new(_actors, palette);
         _victory = new(_actors);
-        _steps = [new FinishCenterLeapStep(_actors, _camera), new FinishSlashChargeStep(_actors, _camera),
+        _steps = new StepSequence<ISequenceStep>([new FinishCenterLeapStep(_actors, _camera), new FinishSlashChargeStep(_actors, _camera),
             new FinishSlashReleaseStep(_actors, _camera), new FinishDodgeStep(_actors, _camera),
             new FinishPassStep(_actors, _camera), new FinishRiseStep(_actors, _camera), new FinishInputStep(_actors,
             _camera, _fairies), new FinishReleaseStep(_actors, _camera, _fairies), new FinishFlightStep(_actors,
-            _camera, _fairies), new FinishDeathStep(_actors, _camera, _fairies), _victory];
+            _camera, _fairies), new FinishDeathStep(_actors, _camera, _fairies), _victory]);
         try {
 
             boss.CameraRig?.SetDirector(_camera);
-            _steps[0].Enter();
+            _steps.Begin();
 
         }
         catch {
@@ -91,11 +87,7 @@ internal sealed class OrcFinisherSequence : IDisposable {
         }
 
         _disposed = true;
-        if (!Finished) {
-
-            _steps[_index].Exit();
-
-        }
+        _steps.Stop();
         _actors.Boss.Clash = null;
         _actors.Boss.ActionPrompt = null;
         _actors.Boss.Timeline.Stop();
@@ -126,17 +118,7 @@ internal sealed class OrcFinisherSequence : IDisposable {
         }
 
         _actors.TickSlash(deltaSeconds);
-        if (_steps[_index].Tick(deltaSeconds)) {
-
-            _steps[_index].Exit();
-            ++_index;
-            if (!Finished) {
-
-                _steps[_index].Enter();
-
-            }
-
-        }
+        _steps.Tick(deltaSeconds);
 
         _actors.Boss.Animator.TimeScale = _actors.BossAnimationScale;
         _fairies.Tick();
@@ -149,7 +131,7 @@ internal sealed class OrcFinisherSequence : IDisposable {
 
         if (!_disposed && !Finished) {
 
-            _steps[_index].Sync();
+            _steps.Sync();
 
         }
 
@@ -157,28 +139,3 @@ internal sealed class OrcFinisherSequence : IDisposable {
 
 }
 
-/// <summary>
-/// 一つの演出段階の開始、更新、描画同期、終了を定義する。
-/// </summary>
-internal interface IFinisherStep {
-
-    /// <summary>
-    /// 一度だけ段階を開始する。
-    /// </summary>
-    void Enter();
-    /// <summary>
-    /// 実時間で段階を進める。
-    /// </summary>
-    /// <param name="deltaSeconds">実時間</param>
-    /// <returns>次の段階へ移るか</returns>
-    bool Tick(float deltaSeconds);
-    /// <summary>
-    /// 描画Poseを参照する処理を実行する。
-    /// </summary>
-    void Sync();
-    /// <summary>
-    /// この段階だけの入力や表示を解放する。
-    /// </summary>
-    void Exit();
-
-}

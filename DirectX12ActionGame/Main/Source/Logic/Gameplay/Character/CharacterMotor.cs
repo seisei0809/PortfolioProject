@@ -1,4 +1,4 @@
-using System.Numerics;
+﻿using System.Numerics;
 using Seisei3DActionGame.Framework;
 
 namespace Seisei3DActionGame.Gameplay;
@@ -50,6 +50,10 @@ internal sealed class CharacterMotor {
     /// </summary>
     private readonly float _probeStartHeight;
     /// <summary>
+    /// 地上の移動で崖を避ける時に使う、共通の床の問い合わせ先を保持する。
+    /// </summary>
+    private readonly GroundSupportQuery? _groundSupport;
+    /// <summary>
     /// 現在の論理Yawをdegreeで保持する。
     /// </summary>
     private float _yaw;
@@ -62,9 +66,41 @@ internal sealed class CharacterMotor {
     /// </summary>
     private Vector3 _visualOffset;
     /// <summary>
+    /// 回転するアニメーションの中心を合わせるための、一時的な表示位置補正を保持する。
+    /// </summary>
+    private Vector3 _animationOffset;
+    /// <summary>
     /// 所有者ごとに解除できる位置拘束を保持する。
     /// </summary>
-    private readonly List<PositionHold> _positionHolds = [];
+    private readonly CharacterPositionHolds _positionHolds = new();
+    /// <summary>
+    /// 動く足場に運ばれた速度と、離れた後の空中の慣性を保持する。
+    /// </summary>
+    private readonly PlatformCarry _carry = new();
+    /// <summary>
+    /// 表示の向き（degree）を保持する。論理の向きへ遅れて追従する。
+    /// </summary>
+    private float _visualYaw;
+    /// <summary>
+    /// 表示の向きが回っている速さ（度/秒）を保持する。
+    /// </summary>
+    private float _visualYawVelocity;
+    /// <summary>
+    /// アニメーションが正面を回している間かを保持する。この間は表示の向きを動かさない。
+    /// </summary>
+    private bool _animatedFacing;
+    /// <summary>
+    /// Clipの切り替えで論理位置を移した直後に、表示へ残す位置の差を保持する。
+    /// </summary>
+    private Vector3 _handoffOffset;
+    /// <summary>
+    /// 位置の差を0へ戻すまでの秒数を保持する。
+    /// </summary>
+    private float _handoffSeconds;
+    /// <summary>
+    /// 位置の差を戻し始めてからの秒数を保持する。
+    /// </summary>
+    private float _handoffElapsed;
 
     /// <summary>
     /// AIや配置計算で参照するArena半径を取得する。
@@ -110,6 +146,10 @@ internal sealed class CharacterMotor {
     /// </summary>
     internal float Yaw => _yaw;
     /// <summary>
+    /// 表示の向きが論理の向きへ追いつくまでのおよその秒数を取得または設定する。0なら即座に合わせる。
+    /// </summary>
+    internal float FacingSmoothSeconds { get; set; }
+    /// <summary>
     /// 論理ForwardのXZ方向を取得する。
     /// </summary>
     internal Vector3 Forward => GameMath.DirectionFromYaw(_yaw);
@@ -120,7 +160,15 @@ internal sealed class CharacterMotor {
     /// <summary>
     /// 位置固定の所有権が残っているかを取得する。時間付きの制限はCharacterのデバフで管理する。
     /// </summary>
-    internal bool IsMovementRestricted => _positionHolds.Count > 0;
+    internal bool IsMovementRestricted => _positionHolds.Any;
+    /// <summary>
+    /// 足元の高さと論理中心の差を取得する。
+    /// </summary>
+    internal float FootOffset => _footOffset;
+    /// <summary>
+    /// 接地中に地面へ吸着する距離を取得する。
+    /// </summary>
+    internal float GroundSnapDistance => _groundSnapDistance;
 
     /// <summary>
     /// 検証済みBuilderの値を、このCharacterMotorへ固定する。
@@ -155,6 +203,7 @@ internal sealed class CharacterMotor {
         _groundSnapDistance = groundSnapDistance;
         _probeStartHeight = probeStartHeight;
         _groundProbe = groundProbe;
+        _groundSupport = groundProbe is null ? null : new GroundSupportQuery(ProbeGroundHeightAt);
         _horizontalResolver = builder.HorizontalResolver;
         _yaw = NormalizeAngle(_transform.Rotation[1] - modelForwardOffset);
         _position = _transform.GetPosition();
@@ -207,6 +256,27 @@ internal sealed class CharacterMotor {
 
     }
     /// <summary>
+    /// 水平の壁判定と床の連続性を調べ、崖へ出ない範囲だけ地上を移動する。
+    /// </summary>
+    /// <param name="displacement">希望する水平移動量</param>
+    /// <param name="edgeMargin">縁から離す距離</param>
+    /// <returns>実際に移動した水平距離のベクトル</returns>
+    internal Vector3 MoveHorizontalOnGround(Vector3 displacement, float edgeMargin) {
+
+        Vector3 from = Position;
+        if (_groundSupport is null) {
+
+            return Vector3.Zero;
+
+        }
+        Vector3 offset = Vector3.UnitY * _footOffset;
+        Vector3 to = ResolveHorizontalPosition(from, displacement);
+        Vector3 supported = _groundSupport.Limit(from - offset, to - offset, edgeMargin, _groundSnapDistance) + offset;
+        SetPosition(supported);
+        return GameMath.Flat(Position - from);
+
+    }
+    /// <summary>
     /// 地形への水平Queryを通さず論理位置を直接設定する。空中の放物線や登場演出に使い、縦速度を0へ戻す。接地は次のStepVerticalで確かめる。
     /// </summary>
     /// <param name="position">設定する論理World位置</param>
@@ -215,6 +285,7 @@ internal sealed class CharacterMotor {
         SetPosition(position);
         VerticalVelocity = 0.0f;
         IsGrounded = false;
+        _carry.Clear();
 
     }
     /// <summary>
@@ -232,6 +303,12 @@ internal sealed class CharacterMotor {
         bool fromGround = IsGrounded;
         VerticalVelocity = velocity;
         IsGrounded = false;
+        if (fromGround) {
+
+            // 動く足場からの踏み切りでは、足場の速度を慣性として持って飛ぶ。
+            _carry.LeaveGround();
+
+        }
         if (velocity > 0) {
 
             Launched?.Invoke(fromGround);
@@ -239,14 +316,138 @@ internal sealed class CharacterMotor {
         }
 
     }
+    /// <summary>
+    /// 接地中だけ、足場の回転と同じ角度で中心の周りへ運び、向きも同じだけ回す。空中では何もしない。
+    /// </summary>
+    /// <param name="pivot">足場の回転中心のWorld位置</param>
+    /// <param name="yawDegrees">今回足場が回ったYaw（degree）</param>
+    /// <param name="deltaSeconds">今回の経過秒数。離れた時の慣性の計算に使う</param>
+    public void CarryAround(Vector3 pivot, float yawDegrees, float deltaSeconds) {
 
+        if (!IsGrounded || deltaSeconds <= 0.0f || !float.IsFinite(yawDegrees) || yawDegrees == 0.0f) {
+
+            return;
+
+        }
+
+        Vector3 displacement = PlatformCarry.RotationDisplacement(Position, pivot, yawDegrees);
+        MoveHorizontal(displacement);
+        CarryFacing(yawDegrees);
+        _carry.Carried(displacement, deltaSeconds);
+
+    }
+
+    /// <summary>
+    /// 足場の回転を論理と表示の正面へ同時に加え、アニメーションの表示位置補正も同じだけ回す。
+    /// </summary>
+    /// <param name="yawDegrees">足場が回った角度（度）</param>
+    internal void CarryFacing(float yawDegrees) {
+
+        RequireFinite(yawDegrees, nameof(yawDegrees));
+        _yaw = NormalizeAngle(_yaw + yawDegrees);
+        _visualYaw = NormalizeAngle(_visualYaw + yawDegrees);
+        if (_animationOffset != Vector3.Zero) {
+
+            _animationOffset = Vector3.Transform(_animationOffset,
+                Quaternion.CreateFromAxisAngle(Vector3.UnitY, GameMath.DegreesToRadians(yawDegrees)));
+            SetPosition(_position);
+
+        }
+        WriteYaw();
+
+    }
+    /// <summary>
+    /// アニメーションが表示上で回した方向を論理の正面へ反映する。TransformはClip自身の回転を使うため変更しない。
+    /// Clipを切り替える際はEndAnimatedFacingで、回転済みの論理姿勢をTransformへ引き渡す。
+    /// </summary>
+    /// <param name="direction">現在のアニメーションが向いているWorld方向</param>
+    /// <param name="visualOffset">アニメーションの回転中心を合わせるWorld位置補正</param>
+    internal void FollowAnimatedFacing(Vector3 direction, Vector3 visualOffset) {
+
+        if (GameMath.Flat(direction).LengthSquared() > float.Epsilon) {
+
+            _yaw = NormalizeAngle(GameMath.YawDegreesOf(direction));
+
+        }
+
+        _animationOffset = visualOffset;
+        _animatedFacing = true;
+        SetPosition(_position);
+
+    }
+    /// <summary>
+    /// アニメーションが回した正面をTransformへ引き渡し、一時的な表示位置補正を解除する。
+    /// </summary>
+    internal void EndAnimatedFacing() {
+
+        _animationOffset = Vector3.Zero;
+        _animatedFacing = false;
+        SnapFacing();
+        SetPosition(_position);
+
+    }
+    /// <summary>
+    /// Clipの切り替えと同時に論理位置を移した時に、表示の位置をその場へ残し、切り替えの補間と同じ秒数で論理位置へ寄せる。
+    /// 元のClipが体を持ち上げていた分を論理位置へ移す飛び立ち・着地で、補間の間だけ体が跳ぶのを防ぐ。
+    /// </summary>
+    /// <param name="offset">移す前の論理位置から、移した後の論理位置を引いた差</param>
+    /// <param name="seconds">Clipの切り替えの補間秒数</param>
+    internal void HandOffPosition(Vector3 offset, float seconds) {
+
+        _handoffOffset = seconds > 0.0f ? offset : Vector3.Zero;
+        _handoffSeconds = MathF.Max(seconds, 0.0f);
+        _handoffElapsed = 0.0f;
+        SetPosition(_position);
+
+    }
+    /// <summary>
+    /// 表示の向きを論理の向きへ即座に合わせる。登場・瞬間移動など、回る途中を見せない切り替えで使う。
+    /// </summary>
+    internal void SnapFacing() {
+
+        _visualYaw = _yaw;
+        _visualYawVelocity = 0.0f;
+        WriteYaw();
+
+    }
+    /// <summary>
+    /// 表示だけの追従（向きの遅れ・切り替え時の位置の差）を進める。
+    /// </summary>
+    /// <param name="deltaSeconds">このFrameで進める秒数</param>
+    internal void UpdatePresentation(float deltaSeconds) {
+
+        if (_handoffSeconds > 0.0f) {
+
+            _handoffElapsed += deltaSeconds;
+            if (_handoffElapsed >= _handoffSeconds) {
+
+                _handoffSeconds = 0.0f;
+                _handoffOffset = Vector3.Zero;
+
+            }
+
+            SetPosition(_position);
+
+        }
+
+        if (FacingSmoothSeconds <= 0.0f || _animatedFacing || deltaSeconds <= 0.0f) {
+
+            return;
+
+        }
+
+        float target = _visualYaw + NormalizeAngle(_yaw - _visualYaw);
+        _visualYaw = NormalizeAngle(GameMath.SmoothDamp(_visualYaw, target, ref _visualYawVelocity, FacingSmoothSeconds, deltaSeconds));
+        WriteYaw();
+
+    }
     /// <summary>
     /// 現在位置を固定し、この所有権だけを解除できるTokenを返す。
     /// </summary>
     /// <returns>位置拘束の所有権</returns>
     internal PositionHold HoldPosition() {
 
-        PositionHold hold = new(this, Position);
+        PositionHold hold = new(this, _positionHolds, Position);
         _positionHolds.Add(hold);
         VerticalVelocity = 0;
         return hold;
@@ -258,6 +459,18 @@ internal sealed class CharacterMotor {
     internal void ClearPositionHolds() {
 
         _positionHolds.Clear();
+
+    }
+    /// <summary>
+    /// 位置拘束が動かした位置へ置き、縦速度を消して接地を設定する。
+    /// </summary>
+    /// <param name="position">拘束が決めた論理位置</param>
+    /// <param name="grounded">床の上に立っているか</param>
+    internal void PlaceHeld(Vector3 position, bool grounded) {
+
+        SetPosition(position);
+        VerticalVelocity = 0;
+        IsGrounded = grounded;
 
     }
     /// <summary>
@@ -300,7 +513,7 @@ internal sealed class CharacterMotor {
     /// <param name = "deltaSeconds">経過秒数</param>
     internal void StepVertical(float deltaSeconds) {
 
-        if (_positionHolds.Count > 0) {
+        if (_positionHolds.Any) {
 
             VerticalVelocity = 0;
             return;
@@ -310,6 +523,14 @@ internal sealed class CharacterMotor {
         if (_groundProbe is null || deltaSeconds <= 0.0f || SuspendGravity) {
 
             return;
+
+        }
+
+        // 足場から引き継いだ慣性は空中の間だけ水平に進める。足場そのものはもう追わない。
+        bool wasGrounded = IsGrounded;
+        if (!wasGrounded && _carry.AirInertia != Vector3.Zero) {
+
+            SetPosition(ResolveHorizontalPosition(Position, _carry.AirInertia * deltaSeconds));
 
         }
 
@@ -338,6 +559,7 @@ internal sealed class CharacterMotor {
         }
 
         SetPosition(position);
+        _carry.EndStep(IsGrounded, wasGrounded);
 
     }
     /// <summary>
@@ -373,13 +595,18 @@ internal sealed class CharacterMotor {
     internal void Reset(Vector3 position, float yaw) {
 
         ClearPositionHolds();
+        _animationOffset = Vector3.Zero;
         SetPosition(position);
         _yaw = NormalizeAngle(yaw);
         VerticalVelocity = 0.0f;
         SuspendGravity = false;
         GravityScale = 1.0f;
         IsGrounded = _groundProbe is null;
-        ApplyYaw();
+        _carry.Clear();
+        _animatedFacing = false;
+        _handoffSeconds = 0.0f;
+        _handoffOffset = Vector3.Zero;
+        SnapFacing();
 
     }
 
@@ -451,25 +678,41 @@ internal sealed class CharacterMotor {
     private void SetPosition(Vector3 position) {
 
         // 追跡・攻撃移動・押し戻し・ノックバックを同じ位置更新口で止める。
-        if (_positionHolds.Count > 0) {
+        if (_positionHolds.Any) {
 
-            position = _positionHolds[0].Anchor;
+            position = _positionHolds.Anchor;
 
         }
 
         _position = position;
         float[] values = _transform.Position;
-        values[0] = position.X + _visualOffset.X;
-        values[1] = position.Y + _visualOffset.Y;
-        values[2] = position.Z + _visualOffset.Z;
+        Vector3 handoff = _handoffSeconds > 0.0f ? _handoffOffset * (1.0f - _handoffElapsed / _handoffSeconds) : Vector3.Zero;
+        values[0] = position.X + _visualOffset.X + _animationOffset.X + handoff.X;
+        values[1] = position.Y + _visualOffset.Y + _animationOffset.Y + handoff.Y;
+        values[2] = position.Z + _visualOffset.Z + _animationOffset.Z + handoff.Z;
 
     }
     /// <summary>
-    /// 論理YawにModel正面補正を加えて、表示用のTransform回転へ反映する。
+    /// 論理の向きをTransformへ反映する。向きの追従を使う時は、表示の向きをUpdatePresentationが進める。
     /// </summary>
     private void ApplyYaw() {
 
-        _transform.Rotation[1] = NormalizeAngle(_yaw + _modelForwardOffset);
+        if (FacingSmoothSeconds > 0.0f) {
+
+            WriteYaw();
+            return;
+
+        }
+
+        SnapFacing();
+
+    }
+    /// <summary>
+    /// 表示の向きをTransformへ書き込む。
+    /// </summary>
+    private void WriteYaw() {
+
+        _transform.Rotation[1] = NormalizeAngle(_visualYaw + _modelForwardOffset);
 
     }
 
@@ -532,9 +775,9 @@ internal sealed class CharacterMotor {
         /// </summary>
         internal float FootOffset => _footOffset.GetValueOrDefault();
         /// <summary>
-        /// 地面の高さを問い合わせる関数を保持する。
+        /// 地面の高さを問い合わせる関数を保持する。指定しなければ重力と接地を使わず、置いた高さを保つ。
         /// </summary>
-        internal Func<Vector3, float, float?>? GroundProbe => BuilderValidation.Required(_groundProbe, nameof(GroundProbe));
+        internal Func<Vector3, float, float?>? GroundProbe => _groundProbe;
         /// <summary>
         /// 地形に対する水平移動の解決先を保持する。
         /// </summary>
@@ -705,103 +948,6 @@ internal sealed class CharacterMotor {
             return new CharacterMotor(this);
 
         }
-
-    }
-
-    /// <summary>
-    /// 位置拘束の寿命を持ち、別の拘束を解除せずに自身だけを終了する。
-    /// </summary>
-    internal sealed class PositionHold : IDisposable {
-
-        /// <summary>
-        /// 拘束を管理するMotorを保持する。
-        /// </summary>
-        private readonly CharacterMotor _motor;
-
-        /// <summary>
-        /// 拘束中の論理位置を取得する。固定では捕らえた位置、吸引では連続更新した位置を使う。
-        /// </summary>
-        internal Vector3 Anchor { get; private set; }
-        /// <summary>
-        /// 再戦や死亡で失効していないかを取得する。
-        /// </summary>
-        internal bool IsActive => _motor._positionHolds.Contains(this);
-
-        /// <summary>
-        /// 所有元と固定位置を保持する。
-        /// </summary>
-        /// <param name="motor">所有元</param>
-        /// <param name="anchor">固定する位置</param>
-        internal PositionHold(CharacterMotor motor, Vector3 anchor) {
-
-            _motor = motor;
-            Anchor = anchor;
-
-        }
-        /// <summary>
-        /// 拘束の位置を指定点へ近づける。他の先行する拘束を動かさず、床を突き抜けない。
-        /// </summary>
-        /// <param name="target">Motorの論理中心で表す引き寄せ先</param>
-        /// <param name="maximumDistance">このFrameで移動できる最大距離</param>
-        /// <param name="stoppingDistance">引き寄せ先の手前で止める距離</param>
-        internal void MoveTowards(Vector3 target, float maximumDistance, float stoppingDistance) {
-
-            if (!float.IsFinite(target.X) || !float.IsFinite(target.Y) || !float.IsFinite(target.Z)) {
-
-                throw new ArgumentOutOfRangeException(nameof(target), "対象の座標には有限値を指定してください。");
-
-            }
-
-            if (!float.IsFinite(maximumDistance) || maximumDistance < 0) {
-
-                throw new ArgumentOutOfRangeException(nameof(maximumDistance), "最大距離には0以上の有限値を指定してください。");
-
-            }
-
-            if (!float.IsFinite(stoppingDistance) || stoppingDistance < 0) {
-
-                throw new ArgumentOutOfRangeException(nameof(stoppingDistance), "停止距離には0以上の有限値を指定してください。");
-
-            }
-            if (!IsActive || !ReferenceEquals(_motor._positionHolds[0], this)) {
-
-                return;
-
-            }
-
-            // 他の拘束を解除した直後も、古い位置ではなく現在地から距離を制限して動かす。
-            Vector3 from = _motor.Position;
-            Vector3 offset = target - from;
-            float distance = offset.Length();
-            if (distance <= stoppingDistance || distance <= float.Epsilon) {
-
-                return;
-
-            }
-            Vector3 step = offset / distance * MathF.Min(maximumDistance, distance - stoppingDistance);
-            Vector3 horizontal = GameMath.Flat(step);
-            Vector3 next = _motor._horizontalResolver?.Invoke(from, horizontal) ?? from + horizontal;
-            next.Y = from.Y + step.Y;
-
-            // 水平の接触解決は共通の地形Query、下降先の床は足元Rayで確かめる。
-            float probeLength = MathF.Abs(step.Y) + _motor._probeStartHeight + _motor._groundSnapDistance;
-            float? ground = _motor.ProbeGroundAt(next.X, MathF.Max(from.Y, next.Y) - _motor._footOffset, next.Z, probeLength);
-            if (ground is float floor) {
-
-                next.Y = MathF.Max(next.Y, floor + _motor._footOffset);
-
-            }
-            Anchor = next;
-            _motor.SetPosition(next);
-            _motor.VerticalVelocity = 0;
-            _motor.IsGrounded = ground is float height && next.Y <= height + _motor._footOffset;
-
-        }
-
-        /// <summary>
-        /// 自身の拘束だけを解除する。繰り返しても安全に終了する。
-        /// </summary>
-        public void Dispose() => _motor._positionHolds.Remove(this);
 
     }
 

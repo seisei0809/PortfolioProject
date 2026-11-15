@@ -62,10 +62,6 @@ public sealed class BurnSkillSettings : SkillSettings {
     /// </summary>
     public required float HitStop { get; set; }
     /// <summary>
-    /// 炎の個数によらないBreak基準量として参照する攻撃のキーを取得または設定する。
-    /// </summary>
-    public required string BreakDamageKey { get; set; }
-    /// <summary>
     /// 爆発の瞬間に実行するイベントを取得または設定する。
     /// </summary>
     public required List<TimelineEvent> ExplodeEvents { get; set; }
@@ -111,10 +107,7 @@ public sealed class BurnSkillSettings : SkillSettings {
         ActionTimeline.ValidateEvents(ExplodeEvents, null, path);
         damage.ValidateEvents(ExplodeEvents, path);
         float perStack = DamageFor(BurnDamageKeys.PerStack);
-        float breakDamage = damage.Attack(BreakDamageKey).Total;
-        // 最大蓄積のHP Damageと、1個でも使えるBreak倍率が有限に収まる設定だけを受け付ける。
-        SettingsValidation.Require(float.IsFinite(perStack * MaxStacks) && (perStack == 0.0f || float.IsFinite(breakDamage / perStack)),
-            path + ".breakDamageKey", "炎上ダメージと基礎の崩し値から求める倍率が有限値になるようにしてください。");
+        SettingsValidation.Require(float.IsFinite(perStack * MaxStacks), path + ".damage.perStack", "最大蓄積時のダメージが有限値になるようにしてください。");
 
     }
     /// <summary>

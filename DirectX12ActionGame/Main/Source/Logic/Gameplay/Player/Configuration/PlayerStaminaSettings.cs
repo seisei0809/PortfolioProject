@@ -11,15 +11,15 @@ public sealed class PlayerStaminaSettings : IValidatable {
     /// <summary>
     /// 回避1回の消費量を取得または設定する。
     /// </summary>
-    public float DodgeCost { get; set; } = 35.0f;
+    public float DodgeCost { get; set; }
     /// <summary>
     /// 最大スタミナに対する1秒あたりの回復割合を取得または設定する。0.4なら毎秒40%回復する。
     /// </summary>
-    public float RegenRatioPerSecond { get; set; } = 0.4f;
+    public float RegenRatioPerSecond { get; set; }
     /// <summary>
     /// 消費してから回復が始まるまでの秒数を取得または設定する。
     /// </summary>
-    public float RegenDelay { get; set; } = 0.6f;
+    public float RegenDelay { get; set; }
     /// <summary>
     /// この設定の必須値と範囲を検証する。
     /// </summary>

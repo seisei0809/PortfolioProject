@@ -43,6 +43,10 @@ public sealed class TimelineWindow {
     /// </summary>
     public float Distance { get; init; }
     /// <summary>
+    /// Move：時間窓の中での速さの変化を取得する。既定は一定の速さ。
+    /// </summary>
+    public CinematicEase Ease { get; init; } = CinematicEase.Linear;
+    /// <summary>
     /// Move：Targetがいる場合はTargetへ向けて進み、手前で止まるかを取得する。
     /// </summary>
     public bool TowardTarget { get; init; }
@@ -64,5 +68,19 @@ public sealed class TimelineWindow {
     /// <param name = "time">イベントが発生するTimeline上の秒数</param>
     /// <returns>開始以上・終了未満ならtrue</returns>
     public bool Contains(float time) => time >= Start && time < End;
+    /// <summary>
+    /// Move：指定した2つの時刻の間に進む距離を求める。時間窓の外の時間は進まない。
+    /// </summary>
+    /// <param name="from">区間の始まりの秒</param>
+    /// <param name="to">区間の終わりの秒</param>
+    /// <returns>進む距離。負の値は後退</returns>
+    public float DistanceBetween(float from, float to) {
+
+        float length = End - Start;
+        float begin = Math.Clamp((from - Start) / length, 0.0f, 1.0f);
+        float end = Math.Clamp((to - Start) / length, 0.0f, 1.0f);
+        return Distance * (CinematicEasing.Apply(Ease, end) - CinematicEasing.Apply(Ease, begin));
+
+    }
 
 }

@@ -1,11 +1,10 @@
-using Seisei3DActionGame.Assets;
+﻿using Seisei3DActionGame.Assets;
 using Seisei3DActionGame.Data;
 
 namespace Seisei3DActionGame.Gameplay;
 
 /// <summary>
-/// 正式ボスの調整値をまとめたJSON Asset。共通値、モデル、行動の選び方、攻撃、怯みとBreak、カメラ、登場を持つ。共有の戦闘演出はSceneから別設定で渡す。
-/// 攻撃そのものの時間設計（予兆・判定・演出）は各攻撃のTimeline JSONに書く。
+/// 身体・攻撃・防御などボスの各設定を参照する構成一覧。演出専用の必須項目は使う部品が検証する。
 /// </summary>
 public sealed class BossProfile {
 
@@ -42,7 +41,7 @@ public sealed class BossProfile {
     /// </summary>
     public BossDefenseSettings Defense { get; set; } = new();
     /// <summary>
-    /// 離れて削るだけにしないための距離・空中・隙の補正を取得または設定する。
+    /// 離れて削るだけにしないための距離・空中の補正を取得または設定する。
     /// </summary>
     public BossPressureSettings Pressure { get; set; } = new();
     /// <summary>
@@ -50,17 +49,17 @@ public sealed class BossProfile {
     /// </summary>
     public Dictionary<string, float> Damage { get; set; } = [];
     /// <summary>
-    /// 登場演出の設定を取得または設定する。
+    /// 登場演出の設定を取得または設定する。使わないボスはnull。
     /// </summary>
-    public BossIntroSettings Intro { get; set; } = new();
+    public BossIntroSettings? Intro { get; set; }
     /// <summary>
-    /// 怒り状態へ入る時の強化カットインの設定を取得または設定する。
+    /// 怒り状態へ入る時の強化カットインの設定を取得または設定する。使わないボスはnull。
     /// </summary>
-    public BossEmpowerSettings Empower { get; set; } = new();
+    public BossEmpowerSettings? Empower { get; set; }
     /// <summary>
-    /// 演出カメラの設定を取得または設定する。
+    /// 演出カメラの設定を取得または設定する。使わないボスはnull。
     /// </summary>
-    public BossCameraSettings Camera { get; set; } = new();
+    public BossCameraSettings? Camera { get; set; }
     /// <summary>
     /// 判定の形から範囲表示を作る設定を取得または設定する。
     /// </summary>
@@ -113,7 +112,7 @@ public sealed class BossProfile {
         Character.Validate(logicalPath);
         SettingsValidation.Part(Model, $"{logicalPath}.model");
         SettingsValidation.Part(Movement, $"{logicalPath}.movement");
-        SettingsValidation.Require(Phases.Count == 3, $"{logicalPath}.phases", "HPの3分の1ごとに、三つの段階を指定してください。");
+        SettingsValidation.Require(Phases.Count >= 1, $"{logicalPath}.phases", "HPを等分する段階を一つ以上指定してください。");
         SettingsValidation.Require(Attacks.Count > 0 && Attacks.All(attack => attack is not null) && Attacks.Select(attack => attack.Id).Distinct().Count() == Attacks.Count,
             $"{logicalPath}.attacks", "攻撃IDを重複させないでください。");
         foreach (BossAttackSettings attack in Attacks) {
@@ -145,9 +144,12 @@ public sealed class BossProfile {
 
         }
 
-        SettingsValidation.Part(Intro, $"{logicalPath}.intro");
-        SettingsValidation.Part(Empower, $"{logicalPath}.empower");
-        SettingsValidation.Part(Camera, $"{logicalPath}.camera");
+        Intro?.Validate($"{logicalPath}.intro");
+        Empower?.Validate($"{logicalPath}.empower");
+        Camera?.Validate($"{logicalPath}.camera");
+        // 跳躍する攻撃（跳躍・飛ぶ斬撃）を持つボスだけ、空中のClipを必須にする。
+        SettingsValidation.Require(!Attacks.Any(attack => attack.Leap is not null || attack.FlyingSlash is not null) || Model.LeapAirClip.Length > 0,
+            $"{logicalPath}.model.leapAirClip", "跳躍する攻撃で使う空中のClip名を指定してください。");
         SettingsValidation.Part(Impact, logicalPath + ".impact");
         SettingsValidation.Part(Areas, $"{logicalPath}.areas");
         Areas.ValidateDefaultAttacks($"{logicalPath}.areas", Attacks);
@@ -162,10 +164,19 @@ public sealed class BossProfile {
     /// <param name="logicalPath">Packから読むAssetの相対Path</param>
     private void ValidateTimelines(AssetManager assets, string logicalPath) {
 
-        List<string> paths = [..Timelines.All(), Intro.LandingTimeline, Empower.Timeline,
-            ..Attacks.SelectMany(attack => attack.TimelinePaths())];
-        SettingsValidation.Require(Empower.ReleaseSeconds < ActionTimeline.Load(assets, Empower.Timeline).Duration,
-            $"{logicalPath}.empower.releaseSeconds", "強化演出のタイムライン内に収めてください。");
+        List<string> paths = [..Timelines.All(), ..Attacks.SelectMany(attack => attack.TimelinePaths())];
+        if (Intro is not null) {
+
+            paths.Add(Intro.LandingTimeline);
+
+        }
+        if (Empower is not null) {
+
+            paths.Add(Empower.Timeline);
+            SettingsValidation.Require(Empower.ReleaseSeconds < ActionTimeline.Load(assets, Empower.Timeline).Duration,
+                $"{logicalPath}.empower.releaseSeconds", "強化演出のタイムライン内に収めてください。");
+
+        }
         foreach (string path in paths) {
 
             ActionTimeline timeline = ActionTimeline.Load(assets, path);

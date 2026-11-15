@@ -3,7 +3,7 @@ using System.Numerics;
 namespace Seisei3DActionGame.Gameplay;
 
 /// <summary>
-/// 接点を横から捉え、ゆっくり回り込みながら両者の間を映す基準の構図。QTEの開始もこの動きから始める（2026-10-21、ユーザー決定）。
+/// 接点を横から捉え、ゆっくり回り込みながら両者の間を映す基準の構図。QTEの開始もこの動きから始める。
 /// 距離・高さは全体の設定を使い、この構図だけの項目は持たない。
 /// </summary>
 internal sealed class OrbitClashShot : ClashShot {

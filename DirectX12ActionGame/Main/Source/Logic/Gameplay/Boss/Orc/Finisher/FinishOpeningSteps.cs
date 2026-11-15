@@ -107,7 +107,7 @@ internal sealed class FinishCenterLeapStep : FinishTimedStep {
 /// <summary>
 /// 中央で飛ぶ斬撃の溜めを既存のTimelineで見せ、顔へカットして放出の時刻まで進める。判定は作らない。
 /// </summary>
-internal sealed class FinishSlashChargeStep : IFinisherStep {
+internal sealed class FinishSlashChargeStep : ISequenceStep {
 
     /// <summary>
     /// 俳優を保持する。
@@ -172,7 +172,7 @@ internal sealed class FinishSlashChargeStep : IFinisherStep {
 /// <summary>
 /// 斬撃を放ち、放出の直後は全体を、その後は斬撃の先端を追う構図で見せる。斬撃がPlayerへ届いたら次へ渡す。
 /// </summary>
-internal sealed class FinishSlashReleaseStep : IFinisherStep {
+internal sealed class FinishSlashReleaseStep : ISequenceStep {
 
     /// <summary>
     /// 俳優を保持する。

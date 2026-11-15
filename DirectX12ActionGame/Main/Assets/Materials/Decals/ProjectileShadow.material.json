@@ -1,0 +1,19 @@
+{
+  "shader": {
+    "builtin": "Decal"
+  },
+  "textures": {
+    "base": "Textures/Decals/projectile_shadow.png"
+  },
+  "parameters": {
+    "DiffuseColor": [
+      0,
+      0,
+      0,
+      1
+    ]
+  },
+  "renderSettings": {
+    "blendMode": "Transparent"
+  }
+}

@@ -115,9 +115,8 @@ internal sealed class OrcFinisherCamera : ICameraDirector {
 
         }
         float t = Math.Clamp(_elapsed / _shot.BlendSeconds, 0, 1);
-        (Func<float, float> blendCurve, bool carriesVelocity) = s_easeCurves[_shot.Ease];
-        float blend = blendCurve(t);
-        float carry = carriesVelocity ? _elapsed * (1 - t) * (1 - t) : 0;
+        float blend = CinematicEasing.Apply(_shot.Ease, t);
+        float carry = CinematicEasing.CarriesVelocity(_shot.Ease) ? _elapsed * (1 - t) * (1 - t) : 0;
         // 合流中だけ直前の速度を引き継ぎ、遅延追従を残さず指定時間に着く。
         CameraView next = new(
             Vector3.Lerp(_from.Position, desired.Position, blend) + _fromVelocity.Position * carry,
@@ -225,15 +224,6 @@ internal sealed class OrcFinisherCamera : ICameraDirector {
             up)) > depth * MathF.Tan(vertical);
 
     }
-    /// <summary>
-    /// 合流の進め方ごとに、時間割合から合流率への曲線と直前の速度を引き継ぐかを保持する。
-    /// </summary>
-    private static readonly Dictionary<string, (Func<float, float> Blend, bool CarriesVelocity)> s_easeCurves = new() {
-
-        ["smooth"] = (t => GameMath.SmoothStep(t), true),
-        ["out"] = (EaseCurves.EaseOutCubic, false)
-
-    };
     /// <summary>
     /// 注視点の移動へ追従しながら、現在位置から被写体の周囲を最短角の円弧で回り込む。
     /// </summary>

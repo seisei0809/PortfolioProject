@@ -4,9 +4,7 @@ using Seisei3DActionGame.Rendering;
 namespace Seisei3DActionGame.Gameplay;
 
 /// <summary>
-/// 素材側で揃えた共通接地面とRootの横ずれを、表示用のOffsetで論理位置へ合わせる。
-/// 再生中の足の関節位置を接地面として学習せず、跳躍やCrossfadeの姿勢で基準を変えない。
-/// 論理位置（Collider、移動、接地）は動かさず、Modelの見た目だけをずらす。
+/// 素材の接地面とRootのずれを表示位置だけで補正する。論理位置や被弾判定は変更しない。
 /// </summary>
 internal sealed class PlayerModelGrounding {
 
@@ -26,11 +24,6 @@ internal sealed class PlayerModelGrounding {
     /// 表示用Offsetを一度でも決めたかを保持する。
     /// </summary>
     private bool _hasOffset;
-
-    /// <summary>
-    /// 地面から持ち上げる高さ（m）を取得または設定する。閃光で妖精に乗っている間に使う。
-    /// </summary>
-    public float ExtraHeight { get; set; }
 
     /// <summary>
     /// ジャンプ中は足の位置を地面へ引き戻さず、離陸時の表示補正を保つかを取得または設定する。
@@ -64,7 +57,7 @@ internal sealed class PlayerModelGrounding {
         }
 
         // 靴底の基準面は素材で共通化済み。足を上げても表示原点を下げず、論理位置からの固定差だけを合わせる。
-        float offsetY = PreserveVerticalOffset && _hasOffset ? _offset.Y : ExtraHeight - footOffset - _settings.ReferenceGroundHeight * scale.Y;
+        float offsetY = PreserveVerticalOffset && _hasOffset ? _offset.Y : -footOffset - _settings.ReferenceGroundHeight * scale.Y;
         // 移動はMotorが担当する。正規化時に生じた原点の偏りも含め、Rootを回転軸へ合わせる。
         Vector3 horizontal = Vector3.Zero;
         if (!string.IsNullOrWhiteSpace(_settings.RootNode) && _renderer.TryGetNodePosition(_settings.RootNode, out Vector3 root)) {
@@ -74,7 +67,7 @@ internal sealed class PlayerModelGrounding {
 
         }
 
-        // 乗る演出などの追加高さは滑らかに変える。水平方向は毎FrameのRoot移動をそのまま打ち消す。
+        // 縦の表示補正は滑らかに変える。水平方向は毎FrameのRoot移動をそのまま打ち消す。
         Vector3 target = new(horizontal.X, offsetY, horizontal.Z);
         float blend = _hasOffset ? GameMath.ExpBlend(_settings.OffsetSharpness, deltaSeconds) : 1.0f;
         _offset = new Vector3(target.X, _offset.Y + (target.Y - _offset.Y) * blend, target.Z);
@@ -89,7 +82,6 @@ internal sealed class PlayerModelGrounding {
 
         _offset = Vector3.Zero;
         _hasOffset = false;
-        ExtraHeight = 0.0f;
         PreserveVerticalOffset = false;
 
     }

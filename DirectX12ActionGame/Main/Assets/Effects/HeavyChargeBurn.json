@@ -10,6 +10,8 @@
     "phaseStep": 3.2
   },
   "render": {
+    "blend": "alpha",
+    "trailBlend": "additive",
     "color": [
       1.0,
       0.0,

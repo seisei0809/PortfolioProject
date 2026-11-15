@@ -3,6 +3,8 @@
   "loop": true,
   "emitter": { "count": 96, "spawnMode": "rate", "rate": 120, "lifetime": 0.8, "phaseStep": 2.39996 },
   "render": {
+    "blend": "alpha",
+    "trailBlend": "additive",
     "color": [0.5, 0, 1, 0.5],
     "texture": "Textures/fairy.png",
     "headSize": 0, "headBrightness": 0,

@@ -6,8 +6,10 @@
     "phaseSpread": true
   },
   "render": {
+    "blend": "alpha",
+    "trailBlend": "additive",
     "color": [
-      1,
+      0.5,
       0,
       1,
       1

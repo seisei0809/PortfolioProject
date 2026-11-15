@@ -81,9 +81,9 @@ public sealed class ElementDefinition {
     /// </summary>
     public float AimRange { get; set; }
     /// <summary>
-    /// 正面の円錐で敵を探す時の、正面からの片側の角度（度）を取得または設定する。AimRangeが0より大きい時だけ使う。
+    /// 非Lock-on時に敵を探す左右片側の水平角（度）を取得または設定する。上下の角度は制限しない。AimRangeが0より大きい時だけ使う。
     /// </summary>
-    public float AimConeDegrees { get; set; } = 25.0f;
+    public float AimConeDegrees { get; set; } = 60.0f;
     /// <summary>
     /// この属性の通常攻撃が敵に当たった時に、当たった位置で実行するイベントを取得または設定する。
     /// </summary>

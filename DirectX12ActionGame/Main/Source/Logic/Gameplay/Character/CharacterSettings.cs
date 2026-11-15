@@ -8,6 +8,10 @@ namespace Seisei3DActionGame.Gameplay;
 public sealed class CharacterSettings : IValidatable {
 
     /// <summary>
+    /// Clipごとの音の接続を取得または設定する。省略時は専用の音を追加しない。
+    /// </summary>
+    public AnimationSoundSettings? AnimationSounds { get; set; }
+    /// <summary>
     /// キャラクターで共用する足音の設定を取得する。足音部品がない相手では省略できる。
     /// </summary>
     public FootstepSettings? Footsteps { get; set; }
@@ -89,6 +93,7 @@ public sealed class CharacterSettings : IValidatable {
     /// <param name = "logicalPath">エラー表示用のPack内Path</param>
     public void Validate(string logicalPath) {
 
+        AnimationSounds?.Validate(logicalPath + ".animationSounds");
         Footsteps?.Validate(logicalPath + ".footsteps");
 
         CombatColliders.Validate(logicalPath);

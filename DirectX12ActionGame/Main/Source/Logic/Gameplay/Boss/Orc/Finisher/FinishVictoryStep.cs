@@ -3,7 +3,7 @@ namespace Seisei3DActionGame.Gameplay;
 /// <summary>
 /// ボスの倒れ込みを進めながら、共通の勝利Timelineへ演出を渡す。
 /// </summary>
-internal sealed class FinishVictoryStep : IFinisherStep {
+internal sealed class FinishVictoryStep : ISequenceStep {
 
     /// <summary>
     /// ボスの倒れ込みと壁内制約を保持する。

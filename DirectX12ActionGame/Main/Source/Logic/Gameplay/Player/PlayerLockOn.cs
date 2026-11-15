@@ -69,14 +69,14 @@ internal sealed class PlayerLockOn {
 
     }
     /// <summary>
-    /// Lock-onまたは射程と視野角に入る相手を射撃対象に選ぶ。
+    /// Lock-on中の相手を優先し、未Lock時は水平の射程と左右の許容角に入る相手を射撃対象に選ぶ。
     /// </summary>
     /// <param name = "candidates">Candidates</param>
     /// <param name = "origin">Rayまたは照準検索を始めるWorld位置</param>
     /// <param name = "forward">World空間の正面単位方向</param>
     /// <param name = "range">対象検索に使う最大距離</param>
-    /// <param name = "coneDegrees">ConeDegrees</param>
-    /// <returns>FindShotTargetの処理結果</returns>
+    /// <param name = "coneDegrees">正面から左右それぞれに許容する水平角（度）。上下の角度は制限しない</param>
+    /// <returns>射撃対象。条件に入る相手がいなければnull</returns>
     internal Character? FindShotTarget(IEnumerable<LockOnTarget> candidates, Vector3 origin, Vector3 forward,
         float range, float coneDegrees) {
 
@@ -86,7 +86,7 @@ internal sealed class PlayerLockOn {
 
         }
 
-        // 正面との角度が円錐の内側にある候補のうち、水平距離が一番近いものを選ぶ。
+        // 高さを除いた正面との角度で絞り、水平距離が一番近い候補を選ぶ。
         Vector3 flatForward = GameMath.Flat(forward);
         flatForward = flatForward.LengthSquared() > float.Epsilon ? Vector3.Normalize(flatForward) : Vector3.UnitZ;
         float minimumDot = MathF.Cos(GameMath.DegreesToRadians(coneDegrees));
@@ -116,6 +116,11 @@ internal sealed class PlayerLockOn {
         return best;
 
     }
+    /// <summary>
+    /// 対象を直接決める。狙えない対象やnullなら解除する。
+    /// </summary>
+    /// <param name="target">新しい対象</param>
+    internal void Lock(LockOnTarget? target) => Target = target is { IsTargetable: true } ? target : null;
     /// <summary>
     /// Lock-onを解除する。
     /// </summary>

@@ -4,7 +4,7 @@ using System.Numerics;
 namespace Seisei3DActionGame.Gameplay;
 
 /// <summary>
-/// 閃光のスキル。黄色の妖精の群れに乗って少し浮き、止まらずに高速で進み続けながら、近くの敵へ新しい妖精を短い間隔で自動で撃ち出す。 入力がない間は今の向きへ進み、入力があればその方向へ曲がる。Arenaの端では端に沿って曲がり、止まらない。 空中で使った場合は重力を止めて今の高さを乗っている間保ち、降りると落下する。 時間切れ、スキルの再入力、攻撃、回避で降りる。
+/// 妖精の群れに乗り、発動した高さを保って移動しながら自動射撃する。地上では判定ごと浮き上がり、降りると落下する。
 /// </summary>
 internal sealed class PlayerRideState : PlayerState {
 
@@ -20,10 +20,6 @@ internal sealed class PlayerRideState : PlayerState {
     /// PlayerAirborneの依存を保持する。
     /// </summary>
     private readonly PlayerAirborne _air;
-    /// <summary>
-    /// PlayerModelGroundingの依存を保持する。
-    /// </summary>
-    private readonly PlayerModelGrounding _grounding;
     /// <summary>
     /// PlayerAnimatorの依存を保持する。
     /// </summary>
@@ -45,9 +41,9 @@ internal sealed class PlayerRideState : PlayerState {
     /// </summary>
     private readonly RideSkill _skill;
     /// <summary>
-    /// 乗っている経過秒数を保持する。
+    /// 乗っている間に使うスタミナを保持する。
     /// </summary>
-    private float _elapsed;
+    private readonly PlayerStamina _stamina;
     /// <summary>
     /// 次の自動射撃までの残り秒数を保持する。
     /// </summary>
@@ -56,10 +52,6 @@ internal sealed class PlayerRideState : PlayerState {
     /// 進んでいる水平方向を保持する。
     /// </summary>
     private Vector3 _direction;
-    /// <summary>
-    /// 空中の今の高さを保って乗っているかを保持する。
-    /// </summary>
-    private bool _heldInAir;
 
     /// <summary>
     /// スキル中であることを取得する。
@@ -76,11 +68,11 @@ internal sealed class PlayerRideState : PlayerState {
         _movementSettings = builder.MovementSettings;
         _motion = builder.Motion;
         _air = builder.Air;
-        _grounding = builder.Grounding;
         _animation = builder.Animation;
         _input = builder.Input;
         _actions = builder.Actions;
         _targeting = builder.Targeting;
+        _stamina = builder.Stamina;
 
     }
 
@@ -91,24 +83,19 @@ internal sealed class PlayerRideState : PlayerState {
     public override void Enter(PlayerStateLifetime owner) {
 
         RideSkillSettings ride = _skill.Settings;
-        _elapsed = 0.0f;
         _shotRemaining = 0.0f;
         _direction = _motion.Forward;
         _motion.HorizontalVelocity = _direction * ride.Speed * _motion.MovementSpeedScale;
-        _heldInAir = _air.Active;
-        _skill.Show(_heldInAir);
-        // 地上では群れが体を持ち上げる。空中では今の高さのまま重力と縦速度を止め、乗っている間は高さを保つ。
-        if (_heldInAir) {
+        // 地上発動でも表示だけでなく論理位置を上げ、被弾判定を実際の足元へ追従させる。
+        if (_motion.Motor.IsGrounded && !_air.Active) {
 
-            _motion.Motor.Launch(0.0f);
-            _motion.Motor.SuspendGravity = true;
+            _motion.Motor.Teleport(_motion.Motor.Position + Vector3.UnitY * ride.Height);
 
         }
-        else {
-
-            _grounding.ExtraHeight = ride.Height;
-
-        }
+        _motion.Motor.Launch(0.0f);
+        _motion.Motor.SuspendGravity = true;
+        _air.BeginFall();
+        _skill.Show();
 
         _animation.Play(new AnimationPlayback() { Clip = ride.Animation, Loop = true, Restart = true });
 
@@ -121,16 +108,15 @@ internal sealed class PlayerRideState : PlayerState {
     public override void Tick(PlayerStateLifetime owner, float deltaSeconds) {
 
         RideSkillSettings ride = _skill.Settings;
-        _elapsed += deltaSeconds;
         _motion.HorizontalVelocity = _direction * ride.Speed * _motion.MovementSpeedScale;
-        // 回避と攻撃は降りてからそのまま出す。スキルの再入力と時間切れはその場で降りる。
+        // 回避と攻撃は降りてからそのまま出す。スキルの再入力とスタミナ切れはその場で降りる。
         if (_actions.TryStartBufferedAction(PlayerActionChoices.Ride)) {
 
             return;
 
         }
 
-        if (_input.ConsumeSkill() || _elapsed >= ride.Duration) {
+        if (_input.ConsumeSkill() || !_stamina.ConsumeContinuous(ride.StaminaPerSecond * deltaSeconds)) {
 
             _actions.ReturnToMovement();
             return;
@@ -148,7 +134,7 @@ internal sealed class PlayerRideState : PlayerState {
         AlongArenaEdge(owner, ride.Speed * deltaSeconds);
         _motion.HorizontalVelocity = _direction * ride.Speed * _motion.MovementSpeedScale;
         _motion.Motor.MoveHorizontal(_motion.HorizontalVelocity * deltaSeconds);
-        _skill.Move(_heldInAir);
+        _skill.Move();
         // 乗っている間は短い間隔で新しい妖精を撃ち出し続ける。撃った妖精は戻ってこない。
         // Lock-on中の敵、いなければ射程内で一番近い敵を狙い、敵がいなければ正面へ撃つ。
         _shotRemaining -= deltaSeconds;
@@ -162,21 +148,18 @@ internal sealed class PlayerRideState : PlayerState {
 
     }
     /// <summary>
-    /// 群れを消し、体の高さを戻して再使用待ちを始める。空中で乗っていた場合は重力を再開して落下へ移る。
+    /// 群れを消して再使用待ちを始める。現在の高さから重力を再開し、落下へ移る。
     /// </summary>
     /// <param name = "owner">状態が行動を実行するPlayerの共通Lifetime</param>
     public override void Exit(PlayerStateLifetime owner) {
 
         _skill.End();
-        _grounding.ExtraHeight = 0.0f;
         // 次の状態が空中攻撃・空中回避の足場を出した場合は、足場が重力を止めているので触らない。
-        if (_heldInAir && !_air.PlatformActive) {
+        if (!_air.PlatformActive) {
 
             _motion.Motor.SuspendGravity = false;
 
         }
-
-        _heldInAir = false;
 
     }
 
@@ -256,10 +239,6 @@ internal sealed class PlayerRideState : PlayerState {
         /// </summary>
         private PlayerAirborne? _air;
         /// <summary>
-        /// Clipごとの足元高さを補正する部品を保持する。
-        /// </summary>
-        private PlayerModelGrounding? _grounding;
-        /// <summary>
         /// 現在Clipの再生と速度を操作する契約を保持する。
         /// </summary>
         private PlayerAnimator? _animation;
@@ -279,6 +258,10 @@ internal sealed class PlayerRideState : PlayerState {
         /// Profileで定義した表示名・表情・優先度を保持する。
         /// </summary>
         private PlayerStatePresentation? _presentation;
+        /// <summary>
+        /// 乗っている間に使うスタミナを保持する。
+        /// </summary>
+        private PlayerStamina? _stamina;
 
         /// <summary>
         /// 属性に対応するスキル実行部品を取得する。
@@ -296,10 +279,6 @@ internal sealed class PlayerRideState : PlayerState {
         /// ジャンプ回数と空中行動の取得口を取得する。
         /// </summary>
         internal PlayerAirborne Air => BuilderValidation.Required(_air, nameof(Air));
-        /// <summary>
-        /// Clipごとの足元高さを補正する部品を取得する。
-        /// </summary>
-        internal PlayerModelGrounding Grounding => BuilderValidation.Required(_grounding, nameof(Grounding));
         /// <summary>
         /// Clipを再生するAnimation契約を取得する。
         /// </summary>
@@ -320,6 +299,10 @@ internal sealed class PlayerRideState : PlayerState {
         /// 表示名・表情または描画部品の所有者を取得する。
         /// </summary>
         internal PlayerStatePresentation Presentation => BuilderValidation.Required(_presentation, nameof(Presentation));
+        /// <summary>
+        /// 乗っている間に使うスタミナを取得する。
+        /// </summary>
+        internal PlayerStamina Stamina => BuilderValidation.Required(_stamina, nameof(Stamina));
 
         /// <summary>
         /// 属性に対応するスキル実行部品を指定する。
@@ -362,17 +345,6 @@ internal sealed class PlayerRideState : PlayerState {
         public Builder WithAir(PlayerAirborne value) {
 
             _air = value;
-            return this;
-
-        }
-        /// <summary>
-        /// Clipごとの足元高さを補正する部品を指定する。
-        /// </summary>
-        /// <param name = "value">Clipごとの足元高さを補正する部品</param>
-        /// <returns>このBuilder</returns>
-        public Builder WithGrounding(PlayerModelGrounding value) {
-
-            _grounding = value;
             return this;
 
         }
@@ -432,6 +404,17 @@ internal sealed class PlayerRideState : PlayerState {
 
         }
         /// <summary>
+        /// 乗っている間に使うスタミナを指定する。
+        /// </summary>
+        /// <param name = "value">乗っている間に使うスタミナ</param>
+        /// <returns>このBuilder</returns>
+        public Builder WithStamina(PlayerStamina value) {
+
+            _stamina = value;
+            return this;
+
+        }
+        /// <summary>
         /// 不足項目をまとめて検証し、構築値を固定する。
         /// </summary>
         /// <returns>検証済みのPlayerRideState</returns>
@@ -442,12 +425,12 @@ internal sealed class PlayerRideState : PlayerState {
             BuilderValidation.RequireValue(missing, nameof(MovementSettings), _movementSettings);
             BuilderValidation.RequireValue(missing, nameof(Motion), _motion);
             BuilderValidation.RequireValue(missing, nameof(Air), _air);
-            BuilderValidation.RequireValue(missing, nameof(Grounding), _grounding);
             BuilderValidation.RequireValue(missing, nameof(Animation), _animation);
             BuilderValidation.RequireValue(missing, nameof(Input), _input);
             BuilderValidation.RequireValue(missing, nameof(Actions), _actions);
             BuilderValidation.RequireValue(missing, nameof(Targeting), _targeting);
             BuilderValidation.RequireValue(missing, nameof(Presentation), _presentation);
+            BuilderValidation.RequireValue(missing, nameof(Stamina), _stamina);
             BuilderValidation.ThrowIfMissing("PlayerRideState.Builder", missing);
             return new PlayerRideState(this);
 
@@ -466,12 +449,12 @@ internal sealed class PlayerRideState : PlayerState {
                 .WithMovementSettings(parts.MovementSettings)
                 .WithMotion(parts.Motion)
                 .WithAir(parts.Airborne)
-                .WithGrounding(parts.ModelGrounding)
                 .WithAnimation(parts.Animator)
                 .WithInput(parts.InputReader)
                 .WithActions(parts.ActionCoordinator)
                 .WithTargeting(parts.Targeting)
                 .WithPresentation(states.Presentation<PlayerRideState>())
+                .WithStamina(parts.Stamina)
                 .Build());
 
         }

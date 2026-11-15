@@ -1,6 +1,6 @@
 {
   "walkSpeed": 3,
-  "rotationSpeed": 360,
+  "rotationSpeed": 540,
   "walkAnimationSpeed": 1,
   "runSpeed": 6.5,
   "runThreshold": 0.9,

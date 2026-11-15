@@ -22,9 +22,22 @@ public sealed class ActionTimeline {
     /// </summary>
     public float AnimationSpeed { get; init; } = 1.0f;
     /// <summary>
+    /// 地上で始めた行動の水平移動を崖の手前へ収める余白（m）を取得する。0なら床を制限しない。
+    /// </summary>
+    public float GroundEdgeMargin { get; init; }
+    /// <summary>
     /// Animationを繰り返し再生するかを取得する。1周が短いClipを行動の長さだけ繰り返す時に使う。
     /// </summary>
     public bool AnimationLoop { get; init; }
+    /// <summary>
+    /// 行動の途中から繰り返し再生するAnimationの論理名を取得する。空なら最初のAnimationのまま続ける。
+    /// 最初のAnimationが行動より先に終わる時、最後の姿勢で止めず、待機などのループへつなぐのに使う。
+    /// </summary>
+    public string ThenAnimation { get; init; } = string.Empty;
+    /// <summary>
+    /// ThenAnimationへ切り替える、行動の開始からの秒数を取得する。
+    /// </summary>
+    public float ThenAnimationTime { get; init; }
     /// <summary>
     /// 行動全体の秒数を取得する。
     /// </summary>
@@ -142,8 +155,16 @@ public sealed class ActionTimeline {
         SettingsValidation.NotNull(Animation, $"{logicalPath}.{nameof(Animation)}", "アニメーションを指定してください。");
         SettingsValidation.Number(Duration, $"{logicalPath}.{nameof(Duration)}", 0.0f, float.PositiveInfinity, false);
         SettingsValidation.Number(AnimationSpeed, $"{logicalPath}.{nameof(AnimationSpeed)}");
+        SettingsValidation.NotNull(ThenAnimation, $"{logicalPath}.{nameof(ThenAnimation)}", "続けるアニメーションを指定してください。");
+        if (ThenAnimation.Length > 0) {
+
+            SettingsValidation.Number(ThenAnimationTime, $"{logicalPath}.{nameof(ThenAnimationTime)}", 0.0f, Duration, false);
+
+        }
+
         SettingsValidation.NotNull(Windows, $"{logicalPath}.{nameof(Windows)}", "区間を指定してください。");
         SettingsValidation.NotNull(Events, $"{logicalPath}.{nameof(Events)}", "イベントを指定してください。");
+        SettingsValidation.Number(GroundEdgeMargin, logicalPath + ".groundEdgeMargin");
         SettingsValidation.NotNull(HitEvents, $"{logicalPath}.{nameof(HitEvents)}", "命中時のイベントを指定してください。");
 
         foreach (TimelineWindow window in Windows) {

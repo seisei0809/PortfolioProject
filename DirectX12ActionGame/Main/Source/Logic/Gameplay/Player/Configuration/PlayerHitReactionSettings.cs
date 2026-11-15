@@ -13,7 +13,7 @@ public sealed class PlayerHitReactionSettings : IValidatable {
     /// <summary>
     /// 攻撃元と反対へ押し出される秒数を取得または設定する。距離は最初ほど大きく、徐々に弱まる。
     /// </summary>
-    public float KnockbackSeconds { get; set; } = 0.25f;
+    public float KnockbackSeconds { get; set; }
     /// <summary>
     /// この設定の必須値と範囲を検証する。
     /// </summary>

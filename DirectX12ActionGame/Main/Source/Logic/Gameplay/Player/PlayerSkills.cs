@@ -59,18 +59,19 @@ internal sealed class PlayerSkills {
     /// </summary>
     /// <param name = "deltaSeconds">このFrameで進める実時間の秒数</param>
     /// <param name="element">現在選択中の属性</param>
-    internal void Update(float deltaSeconds, string element) {
+    /// <param name="announce">使用可能になった音を鳴らしてよいか。演出で操作を止めている間はfalseにし、操作が戻った時に鳴らす</param>
+    internal void Update(float deltaSeconds, string element, bool announce) {
 
         PlayerSkill selected = Current(element);
         // 新しい選択の初期状態は通知せず、以後の使用可能への変化を追う。
-        ObserveReadiness(selected);
+        ObserveReadiness(selected, announce);
 
         foreach (PlayerSkill skill in _skills) {
 
             skill.Tick(deltaSeconds);
 
         }
-        ObserveReadiness(selected);
+        ObserveReadiness(selected, announce);
 
     }
     /// <summary>
@@ -151,6 +152,18 @@ internal sealed class PlayerSkills {
 
     }
     /// <summary>
+    /// 各スキルへ、敵の拘束だけを解くよう配る。蓄積は残す。
+    /// </summary>
+    internal void ReleaseRestraints() {
+
+        foreach (PlayerSkill skill in _skills) {
+
+            skill.ReleaseRestraints();
+
+        }
+
+    }
+    /// <summary>
     /// 各スキルが対象へ宿している状態の合計を取得する。
     /// </summary>
     /// <param name = "target">今回の攻撃またはスキルの相手</param>
@@ -160,8 +173,14 @@ internal sealed class PlayerSkills {
     /// 選択中のスキルが使用可能になった瞬間だけ、共通の通知音を鳴らす。
     /// </summary>
     /// <param name="skill">使用可否を確認するスキル</param>
-    private void ObserveReadiness(PlayerSkill skill) {
+    /// <param name="announce">音を鳴らしてよいか。falseの間は前の状態を保ち、鳴らせるようになった時に変化を通知する</param>
+    private void ObserveReadiness(PlayerSkill skill, bool announce = true) {
 
+        if (!announce && ReferenceEquals(_observedSkill, skill)) {
+
+            return;
+
+        }
         bool ready = skill.CanUse;
         if (ReferenceEquals(_observedSkill, skill) && !_wasReady && ready && _owner.IsCombatActive) {
 

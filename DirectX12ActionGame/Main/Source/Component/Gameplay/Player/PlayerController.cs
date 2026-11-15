@@ -68,6 +68,10 @@ public sealed class PlayerController : Character {
     /// </summary>
     public bool ControlLocked { get; private set; }
     /// <summary>
+    /// 演出ではないが操作を受け付けない状態（落下と呼び直しの間など）かを取得する。黒帯やボスの演出扱いにはしない。
+    /// </summary>
+    public bool InputSuspended { get; private set; }
+    /// <summary>
     /// 演出中に被弾・回避判定を止めるかを取得または設定する。trueの間はDamageを受けず、回避の成立も起きない。
     /// </summary>
     public bool ExternallyInvulnerable { get; set; }
@@ -131,7 +135,17 @@ public sealed class PlayerController : Character {
     public void SetControlLocked(bool locked) {
 
         ControlLocked = locked;
-        _runtime?.SetInputLocked(locked);
+        _runtime?.SetInputLocked(ControlLocked || InputSuspended);
+
+    }
+    /// <summary>
+    /// 演出ではない操作の停止を切り替える。黒帯を出さず、ボスも止めずに、プレイヤーの入力と進行中の行動だけを止める。
+    /// </summary>
+    /// <param name="suspended">操作を受け付けないか</param>
+    public void SetInputSuspended(bool suspended) {
+
+        InputSuspended = suspended;
+        _runtime?.SetInputLocked(ControlLocked || InputSuspended);
 
     }
     /// <summary>
@@ -220,6 +234,7 @@ public sealed class PlayerController : Character {
     protected override void OnReset() {
 
         ControlLocked = false;
+        InputSuspended = false;
         ExternallyInvulnerable = false;
         _runtime?.Reset();
 
@@ -230,10 +245,19 @@ public sealed class PlayerController : Character {
     /// </summary>
     internal void ClearEncounterEffects() => _runtime?.ClearEncounterEffects();
     /// <summary>
+    /// 演出へ入る時に、敵を止める・引き寄せるスキルの領域だけを解除する。
+    /// </summary>
+    internal void ReleaseRestraints() => _runtime?.ReleaseRestraints();
+    /// <summary>
     /// 演出のために、行動の表情より優先する表情を指定または解除する。
     /// </summary>
     /// <param name = "expression">face.expressionsに登録された表情id。解除する時はnull</param>
     internal void SetExpressionOverride(string? expression) => _runtime?.SetExpressionOverride(expression);
+    /// <summary>
+    /// Lock-on対象を直接決める。演出の後に、演出の前の対象へ戻すために使う。nullなら解除する。
+    /// </summary>
+    /// <param name="target">新しいLock-on対象</param>
+    internal void SetLockOnTarget(LockOnTarget? target) => _runtime?.SetLockOnTarget(target);
     /// <summary>
     /// 演出用のClipを一度再生し、次の行動まで終了した姿勢を保持する。
     /// </summary>

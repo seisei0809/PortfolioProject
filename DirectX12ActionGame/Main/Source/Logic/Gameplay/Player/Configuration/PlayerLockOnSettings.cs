@@ -13,7 +13,7 @@ public sealed class PlayerLockOnSettings : IValidatable {
     /// <summary>
     /// Lock-onを開始できる距離を取得または設定する。
     /// </summary>
-    public float Range { get; set; } = 15.0f;
+    public float Range { get; set; }
     /// <summary>
     /// Lock-onを自動解除する距離を取得または設定する。nullなら距離による解除を行わない。
     /// </summary>
@@ -21,11 +21,11 @@ public sealed class PlayerLockOnSettings : IValidatable {
     /// <summary>
     /// Lock-onしていない時に、攻撃開始で近くの敵へ向く距離を取得または設定する。
     /// </summary>
-    public float SoftLockRange { get; set; } = 4.0f;
+    public float SoftLockRange { get; set; }
     /// <summary>
     /// 対象を選ぶ点数で、距離（範囲に対する割合）から引く重みを取得または設定する。点数は「正面との一致度 − 割合 × 重み」。
     /// </summary>
-    public float DistanceWeight { get; set; } = 0.5f;
+    public float DistanceWeight { get; set; }
     /// <summary>
     /// この設定の必須値と範囲を検証する。
     /// </summary>

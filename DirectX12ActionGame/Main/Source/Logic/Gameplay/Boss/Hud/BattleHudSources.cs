@@ -7,9 +7,9 @@ namespace Seisei3DActionGame.Gameplay;
 /// 共通UI Sceneへ接続する戦闘側の読み取り先をまとめる。
 /// </summary>
 /// <param name="Player">プレイヤーの表示情報</param>
-/// <param name="Enemy">敵の共通表示情報</param>
+/// <param name="Enemy">敵の共通表示情報。敵のいないステージではnull</param>
 /// <param name="Camera">照準を投影する戦闘カメラ</param>
-internal sealed record BattleHudSources(PlayerController Player, IEnemyHudSource Enemy, Camera Camera) {
+internal sealed record BattleHudSources(PlayerController Player, IEnemyHudSource? Enemy, Camera Camera) {
 
     /// <summary>
     /// このUI Sceneへ開始前に接続された読み取り先を取得する。

@@ -42,6 +42,11 @@ internal sealed class PlayerLocomotionState : PlayerState {
     public override string ExpressionKey => Presentation.For(_previousGait == Gait.Run ? PlayerKeys.Variant.Run : string.Empty).Expression;
 
     /// <summary>
+    /// 待機と歩行・走行を地上移動として練習へ伝える。
+    /// </summary>
+    internal override PlayerTrainingTraits TrainingTraits => new(Locomotion: true);
+
+    /// <summary>
     /// 検証済みの依存を、このPlayerLocomotionStateへ固定する。
     /// </summary>
     /// <param name = "builder">必須項目を確認した構築設定</param>
@@ -79,7 +84,7 @@ internal sealed class PlayerLocomotionState : PlayerState {
 
         }
 
-        // Keyboardは回避後の保持中だけ、Stickは従来どおり倒し量で走りを選ぶ。
+        // Keyboardは回避後の保持中だけ、Stickは倒し量で走りを選ぶ。
         PlayerMovementSettings movement = _movementSettings;
         PlayerAnimationSettings animations = _animationSettings;
         float magnitude = _input.MoveInput.Length();

@@ -20,9 +20,17 @@ internal sealed class PlayerAnimator {
     /// </summary>
     private readonly float _crossfadeSeconds;
     /// <summary>
+    /// 繰り返さないClipが最後まで再生し終えた後に切り替える時の補間秒数を保持する。終わりの姿勢が次のClipの始めと一致する素材で、止まった姿勢から長く補間しないために使う。
+    /// </summary>
+    private readonly float _finishedCrossfadeSeconds;
+    /// <summary>
     /// 補間秒数をNativeへ渡したかを保持する。
     /// </summary>
     private bool _crossfadeApplied;
+    /// <summary>
+    /// 直前の切り替えで、その切り替えだけの補間秒数をNativeへ渡したかを保持する。次の切り替えで通常の秒数へ戻す。
+    /// </summary>
+    private bool _crossfadeOverridden;
     /// <summary>
     /// 現在再生しているClip名を保持する。
     /// </summary>
@@ -87,9 +95,11 @@ internal sealed class PlayerAnimator {
     /// <param name = "renderer">PoseまたはAnimationを操作するModel Renderer</param>
     /// <param name = "fallbackClip">行動Clipがないときに再生する登録済みClip</param>
     /// <param name = "crossfadeSeconds">Animation切替時の補間秒数</param>
-    internal PlayerAnimator(RiggedModelRenderer renderer, string fallbackClip, float crossfadeSeconds) {
+    /// <param name = "finishedCrossfadeSeconds">再生し終えたClipから切り替える時の補間秒数。nullならcrossfadeSecondsと同じ</param>
+    internal PlayerAnimator(RiggedModelRenderer renderer, string fallbackClip, float crossfadeSeconds, float? finishedCrossfadeSeconds = null) {
 
         _crossfadeSeconds = crossfadeSeconds;
+        _finishedCrossfadeSeconds = finishedCrossfadeSeconds ?? crossfadeSeconds;
         _renderer = renderer ?? throw new ArgumentNullException(nameof(renderer), "参照にはnullを指定できません。");
         _fallbackClip = string.IsNullOrWhiteSpace(fallbackClip) ? throw new ArgumentException("代替アニメーション名は空にできません。",
             nameof(fallbackClip)) : fallbackClip;
@@ -121,7 +131,8 @@ internal sealed class PlayerAnimator {
         }
 
         string resolved = string.IsNullOrWhiteSpace(clip) ? _fallbackClip : clip;
-        bool sameClip = resolved == _currentClip;
+        // 演出がModelへ直接別のClipを再生した後もずれないよう、Modelが実際に再生しているClipとも照合する。
+        bool sameClip = resolved == _currentClip && resolved == _renderer.CurrentAnimation;
         _currentClip = resolved;
         _loop = loop;
         _speed = speed;
@@ -130,6 +141,21 @@ internal sealed class PlayerAnimator {
 
             _renderer.SetAnimationPlayback(loop: loop, speed: speed * _timeScale);
             return;
+
+        }
+
+        // この切り替えだけの補間秒数の指定があればそれを使い、次の切り替えでは通常の秒数へ戻す。
+        if (request.Crossfade is float crossfade) {
+
+            _renderer.SetAnimationCrossfade(crossfade);
+            _crossfadeOverridden = true;
+
+        }
+        // 繰り返さないClipが再生し終えて止まっている時は、止まった姿勢から長く補間せず短く切り替える。
+        else if (_finishedCrossfadeSeconds != _crossfadeSeconds || _crossfadeOverridden) {
+
+            _renderer.SetAnimationCrossfade(_renderer.IsAnimationFinished() ? _finishedCrossfadeSeconds : _crossfadeSeconds);
+            _crossfadeOverridden = false;
 
         }
 

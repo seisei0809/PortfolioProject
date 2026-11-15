@@ -22,6 +22,10 @@ internal sealed class BossAttackState : IBossState {
     /// 攻撃が最後まで終わって抜けるかを保持する。中断で抜けた時だけ攻撃判定を取り消す。
     /// </summary>
     private bool _completed;
+    /// <summary>
+    /// 移動の制限で攻撃の進行を止めている間かを保持する。制限が解けた最初のFrameで再開を通知する。
+    /// </summary>
+    private bool _pausedByHold;
 
     /// <summary>
     /// 実行中の攻撃のIDを表示名にする。
@@ -74,8 +78,10 @@ internal sealed class BossAttackState : IBossState {
 
         _owner = owner;
         _completed = false;
+        _pausedByHold = false;
         _current = _next ?? throw new InvalidOperationException("状態へ入る前にBossAttackState.Prepareを呼び出してください。");
         _next = null;
+        owner.Selector.NotifyStarted(_current.Settings);
         _current.Enter();
 
     }
@@ -102,6 +108,19 @@ internal sealed class BossAttackState : IBossState {
         }
 
         owner.SuspendGravity = !_current.UsesGravity;
+        // 決まった位置へ着いてから進む攻撃は、拘束の間は進行を止める。時間だけ進めると、着く前に次の段階へ移ってしまう。
+        if (_current.PausesWhenRestricted && owner.IsMovementRestricted) {
+
+            _pausedByHold = true;
+            return;
+
+        }
+        if (_pausedByHold) {
+
+            _pausedByHold = false;
+            _current.ResumeAfterHold();
+
+        }
         if (!_current.Tick(deltaSeconds)) {
 
             return;
@@ -132,12 +151,14 @@ internal sealed class BossAttackState : IBossState {
     public void Exit(BossController owner) {
 
         _current?.Exit();
+        owner.GameObject.GetComponent<CharacterAudio>()?.Clear();
         _current = null;
         owner.SuspendGravity = false;
         owner.Timeline.Stop();
         if (!_completed) {
 
             owner.Strikes.Clear();
+            owner.Projectiles.CancelPending();
 
         }
 

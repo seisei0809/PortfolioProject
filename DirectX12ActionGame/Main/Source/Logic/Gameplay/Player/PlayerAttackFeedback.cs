@@ -48,7 +48,7 @@ internal sealed class PlayerAttackFeedback {
 
     }
     /// <summary>
-    /// Damage受付後に命中演出の再生権を取る。通常攻撃は従来どおり毎回再生する。
+    /// Damage受付後に命中演出の再生権を取る。通常攻撃は命中ごとに再生する。
     /// </summary>
     /// <param name = "target">実際にDamageを受け付けた相手</param>
     /// <returns>この命中で演出を出す場合はtrue</returns>

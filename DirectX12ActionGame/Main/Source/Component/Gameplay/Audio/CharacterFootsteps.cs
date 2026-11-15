@@ -39,13 +39,9 @@ public sealed class CharacterFootsteps : Component {
     /// </summary>
     private RiggedModelRenderer? model;
     /// <summary>
-    /// 前回確認したClipの開始番号を保持する。
+    /// 再生・Seek・Loopを共通の時計で区別する。
     /// </summary>
-    private int revision = -1;
-    /// <summary>
-    /// 前回確認したNative Clip内秒を保持する。
-    /// </summary>
-    private double previousTime;
+    private readonly AnimationCueCursor cursor = new();
     /// <summary>
     /// Timeline通知と自動接地検出の重複を防ぐ時間を保持する。
     /// </summary>
@@ -91,7 +87,7 @@ public sealed class CharacterFootsteps : Component {
             previous = position;
             grounded = now;
             initialized = true;
-            revision = -1;
+            cursor.Reset();
             return;
 
         }
@@ -104,7 +100,7 @@ public sealed class CharacterFootsteps : Component {
                 PlayStep(settings.LandCue);
 
             }
-            revision = -1;
+            cursor.Reset();
 
         }
         AdvanceAnimationContacts(now && distance > 0.000001f);
@@ -147,7 +143,7 @@ public sealed class CharacterFootsteps : Component {
 
         if (model is not { IsReady: true } || !tracks.TryGetValue(model.CurrentAnimation, out float[]? contacts)) {
 
-            revision = -1;
+            cursor.Reset();
             return;
 
         }
@@ -157,22 +153,16 @@ public sealed class CharacterFootsteps : Component {
             throw new InvalidDataException($"接地時刻がアニメーションの尺を超えています: {model.CurrentAnimation}");
 
         }
-        double previous = revision == model.AnimationRevision ? previousTime : Math.Min(model.AnimationStartTime,
-            clock.TimeSeconds) - 0.000001;
+        AnimationCueInterval interval = cursor.Advance(model.AnimationRevision, model.AnimationStartTime, clock);
         foreach (float contact in contacts) {
 
-            bool crossed = clock.TimeSeconds >= previous
-                ? contact > previous && contact <= clock.TimeSeconds
-                : contact > previous || contact <= clock.TimeSeconds;
-            if (moving && crossed) {
+            if (moving && interval.Crossed(contact)) {
 
                 PlayStep();
 
             }
 
         }
-        previousTime = clock.TimeSeconds;
-        revision = model.AnimationRevision;
 
     }
     /// <summary>

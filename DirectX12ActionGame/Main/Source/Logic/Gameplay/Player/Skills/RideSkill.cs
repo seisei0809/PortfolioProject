@@ -101,22 +101,20 @@ internal sealed class RideSkill : PlayerSkill {
     /// <summary>
     /// 乗る群れの表示位置を合わせる。
     /// </summary>
-    /// <param name = "heldInAir">空中で行動を維持するか</param>
-    internal void Show(bool heldInAir) {
+    internal void Show() {
 
         Context.Combat.Source.Sounds?.Play("skill_light_start", Context.Motion.Position);
 
-        float offset = heldInAir ? -Settings.Height * (1.0f - Settings.SwarmHeightRatio) : Settings.Height * Settings.SwarmHeightRatio;
+        float offset = -Settings.Height * (1.0f - Settings.SwarmHeightRatio);
         Context.Presentation.Visuals.Get(Settings.VisualGroups[PlayerKeys.VisualGroup.Main]).FirstOrDefault()?.Show(Context.Motion.Position + Vector3.UnitY * offset);
 
     }
     /// <summary>
     /// 乗る群れの位置を更新する。
     /// </summary>
-    /// <param name = "heldInAir">空中で行動を維持するか</param>
-    internal void Move(bool heldInAir) {
+    internal void Move() {
 
-        float offset = heldInAir ? -Settings.Height * (1.0f - Settings.SwarmHeightRatio) : Settings.Height * Settings.SwarmHeightRatio;
+        float offset = -Settings.Height * (1.0f - Settings.SwarmHeightRatio);
         Context.Presentation.Visuals.Get(Settings.VisualGroups[PlayerKeys.VisualGroup.Main]).FirstOrDefault()?.MoveTo(Context.Motion.Position + Vector3.UnitY * offset);
 
     }

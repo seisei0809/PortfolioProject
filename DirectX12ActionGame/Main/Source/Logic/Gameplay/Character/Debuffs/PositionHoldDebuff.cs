@@ -8,12 +8,12 @@ internal abstract class PositionHoldDebuff : CharacterDebuff {
     /// <summary>
     /// このデバフが所有する位置拘束を保持する。
     /// </summary>
-    private readonly CharacterMotor.PositionHold _hold;
+    private readonly PositionHold _hold;
 
     /// <summary>
     /// 所有する位置拘束を取得する。派生側が引き寄せなどの操作に使う。
     /// </summary>
-    protected CharacterMotor.PositionHold Hold => _hold;
+    protected PositionHold Hold => _hold;
 
     /// <summary>
     /// 位置拘束が生きている間は効果が有効。
@@ -30,7 +30,7 @@ internal abstract class PositionHoldDebuff : CharacterDebuff {
     /// <param name = "source">付与元</param>
     /// <param name = "definition">デバフの定義</param>
     /// <param name = "hold">このデバフが所有する位置拘束</param>
-    protected PositionHoldDebuff(object source, DebuffDefinition definition, CharacterMotor.PositionHold hold) : base(source, definition) {
+    protected PositionHoldDebuff(object source, DebuffDefinition definition, PositionHold hold) : base(source, definition) {
 
         _hold = hold;
 

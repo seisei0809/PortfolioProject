@@ -305,9 +305,8 @@ internal sealed class BlackHoleField {
             // 継続Damageは敵の行動を止めない。
             for (int tick = 0; tick < ticks && enemy.CanReceiveDamage; ++tick) {
 
-                DamageApplicator.Apply(source: _owner.Combat.Source, target: enemy,
-                    damage: _settings.DamageFor(BlackHoleDamageKeys.Tick), knockback: Vector3.Zero, hitStop: 0.0f,
-                    stagger: 0.0f, flinch: false);
+                DamageApplicator.ApplySkill(owner: _owner, settings: _settings, target: enemy,
+                    damage: _settings.DamageFor(BlackHoleDamageKeys.Tick), hitStop: 0.0f, flinch: false);
 
             }
 

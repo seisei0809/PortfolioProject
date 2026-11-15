@@ -5,7 +5,7 @@ using Seisei3DActionGame.Rendering;
 namespace Seisei3DActionGame.Gameplay;
 
 /// <summary>
-/// Playerのまわりを飛び回る妖精。Fairyイベントで突撃の到達、または横払いの移動区間を通知して戻ってくる。 見た目は同じGameObjectのParticleEmitterが担当し、このComponentはGameObjectの位置と、属性に合わせたEffectの切り替えだけを行う。 飛行は常に現在位置から始めるため、待機中・帰還中のどこから飛んでも位置が飛ばない。
+/// 妖精の待機・突撃・帰還の位置を更新し、攻撃の到達を通知する。描画は同じObjectのParticleEmitterへ任せる。
 /// </summary>
 [SceneComponent("FairyCompanion")]
 public sealed class FairyCompanion : Component, ICombatRestartable, IFairyFlightBody {

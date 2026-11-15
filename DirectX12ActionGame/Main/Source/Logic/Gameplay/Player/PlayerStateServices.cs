@@ -66,8 +66,8 @@ internal sealed record PlayerStateServices {
     /// </summary>
     internal required PlayerAirborne Airborne { get; init; }
     /// <summary>
-    /// Clipごとの足底位置からModelの表示高さを合わせる部品を保持する。
+    /// 回避と継続するスキルで使うスタミナを保持する。
     /// </summary>
-    internal required PlayerModelGrounding ModelGrounding { get; init; }
+    internal required PlayerStamina Stamina { get; init; }
 
 }

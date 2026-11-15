@@ -24,6 +24,14 @@ internal sealed class CharacterCollisionMovement {
     /// 論理原点から足元までの高さを保持する。
     /// </summary>
     private readonly float _footOffset;
+    /// <summary>
+    /// 足元すれすれの段差を調べる高さ（足元から）を保持する。
+    /// </summary>
+    private const float FootClearance = 0.05f;
+    /// <summary>
+    /// 足元すれすれのRayで壁とみなす面の傾きの上限（法線の上向き成分）を保持する。これより緩い坂は止めない。
+    /// </summary>
+    private const float SteepNormalY = 0.7f;
 
     /// <summary>
     /// 同じProfileの身体寸法と既存の地形Queryを使う。
@@ -58,19 +66,21 @@ internal sealed class CharacterCollisionMovement {
             Vector3 side = GameMath.LeftOf(direction);
             float allowed = length;
             Vector3 normal = Vector3.Zero;
-            // 中心と両側、足寄りと胴体の高さを調べ、角と薄い壁も拾う。
+            // 中心と両側、足元すれすれ・足寄り・胴体の高さを調べ、角と薄い壁も拾う。
+            // 足元すれすれは、重力を止めた空中移動で足が段差の上面より低い時に側面へ埋まらないようにする。
             for (int lateral = -1; lateral <= 1; ++lateral) {
 
-                for (int level = 0; level < 2; ++level) {
+                for (int level = 0; level < 3; ++level) {
 
-                    float height = level == 0 ? _radius : _height;
+                    float height = level switch { 0 => FootClearance, 1 => _radius, _ => _height };
                     Vector3 origin = position + side * (lateral * _radius) + Vector3.UnitY * (height - _footOffset);
                     if (_raycast.Cast(origin, direction, length + _radius, out RaycastHit hit)
                         && (lateral == 0 || hit.Distance > float.Epsilon)) {
 
                         // 両端のRayが壁面上から始まる時のinside Hitは接線移動を妨げない。
                         Vector3 planar = GameMath.Flat(hit.Normal);
-                        if (planar.LengthSquared() > float.Epsilon && Vector3.Dot(planar, direction) < 0) {
+                        bool wall = level != 0 || MathF.Abs(hit.Normal.Y) < SteepNormalY;
+                        if (wall && planar.LengthSquared() > float.Epsilon && Vector3.Dot(planar, direction) < 0) {
 
                             float distance = Math.Max(0, hit.Distance - _radius);
                             if (distance < allowed) {

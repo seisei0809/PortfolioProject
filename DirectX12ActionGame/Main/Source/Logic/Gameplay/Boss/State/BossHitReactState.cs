@@ -20,7 +20,7 @@ internal sealed class BossHitReactState : IBossState {
     public void Enter(BossController owner) {
 
         owner.Strikes.Clear();
-        owner.Timeline.Start(ActionTimeline.Load(owner.AssetManager, owner.Profile.Timelines.HitReact));
+        owner.Timeline.Start(ActionTimeline.Load(owner.AssetManager, owner.HitReactTimeline));
 
     }
     /// <summary>

@@ -1,4 +1,4 @@
-using Seisei3DActionGame.Data;
+﻿using Seisei3DActionGame.Data;
 
 namespace Seisei3DActionGame.Gameplay;
 
@@ -45,19 +45,26 @@ public sealed class BossTimelineSettings : IValidatable {
     /// <param name="path">設定元のPath</param>
     public void Validate(string path) {
 
-        foreach ((string name, string value) in new[] { ("roar", Roar), ("hitReact", HitReact),
-            ("breakDown", BreakDown), ("getUp", GetUp), ("clashStart", ClashStart), ("clashWin", ClashWin),
-            ("clashLose", ClashLose), ("death", Death) }) {
+        // 被弾・Break・撃破は共通の状態が使うので必須にする。咆哮とせめぎあいは使うボスの部品が検証する。
+        foreach ((string name, string value) in new[] { ("hitReact", HitReact), ("breakDown", BreakDown), ("getUp", GetUp),
+            ("death", Death) }) {
 
             SettingsValidation.Text(value, $"{path}.{name}");
+
+        }
+        foreach ((string name, string value) in new[] { ("roar", Roar), ("clashStart", ClashStart), ("clashWin", ClashWin),
+            ("clashLose", ClashLose) }) {
+
+            SettingsValidation.Require(value is not null, $"{path}.{name}", "使わない場合は空文字を指定してください。");
 
         }
 
     }
     /// <summary>
-    /// 全TimelineのPathを返す。
+    /// 指定のある全TimelineのPathを返す。使わない空のPathは含めない。
     /// </summary>
     /// <returns>Timelineの Pack内Path</returns>
-    public IEnumerable<string> All() => [Roar, HitReact, BreakDown, GetUp, ClashStart, ClashWin, ClashLose, Death];
+    public IEnumerable<string> All() => new[] { Roar, HitReact, BreakDown, GetUp, ClashStart, ClashWin, ClashLose, Death }
+        .Where(path => !string.IsNullOrEmpty(path));
 
 }

@@ -1,4 +1,4 @@
-﻿using System.Numerics;
+using System.Numerics;
 using Seisei3DActionGame.Assets;
 using Seisei3DActionGame.Framework;
 using Seisei3DActionGame.Rendering;
@@ -22,11 +22,41 @@ public sealed class EffekseerSpawner : Component {
     /// </summary>
     [SerializeField]
     private int maximumActive = 32;
+    /// <summary>
+    /// 先読みしたEffectを開始時に一度だけ見えない所で再生して、初めて出す時の描画の準備を済ませるかを保持する。
+    /// </summary>
+    [SerializeField]
+    private bool prewarm = false;
 
     /// <summary>
     /// 再生中のEffectを古い順に保持する。上限・追い出し・解放の共通処理を使う。
     /// </summary>
     private readonly ActiveEffectBook<ActiveEffekseerEffect> _active = new();
+    /// <summary>
+    /// 描画の準備のために見えない所で再生しているEffectを保持する。
+    /// </summary>
+    private readonly List<EffekseerInstance> _warming = [];
+    /// <summary>
+    /// 描画の準備の再生を始めてから経ったFrame数を保持する。
+    /// </summary>
+    private int _warmFrames;
+    /// <summary>
+    /// 描画の準備の再生を置く位置。ステージから遠く離れた真下。
+    /// </summary>
+    private static readonly Vector3 WarmPosition = new(0.0f, -1000.0f, 0.0f);
+    /// <summary>
+    /// 描画の準備の再生を続けるFrame数。描画が一度通れば足りるが、数Frameの余裕を持たせる。
+    /// </summary>
+    private const int WarmFrameCount = 3;
+
+    /// <summary>
+    /// Effectの再生直後に、その発生情報を通知する。
+    /// </summary>
+    internal event Action<EffekseerSpawnRequest>? Spawned;
+    /// <summary>
+    /// 所有するEffectを全て止めた時に通知する。
+    /// </summary>
+    internal event Action? Cleared;
 
     /// <summary>
     /// 事前読み込み対象のEffectを読み込む。
@@ -38,7 +68,13 @@ public sealed class EffekseerSpawner : Component {
 
         foreach (string effect in preload) {
 
-            Assets.TryLoadEffekseer(effect);
+            EffekseerEffect? loaded = Assets.TryLoadEffekseer(effect);
+            // 初めての描画でEffekseerが描画の設定を作るため、戦闘中に初めて出す時に止まらないよう、ここで一度描かせておく。
+            if (prewarm && loaded is not null) {
+
+                _warming.Add(loaded.Play(WarmPosition));
+
+            }
 
         }
 
@@ -48,6 +84,12 @@ public sealed class EffekseerSpawner : Component {
     /// </summary>
     /// <param name = "deltaSeconds">経過秒数</param>
     public override void Update(float deltaSeconds) {
+
+        if (_warming.Count > 0 && ++_warmFrames >= WarmFrameCount) {
+
+            StopWarming();
+
+        }
 
         foreach (ActiveEffekseerEffect active in _active.Entries) {
 
@@ -126,6 +168,7 @@ public sealed class EffekseerSpawner : Component {
     /// </summary>
     public override void OnDestroy() {
 
+        StopWarming();
         StopAll();
 
     }
@@ -175,6 +218,7 @@ public sealed class EffekseerSpawner : Component {
     /// </summary>
     public void StopAll() {
 
+        Cleared?.Invoke();
         _active.Clear(active => {
 
             active.Instance.Stop();
@@ -259,6 +303,7 @@ public sealed class EffekseerSpawner : Component {
             Bone = boneName,
             LifetimeRemaining = request.Lifetime
         });
+        Spawned?.Invoke(request with { Position = position });
         return instance;
 
     }
@@ -284,6 +329,21 @@ public sealed class EffekseerSpawner : Component {
         position = transform.GetPosition() + Vector3.Transform(scaled,
             Matrix4x4.CreateRotationY(GameMath.DegreesToRadians(transform.Rotation[1])));
         return true;
+
+    }
+    /// <summary>
+    /// 描画の準備のために再生しているEffectを止めて解放する。
+    /// </summary>
+    private void StopWarming() {
+
+        foreach (EffekseerInstance instance in _warming) {
+
+            instance.Stop();
+            instance.Dispose();
+
+        }
+
+        _warming.Clear();
 
     }
 

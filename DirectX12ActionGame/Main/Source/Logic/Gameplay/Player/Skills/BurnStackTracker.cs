@@ -72,8 +72,8 @@ internal sealed class BurnStackTracker {
         if (target.CanReceiveDamage) {
 
             float damage = stacks * _settings.DamageFor(BurnDamageKeys.PerStack);
-            DamageApplicator.Apply(source: _owner.Combat.Source, target: target, damage: damage, knockback: Vector3.Zero,
-                hitStop: burn.HitStop, stagger: stagger, breakScale: BreakScaleFor(damage));
+            DamageApplicator.ApplySkill(owner: _owner, settings: _settings, target: target, damage: damage,
+                hitStop: burn.HitStop, stagger: stagger);
 
         }
 
@@ -151,12 +151,6 @@ internal sealed class BurnStackTracker {
 
     }
 
-    /// <summary>
-    /// 合計HP Damageから独立したBreak基準量へ戻す倍率を求める。威力0なら加算しない。
-    /// </summary>
-    /// <param name="damage">炎の個数を掛けたHP Damage</param>
-    /// <returns>既存の命中情報へ渡すBreak倍率</returns>
-    private float BreakScaleFor(float damage) => damage > 0.0f ? _owner.Combat.Damage.Attack(_settings.BreakDamageKey).Total / damage : 0.0f;
     /// <summary>
     /// 炎の数に合わせて、宿った敵のまわりに炎を表示する。
     /// </summary>

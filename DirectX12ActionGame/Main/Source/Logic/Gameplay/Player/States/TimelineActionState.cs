@@ -48,6 +48,10 @@ internal abstract class TimelineActionState : PlayerState {
     /// 現在の再生倍率を保持する。基準値と一時的な補正は派生Stateが解決する。
     /// </summary>
     protected float _rate;
+    /// <summary>
+    /// 行動開始時に実際の床へ接地していたかを保持する。空中回避には崖止めを適用しない。
+    /// </summary>
+    private bool _startedOnGround;
 
     /// <summary>
     /// 溜めの保持中などに、Animationの速度を時間倍率へ合わせないかを取得する。
@@ -87,6 +91,7 @@ internal abstract class TimelineActionState : PlayerState {
     /// <param name = "owner">状態が行動を実行するPlayerの共通Lifetime</param>
     public override void Enter(PlayerStateLifetime owner) {
 
+        _startedOnGround = _motion.Motor.IsGrounded;
         _rate = PlaybackRate(owner);
         FaceOnEnter(owner);
         _animation.Play(new AnimationPlayback() { Clip = _timelineDefinition.Animation, Loop = false, Restart = true,
@@ -252,7 +257,16 @@ internal abstract class TimelineActionState : PlayerState {
 
         }
 
-        _motion.Motor.MoveHorizontal(direction * distance);
+        if (_startedOnGround && _timelineDefinition.GroundEdgeMargin > 0) {
+
+            _motion.Motor.MoveHorizontalOnGround(direction * distance, _timelineDefinition.GroundEdgeMargin);
+
+        }
+        else {
+
+            _motion.Motor.MoveHorizontal(direction * distance);
+
+        }
 
     }
 

@@ -7,10 +7,10 @@
     "counter": "justDodgeFunnel"
   },
   "allowInAir": true,
-  "duration": 8,
+  "staminaPerSecond": 5,
   "cooldown": 5,
   "speed": 12,
-  "height": 0.6,
+  "height": 0.9,
   "animation": "Ride",
   "shotInterval": 0.08,
   "shotSeconds": 0.9,

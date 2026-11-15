@@ -21,7 +21,7 @@ public sealed class PlayerGroundingSettings : IValidatable {
     /// <summary>
     /// 乗る演出などの追加高さを目標へ近づける速さを取得または設定する。大きいほど速い。
     /// </summary>
-    public float OffsetSharpness { get; set; } = 18.0f;
+    public float OffsetSharpness { get; set; }
     /// <summary>
     /// この設定の必須値と範囲を検証する。
     /// </summary>

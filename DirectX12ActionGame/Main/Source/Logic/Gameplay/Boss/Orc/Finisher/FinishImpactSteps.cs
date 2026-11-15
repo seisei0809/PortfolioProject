@@ -160,7 +160,7 @@ internal sealed class FinishFlightStep : FinishTimedStep {
 /// <summary>
 /// 胸への命中、短い停止、自然な降下、着地と片膝の構え、倒れ込みの完了に合わせた立ち上がりまでを担当し、勝利の演出へ渡す。
 /// </summary>
-internal sealed class FinishDeathStep : IFinisherStep {
+internal sealed class FinishDeathStep : ISequenceStep {
 
     /// <summary>
     /// 命中後の進行段階。順に進み、戻ることはない。

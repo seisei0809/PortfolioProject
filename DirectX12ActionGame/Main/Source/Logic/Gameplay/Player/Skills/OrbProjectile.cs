@@ -1,4 +1,4 @@
-﻿using System.Numerics;
+using System.Numerics;
 
 namespace Seisei3DActionGame.Gameplay;
 
@@ -311,8 +311,8 @@ internal sealed class OrbProjectile {
         }
         foreach (Character candidate in touched) {
 
-            DamageApplicator.Apply(source: _owner.Combat.Source, target: candidate, damage: damage,
-                knockback: Vector3.Zero, hitStop: orb.HitStop, stagger: full ? orb.FullStagger : orb.Stagger);
+            DamageApplicator.ApplySkill(owner: _owner, settings: orb, target: candidate, damage: damage,
+                hitStop: orb.HitStop, stagger: full ? orb.FullStagger : orb.Stagger, powerRatio: _orbCharge);
 
         }
         _owner.Combat.Source.Sounds?.Play("skill_blue_hit", center);

@@ -3,6 +3,8 @@
   "loop": true,
   "emitter": { "count": 96, "phaseSpread": true },
   "render": {
+    "blend": "alpha",
+    "trailBlend": "additive",
     "color": [1, 1, 1, 0.5],
     "texture": "Textures/fairy.png",
     "headSize": 0, "headBrightness": 0,

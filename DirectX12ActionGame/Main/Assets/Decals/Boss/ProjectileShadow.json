@@ -1,0 +1,8 @@
+{
+  "farHeight": 24.0,
+  "nearOpacity": 0.95,
+  "farOpacity": 0.55,
+  "farScale": 1.6,
+  "projectionHeight": 3.0,
+  "normalThreshold": 0.3
+}

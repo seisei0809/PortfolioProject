@@ -3,10 +3,7 @@
 namespace Seisei3DActionGame.Gameplay;
 
 /// <summary>
-/// ゲーム内の時間の流れる速さをGroupと個別の対象ごとに決めるSceneの窓口。
-/// Characterは自分のGroup名（Profileの timeGroup）でこの倍率を問い合わせ、状態・移動・Timeline・Hit Stop・Animationの進みへ掛ける。
-/// 実時間で進むもの（Player、Camera、UI、画面演出）は問い合わせないため影響を受けない。
-/// 倍率は、時間を区切って重ねる減速Layerのうち、そのGroupに掛かる一番遅い値で決まる。
+/// Groupと対象に重なる減速要求から時間倍率を返す。実時間で更新するUIやカメラの時計は変更しない。
 /// </summary>
 [SceneComponent("WorldTime")]
 public sealed class WorldTime : Component {

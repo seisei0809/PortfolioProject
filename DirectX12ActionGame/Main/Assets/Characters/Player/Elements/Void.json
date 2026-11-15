@@ -41,7 +41,7 @@
     "Timelines/Player/Shot3.json"
   ],
   "aimRange": 20,
-  "aimConeDegrees": 25,
+  "aimConeDegrees": 60,
   "hitEvents": [
     {
       "type": "effect",

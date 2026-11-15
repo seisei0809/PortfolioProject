@@ -36,9 +36,9 @@ public sealed class BossIntroSettings : IValidatable {
     /// </summary>
     public float LandingLeadSeconds { get; set; }
     /// <summary>
-    /// 咆哮の開始と同時にボス名を表示する秒数を取得または設定する。
+    /// 咆哮のTimelineを始めてから、称号と名前を出すまでの秒数を取得または設定する。吠える声に合わせ、登場の終わりで消す。
     /// </summary>
-    public float NameSeconds { get; set; }
+    public float NameDelay { get; set; }
     /// <summary>
     /// 値の範囲を検証する。
     /// </summary>
@@ -52,7 +52,7 @@ public sealed class BossIntroSettings : IValidatable {
         SettingsValidation.Text(LandingTimeline, $"{path}.landingTimeline");
         SettingsValidation.Number(LandingLeadSeconds, $"{path}.landingLeadSeconds", 0.0f, FlightSeconds,
             inclusiveMinimum: true, inclusiveMaximum: false);
-        SettingsValidation.Number(NameSeconds, $"{path}.nameSeconds", 0.0f);
+        SettingsValidation.Number(NameDelay, $"{path}.nameDelay", 0.0f);
 
     }
 

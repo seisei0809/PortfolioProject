@@ -1,4 +1,4 @@
-using Seisei3DActionGame.Data;
+﻿using Seisei3DActionGame.Data;
 
 namespace Seisei3DActionGame.Gameplay;
 
@@ -30,7 +30,12 @@ public sealed class BossModelSettings : IValidatable {
     /// <summary>
     /// Clipを切り替える時の補間秒数を取得または設定する。
     /// </summary>
-    public float CrossfadeSeconds { get; set; } = 0.15f;
+    public float CrossfadeSeconds { get; set; }
+    /// <summary>
+    /// 繰り返さないClipを再生し終えた後に切り替える時の補間秒数を取得または設定する。負ならcrossfadeSecondsと同じ。
+    /// 終わりの姿勢が次のClipの始めと一致する素材で、止まった姿勢から長く補間して動きが止まって見えるのを防ぐ。
+    /// </summary>
+    public float FinishedCrossfadeSeconds { get; set; } = -1.0f;
     /// <summary>
     /// 待機のClip名を取得または設定する。
     /// </summary>
@@ -63,15 +68,19 @@ public sealed class BossModelSettings : IValidatable {
 
         SettingsValidation.Number(FootLocalY, $"{path}.footLocalY", float.NegativeInfinity, 0.0f);
         SettingsValidation.Number(CrossfadeSeconds, $"{path}.crossfadeSeconds");
+        SettingsValidation.Finite(FinishedCrossfadeSeconds, $"{path}.finishedCrossfadeSeconds");
         SettingsValidation.Text(AnchorBone, $"{path}.anchorBone");
         SettingsValidation.Text(AimBone, $"{path}.aimBone");
-        SettingsValidation.Text(AxeBone, $"{path}.axeBone");
-        SettingsValidation.Text(FaceBone, $"{path}.faceBone");
         SettingsValidation.Text(IdleClip, $"{path}.idleClip");
         SettingsValidation.Text(WalkClip, $"{path}.walkClip");
         SettingsValidation.Text(BreakLoopClip, $"{path}.breakLoopClip");
-        SettingsValidation.Text(ClashLoopClip, $"{path}.clashLoopClip");
-        SettingsValidation.Text(LeapAirClip, $"{path}.leapAirClip");
+        // 斧・顔の骨とせめぎあい・跳躍のClipは、使う部品や攻撃の側で必須を検証する。使わないボスは空文字でよい。
+        foreach ((string name, string value) in new[] { ("axeBone", AxeBone), ("faceBone", FaceBone),
+            ("clashLoopClip", ClashLoopClip), ("leapAirClip", LeapAirClip) }) {
+
+            SettingsValidation.Require(value is not null, $"{path}.{name}", "使わない場合は空文字を指定してください。");
+
+        }
         SettingsValidation.Require(ClipFallbacks is not null && ClipFallbacks.All(pair => !string.IsNullOrWhiteSpace(pair.Key) && !string.IsNullOrWhiteSpace(pair.Value)),
             $"{path}.clipFallbacks", "アニメーション名の組を指定してください。");
 

@@ -70,6 +70,12 @@ internal abstract class PlayerSkill {
 
     }
     /// <summary>
+    /// 演出へ入る時に、敵の位置を止める・引き寄せる領域だけを解除する。蓄積や使用条件は残す。
+    /// </summary>
+    internal virtual void ReleaseRestraints() {
+
+    }
+    /// <summary>
     /// 死亡・無効化・破棄で回避特典の飛行や拘束を解除する。
     /// </summary>
     internal virtual void CancelJustDodgeBonus() {

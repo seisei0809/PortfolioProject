@@ -13,11 +13,11 @@ public sealed class PlayerMovementSettings : IValidatable {
     /// <summary>
     /// 歩きで入力を最大にした時の移動速度（m/s）を取得または設定する。
     /// </summary>
-    public float WalkSpeed { get; set; } = 3.5f;
+    public float WalkSpeed { get; set; }
     /// <summary>
     /// 1秒あたりの最大旋回角度を取得または設定する。
     /// </summary>
-    public float RotationSpeed { get; set; } = 360.0f;
+    public float RotationSpeed { get; set; }
     /// <summary>
     /// WalkSpeedで移動した時のWalk Animation再生倍率を取得または設定する。
     /// </summary>
@@ -25,11 +25,11 @@ public sealed class PlayerMovementSettings : IValidatable {
     /// <summary>
     /// 走る時の移動速度（m/s）を取得または設定する。
     /// </summary>
-    public float RunSpeed { get; set; } = 6.5f;
+    public float RunSpeed { get; set; }
     /// <summary>
     /// 走りを許可された時に切り替わる入力の倒し量（0〜1）を取得または設定する。Keyboardは回避後の保持中だけ走れる。
     /// </summary>
-    public float RunThreshold { get; set; } = 0.9f;
+    public float RunThreshold { get; set; }
     /// <summary>
     /// Run Animationの再生倍率を取得または設定する。
     /// </summary>
@@ -37,11 +37,11 @@ public sealed class PlayerMovementSettings : IValidatable {
     /// <summary>
     /// この倒し量（0〜1）以下は止まっているものとして扱う。
     /// </summary>
-    public float IdleThreshold { get; set; } = 0.05f;
+    public float IdleThreshold { get; set; }
     /// <summary>
     /// 歩きの再生倍率を倒し量に比例させる時の、倍率の下限（0〜1）を取得または設定する。
     /// </summary>
-    public float WalkAnimationMinimum { get; set; } = 0.3f;
+    public float WalkAnimationMinimum { get; set; }
     /// <summary>
     /// この設定の必須値と範囲を検証する。
     /// </summary>

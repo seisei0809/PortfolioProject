@@ -6,6 +6,8 @@
     "phaseSpread": true
   },
   "render": {
+    "blend": "alpha",
+    "trailBlend": "additive",
     "texture": "Textures/fairy.png",
     "color": [
       1,

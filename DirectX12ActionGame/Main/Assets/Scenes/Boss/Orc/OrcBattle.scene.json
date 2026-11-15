@@ -383,7 +383,7 @@
         }
       ]
     },
-    // 粒子と外部エフェクトの再生窓口
+    // 粒子・外部エフェクトと、衝撃の床に追従するひび割れの再生窓口
     {
       "id": "effects",
       "name": "Effects",
@@ -397,6 +397,18 @@
           "type": "EffekseerSpawner",
           "preload": [],
           "maximumActive": 48
+        },
+        {
+          "type": "Raycast",
+          "collisionLayer": 1,
+          "collisionMask": 1,
+          "hitStatic": true,
+          "hitDynamic": false,
+          "hitTriggers": false
+        },
+        {
+          "type": "SurfaceDecalSpawner",
+          "settings": "Decals/Boss/Orc/GroundMarks.json"
         }
       ]
     },
@@ -1229,6 +1241,52 @@
           "player": "player",
           "enemy": "boss",
           "camera": "main-camera"
+        }
+      ]
+    },
+    // 登場の咆哮で上部の黒帯の下へ出す「森林の王 ヨトヴァルド」の画像
+    {
+      "id": "boss-title-card",
+      "name": "BossTitleCard",
+      "components": [
+        {
+          "type": "RectTransform",
+          "anchorMin": [
+            0.5,
+            0
+          ],
+          "anchorMax": [
+            0.5,
+            0
+          ],
+          "pivot": [
+            0.5,
+            0
+          ],
+          "position": [
+            0,
+            82
+          ],
+          "sizeDelta": [
+            600,
+            150
+          ]
+        },
+        {
+          "type": "SpriteRenderer",
+          "texture": "Textures/UI/Boss/Orc/orc_title_card.png",
+          "color": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "layer": 90,
+          "visible": false
+        },
+        {
+          "type": "BossTitleCard",
+          "boss": "boss"
         }
       ]
     }

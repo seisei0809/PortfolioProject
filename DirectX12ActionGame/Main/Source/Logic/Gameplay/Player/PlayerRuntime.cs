@@ -55,11 +55,18 @@ internal sealed class PlayerRuntime : IDisposable {
     /// <summary>
     /// チュートリアルへ、現在の行動と実際のコンボ受付だけを読み取り専用で渡す。
     /// </summary>
-    internal PlayerTrainingSnapshot TrainingSnapshot => new(IsReady,
-        _parts.Machine.Current is PlayerLocomotionState, _parts.Actor.Motor.IsGrounded,
-        _parts.Machine.Current is AttackState and not HeavyAttackState, _parts.Machine.Current is HeavyAttackState,
-        _parts.Machine.Current is DodgeState, _parts.Airborne.JumpCount, _parts.Actions.AttackSerial,
-        _parts.Machine.Current is AttackState && _parts.Timeline.CanCancelInto("attack"));
+    internal PlayerTrainingSnapshot TrainingSnapshot {
+
+        get {
+
+            PlayerTrainingTraits traits = _parts.Machine.Current is PlayerState state ? state.TrainingTraits : default;
+            return new(IsReady, traits.Locomotion, _parts.Actor.Motor.IsGrounded,
+                traits.NormalAttack, traits.HeavyAttack, traits.Dodge, _parts.Airborne.JumpCount,
+                _parts.Actions.AttackSerial, traits.ComboAttack && _parts.Timeline.CanCancelInto("attack"));
+
+        }
+
+    }
     /// <summary>
     /// 出撃前に選択した属性を表示と戦闘の部品へ設定する。
     /// </summary>
@@ -151,6 +158,10 @@ internal sealed class PlayerRuntime : IDisposable {
 
     }
     /// <summary>
+    /// 敵を止める・引き寄せるスキルの領域だけを解除する。蓄積・回避特典・時間演出は残す。
+    /// </summary>
+    internal void ReleaseRestraints() => _parts.Skills.ReleaseRestraints();
+    /// <summary>
     /// 受けたDamageを被弾応答へ渡す。
     /// </summary>
     /// <param name = "damage">受けたDamage</param>
@@ -165,6 +176,11 @@ internal sealed class PlayerRuntime : IDisposable {
     /// </summary>
     /// <param name = "expression">face.expressionsに登録された表情id。解除する時はnull</param>
     internal void SetExpressionOverride(string? expression) => _parts.Presentation.Expressions.SetOverride(expression);
+    /// <summary>
+    /// Lock-on対象を直接決める。演出の後に、演出の前の対象へ戻すために使う。nullなら解除する。
+    /// </summary>
+    /// <param name="target">新しいLock-on対象</param>
+    internal void SetLockOnTarget(LockOnTarget? target) => _parts.LockOn.Lock(target);
     /// <summary>
     /// 演出用のClipを一度再生し、終了した姿勢を保持する。
     /// </summary>

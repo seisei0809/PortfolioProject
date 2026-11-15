@@ -116,7 +116,10 @@
   "throwExpression": "shout",
   "damage": {
     "minimum": 150,
-    "charged": 777,
-    "full": 1000
+    "charged": 500,
+    "full": 777
+  },
+  "break": {
+    "fixedGauge": 70
   }
 }

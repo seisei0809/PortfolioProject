@@ -1,4 +1,4 @@
-namespace Seisei3DActionGame.Gameplay;
+﻿namespace Seisei3DActionGame.Gameplay;
 
 /// <summary>
 /// 攻撃を選ぶ時の距離の区切りと、状況に応じた優先ルールの設定。
@@ -58,6 +58,11 @@ public sealed class BossSelectionRules {
     /// </summary>
     public float RepeatWeightScale { get; set; } = 1.0f;
     /// <summary>
+    /// 選んだ攻撃の開始の距離・角度へPlayerが入らないまま、この秒数を超えたら今の距離と角度で出せる攻撃を選び直す。
+    /// 周りを回り続ける相手にも攻撃するために使う。0なら選び直さない。
+    /// </summary>
+    public float ReselectSeconds { get; set; }
+    /// <summary>
     /// 値の範囲と参照を検証する。
     /// </summary>
     /// <param name="path">設定元のPath</param>
@@ -67,12 +72,16 @@ public sealed class BossSelectionRules {
         SettingsValidation.Number(NearDistance, $"{path}.nearDistance", 0.0f);
         SettingsValidation.Number(FarDistance, $"{path}.farDistance", NearDistance);
         SettingsValidation.Require(MaxRepeat >= 1, $"{path}.maxRepeat", "1以上を指定してください。");
-        SettingsValidation.Require(attacks.Any(attack => attack.Id == LeapAttack), $"{path}.leapAttack", "登録済みの攻撃IDを指定してください。");
-        SettingsValidation.Require(attacks.Any(attack => attack.Id == StompAttack), $"{path}.stompAttack", "登録済みの攻撃IDを指定してください。");
+        // 跳躍・踏みつけ・間合い詰めを使わないボスは空にする。指定した場合は登録済みの攻撃に限る。
+        SettingsValidation.Require(LeapAttack is not null && (LeapAttack.Length == 0 || attacks.Any(attack => attack.Id == LeapAttack)),
+            $"{path}.leapAttack", "登録済みの攻撃ID、または使わない場合は空文字を指定してください。");
+        SettingsValidation.Require(StompAttack is not null && (StompAttack.Length == 0 || attacks.Any(attack => attack.Id == StompAttack)),
+            $"{path}.stompAttack", "登録済みの攻撃ID、または使わない場合は空文字を指定してください。");
         SettingsValidation.Number(ApproachMaxSeconds, $"{path}.approachMaxSeconds", 0.0f, float.PositiveInfinity, inclusiveMinimum: false);
         SettingsValidation.Number(FarStaySeconds, $"{path}.farStaySeconds", 0.0f);
-        SettingsValidation.Require(GapClosers is { Count: > 0 } && GapClosers.All(id => attacks.Any(attack => attack.Id == id)),
-            $"{path}.gapClosers", "登録済みの攻撃IDを指定してください。");
+        SettingsValidation.Number(ReselectSeconds, $"{path}.reselectSeconds", 0.0f);
+        SettingsValidation.Require(GapClosers is not null && GapClosers.All(id => attacks.Any(attack => attack.Id == id)),
+            $"{path}.gapClosers", "登録済みの攻撃IDを指定してください。使わない場合は空の配列にします。");
         SettingsValidation.Number(LeapNoHitSeconds, $"{path}.leapNoHitSeconds", 0.0f);
         SettingsValidation.Number(StompDistance, $"{path}.stompDistance", 0.0f);
         SettingsValidation.Number(StompBehindDegrees, $"{path}.stompBehindDegrees", 0.0f, 180.0f);

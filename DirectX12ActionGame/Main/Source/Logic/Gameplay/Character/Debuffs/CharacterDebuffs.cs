@@ -51,6 +51,19 @@ internal sealed class CharacterDebuffs {
 
     }
     /// <summary>
+    /// 移動を制限する効果だけを解除し、炎の蓄積などは残す。
+    /// </summary>
+    internal void RemoveMovementRestrictions() {
+
+        foreach (CharacterDebuff entry in _entries.Where(e => e.RestrictsMovement).ToArray()) {
+
+            entry.Dispose();
+            _entries.Remove(entry);
+
+        }
+
+    }
+    /// <summary>
     /// 期限を進め、無効な所有権と終了済みの効果を片付ける。
     /// </summary>
     /// <param name="deltaSeconds">対象の行動時間</param>

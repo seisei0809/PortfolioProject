@@ -1,14 +1,11 @@
-using System.Numerics;
+﻿using System.Numerics;
 using Seisei3DActionGame.Assets;
 using Seisei3DActionGame.Rendering;
 
 namespace Seisei3DActionGame.Gameplay;
 
 /// <summary>
-/// 最後のHPを削り切った時のせめぎあい（連打）の進行。バリアを張って咆哮し、その間に画面の外でPlayerを接点へ配置してから、押し合いを始める。
-/// 押し合いは指示を見せる猶予を置いてから受け付ける。入力方式（連打）は入力担当が持ち、このStateは段階の進行と、判定の結果を各部品へ渡す。
-/// 押し合いの間もバリアは残り、斧とPlayerの妖精が接点でぶつかる火花・衝撃波・妖精の流れを見せる。結果が出るとバリアを解く。
-/// 勝てば撃破の演出へ、負ければボスが回復して戦闘が続く。押し合いの間はボスとPlayerの通常処理を止め、専用カメラで見せる。
+/// オークとの押し合いを開始し、入力の結果を演出へ反映して撃破演出または戦闘再開へ進める。
 /// </summary>
 internal sealed class OrcClashQteState : IOrcBossState {
 
@@ -79,6 +76,8 @@ internal sealed class OrcClashQteState : IOrcBossState {
 
         OrcQteSettings qte = owner.Encounter.Qte;
         owner.Strikes.Clear();
+        // QTEの間はブラックホール等の拘束を解く。炎の蓄積とBreakは勝った時に消す。
+        owner.ReleaseRestraints();
         owner.ScriptedInvulnerable = true;
         owner.BarrierActive = true;
         owner.Player.SetControlLocked(true);
@@ -97,7 +96,7 @@ internal sealed class OrcClashQteState : IOrcBossState {
 
         }
 
-        owner.CameraRig?.SetDirector(new OrcRoarCameraShot(owner.Profile.Camera.Roar,
+        owner.CameraRig?.SetDirector(new OrcRoarCameraShot(owner.CinematicCamera.Roar,
             () => ClashGeometry.BossHead(owner), _geometry.Axis));
         _cameraHeld = true;
         // 負けた回数は再挑戦をまたいで持ち越す。押し戻しの速さはこの回数で決まる。
@@ -332,8 +331,6 @@ internal sealed class OrcClashQteState : IOrcBossState {
     /// <param name="success">Playerが押し勝ったか</param>
     private void BeginResult(OrcBossController owner, bool success) {
 
-        owner.Sounds?.Play(success ? "qte_success" : "qte_fail");
-
         ClashEffectSettings effects = owner.Encounter.Effects;
         owner.World?.Release(BossTimeLayers.Timing);
         _sparks.Stop(owner);
@@ -346,7 +343,7 @@ internal sealed class OrcClashQteState : IOrcBossState {
         if (success) {
 
             owner.Effects.Spawn(effects.Burst, _geometry.Contact(owner), scale: effects.SparksScale);
-            ClearEncounterEffects(owner);
+            owner.ClearEncounterEffects();
             // 勝ちは専用の連続演出へ渡す。古い結果Clipと死亡演出は重ねない。
             owner.EnterFinisher();
             return;
@@ -364,18 +361,6 @@ internal sealed class OrcClashQteState : IOrcBossState {
         }
 
         owner.Timeline.Start(ActionTimeline.Load(owner.AssetManager, owner.Profile.Timelines.ClashWin));
-
-    }
-    /// <summary>
-    /// 次の戦闘へ持ち越さない敵の蓄積・拘束・デバフを消す。HPやPlayerのスキル残量は戻さない。
-    /// </summary>
-    /// <param name="owner">ボス</param>
-    private static void ClearEncounterEffects(OrcBossController owner) {
-
-        owner.Defense.Reset();
-        owner.Player.ClearEncounterEffects();
-        owner.Debuffs.Clear();
-        owner.Motor.ClearPositionHolds();
 
     }
     /// <summary>

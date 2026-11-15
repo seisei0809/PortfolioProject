@@ -86,18 +86,20 @@ internal sealed class PlayerFrameUpdate {
 
         }
 
-        LockOnTarget? previousTarget = _parts.LockOn.Target;
+        // ロックオンの音は、プレイヤーが自分で切り替えた時だけ鳴らす。
+        // 演出で対象から外れた時・倒した時・離れて外れた時の自動の解除では鳴らさない。
         if (intent.ToggleLockOn && _parts.Actor.IsAlive) {
 
+            LockOnTarget? previousTarget = _parts.LockOn.Target;
             _parts.LockOn.Toggle(_registry.Targets, _parts.Actor.Position, forward);
+            if (!ReferenceEquals(previousTarget, _parts.LockOn.Target)) {
+
+                _parts.Actor.Sounds?.Play("player_lock");
+
+            }
 
         }
         _parts.LockOn.Validate(_parts.Actor.Position);
-        if (!ReferenceEquals(previousTarget, _parts.LockOn.Target)) {
-
-            _parts.Actor.Sounds?.Play("player_lock");
-
-        }
 
         _parts.Animator.TimeScale = CinematicPose ? 1.0f : _parts.Actor.TimeScale;
         float actionDelta = consumeHitStop(deltaSeconds * _parts.Actor.TimeScale);
@@ -114,7 +116,7 @@ internal sealed class PlayerFrameUpdate {
 
         _parts.Platform?.MoveTo(_parts.Actor.Position - Vector3.UnitY * _parts.Profile.Jump.PlatformDepth);
         _parts.Stamina.Update(deltaSeconds);
-        _parts.Skills.Update(deltaSeconds, _parts.Elements.Current.Id);
+        _parts.Skills.Update(deltaSeconds, _parts.Elements.Current.Id, announce: !InputLocked);
         float[] scale = _parts.Actor.GameObject.Transform.Scale;
         _parts.Grounding.PreserveVerticalOffset = _parts.Airborne.Active;
         if (!CinematicPose) {

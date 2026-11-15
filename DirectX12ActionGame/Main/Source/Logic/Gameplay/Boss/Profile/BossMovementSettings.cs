@@ -16,6 +16,10 @@ public sealed class BossMovementSettings : IValidatable {
     /// </summary>
     public float AttackTurnSpeed { get; set; }
     /// <summary>
+    /// 体の向きが変わる時に、回り始めと止まり際をなめらかにする秒数を取得または設定する。0なら向きを即座に反映する。
+    /// </summary>
+    public float FacingSmoothSeconds { get; set; }
+    /// <summary>
     /// 攻撃の前にPlayerへ近づくのをやめる距離（m）を取得または設定する。
     /// </summary>
     public float StopDistance { get; set; }
@@ -31,6 +35,7 @@ public sealed class BossMovementSettings : IValidatable {
 
         SettingsValidation.Number(TurnSpeed, $"{path}.turnSpeed", 0.0f);
         SettingsValidation.Number(AttackTurnSpeed, $"{path}.attackTurnSpeed", 0.0f);
+        SettingsValidation.Number(FacingSmoothSeconds, $"{path}.facingSmoothSeconds", 0.0f);
         SettingsValidation.Number(StopDistance, $"{path}.stopDistance", 0.0f);
         SettingsValidation.Number(WalkClipSpeed, $"{path}.walkClipSpeed", 0.0f, float.PositiveInfinity, inclusiveMinimum: false);
 

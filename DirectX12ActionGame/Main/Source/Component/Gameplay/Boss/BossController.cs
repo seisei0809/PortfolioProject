@@ -8,9 +8,7 @@ using Seisei3DActionGame.UI;
 namespace Seisei3DActionGame.Gameplay;
 
 /// <summary>
-/// ボス共通の戦闘者。Profileの読込、攻撃の選択・判定・予兆、怯みとBreak、HPの段階、待機・攻撃・怯み・Breakの状態をここで組み立てる。
-/// 登場・区切り・QTE・撃破の演出は同じGameObjectへ付けたBossSequence派生の部品へ任せ、付いていない時は共通の既定動作を使う。
-/// ボスごとの固有の設定や部品は派生クラスが追加する。
+/// 共通のボス戦闘と状態を組み立てる。登場・区切り・QTE・撃破は同じObjectの演出部品へ委ねる。
 /// </summary>
 public abstract class BossController : Character, IEnemyHudSource {
 
@@ -29,6 +27,11 @@ public abstract class BossController : Character, IEnemyHudSource {
     /// </summary>
     [SerializeField]
     private GameObject? effects = null;
+    /// <summary>
+    /// 飛び道具が地形（足場・柱）に当たるかを調べるRaycastのGameObjectを保持する。無ければ地形には当たらない。
+    /// </summary>
+    [SerializeField]
+    private GameObject? projectileQuery = null;
 
     /// <summary>
     /// 読み込み済みのProfileを保持する。
@@ -46,10 +49,6 @@ public abstract class BossController : Character, IEnemyHudSource {
     /// Start時に解決した必須の部品（ターゲット・Animation・Timeline・被弾補正など）をまとめて保持する。
     /// </summary>
     private BossBindings? _bound;
-    /// <summary>
-    /// 攻撃後の隙の間にボスを光らせる表示を保持する。
-    /// </summary>
-    private BossOpeningIndicator? _opening;
     /// <summary>
     /// 読み込み中の退避に使うAssetPreloaderを保持する。最初の1回だけ探して保持する。
     /// </summary>
@@ -70,6 +69,10 @@ public abstract class BossController : Character, IEnemyHudSource {
     /// 段階の気（オーラ）の表示を扱う部品を保持する。
     /// </summary>
     private BossAuraPresenter? _aura;
+    /// <summary>
+    /// 攻撃の間の動き方を保持する。開始時にCreateLocomotionで作る。
+    /// </summary>
+    private BossLocomotion? _locomotion;
 
     /// <summary>
     /// 共通HUDへ状態を渡せるかを取得する。
@@ -165,6 +168,10 @@ public abstract class BossController : Character, IEnemyHudSource {
     /// </summary>
     internal BossStrikeTracker Strikes => Bound.Strikes;
     /// <summary>
+    /// 飛び道具の管理を取得する。
+    /// </summary>
+    internal BossProjectileTracker Projectiles => Bound.Projectiles;
+    /// <summary>
     /// 予兆と判定が共有する位置・向きの管理を取得する。
     /// </summary>
     internal BossAreaTracker Areas => Bound.Areas;
@@ -180,6 +187,10 @@ public abstract class BossController : Character, IEnemyHudSource {
     /// HUDへ渡す表示用の状態を組み立てる部品を取得する。
     /// </summary>
     internal BossStatusPresenter StatusPresenter => Bound.StatusPresenter;
+    /// <summary>
+    /// 攻撃の間の動き方（歩く・飛ぶ）を取得する。
+    /// </summary>
+    internal BossLocomotion Locomotion => _locomotion ?? throw new InvalidOperationException($"{GetType().Name}は開始されていません。");
     /// <summary>
     /// Camera Rigを取得する。
     /// </summary>
@@ -209,9 +220,9 @@ public abstract class BossController : Character, IEnemyHudSource {
     /// </summary>
     internal float NextRecovery { get; set; }
     /// <summary>
-    /// ボス名の大きな表示を続ける残り秒数を取得または設定する。
+    /// 登場の称号と名前の画像（BossTitleCard）を表示するかを取得または設定する。登場の状態が咆哮で出し、終わる時に消す。
     /// </summary>
-    internal float BannerRemaining { get; set; }
+    internal bool TitleCardShown { get; set; }
     /// <summary>
     /// HUDへ出すQTEの押し合いの状態を取得または設定する。QTE中でなければnull。
     /// </summary>
@@ -241,9 +252,9 @@ public abstract class BossController : Character, IEnemyHudSource {
     /// </summary>
     internal BossHitReactState HitReactState { get; } = new();
     /// <summary>
-    /// Breakの状態を取得する。
+    /// Breakの状態を取得する。開始時にCreateBreakStateで作る（飛ぶボスは空中から墜ちる状態などへ差し替える）。
     /// </summary>
-    internal BossBreakState BreakState { get; } = new();
+    internal IBossState BreakState { get; private set; } = new BossBreakState();
     /// <summary>
     /// 撃破演出の部品が無い時に使う共通の撃破状態を取得する。
     /// </summary>
@@ -329,34 +340,38 @@ public abstract class BossController : Character, IEnemyHudSource {
         Character targetCharacter = target.RequireComponent<Character>($"{name}.targetにはCharacterが必要です。");
         PlayerController player = target.RequireComponent<PlayerController>($"{name}.targetにはPlayerControllerが必要です。");
         RiggedModelRenderer renderer = GameObject.RequireComponent<RiggedModelRenderer>($"{name}と同じGameObjectへRiggedModelRendererを付けてください。");
-        PlayerAnimator animator = new PlayerAnimator(renderer, _profile.Model.IdleClip, _profile.Model.CrossfadeSeconds);
+        PlayerAnimator animator = new PlayerAnimator(renderer, _profile.Model.IdleClip, _profile.Model.CrossfadeSeconds,
+            _profile.Model.FinishedCrossfadeSeconds >= 0.0f ? _profile.Model.FinishedCrossfadeSeconds : null);
         CameraRig = cameraRig?.GetComponent<PlayerCameraRig>();
         World = Scene.GetComponents<WorldTime>().FirstOrDefault();
         BossEffects bossEffects = new BossEffects(effects?.GetComponent<EffekseerSpawner>(), this);
         // 最後の区切りで残すHPはQTEの部品が決める。QTEが無いボスは最後の区切りで0になり、そのまま撃破へ進む。
-        float finalHealth = FindSequence<BossQteSequence>()?.FinalHealth ?? 0.0f;
+        float finalHealth = FindSequence<IBossQteSequence>()?.FinalHealth ?? 0.0f;
         BossHealthStages stages = new BossHealthStages(_profile.Phases.Count, finalHealth, Health);
         // ボス専用のTimelineイベントを、Timelineを読む前に登録表へ加える。
         BossTimelineEvents.EnsureRegistered();
         BossTimelineRunner timeline = new BossTimelineRunner(this);
         BossAreaTracker areas = new BossAreaTracker(this);
         BossStrikeTracker strikes = new BossStrikeTracker(this);
+        BossProjectileTracker projectiles = new BossProjectileTracker(this, projectileQuery?.GetComponent<Seisei3DActionGame.Physics.Raycast>());
         BossDefense defense = new BossDefense(_profile.Defense);
-        BossDamageRuleSet damageRules = new BossDamageRuleSet([new BreakStateDamageRule(), new OpeningDamageRule(),
+        BossDamageRuleSet damageRules = new BossDamageRuleSet([new BreakStateDamageRule(),
             new CloseRangeBreakRule(), new AirborneHitRule(), new AttackBreakRule()]);
-        _opening = new BossOpeningIndicator(renderer, _profile.Pressure.OpeningTint);
-        BossActionSelector selector = new BossActionSelector(_profile, new Random());
+        BossActionSelector selector = new BossActionSelector(_profile, new Random(), attack => Locomotion.AllowsAttack(this, attack));
         _bodyAnchor = new BossBodyAnchor(renderer, _profile.Model, GameObject, Motor);
         _animationPause = new BossAnimationPause(animator);
         _aura = new BossAuraPresenter(bossEffects);
         BossStatusPresenter statusPresenter = new BossStatusPresenter(this);
+        _locomotion = CreateLocomotion();
+        BreakState = CreateBreakState();
         // 攻撃・演出のイベントが使うサービスを登録する。
         TimelineEventServices services = new() {
 
             Camera = CameraRig,
             Effekseer = bossEffects.Spawner,
             Screens = Context.ScreenEffects,
-            Strikes = strikes
+            Strikes = strikes,
+            Projectiles = projectiles
 
         };
         TimelineEventDispatcher dispatcher = new TimelineEventDispatcher(this, services);
@@ -376,6 +391,7 @@ public abstract class BossController : Character, IEnemyHudSource {
             Dispatcher = dispatcher,
             Effects = bossEffects,
             Strikes = strikes,
+            Projectiles = projectiles,
             Areas = areas,
             Defense = defense,
             Selector = selector,
@@ -385,7 +401,9 @@ public abstract class BossController : Character, IEnemyHudSource {
             StateMachine = stateMachine
 
         };
+        Motor.FacingSmoothSeconds = _profile.Movement.FacingSmoothSeconds;
         OnBossStarted();
+        BossAttackRegistry.Prepare(this, _profile.Attacks);
 
     }
     /// <summary>
@@ -424,7 +442,6 @@ public abstract class BossController : Character, IEnemyHudSource {
         // 行動はこのボスの時間倍率に従う。WorldTimeがenemy Groupを遅くすると、状態・Timeline・重力・Animationがそろって遅くなる。
         Animator.TimeScale = TimeScale;
         float actionDelta = ConsumeHitStop(deltaSeconds * TimeScale);
-        BannerRemaining = Math.Max(0.0f, BannerRemaining - deltaSeconds);
         if (Target.IsRuntimeReady && IsAlive) {
 
             Vector3 toTarget = GameMath.Flat(Target.Position - Position);
@@ -435,8 +452,16 @@ public abstract class BossController : Character, IEnemyHudSource {
 
         }
 
+        // 動く足場に乗っているボスは、どの状態でも足場と一緒に運ぶ。
+        if (IsAlive) {
+
+            _locomotion?.Carry(this, actionDelta);
+
+        }
+
         bound.StateMachine.Tick(actionDelta);
         Strikes.Tick(actionDelta * Timeline.Speed);
+        Projectiles.Tick(actionDelta);
         if (!SuspendGravity) {
 
             Motor.StepVertical(actionDelta);
@@ -445,8 +470,8 @@ public abstract class BossController : Character, IEnemyHudSource {
 
         Defense.Update(actionDelta, Target.IsRuntimeReady ? DistanceToTarget : 0.0f, _profile.Pressure);
         _animationPause?.Refresh(Timeline.IsHolding && IsAlive);
-        _opening?.Update((Timeline.IsOpening || Timeline.IsHolding) && IsAlive);
         UpdateAura();
+        Motor.UpdatePresentation(actionDelta);
         _bodyAnchor?.Update();
 
     }
@@ -469,6 +494,7 @@ public abstract class BossController : Character, IEnemyHudSource {
         _aura?.Stop();
         _bound?.Timeline.Stop();
         _bound?.Strikes.Clear();
+        _bound?.Projectiles.Clear();
         base.OnDestroy();
 
     }
@@ -485,10 +511,23 @@ public abstract class BossController : Character, IEnemyHudSource {
             _bound?.StateMachine.Stop();
             _bound?.Timeline.Stop();
             _bound?.Strikes.Clear();
+            _bound?.Projectiles.Clear();
             _aura?.Stop();
             _needsInitialState = true;
 
         }
+
+    }
+    /// <summary>
+    /// HPを今の区切りより下へは減らさない。区切りを越える一撃でもHPが一瞬0になり、撃破と同じ解放（炎の蓄積などのデバフの消去・音の停止）が
+    /// 区切りの演出より先に走るのを防ぐ。区切りの演出はOnDamagedが始める。撃破はHealth.Setで直接0にするので、この制限を受けない。
+    /// </summary>
+    /// <param name="damage">減らすHP</param>
+    /// <returns>実際に減ったHP</returns>
+    protected override float ApplyHealthDamage(float damage) {
+
+        float boundary = Stages.Boundary(StageIndex);
+        return base.ApplyHealthDamage(boundary > 0.0f ? MathF.Min(damage, MathF.Max(0.0f, Health.Current - boundary)) : damage);
 
     }
     /// <summary>
@@ -499,7 +538,7 @@ public abstract class BossController : Character, IEnemyHudSource {
     protected override void OnDamaged(DamageInfo damage) {
 
         // HPが0まで削られても、区切りの確認でHPを戻すため、生死では分岐しない。
-        // Break中・攻撃後の隙・空中からの命中は、補正ルールの倍率で追加のダメージを受ける。
+        // Break中・空中からの命中は、補正ルールの倍率で追加のダメージを受ける。
         BossHitModifier modifier = Bound.DamageRules.Resolve(this, damage);
         float extra = damage.Damage * (modifier.Damage - 1.0f);
         if (extra > 0.0f) {
@@ -523,7 +562,7 @@ public abstract class BossController : Character, IEnemyHudSource {
 
         }
 
-        BossDamageOutcome outcome = Defense.Receive(damage.Damage, Timeline.IsTelegraphing, modifier.Break);
+        BossDamageOutcome outcome = Defense.Receive(damage.Damage, Timeline.IsTelegraphing, modifier.Break, damage.BreakGain);
         // 被弾の反応を受けるかは状態自身が答える。Break・怯みの判断も状態の答えだけで決める。
         IBossState? state = CurrentState;
         if (outcome == BossDamageOutcome.None || state is null || !state.ReactsToDamage) {
@@ -578,8 +617,8 @@ public abstract class BossController : Character, IEnemyHudSource {
         _bound?.StateMachine.Stop();
         _bound?.Timeline.Stop();
         _bound?.Strikes.Clear();
+        _bound?.Projectiles.Clear();
         _bound?.Defense.Reset();
-        _opening?.Update(false);
         _animationPause?.Reset();
         _bound?.Selector.Reset();
         World?.Release(BossTimeLayers.Timing);
@@ -592,10 +631,11 @@ public abstract class BossController : Character, IEnemyHudSource {
         BarrierActive = false;
         Clash = null;
         ActionPrompt = null;
-        BannerRemaining = 0.0f;
+        TitleCardShown = false;
         NextRecovery = 0.0f;
         _bound?.StatusPresenter.Reset();
         _bound?.Animator.Reset();
+        _locomotion?.Reset();
         OnBossReset();
         _needsInitialState = true;
 
@@ -619,6 +659,20 @@ public abstract class BossController : Character, IEnemyHudSource {
     protected virtual void OnBossReset() {
 
     }
+    /// <summary>
+    /// 攻撃の間の動き方を作る。既定は地上を歩いて近づく。飛ぶボスなどは派生クラスで差し替える。Profileを読んだ後に呼ぶ。
+    /// </summary>
+    /// <returns>このボスの動き方</returns>
+    private protected virtual BossLocomotion CreateLocomotion() => new BossWalkLocomotion();
+    /// <summary>
+    /// Breakの状態を作る。既定は共通のBreak（膝をつく→待つ→立ち上がる）。
+    /// </summary>
+    /// <returns>Breakの状態</returns>
+    private protected virtual IBossState CreateBreakState() => new BossBreakState();
+    /// <summary>
+    /// 小さな怯みのTimelineのPathを取得する。既定はProfileのhitReact。姿勢で変わるボスが上書きする。
+    /// </summary>
+    internal virtual string HitReactTimeline => _profile.Timelines.HitReact;
 
     /// <summary>
     /// 次の状態へ切り替える。
@@ -628,7 +682,29 @@ public abstract class BossController : Character, IEnemyHudSource {
     /// <summary>
     /// 撃破へ進む。撃破演出の部品があればその状態へ、無ければ共通の撃破状態へ切り替える。
     /// </summary>
-    internal void EnterFinisher() => ChangeState(FindSequence<BossFinisherSequence>()?.State ?? DefeatState);
+    internal void EnterFinisher() => ChangeState(FindSequence<IBossFinisherSequence>()?.State ?? DefeatState);
+    /// <summary>
+    /// 区切りの演出やQTEに勝った時に、次の場面へ持ち越さない蓄積・拘束・デバフとPlayerのスキルの領域を消す。HPやスキルの残量は戻さない。
+    /// </summary>
+    internal void ClearEncounterEffects() {
+
+        Defense.Reset();
+        Player.ClearEncounterEffects();
+        Debuffs.Clear();
+        Motor.ClearPositionHolds();
+
+    }
+    /// <summary>
+    /// QTEの演出へ入る時に、位置の拘束だけを解く。炎の蓄積とBreakは残し、勝った時にClearEncounterEffectsで消す。
+    /// 拘束する領域を先に消さないと、拘束を外しても次のFrameで掛け直され、演出の移動が止まる。
+    /// </summary>
+    internal void ReleaseRestraints() {
+
+        Player.ReleaseRestraints();
+        Debuffs.RemoveMovementRestrictions();
+        Motor.ClearPositionHolds();
+
+    }
     /// <summary>
     /// 区切りの演出を終えて次の段階へ進み、短い構えの後に戦闘へ戻る。
     /// </summary>
@@ -644,7 +720,7 @@ public abstract class BossController : Character, IEnemyHudSource {
     /// </summary>
     /// <typeparam name="T">探す演出部品の種類</typeparam>
     /// <returns>見つかった部品</returns>
-    internal T? FindSequence<T>() where T : BossSequence => GameObject.GetComponents<T>().FirstOrDefault(sequence => sequence.CanRun);
+    internal T? FindSequence<T>() where T : class, IBossSequence => GameObject.GetComponents<BossSequence>().OfType<T>().FirstOrDefault(sequence => sequence.CanRun);
     /// <summary>
     /// 床予兆の所有者へ投影表示を生成する。
     /// </summary>
@@ -707,7 +783,7 @@ public abstract class BossController : Character, IEnemyHudSource {
 
         if (Stages.IsFinal(StageIndex)) {
 
-            if (FindSequence<BossQteSequence>() is { } qte) {
+            if (FindSequence<IBossQteSequence>() is { } qte) {
 
                 ChangeState(qte.State);
                 return;
@@ -719,7 +795,7 @@ public abstract class BossController : Character, IEnemyHudSource {
 
         }
 
-        if (FindSequence<BossPhaseBreakSequence>() is { } phaseBreak) {
+        if (FindSequence<IBossPhaseBreakSequence>() is { } phaseBreak) {
 
             ChangeState(phaseBreak.State);
             return;
@@ -749,7 +825,7 @@ public abstract class BossController : Character, IEnemyHudSource {
 
         }
 
-        if (IntroLandingFoot is null && FindSequence<BossIntroSequence>()?.PlaysOnStart == true && !_introPlayed) {
+        if (IntroLandingFoot is null && FindSequence<IBossIntroSequence>()?.PlaysOnStart == true && !_introPlayed) {
 
             IntroLandingFoot = Position;
             SuspendGravity = true;
@@ -765,7 +841,7 @@ public abstract class BossController : Character, IEnemyHudSource {
     /// </summary>
     private void EnterInitialState() {
 
-        BossIntroSequence? intro = FindSequence<BossIntroSequence>();
+        IBossIntroSequence? intro = FindSequence<IBossIntroSequence>();
         bool playIntro = intro is not null && (intro.PlaysOnStart && !_introPlayed || intro.PlaysOnRestart && _introPlayed);
         _introPlayed = true;
         if (playIntro && intro is not null) {

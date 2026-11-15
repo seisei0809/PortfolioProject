@@ -1,11 +1,10 @@
-﻿using Seisei3DActionGame.Framework;
+﻿using Seisei3DActionGame.Data;
+using Seisei3DActionGame.Framework;
 
 namespace Seisei3DActionGame.Gameplay;
 
 /// <summary>
-/// オークのボス。共通のBossControllerへ、オーク戦の演出設定（Encounter）と、せめぎあいの入力・負けた回数を加える。
-/// 登場・区切り・せめぎあい・撃破の演出は、同じGameObjectへ付けたOrcIntro / OrcPhaseBreak / OrcClashQte / OrcFinisherが進める。
-/// オーク専用の状態はOrcBossStateAdapterを通して共通のStateMachineへ渡す。
+/// オーク戦の演出設定とQTEの状態を所有し、専用の状態を共通のボス戦闘へ接続する。
 /// </summary>
 [SceneComponent("OrcBossController")]
 public sealed class OrcBossController : BossController {
@@ -30,6 +29,18 @@ public sealed class OrcBossController : BossController {
     /// </summary>
     internal OrcBattleSettings Encounter { get; private set; } = new();
     /// <summary>
+    /// Profileの登場演出の設定を取得する。オークでは必須。
+    /// </summary>
+    internal BossIntroSettings Intro { get; private set; } = new();
+    /// <summary>
+    /// Profileの強化カットインの設定を取得する。オークでは必須。
+    /// </summary>
+    internal BossEmpowerSettings Empower { get; private set; } = new();
+    /// <summary>
+    /// Profileの登場と咆哮の演出カメラの設定を取得する。オークでは必須。
+    /// </summary>
+    internal BossCameraSettings CinematicCamera { get; private set; } = new();
+    /// <summary>
     /// 跳躍の着地点などに使う、演出設定が選んだステージの位置を取得する。
     /// </summary>
     internal override BossStageSettings Stage => Encounter.Stage;
@@ -52,10 +63,27 @@ public sealed class OrcBossController : BossController {
 
     }
     /// <summary>
-    /// Sceneで指定したオーク戦の演出設定を読む。
+    /// オークの部品が使うProfileの項目を必須として確かめ、Sceneで指定したオーク戦の演出設定を読む。
     /// </summary>
     /// <param name="profile">読み込んだProfile</param>
-    protected override void LoadBossSettings(BossProfile profile) => Encounter = OrcBattleSettings.Load(Assets, encounter, profile);
+    protected override void LoadBossSettings(BossProfile profile) {
+
+        const string path = "OrcBossController.profile";
+        Intro = DataValidation.Required(profile.Intro, $"{path}.intro: オークの登場演出の設定を指定してください。");
+        Empower = DataValidation.Required(profile.Empower, $"{path}.empower: オークの強化カットインの設定を指定してください。");
+        CinematicCamera = DataValidation.Required(profile.Camera, $"{path}.camera: オークの演出カメラの設定を指定してください。");
+        // 斧・顔の骨、せめぎあい・跳躍のClip、咆哮とせめぎあいのTimelineはオークの部品が使う。
+        foreach ((string name, string value) in new[] { ("model.axeBone", profile.Model.AxeBone), ("model.faceBone", profile.Model.FaceBone),
+            ("model.clashLoopClip", profile.Model.ClashLoopClip), ("model.leapAirClip", profile.Model.LeapAirClip),
+            ("timelines.roar", profile.Timelines.Roar), ("timelines.clashStart", profile.Timelines.ClashStart),
+            ("timelines.clashWin", profile.Timelines.ClashWin), ("timelines.clashLose", profile.Timelines.ClashLose) }) {
+
+            SettingsValidation.Text(value, $"{path}.{name}");
+
+        }
+        Encounter = OrcBattleSettings.Load(Assets, encounter, profile);
+
+    }
     /// <summary>
     /// 再戦でせめぎあいの負けた回数を0へ戻す。
     /// </summary>
@@ -75,7 +103,7 @@ public sealed class OrcBossController : BossController {
 
         if (!_adapters.TryGetValue(state, out OrcBossStateAdapter? adapter)) {
 
-            adapter = new OrcBossStateAdapter(state);
+            adapter = new OrcBossStateAdapter(this, state);
             _adapters.Add(state, adapter);
 
         }

@@ -70,9 +70,13 @@ internal sealed class PlayerInputReader {
     /// </summary>
     public Vector3 MoveInput { get; set; }
     /// <summary>
-    /// キーボードは回避後の保持中だけ、ゲームパッドは従来どおり走れることを取得する。
+    /// キーボードは回避後の保持中だけ、ゲームパッドは倒し量で走りを選べることを取得する。
     /// </summary>
     public bool AllowsRun => !_keyboardMovement || _keyboardSprintArmed;
+    /// <summary>
+    /// 移動入力が止まっているとみなす大きさを超えているかを取得する。
+    /// </summary>
+    public bool HasMoveInput => MoveInput.Length() > _idleThreshold;
     /// <summary>
     /// 着地の硬直を解除する入力があるかを取得する。
     /// </summary>

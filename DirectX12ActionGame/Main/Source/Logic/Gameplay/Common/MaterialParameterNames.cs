@@ -18,6 +18,14 @@ internal static class MaterialParameterNames {
     /// </summary>
     internal const string CustomVector1 = "CustomVector1";
     /// <summary>
+    /// 汎用Vector4の3つ目のParameter名を保持する。
+    /// </summary>
+    internal const string CustomVector2 = "CustomVector2";
+    /// <summary>
+    /// 汎用Vector4の4つ目のParameter名を保持する。
+    /// </summary>
+    internal const string CustomVector3 = "CustomVector3";
+    /// <summary>
     /// 汎用Floatの1つ目のParameter名を保持する。
     /// </summary>
     internal const string CustomFloat0 = "CustomFloat0";

@@ -1,6 +1,7 @@
 {
   "name": "Combo3",
   "animation": "ComboAttack1-3",
+  "groundEdgeMargin": 0.35,
   "animationSpeed": 1.35,
   "duration": 2.198,
   "windows": [

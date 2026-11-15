@@ -5,7 +5,7 @@ namespace Seisei3DActionGame.Gameplay;
 /// <summary>
 /// 実時間の段階に共通する時計と俳優・構図だけを保持する。
 /// </summary>
-internal abstract class FinishTimedStep : IFinisherStep {
+internal abstract class FinishTimedStep : ISequenceStep {
 
     /// <summary>
     /// 演出の俳優を保持する。

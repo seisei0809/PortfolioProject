@@ -46,7 +46,7 @@ internal readonly record struct TimelineDispatch {
     public AttackSession? Session { get; init; } = null;
 
     /// <summary>
-    /// 任意の再生・合成値を従来の既定値で初期化する。
+    /// 指定を省略した再生・合成項目へ既定値を設定する。
     /// </summary>
     public TimelineDispatch() {
 

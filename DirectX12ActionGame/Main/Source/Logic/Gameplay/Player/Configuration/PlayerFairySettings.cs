@@ -13,7 +13,7 @@ public sealed class PlayerFairySettings : IValidatable {
     /// <summary>
     /// 妖精が届く水平距離（m）を取得または設定する。Lock-on中でもこれより遠い相手には届かない。Timelineのイベントが個別の距離を持てばそちらを使う。
     /// </summary>
-    public float Reach { get; set; } = 8.0f;
+    public float Reach { get; set; }
     /// <summary>
     /// 狙う相手がいない時に、Playerの正面へ飛ばす距離（m）を取得または設定する。空振りでも動きが見えるようにする。
     /// </summary>

@@ -1,6 +1,8 @@
 {
   "jumpVelocity": 8,
   "doubleJumpVelocity": 7,
+  "airMoveSpeed": 3,
+  "airRotationSpeed": 540,
   "fallGravityScale": 1.5,
   "coyoteSeconds": 0.1,
   "takeoffTime": 0.1,

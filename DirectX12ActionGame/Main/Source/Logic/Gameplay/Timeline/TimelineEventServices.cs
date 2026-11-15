@@ -12,7 +12,7 @@ internal sealed class TimelineEventServices {
     /// </summary>
     internal ICameraImpulseSink? Camera { get; set; }
     /// <summary>
-    /// 地面や周囲へ置く従来のEffectを生成する担当を保持する。
+    /// 地面や周囲の指定位置へEffectを生成する窓口。
     /// </summary>
     internal EffectSpawner? Effects { get; set; }
     /// <summary>
@@ -35,5 +35,9 @@ internal sealed class TimelineEventServices {
     /// ボスの攻撃判定を開始する追跡担当を保持する。ボス以外ではnull。
     /// </summary>
     internal BossStrikeTracker? Strikes { get; set; }
+    /// <summary>
+    /// ボスの飛び道具の管理を取得または設定する。
+    /// </summary>
+    internal BossProjectileTracker? Projectiles { get; set; }
 
 }

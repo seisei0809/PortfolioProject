@@ -5,8 +5,7 @@ using Seisei3DActionGame.Rendering;
 namespace Seisei3DActionGame.Gameplay;
 
 /// <summary>
-/// Player用のCamera。通常時はMouse / Right StickでOrbitし、Lock-on中は敵を画面中央、Playerを左下に置く。TimelineのCameraイベントから一時的な寄り・画角・揺れを受け取り、壁際ではRaycastで手前へ寄せる。
-/// 入力・Lock-on構図・壁・演出・書き込みは専用の部品へ委ね、このクラスは順序と受け渡しを担当する。
+/// 入力・ロックオン構図・演出の部品を順に更新し、プレイヤー用の視点をCameraへ渡す。
 /// </summary>
 [SceneComponent("PlayerCameraRig")]
 public sealed class PlayerCameraRig : Component, ICameraImpulseSink, ICombatRestartable {
@@ -86,6 +85,12 @@ public sealed class PlayerCameraRig : Component, ICameraImpulseSink, ICombatRest
     /// </summary>
     [SerializeField]
     private float followSharpness = 14.0f;
+    /// <summary>
+    /// 台本の演出から通常の追従へ戻る時に、追従の速さを弱めた状態から通常へ戻すまでの秒数を保持する。
+    /// 演出の最後の構図から一気に跳ばず、滑らかに背後へ回り込ませる。
+    /// </summary>
+    [SerializeField]
+    private float releaseBlendSeconds = 1.0f;
     /// <summary>
     /// Lock-on中にPlayerの後方へ置く距離を保持する。
     /// </summary>
@@ -198,12 +203,20 @@ public sealed class PlayerCameraRig : Component, ICameraImpulseSink, ICombatRest
     /// 平滑化した値を初期化済みかを保持する。
     /// </summary>
     private bool _initialized;
+    /// <summary>
+    /// 台本の演出から戻った後、追従の速さを弱めておく残り秒数を保持する。
+    /// </summary>
+    private float _releaseBlend;
 
     /// <summary>
     /// 移動入力の基準にする、現在のCamera Forwardを取得する。
     /// </summary>
     public Vector3 Forward => GameMath.DirectionFromEuler(_smoothPitch, _smoothYaw);
 
+    /// <summary>
+    /// Playerの準備後に最初の視点を決め終え、演出を受け付けられるかを取得する。
+    /// </summary>
+    internal bool ViewReady => _initialized;
     /// <summary>
     /// 演出へ引き継ぐ、実際に表示中の位置・向き・画角を取得する。
     /// </summary>
@@ -241,6 +254,7 @@ public sealed class PlayerCameraRig : Component, ICameraImpulseSink, ICombatRest
         SettingsValidation.Number(maxDistance, "PlayerCameraRig.maxDistance", minDistance);
         SettingsValidation.Require(!(minPitch >= maxPitch), "PlayerCameraRig.minPitch", "maxPitchより小さい値を指定してください。");
         SettingsValidation.Require(!(followSharpness <= 0.0f), "PlayerCameraRig.followSharpness", "0より大きい値を指定してください。");
+        SettingsValidation.Number(releaseBlendSeconds, "PlayerCameraRig.releaseBlendSeconds", 0.0f);
         SettingsValidation.Require(!(lockSharpness <= 0.0f), "PlayerCameraRig.lockSharpness", "0より大きい値を指定してください。");
         SettingsValidation.Require(!(lockDistance <= 0.0f), "PlayerCameraRig.lockDistance", "0より大きい値を指定してください。");
         SettingsValidation.Number(lockMaxPullBack, "PlayerCameraRig.lockMaxPullBack");
@@ -364,7 +378,7 @@ public sealed class PlayerCameraRig : Component, ICameraImpulseSink, ICombatRest
 
         if (_director is not null) {
 
-            ApplyDirectedView(bound, _director.Evaluate(deltaSeconds), deltaSeconds);
+            ApplyDirectedView(bound, _director.Evaluate(deltaSeconds), _director.UsePositionConstraints, deltaSeconds);
             if (_director.RumbleStrength is float strength) {
 
                 bound.Rumble.Apply(_director.RumbleFromTimeline ? _impulses.RumbleAmplitude : 0.0f, deltaSeconds,
@@ -414,6 +428,15 @@ public sealed class PlayerCameraRig : Component, ICameraImpulseSink, ICombatRest
 
         }
 
+        // 台本の演出から戻った直後は追従を弱め、徐々に通常の速さへ戻す。
+        if (_releaseBlend > 0.0f) {
+
+            float k = 1.0f - _releaseBlend / releaseBlendSeconds;
+            sharpness *= 0.15f + 0.85f * k * k;
+            _releaseBlend = MathF.Max(0.0f, _releaseBlend - deltaSeconds);
+
+        }
+
         // 壁で縮める前の位置と視線を追従させる。壁補正は最後に1回だけ掛け、補正位置を次の構図へ戻さない。
         float blend = GameMath.ExpBlend(sharpness, deltaSeconds);
         _position = Vector3.Lerp(_position, desiredPosition, blend);
@@ -458,6 +481,7 @@ public sealed class PlayerCameraRig : Component, ICameraImpulseSink, ICombatRest
         _position = bound.Player.Position + Vector3.UnitY * pivotHeight - GameMath.DirectionFromEuler(bound.Orbit.Pitch, bound.Orbit.Yaw) * bound.Orbit.Distance;
         _impulses.Clear();
         _director = null;
+        _releaseBlend = 0.0f;
         _pointFocus = null;
         _pointFocusOwner = null;
         bound.LockOn.Reset();
@@ -515,6 +539,15 @@ public sealed class PlayerCameraRig : Component, ICameraImpulseSink, ICombatRest
     /// <param name="director">Cameraの位置・注視点・画角を毎Frame決める演出。nullで解除</param>
     internal void SetDirector(ICameraDirector? director) {
 
+        // 台本の演出（位置補正を掛けない構図）が終わる時は、演出の最後の上下の向き（足元から見上げる構図など）を追従へ持ち越さず、
+        // 通常の高さの向きへ戻して、弱めた追従で滑らかに背後へ回り込ませる。
+        if (director is null && _director is { UsePositionConstraints: false } && _bound is { } bound) {
+
+            bound.Orbit.Pitch = bound.Orbit.ClampPitch(initialPitch);
+            _releaseBlend = releaseBlendSeconds;
+
+        }
+
         _director = director;
 
     }
@@ -568,16 +601,29 @@ public sealed class PlayerCameraRig : Component, ICameraImpulseSink, ICombatRest
     /// </summary>
     /// <param name="bound">開始時に解決したカメラ制御の参照</param>
     /// <param name="view">演出が決めたCameraの視点</param>
+    /// <param name="useConstraints">Cameraの位置補正（壁や柱での押し出し）を掛けるか</param>
     /// <param name="deltaSeconds">このFrameで進める実時間の秒数</param>
-    private void ApplyDirectedView(PlayerCameraRigBindings bound, CameraView view, float deltaSeconds) {
+    private void ApplyDirectedView(PlayerCameraRigBindings bound, CameraView view, bool useConstraints, float deltaSeconds) {
 
         // 揺れを含む希望の構図を渡し、付けられた補正だけを共通Cameraで適用する。
         (float yaw, float pitch) = CameraAngles.LookAngles(view.LookAt - view.Position);
         Vector3 forward = GameMath.DirectionFromEuler(pitch, yaw);
         Vector3 right = Vector3.Normalize(GameMath.RightOf(forward));
         Vector3 shake = _impulses.Evaluate(deltaSeconds, forward, right, out float fieldOfViewOffset);
-        Vector3 resolved = bound.ViewCamera.SetView(view.Position + shake, view.LookAt + shake,
-            Math.Clamp(view.FieldOfView + fieldOfViewOffset, 20.0f, 100.0f), deltaSeconds);
+        float fieldOfView = Math.Clamp(view.FieldOfView + fieldOfViewOffset, 20.0f, 100.0f);
+        Vector3 resolved = view.Position + shake;
+        if (useConstraints) {
+
+            resolved = bound.ViewCamera.SetView(resolved, view.LookAt + shake, fieldOfView, deltaSeconds);
+
+        } else {
+
+            // 台本の構図はそのまま使い、位置補正の履歴は演出の後へ持ち越さない
+            (float lookYaw, float lookPitch) = CameraAngles.LookAngles(view.LookAt - view.Position);
+            bound.ViewCamera.SetPose(resolved, lookPitch, lookYaw, fieldOfView);
+            bound.ViewCamera.ResetPositionConstraints();
+
+        }
         _position = resolved;
         _smoothYaw = GameObject.Transform.Rotation[1];
         _smoothPitch = GameObject.Transform.Rotation[0];

@@ -3,7 +3,7 @@ using Seisei3DActionGame.Framework;
 namespace Seisei3DActionGame.Gameplay;
 
 /// <summary>
-/// 演出の操作停止状態に合わせ、通常HUDと黒帯のGameObject群を切り替える。
+/// 敵の演出状態と、戦闘Sceneのシネマティック要求に合わせ、通常HUDと黒帯のGameObject群を切り替える。
 /// </summary>
 [SceneComponent("BossCinematicHud")]
 public sealed class BossCinematicHud : Component {
@@ -20,19 +20,25 @@ public sealed class BossCinematicHud : Component {
     private GameObject? letterbox = null;
 
     /// <summary>
-    /// 解決済みのボスを保持する。
+    /// 解決済みのボスを保持する。敵のいないステージではnull。
     /// </summary>
     private IEnemyHudSource? actor;
+    /// <summary>
+    /// 戦闘Sceneのシネマティック要求を保持する。
+    /// </summary>
+    private CinematicRequests? requests;
 
     /// <summary>
     /// グループ参照を検証し、登場演出の初期状態へ合わせる。
     /// </summary>
     public override void Start() {
 
-        actor = BattleHudSources.For(Scene).Enemy;
+        BattleHudSources sources = BattleHudSources.For(Scene);
+        actor = sources.Enemy;
+        requests = CinematicRequests.For(sources.Player.Scene);
         combatHud.RequireComponent<Seisei3DActionGame.UI.GameObjectGroup>("BossCinematicHud.combatHudにはGameObjectGroupが必要です。");
         letterbox.RequireComponent<Seisei3DActionGame.UI.GameObjectGroup>("BossCinematicHud.letterboxにはGameObjectGroupが必要です。");
-        Apply(actor.Cinematic);
+        Apply(Cinematic);
 
     }
     /// <summary>
@@ -41,13 +47,13 @@ public sealed class BossCinematicHud : Component {
     /// <param name="deltaSeconds">このSceneの経過秒数</param>
     public override void LateUpdate(float deltaSeconds) {
 
-        if (actor is not null) {
-
-            Apply(actor.Cinematic);
-
-        }
+        Apply(Cinematic);
 
     }
+    /// <summary>
+    /// 敵の演出中か、戦闘Sceneでシネマティックが要求されているかを取得する。
+    /// </summary>
+    private bool Cinematic => actor?.Cinematic == true || requests?.Active == true;
     /// <summary>
     /// 描画設定を変更せず、通常HUDと黒帯のObjectを切り替える。
     /// </summary>

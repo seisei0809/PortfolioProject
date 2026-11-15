@@ -1,4 +1,4 @@
-﻿namespace Seisei3DActionGame.Gameplay;
+namespace Seisei3DActionGame.Gameplay;
 
 /// <summary>
 /// 被弾を受けた結果、ボスに起きる反応。
@@ -70,8 +70,9 @@ internal sealed class BossDefense {
     /// <param name="damage">受けたダメージ</param>
     /// <param name="telegraphing">攻撃の予兆中に受けたか</param>
     /// <param name="breakMultiplier">近距離・空中などの補正による、Breakゲージの溜まりへの倍率</param>
+    /// <param name="fixedGain">補正を受けない固定ゲージ量。nullなら通常の計算</param>
     /// <returns>ボスに起きる反応</returns>
-    internal BossDamageOutcome Receive(float damage, bool telegraphing, float breakMultiplier = 1.0f) {
+    internal BossDamageOutcome Receive(float damage, bool telegraphing, float breakMultiplier = 1.0f, float? fixedGain = null) {
 
         _sinceDamage = 0.0f;
         if (IsBroken) {
@@ -80,7 +81,7 @@ internal sealed class BossDefense {
 
         }
 
-        float gain = damage * _settings.BreakPerDamage * (telegraphing ? _settings.BreakTelegraphMultiplier : 1.0f) * breakMultiplier;
+        float gain = fixedGain ?? damage * _settings.BreakPerDamage * (telegraphing ? _settings.BreakTelegraphMultiplier : 1.0f) * breakMultiplier;
         BreakGauge = Math.Min(_settings.BreakMaximum, BreakGauge + gain);
         if (BreakGauge >= _settings.BreakMaximum) {
 

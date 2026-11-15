@@ -1,6 +1,7 @@
 {
   "name": "Shot2",
   "animation": "ComboAttack1-2",
+  "groundEdgeMargin": 0.35,
   "animationSpeed": 1.35,
   "duration": 1.333,
   "windows": [

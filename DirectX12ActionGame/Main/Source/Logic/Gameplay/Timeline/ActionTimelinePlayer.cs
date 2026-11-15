@@ -113,21 +113,14 @@ internal sealed class ActionTimelinePlayer {
     /// <returns>移動距離。負の値は後退</returns>
     private float CalculateMoveDistance(float previous, float current) {
 
-        // 移動窓の距離を窓の長さで割った等速移動として、このFrameと重なった時間分だけ進める。
+        // このFrameと重なった移動窓ごとに、窓の速さの変化に沿って進む距離を足す。
         float distance = 0.0f;
         ActionTimeline timeline = RequireTimeline();
         foreach (TimelineWindow window in timeline.Windows) {
 
-            if (window.Type != TimelineWindowType.Move) {
+            if (window.Type == TimelineWindowType.Move && window.Start < current && window.End > previous) {
 
-                continue;
-
-            }
-
-            float overlap = Math.Min(current, window.End) - Math.Max(previous, window.Start);
-            if (overlap > 0.0f) {
-
-                distance += window.Distance * overlap / (window.End - window.Start);
+                distance += window.DistanceBetween(previous, current);
 
             }
 

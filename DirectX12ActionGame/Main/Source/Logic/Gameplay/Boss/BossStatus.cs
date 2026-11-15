@@ -5,14 +5,13 @@ namespace Seisei3DActionGame.Gameplay;
 /// </summary>
 /// <param name="Name">ボス名</param>
 /// <param name="Visible">ゲージを表示するか（登場演出が終わるまでは隠す）</param>
-/// <param name="BannerRemaining">ボス名の大きな表示を続ける残り秒数</param>
 /// <param name="HealthRatio">今の形態のHPの割合（0から1）</param>
 /// <param name="Barrier">バリアを張っているか</param>
 /// <param name="BreakRatio">Breakゲージの割合（0から1）</param>
 /// <param name="Broken">崩れている最中か</param>
 /// <param name="Clash">せめぎあい中の押し合いの状態。せめぎあい中でなければnull</param>
 /// <param name="Debuffs">有効なデバフ。演出中は空</param>
-internal readonly record struct BossStatusSnapshot(string Name, bool Visible, float BannerRemaining, float HealthRatio,
+internal readonly record struct BossStatusSnapshot(string Name, bool Visible, float HealthRatio,
     bool Barrier, float BreakRatio, bool Broken, ClashModel? Clash, IReadOnlyList<DebuffStatus> Debuffs) {
 
     /// <summary>

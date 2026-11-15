@@ -12,7 +12,6 @@
     "order": 0
   },
   "markVisualRole": "main",
-  "breakDamageKey": "heavy1",
   "visualGroups": {
     "main": "burn"
   },
@@ -70,6 +69,9 @@
   },
   "expression": "smirk",
   "damage": {
-    "perStack": 25
+    "perStack": 28
+  },
+  "break": {
+    "damageKey": "heavy1"
   }
 }

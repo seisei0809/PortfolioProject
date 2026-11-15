@@ -52,11 +52,7 @@ internal sealed class BossTimelineRunner {
     /// </summary>
     internal bool IsInvincible => _player.Active(TimelineWindowType.Invincible) is not null;
     /// <summary>
-    /// 攻撃の後の大きな隙の時間窓の中かを取得する。受けるDamageが増える。
-    /// </summary>
-    internal bool IsOpening => _player.Active(TimelineWindowType.Opening) is not null;
-    /// <summary>
-    /// アニメーションを止めて構えを保つ溜めの時間窓の中かを取得する。Damageの倍率は変わらない。
+    /// アニメーションを止めて構えを保つ溜めの時間窓の中かを取得する。
     /// </summary>
     internal bool IsHolding => _player.Active(TimelineWindowType.Hold) is not null;
     /// <summary>
@@ -138,7 +134,14 @@ internal sealed class BossTimelineRunner {
 
             }
 
-            _owner.Motor.MoveHorizontal(_owner.Forward * distance);
+            _owner.Motor.MoveHorizontal(_owner.Locomotion.ConstrainMotion(_owner, _owner.Forward * distance));
+
+        }
+
+        // 最初のAnimationが先に終わる行動は、指定時刻で続きのループへ切り替え、最後の姿勢で止めない。
+        if (timeline.ThenAnimation.Length > 0 && previous < timeline.ThenAnimationTime && _player.Time >= timeline.ThenAnimationTime) {
+
+            _owner.Animator.Play(new AnimationPlayback() { Clip = timeline.ThenAnimation, Restart = true, Loop = true, Speed = Speed });
 
         }
 

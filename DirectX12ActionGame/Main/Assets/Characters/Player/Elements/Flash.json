@@ -7,7 +7,7 @@
   ],
   "skillId": "ride",
   "displayName": "光",
-  "skillDescription": "妖精に乗り、高速射撃",
+  "skillDescription": "妖精に乗り高速射撃、乗る間はスタミナを使う",
   "justDodgeDescription": "妖精が一斉反撃",
   "usageDifficulty": "C",
   "fairyEffect": "Effects/FairyYellow.json",
@@ -37,6 +37,7 @@
   ],
   "stamina": 100,
   "aimRange": 9,
+  "aimConeDegrees": 60,
   "hitEvents": [
     {
       "type": "effect",

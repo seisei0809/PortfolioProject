@@ -51,6 +51,18 @@ internal abstract class PlayerState : IState<PlayerStateLifetime> {
     /// 次の通常攻撃や回避へ、コンボと空中足場を引き継ぐ行動かを取得する。
     /// </summary>
     internal virtual bool CarriesComboState => false;
+    /// <summary>
+    /// チュートリアルへ伝える、現在の行動の分類を返す。
+    /// </summary>
+    internal virtual PlayerTrainingTraits TrainingTraits => default;
+    /// <summary>
+    /// 踏み切り前など、接地を着地として処理してはいけない間か。
+    /// </summary>
+    internal virtual bool DefersGroundContact => false;
+    /// <summary>
+    /// 接地した時に着地のClipへ切り替える行動か。
+    /// </summary>
+    internal virtual bool UsesLandingAnimation => false;
 
     /// <summary>
     /// Profileの表示設定を保持する。

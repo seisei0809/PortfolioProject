@@ -2,6 +2,7 @@
   "name": "Dodge",
   "animation": "Dodge",
   "animationSpeed": 1.0,
+  "groundEdgeMargin": 0.35,
   "duration": 0.5,
   "windows": [
     {

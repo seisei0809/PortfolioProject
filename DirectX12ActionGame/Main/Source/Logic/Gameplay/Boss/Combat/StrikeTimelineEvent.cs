@@ -2,8 +2,7 @@
 namespace Seisei3DActionGame.Gameplay;
 
 /// <summary>
-/// StrikeTimelineEventの型付きデータ。ボスの攻撃判定を、形・位置・持続時間・Damageで指定する。
-/// 発火した瞬間のボスの位置と向きを基準に判定範囲を置き、通常は持続中に1回だけ当てる。RepeatOnReentryで離脱後の再接触を許可する。FinalEventsは命中した相手に対して実行する。
+/// ボスの攻撃判定の形・位置・寿命・威力と、命中した相手へ実行するイベントを定義する。
 /// </summary>
 public sealed class StrikeTimelineEvent : TimelineEvent {
 
@@ -63,6 +62,10 @@ public sealed class StrikeTimelineEvent : TimelineEvent {
     /// 命中時に相手を強制的に怯ませる秒数を取得する。
     /// </summary>
     public float Stagger { get; init; }
+    /// <summary>
+    /// 命中時に通常の被弾モーションへ切り替えるかを取得する。残留する床のDamageなどではfalseにする。
+    /// </summary>
+    public bool Flinch { get; init; } = true;
     /// <summary>
     /// 相手の足元が判定の中心の高さからこの値を超えて高い時は当たらない（m）。ジャンプで越えられる範囲にする。
     /// </summary>

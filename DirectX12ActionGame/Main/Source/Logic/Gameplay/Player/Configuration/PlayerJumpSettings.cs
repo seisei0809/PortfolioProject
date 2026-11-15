@@ -16,6 +16,14 @@ public sealed class PlayerJumpSettings : IValidatable {
     /// </summary>
     public float DoubleJumpVelocity { get; set; }
     /// <summary>
+    /// 空中で移動入力した時の最低の水平速度（m/s）を取得または設定する。走って跳んだ時は踏み切りの速さを保つ。
+    /// </summary>
+    public float AirMoveSpeed { get; set; }
+    /// <summary>
+    /// 空中の旋回速度（度/秒）を取得または設定する。
+    /// </summary>
+    public float AirRotationSpeed { get; set; }
+    /// <summary>
     /// 下降中の重力倍率を取得または設定する。
     /// </summary>
     public float FallGravityScale { get; set; }
@@ -76,6 +84,8 @@ public sealed class PlayerJumpSettings : IValidatable {
         // 数値の単独範囲と、踏切がClip内に収まる条件を別々に検証する。
         SettingsValidation.Number(value: JumpVelocity, path: path + ".jumpVelocity", inclusiveMinimum: false);
         SettingsValidation.Number(value: DoubleJumpVelocity, path: path + ".doubleJumpVelocity", inclusiveMinimum: false);
+        SettingsValidation.Number(value: AirMoveSpeed, path: path + ".airMoveSpeed", inclusiveMinimum: false);
+        SettingsValidation.Number(value: AirRotationSpeed, path: path + ".airRotationSpeed", inclusiveMinimum: false);
         SettingsValidation.Number(value: FallGravityScale, path: path + ".fallGravityScale", inclusiveMinimum: false);
         SettingsValidation.Number(value: CoyoteSeconds, path: path + ".coyoteSeconds");
         SettingsValidation.Number(value: TakeoffTime, path: path + ".takeoffTime");

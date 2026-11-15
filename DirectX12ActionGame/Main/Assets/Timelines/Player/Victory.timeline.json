@@ -66,6 +66,6 @@
     "travelSeconds": 0.14,
     "lookHeight": 0.3,
     "frameY": 0.54,
-    "ease": "out"
+    "ease": "EaseOut"
   }
 }

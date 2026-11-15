@@ -114,6 +114,13 @@ internal sealed class NoteView(SpriteRenderer ring, SpriteRenderer disc, TextRen
     }
 
     /// <summary>
+    /// 操作が割り当てられたパッドの面ボタンの色を返す。キーボードの表記で表示する時も、同じ操作は同じ色にそろえる。
+    /// </summary>
+    /// <param name="action">案内する操作</param>
+    /// <param name="fallback">面ボタン以外へ割り当てられた操作の色</param>
+    /// <returns>円盤と輪郭へ適用する色</returns>
+    internal static Vector4 FaceColor(InputAction action, Vector4 fallback) => ResolveButtonColor(InputLabels.For(action, GamepadLayout.Xbox), fallback);
+    /// <summary>
     /// 表示する刻印に合わせ、四つのフェイスボタンの色を揃える。
     /// </summary>
     /// <param name="text">接続機器の表記へ変換したボタン名</param>

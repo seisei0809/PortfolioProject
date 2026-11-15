@@ -6,8 +6,7 @@ using Seisei3DActionGame.Physics;
 namespace Seisei3DActionGame.Gameplay;
 
 /// <summary>
-/// PlayerとEnemyが共有する戦うActorの基底Component。HP、重力つき移動、攻撃・被弾Colliderの同期、命中判定、Hit Stopを持ち、入力やAIによる行動の決定は派生Componentへ任せる。
-/// Colliderの配置はCharacterColliderRig、Hit Stopの時間はCharacterHitStop、体の押し合いはCharacterBodySeparationが担当する。
+/// HP・移動・被弾判定をまとめる戦闘Actorの基底。入力や攻撃を選ぶ処理は派生クラスが実装する。
 /// </summary>
 public abstract class Character : Component, IFocusTarget, ICombatant {
 
@@ -164,6 +163,11 @@ public abstract class Character : Component, IFocusTarget, ICombatant {
     /// </summary>
     internal bool BodySeparationEnabled { get; set; } = true;
     /// <summary>
+    /// 戦闘から一時的に外れているかを取得または設定する。trueの間は攻撃の判定・飛び道具の対象にならず（回避扱いにもならない）、
+    /// 他のキャラクターとの押し合いもしない。足場から落ちて呼び直される間などに使う。
+    /// </summary>
+    internal bool PhasedOut { get; set; }
+    /// <summary>
     /// 押し出し判定に使う身体の上下範囲を、最新の論理位置から取得する。
     /// </summary>
     internal (float Minimum, float Maximum)? BodyVerticalRange => _colliders?.VerticalRange(Position, Settings.HurtboxHeight);
@@ -183,7 +187,7 @@ public abstract class Character : Component, IFocusTarget, ICombatant {
     /// <summary>
     /// 死亡・無効化・破棄されていない戦闘対象かを取得する。
     /// </summary>
-    internal bool IsCombatActive => IsRuntimeReady && IsAlive && IsEffectivelyActive;
+    internal bool IsCombatActive => IsRuntimeReady && IsAlive && IsEffectivelyActive && !PhasedOut;
     /// <summary>
     /// 自身に付与されたデバフとその解除所有権を取得する。
     /// </summary>
@@ -281,7 +285,7 @@ public abstract class Character : Component, IFocusTarget, ICombatant {
 
             Rigidbody? targetBody = target.HurtBody;
             if (ReferenceEquals(target,
-                this) || target.Team == Team || _hitCharacters.Contains(target) || targetBody is null || !hitBody.IsOverlapping(targetBody)) {
+                this) || target.Team == Team || target.PhasedOut || _hitCharacters.Contains(target) || targetBody is null || !hitBody.IsOverlapping(targetBody)) {
 
                 continue;
 
@@ -328,7 +332,9 @@ public abstract class Character : Component, IFocusTarget, ICombatant {
     /// </summary>
     public void ResetCharacter() {
 
+        GameObject.GetComponent<CharacterAudio>()?.Clear();
         TotalDamageTaken = 0;
+        PhasedOut = false;
 
         ReleaseCombatState();
         EndHitWindow();
@@ -506,7 +512,12 @@ public abstract class Character : Component, IFocusTarget, ICombatant {
 
         }
 
-        Sounds?.Play(Settings.DamageSound, AimPoint);
+        // ダメージの無い押し返しでも被弾反応は行い、被弾音だけを省く。
+        if (damage.Damage > 0.0f) {
+
+            Sounds?.Play(Settings.DamageSound, AimPoint);
+
+        }
         TotalDamageTaken += ApplyHealthDamage(damage.Damage);
 
         ApplyHitStop(damage.HitStop);
@@ -525,6 +536,62 @@ public abstract class Character : Component, IFocusTarget, ICombatant {
     /// </summary>
     /// <param name="attacker">攻撃を発生させたCharacter</param>
     internal void NotifyAttackEvaded(Character attacker) => OnAttackEvaded(attacker);
+    /// <summary>
+    /// 落下など攻撃者のいない原因で、無敵や陣営に関係なく残りHPを全て失わせ、通常の死亡処理へ渡す。
+    /// </summary>
+    /// <returns>この呼出しで死亡した場合はtrue</returns>
+    internal bool Kill() {
+
+        if (!IsAlive) {
+
+            return false;
+
+        }
+
+        // 被弾と同じHP減算と死亡時の解放を通し、怯みや吹き飛ばしは発生させない。
+        TotalDamageTaken += ApplyHealthDamage(Health.Current);
+        if (IsAlive) {
+
+            return false;
+
+        }
+        ReleaseCombatState();
+        OnDamaged(new DamageInfo() { Source = this, Damage = Health.Maximum, Knockback = Vector3.Zero, HitStop = 0.0f, Flinch = false });
+        return true;
+
+    }
+    /// <summary>
+    /// 落下など攻撃者のいない原因で、無敵や陣営に関係なく指定した量だけHPを減らす。
+    /// 0以下になった時だけ通常の死亡処理へ渡し、生き残った時は怯みや吹き飛ばしを起こさない。
+    /// </summary>
+    /// <param name="amount">減らすHP（0より大きい有限値）</param>
+    /// <returns>この呼出しで死亡した場合はtrue</returns>
+    internal bool TakeUnattributedDamage(float amount) {
+
+        if (!float.IsFinite(amount) || amount <= 0.0f) {
+
+            throw new ArgumentOutOfRangeException(nameof(amount), "減らすHPには0より大きい有限値を指定してください。");
+
+        }
+        if (!IsAlive) {
+
+            return false;
+
+        }
+
+        // 被弾と同じHP減算を通して累計にも数え、被弾音で減ったことを伝える。
+        Sounds?.Play(Settings.DamageSound, AimPoint);
+        TotalDamageTaken += ApplyHealthDamage(MathF.Min(amount, Health.Current));
+        if (IsAlive) {
+
+            return false;
+
+        }
+        ReleaseCombatState();
+        OnDamaged(new DamageInfo() { Source = this, Damage = amount, Knockback = Vector3.Zero, HitStop = 0.0f, Flinch = false });
+        return true;
+
+    }
     /// <summary>
     /// 指定した点から、このCharacterの被弾形状の最寄り点までの3次元距離を求める。高さの差も距離に含める。形状が使えない時はAimPointまでの距離を返す。
     /// </summary>

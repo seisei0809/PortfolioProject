@@ -36,6 +36,7 @@
   ],
   "stamina": 180,
   "aimRange": 9,
+  "aimConeDegrees": 60,
   "hitEvents": [
     {
       "type": "effect",

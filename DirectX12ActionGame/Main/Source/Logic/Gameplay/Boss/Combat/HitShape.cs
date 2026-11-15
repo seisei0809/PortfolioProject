@@ -67,7 +67,7 @@ internal abstract class HitShape {
     /// <returns>範囲の進行度</returns>
     internal virtual float GetProgress(float timeProgress, Vector3 displacement, Vector3 forward) => timeProgress;
     /// <summary>
-    /// 移動する判定は次の時刻までの区間を使う。静止・拡大する既存形状は従来時刻を維持する。
+    /// 移動する判定は次の時刻までの区間を使う。静止・拡大する形状は現在の時刻を使う。
     /// </summary>
     /// <param name="progress">現在の時間進行度</param>
     /// <param name="deltaProgress">このFrameで進む割合</param>

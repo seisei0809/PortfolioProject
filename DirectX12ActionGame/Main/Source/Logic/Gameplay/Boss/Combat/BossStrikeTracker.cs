@@ -3,9 +3,7 @@ using System.Numerics;
 namespace Seisei3DActionGame.Gameplay;
 
 /// <summary>
-/// ボスの攻撃判定（strikeイベント）を管理する。
-/// 発火した瞬間の位置と向きに判定範囲を置き、接触済みの相手への連続命中を防ぐ。再接触を許す判定は、離れた時に記録を解除する。
-/// 無敵で受けなかった相手には回避の成立（ジャスト回避）を伝える。
+/// 判定の現在範囲を相手へ照合し、重複命中と再進入を管理してダメージまたは回避通知を渡す。
 /// </summary>
 internal sealed class BossStrikeTracker {
 
@@ -66,6 +64,44 @@ internal sealed class BossStrikeTracker {
 
     }
     /// <summary>
+    /// 決めたWorld位置と向きで判定を開始する。飛び道具の爆発のように、ボスの位置と関係なく置く判定に使う。
+    /// </summary>
+    /// <param name="value">開始するstrikeイベント</param>
+    /// <param name="origin">判定の中心の足元のWorld位置</param>
+    /// <param name="forward">判定の正面の水平な単位ベクトル</param>
+    internal void BeginAt(StrikeTimelineEvent value, Vector3 origin, Vector3 forward) {
+
+        if (Suppressed) {
+
+            return;
+
+        }
+
+        StrikeVolume volume = new(origin, forward, 0.0f, SourceOrigin: origin);
+        HitShape shape = HitShapeRegistry.Create(value);
+        BossAttackCollider collider = new(_owner.CombatColliders, shape);
+        collider.Update(shape, volume, value.MaxHeight);
+        ActiveStrike strike = new(value, shape, origin, forward, null, collider) { Fixed = true };
+        if (value.Duration == 0.0f) {
+
+            // 瞬間の爆発は現在の重なりだけを調べ、次のFrameへ判定を持ち越さない。
+            try {
+
+                Resolve(strike, volume with { Progress = 1.0f });
+
+            }
+            finally {
+
+                collider.Dispose();
+
+            }
+            return;
+
+        }
+        _active.Add(strike);
+
+    }
+    /// <summary>
     /// 有効な判定を進め、範囲内の相手へDamageまたは回避の成立を伝える。
     /// </summary>
     /// <param name="deltaSeconds">このFrameで進める秒数</param>
@@ -84,7 +120,7 @@ internal sealed class BossStrikeTracker {
             float previous = Math.Clamp(strike.Elapsed / strike.Event.Duration, 0.0f, 1.0f);
             float progress = strike.Shape.GetProgress(strike.Shape.EndProgress(previous,
                 deltaSeconds / strike.Event.Duration), _owner.Position - strike.Origin, strike.Forward);
-            StrikeVolume volume = new(strike.Origin, strike.Forward, progress, previous, ResolveOrigin(strike.Event));
+            StrikeVolume volume = new(strike.Origin, strike.Forward, progress, previous, strike.Fixed ? strike.Origin : ResolveOrigin(strike.Event));
             strike.Visual?.Update(volume, 1.0f);
             strike.Collider.Update(strike.Shape, volume, strike.Event.MaxHeight);
             Resolve(strike, volume);
@@ -201,7 +237,8 @@ internal sealed class BossStrikeTracker {
                 Damage = _owner.ResolveStrikeDamage(strike.Event.DamageKey),
                 Knockback = away * strike.Event.Knockback,
                 HitStop = strike.Event.HitStop,
-                Stagger = strike.Event.Stagger
+                Stagger = strike.Event.Stagger,
+                Flinch = strike.Event.Flinch
 
             };
             if (target.ReceiveDamage(damage)) {
@@ -244,6 +281,10 @@ internal sealed class BossStrikeTracker {
         /// 判定の正面の水平な単位ベクトルを取得または設定する。
         /// </summary>
         internal Vector3 Forward { get; set; }
+        /// <summary>
+        /// ボスの位置と関係なく決めた位置に置いた判定かを取得または設定する。
+        /// </summary>
+        internal bool Fixed { get; init; }
         /// <summary>
         /// 開始からの秒数を取得または設定する。
         /// </summary>

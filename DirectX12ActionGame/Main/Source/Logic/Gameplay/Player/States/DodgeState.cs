@@ -8,6 +8,10 @@ namespace Seisei3DActionGame.Gameplay;
 internal sealed class DodgeState : TimelineActionState {
 
     /// <summary>
+    /// 通常の回避を練習へ伝える。ジャスト回避の反撃とは区別する。
+    /// </summary>
+    internal override PlayerTrainingTraits TrainingTraits => new(Dodge: true);
+    /// <summary>
     /// 回避中の実命中からジャスト回避の成立を許すことを取得する。
     /// </summary>
     internal override bool AllowsJustDodge => true;

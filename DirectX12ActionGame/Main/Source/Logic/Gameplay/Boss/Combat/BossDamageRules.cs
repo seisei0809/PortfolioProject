@@ -15,7 +15,7 @@ internal readonly record struct BossHitModifier(float Damage, float Break) {
 }
 
 /// <summary>
-/// 被弾に対する補正ルール1つ。状況（Breakしている、隙、近距離、空中）ごとのクラスがこの契約を実装し、BossDamageRuleSetに並べる。
+/// 被弾に対する補正ルール1つ。状況（Breakしている、近距離、空中）ごとのクラスがこの契約を実装し、BossDamageRuleSetに並べる。
 /// </summary>
 internal interface IBossDamageRule {
 
@@ -84,23 +84,6 @@ internal sealed class BreakStateDamageRule : IBossDamageRule {
     /// <param name="damage">受けた被弾の情報</param>
     /// <returns>このルールの倍率</returns>
     public BossHitModifier Evaluate(BossController owner, in DamageInfo damage) => new(owner.Defense.DamageMultiplier, 1.0f);
-
-}
-
-/// <summary>
-/// 攻撃後の隙（Timelineのopening窓）の間は、受けるDamageを増やす。
-/// </summary>
-internal sealed class OpeningDamageRule : IBossDamageRule {
-
-    /// <summary>
-    /// 隙の間だけ、設定のDamage倍率を返す。
-    /// </summary>
-    /// <param name="owner">被弾したボス</param>
-    /// <param name="damage">受けた被弾の情報</param>
-    /// <returns>このルールの倍率</returns>
-    public BossHitModifier Evaluate(BossController owner,
-        in DamageInfo damage) => owner.Timeline.IsOpening ? new(owner.Profile.Pressure.OpeningDamageMultiplier,
-        1.0f) : BossHitModifier.None;
 
 }
 

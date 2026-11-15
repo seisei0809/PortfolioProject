@@ -10,9 +10,9 @@ public sealed class RideSkillSettings : SkillSettings {
     /// </summary>
     public required FunnelCounterSettings JustDodgeCounter { get; set; }
     /// <summary>
-    /// 乗っていられる秒数を取得または設定する。
+    /// 乗っている間に1秒ごとに使うスタミナの量を取得または設定する。使い切ると降りる。
     /// </summary>
-    public required float Duration { get; set; }
+    public required float StaminaPerSecond { get; set; }
     /// <summary>
     /// 降りてから次に乗れるまでの秒数を取得または設定する。
     /// </summary>
@@ -85,7 +85,7 @@ public sealed class RideSkillSettings : SkillSettings {
     public override void Validate(string path, PlayerDamageSettings damage) {
 
         base.Validate(path, damage);
-        SettingsValidation.Finite(Duration, path + ".duration");
+        SettingsValidation.Finite(StaminaPerSecond, path + ".staminaPerSecond");
         SettingsValidation.Finite(Cooldown, path + ".cooldown");
         SettingsValidation.Finite(Speed, path + ".speed");
         SettingsValidation.Finite(Height, path + ".height");
@@ -103,7 +103,7 @@ public sealed class RideSkillSettings : SkillSettings {
         SettingsValidation.Require(VisualGroups.ContainsKey(PlayerKeys.VisualGroup.Main) && VisualGroups.ContainsKey(PlayerKeys.VisualGroup.Projectiles) && VisualGroups.ContainsKey(PlayerKeys.VisualGroup.Counter),
             path + ".visualGroups", "main、projectiles、counterの表示グループを指定してください。");
 
-        SettingsValidation.Require(Duration > 0.0f, path + ".duration", "正の数値を指定してください。");
+        SettingsValidation.Require(StaminaPerSecond > 0.0f, path + ".staminaPerSecond", "正の数値を指定してください。");
         SettingsValidation.Require(Cooldown >= 0.0f, path + ".cooldown", "0以上の数値を指定してください。");
         SettingsValidation.Require(Speed > 0.0f, path + ".speed", "正の数値を指定してください。");
         SettingsValidation.NotNull(Animation, path + ".animation", "テキストを指定してください。");

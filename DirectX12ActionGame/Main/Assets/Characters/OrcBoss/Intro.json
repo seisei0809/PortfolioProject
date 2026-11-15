@@ -10,5 +10,5 @@
   "apexHeight": 40,
   "landingTimeline": "Timelines/Boss/Orc/IntroLanding.json",
   "landingLeadSeconds": 0.3,
-  "nameSeconds": 4
+  "nameDelay": 0.7333
 }

@@ -1,16 +1,11 @@
-using Seisei3DActionGame.Rendering;
-
-namespace Seisei3DActionGame.Gameplay;
+﻿namespace Seisei3DActionGame.Gameplay;
 
 /// <summary>
-/// 攻撃の間の待機と接近。攻撃の後は短く構え、次の攻撃を選び、攻撃の開始距離まで鈍足で歩いて近づく。
+/// 攻撃の間の待機。攻撃の後は短く構え、次の攻撃を選び、開始の条件がそろったら攻撃へ進む。
+/// どう動いて攻撃の位置へ着くか（歩く・飛ぶ）は、ボスの動き方（BossLocomotion）へ任せる。
 /// </summary>
 internal sealed class BossIdleState : IBossState {
 
-    /// <summary>
-    /// 歩き出す前に正面から外れていてもよい角度の上限（度）。
-    /// </summary>
-    private const float WalkAngleLimit = 60.0f;
     /// <summary>
     /// 動かず構える残り秒数を保持する。
     /// </summary>
@@ -24,20 +19,20 @@ internal sealed class BossIdleState : IBossState {
     /// </summary>
     private BossAttackSettings? _opening;
     /// <summary>
-    /// 歩いているかを保持する。
+    /// 選んだ攻撃を始められないまま待った秒数と、その攻撃を保持する。
     /// </summary>
-    private bool _walking;
+    private (float Seconds, BossAttackSettings? Attack) _startWait;
     /// <summary>
-    /// 攻撃の開始距離まで歩いて近づいた累計の秒数を保持する。
+    /// 待機に入った時のボスの動き方を保持する。表示名に使う。
     /// </summary>
-    private float _approachSeconds;
+    private BossLocomotion? _locomotion;
 
     /// <summary>
-    /// 待機か接近かの表示名を取得する。
+    /// 動き方の表示名（歩くボスはIdle / Approach）を取得する。
     /// </summary>
-    public string DisplayName => _walking ? "Approach" : "Idle";
+    public string DisplayName => _locomotion?.DisplayName ?? "Idle";
     /// <summary>
-    /// 構える時間を受け取り、待機のAnimationを始める。
+    /// 構える時間を受け取り、動き方の表示を始める。
     /// </summary>
     /// <param name="owner">ボス</param>
     public void Enter(BossController owner) {
@@ -45,13 +40,13 @@ internal sealed class BossIdleState : IBossState {
         _recovery = owner.NextRecovery;
         owner.NextRecovery = 0.0f;
         _pending = _opening;
-        _walking = false;
-        _approachSeconds = 0.0f;
-        PlayClip(owner, owner.Profile.Model.IdleClip, 1.0f);
+        _startWait = default;
+        _locomotion = owner.Locomotion;
+        _locomotion.Begin(owner);
 
     }
     /// <summary>
-    /// 構えが終わったら次の攻撃を選び、開始距離に入るまで歩いて近づく。
+    /// 構えが終わったら次の攻撃を選び、開始の条件がそろうまで動き方に従って動く。
     /// </summary>
     /// <param name="owner">ボス</param>
     /// <param name="deltaSeconds">このFrameで進める秒数</param>
@@ -63,10 +58,10 @@ internal sealed class BossIdleState : IBossState {
 
         }
 
-        BossMovementSettings movement = owner.Profile.Movement;
+        BossLocomotion locomotion = owner.Locomotion;
         if (!owner.Target.IsAlive) {
 
-            SetWalking(owner, false);
+            locomotion.Hold(owner, deltaSeconds);
             return;
 
         }
@@ -81,42 +76,82 @@ internal sealed class BossIdleState : IBossState {
         if (_recovery > 0.0f) {
 
             _recovery -= deltaSeconds;
-            SetWalking(owner, false);
+            locomotion.Hold(owner, deltaSeconds);
             return;
 
         }
 
         float distance = owner.DistanceToTarget;
-        // 静止中は向きを変えない。動き出す段階になってから、攻撃用の速い旋回でPlayerへ向く。
-        owner.FaceTarget(movement.AttackTurnSpeed * deltaSeconds);
+        // 静止中は向きを変えない。動き出す段階になってから、動き方に従ってPlayerへ向く。
+        locomotion.Face(owner, deltaSeconds);
         // 拘束された後は、選び済みの移動が前提の攻撃を選び直す。
         bool restricted = owner.IsMovementRestricted;
-        if (restricted && _opening?.RequiresFreeMovement == true) {
+        if (restricted && _opening?.UsableWhileHeld() == false) {
 
-            SetWalking(owner, false);
+            locomotion.Hold(owner, deltaSeconds);
             return;
 
         }
 
-        if (restricted && _pending?.RequiresFreeMovement == true) {
+        if (restricted && _pending?.UsableWhileHeld() == false) {
 
             _pending = null;
 
         }
 
-        _pending ??= owner.Selector.Choose(owner.StageIndex, distance, restricted);
-        // 回数到達の予約は拘束が解けるまで待ち、通常抽選へ置き換えない。
-        if (restricted && _pending.RequiresFreeMovement) {
+        // 姿勢や足場、相手の位置が変わった後は、その条件で出せない選び済みの攻撃を選び直す。
+        if (_opening is null && _pending is not null && (!_pending.AllowsStance(locomotion.Stance) || !owner.Selector.CanSelect(_pending))) {
 
-            SetWalking(owner, false);
-            return;
+            _pending = null;
 
         }
+
         System.Numerics.Vector3 toTarget = GameMath.Flat(owner.Target.Position - owner.Position);
         float angle = toTarget.LengthSquared() > 1.0e-4f ? GameMath.RadiansToDegrees(MathF.Acos(Math.Clamp(System.Numerics.Vector3.Dot(owner.Forward,
             System.Numerics.Vector3.Normalize(toTarget)), -1.0f, 1.0f))) : 0.0f;
-        // 前方を狙う攻撃は、Playerが許容の角度に入るまで旋回を続けてから始める。
-        if (distance <= _pending.StartRange && angle <= _pending.MaxStartAngle) {
+        // 横や後ろを狙う攻撃を選んだ後に相手が正面へ回ったら、選び直す。
+        if (_opening is null && _pending is not null && angle < _pending.MinStartAngle) {
+
+            _pending = null;
+
+        }
+
+        _pending ??= owner.Selector.Choose(owner.StageIndex, distance, restricted, locomotion.Stance, angle);
+        if (_pending is null) {
+
+            locomotion.Approach(owner, deltaSeconds, distance, angle);
+            return;
+
+        }
+        // 周りを回られて選んだ攻撃を始められないまま待ち続けたら、攻撃を始められる瞬間に、今の距離と角度で出せる攻撃へ選び直す。
+        // 候補がなければ選んだ攻撃のまま動きを続ける。
+        if (_opening is null && WaitedTooLong(owner, _pending, deltaSeconds) && locomotion.ReadyToAttack(owner) && !_pending.CanStartAt(distance, angle)
+            && owner.Selector.Choose(owner.StageIndex, distance, restricted, locomotion.Stance, angle, fitNow: true) is BossAttackSettings fit) {
+
+            _pending = fit;
+
+        }
+        if (_opening is not null && !owner.Selector.CanSelect(_opening)) {
+
+            locomotion.Hold(owner, deltaSeconds);
+            return;
+
+        }
+        if (!owner.Selector.CanStart(_pending.Id)) {
+
+            locomotion.Hold(owner, deltaSeconds);
+            return;
+
+        }
+        // 回数到達の予約は拘束が解けるまで待ち、通常抽選へ置き換えない。
+        if (restricted && !_pending.UsableWhileHeld()) {
+
+            locomotion.Hold(owner, deltaSeconds);
+            return;
+
+        }
+        // 前方を狙う攻撃は、Playerが許容の角度に入るまで旋回を続けてから始める。動き方が攻撃してよい位置にいる時だけ始める。
+        if (locomotion.ReadyToAttack(owner) && _pending.CanStartAt(distance, angle)) {
 
             if (_opening is not null) {
 
@@ -125,40 +160,53 @@ internal sealed class BossIdleState : IBossState {
             }
 
             _opening = null;
+            locomotion.OnAttackStarted(owner);
             owner.AttackState.Prepare(owner, _pending);
             owner.ChangeState(owner.AttackState);
             return;
 
         }
 
-        // 歩いて近づく時間には上限があり、超えたら歩かずに間合いを詰める攻撃へ切り替える。
-        if (_opening is null && _approachSeconds >= owner.Profile.Selection.ApproachMaxSeconds) {
+        // 近づく時間には上限があり、超えたら間合いを詰める攻撃へ切り替える。
+        if (_opening is null && owner.Selector.HasGapClosers && locomotion.ApproachSeconds >= owner.Profile.Selection.ApproachMaxSeconds) {
 
             _pending = owner.Selector.ChooseGapCloser(owner.StageIndex, distance, restricted);
+            if (_pending is null || !owner.Selector.CanStart(_pending.Id)) {
+
+                locomotion.Hold(owner, deltaSeconds);
+                return;
+
+            }
             owner.AttackState.Prepare(owner, _pending);
             owner.ChangeState(owner.AttackState);
             return;
 
         }
 
-        // 正面を向き切るまでは歩かず、旋回だけを続ける。
-        bool canWalk = angle <= WalkAngleLimit && distance > movement.StopDistance;
-        SetWalking(owner, canWalk);
-        if (canWalk) {
-
-            _approachSeconds += deltaSeconds;
-
-            float step = MathF.Min(owner.Phase.WalkSpeed * deltaSeconds, distance - movement.StopDistance);
-            owner.Motor.MoveHorizontal(owner.Forward * step);
-
-        }
+        locomotion.Approach(owner, deltaSeconds, distance, angle);
 
     }
     /// <summary>
-    /// 後始末はない。
+    /// 選んだ攻撃を始められないまま待った時間を数え、選び直してよい時間に達したかを返す。選び直した攻撃からは数え直す。
+    /// </summary>
+    /// <param name="owner">ボス</param>
+    /// <param name="pending">選んである攻撃</param>
+    /// <param name="deltaSeconds">このFrameで進める秒数</param>
+    /// <returns>待った時間が選び直す秒数に達していればtrue。選び直しを使わないボスは常にfalse</returns>
+    private bool WaitedTooLong(BossController owner, BossAttackSettings pending, float deltaSeconds) {
+
+        float limit = owner.Profile.Selection.ReselectSeconds;
+        _startWait = _startWait.Attack == pending ? (_startWait.Seconds + deltaSeconds, pending) : (0.0f, pending);
+        return limit > 0.0f && _startWait.Seconds >= limit;
+
+    }
+    /// <summary>
+    /// 動き方へ待機の終了を通知する。
     /// </summary>
     /// <param name="owner">ボス</param>
     public void Exit(BossController owner) {
+
+        _locomotion?.End(owner);
 
     }
 
@@ -167,32 +215,5 @@ internal sealed class BossIdleState : IBossState {
     /// </summary>
     /// <param name="attack">最初に出す攻撃。解除する場合はnull</param>
     internal void PrepareOpening(BossAttackSettings? attack) => _opening = attack;
-
-    /// <summary>
-    /// 歩きと待機のAnimationを切り替える。
-    /// </summary>
-    /// <param name="owner">ボス</param>
-    /// <param name="walking">歩くか</param>
-    private void SetWalking(BossController owner, bool walking) {
-
-        if (walking == _walking) {
-
-            return;
-
-        }
-
-        _walking = walking;
-        float speed = walking ? owner.Phase.WalkSpeed / owner.Profile.Movement.WalkClipSpeed : 1.0f;
-        PlayClip(owner, walking ? owner.Profile.Model.WalkClip : owner.Profile.Model.IdleClip, speed);
-
-    }
-    /// <summary>
-    /// 繰り返すClipを再生する。
-    /// </summary>
-    /// <param name="owner">ボス</param>
-    /// <param name="clip">Clip名</param>
-    /// <param name="speed">再生倍率</param>
-    private static void PlayClip(BossController owner, string clip,
-        float speed) => owner.Animator.Play(new AnimationPlayback() { Clip = clip, Restart = false, Loop = true, Speed = speed });
 
 }

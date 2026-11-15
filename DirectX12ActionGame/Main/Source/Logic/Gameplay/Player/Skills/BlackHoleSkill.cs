@@ -74,7 +74,11 @@ internal sealed class BlackHoleSkill : PlayerSkill {
     /// <summary>
     /// 戦闘区間の終了で継続攻撃と拘束を消し、再使用待ちは維持する。
     /// </summary>
-    internal override void EndEncounter() {
+    internal override void EndEncounter() => ReleaseRestraints();
+    /// <summary>
+    /// ブラックホールとジャスト回避の重力領域を消し、敵の拘束を解く。再使用待ちは維持する。
+    /// </summary>
+    internal override void ReleaseRestraints() {
 
         Field.Cancel();
         _gravity.Reset();

@@ -18,7 +18,7 @@ internal static class CharacterBodySeparation {
     /// <param name = "self">押し出されるCharacter</param>
     internal static void Separate(Character self) {
 
-        if (!self.BodySeparationEnabled || self.Settings.BodyRadius <= 0.0f || !self.IsAlive || self.Settings.Kinematic) {
+        if (!self.BodySeparationEnabled || self.PhasedOut || self.Settings.BodyRadius <= 0.0f || !self.IsAlive || self.Settings.Kinematic) {
 
             return;
 
@@ -28,7 +28,7 @@ internal static class CharacterBodySeparation {
         foreach (Character other in CombatRegistry.For(self.Scene).Characters) {
 
             if (ReferenceEquals(other,
-                self) || !other.BodySeparationEnabled || other.Settings.BodyRadius <= 0.0f || !other.IsAlive || !other.IsRuntimeReady) {
+                self) || !other.BodySeparationEnabled || other.PhasedOut || other.Settings.BodyRadius <= 0.0f || !other.IsAlive || !other.IsRuntimeReady) {
 
                 continue;
 

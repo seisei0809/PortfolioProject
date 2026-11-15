@@ -1,4 +1,4 @@
-using Seisei3DActionGame.Data;
+﻿using Seisei3DActionGame.Data;
 using System.Numerics;
 
 namespace Seisei3DActionGame.Gameplay;
@@ -285,8 +285,7 @@ internal sealed class BossAreaTracker {
 
             }
 
-            float overlap = Math.Min(window.End, to) - Math.Max(window.Start, from);
-            float distance = window.Distance * overlap / (window.End - window.Start);
+            float distance = window.DistanceBetween(from, to);
             if (window.TowardTarget) {
 
                 Vector3 toTarget = GameMath.Flat(_owner.Target.Position - position);

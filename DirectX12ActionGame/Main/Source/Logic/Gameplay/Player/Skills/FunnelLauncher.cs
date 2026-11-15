@@ -246,8 +246,8 @@ internal sealed class FunnelLauncher {
         _funnelVisuals[index].Hide();
         if (target is not null && target.CanReceiveDamage) {
 
-            DamageApplicator.Apply(source: _owner.Combat.Source, target: target,
-                damage: _settings.DamageFor(funnel.DamageKey), knockback: Vector3.Zero, hitStop: 0.0f);
+            DamageApplicator.ApplySkill(owner: _owner, settings: _settings, target: target,
+                damage: _settings.DamageFor(funnel.DamageKey), hitStop: 0.0f);
 
         }
 

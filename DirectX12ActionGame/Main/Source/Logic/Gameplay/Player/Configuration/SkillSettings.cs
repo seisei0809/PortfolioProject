@@ -18,6 +18,10 @@ public abstract class SkillSettings {
     /// </summary>
     public Dictionary<string, float> Damage { get; set; } = [];
     /// <summary>
+    /// HPダメージと独立した崩し量の設定を取得または設定する。
+    /// </summary>
+    public SkillBreakSettings Break { get; set; } = new();
+    /// <summary>
     /// スキルのAllowInAirを取得または設定する。
     /// </summary>
     public bool AllowInAir { get; set; }
@@ -45,6 +49,8 @@ public abstract class SkillSettings {
     /// <param name = "damage">Playerの攻撃Damage設定</param>
     public virtual void Validate(string path, PlayerDamageSettings damage) {
 
+        SettingsValidation.NotNull(Break, path + ".break", "崩し量の設定を指定してください。");
+        Break.Validate(path + ".break", damage);
         SettingsValidation.Text(Id, $"{path}.id");
         SettingsValidation.Require(Damage is { Count: > 0 }, path + ".damage", "スキルのダメージ値を指定してください。");
         foreach ((string key, float value) in Damage) {

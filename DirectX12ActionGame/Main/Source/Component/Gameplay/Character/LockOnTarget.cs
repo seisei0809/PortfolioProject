@@ -20,7 +20,11 @@ public sealed class LockOnTarget : Component {
     /// <summary>
     /// 現在Lock-onできる状態かを取得する。
     /// </summary>
-    public bool IsTargetable => _character is not null && IsEffectivelyActive && _character.IsAlive;
+    public bool IsTargetable => _character is not null && IsEffectivelyActive && _character.IsAlive && !Suspended;
+    /// <summary>
+    /// 演出などで一時的にLock-onの候補から外すかを取得または設定する。trueの間は狙えず、Lock中の相手からも外れる。
+    /// </summary>
+    internal bool Suspended { get; set; }
     /// <summary>
     /// 同じGameObjectのCharacterを取得する。
     /// </summary>

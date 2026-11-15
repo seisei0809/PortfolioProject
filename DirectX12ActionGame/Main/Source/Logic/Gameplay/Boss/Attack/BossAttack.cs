@@ -35,6 +35,11 @@ internal abstract class BossAttack {
     /// 移動を制限された今の段階で、攻撃を中断すべきかを取得する。既定では、移動が前提の攻撃は全体を中断する。
     /// </summary>
     internal virtual bool CancelsWhenRestricted => RequiresFreeMovement;
+    /// <summary>
+    /// 移動を制限された今の段階で、攻撃の進行（時計・予兆・移動）を止めるかを取得する。
+    /// 決まった位置へ着いてから次へ進む攻撃が使い、制限が解けたらResumeAfterHoldで今の位置から続ける。
+    /// </summary>
+    internal virtual bool PausesWhenRestricted => false;
 
     /// <summary>
     /// 攻撃を行うボスと設定を受け取る。
@@ -62,6 +67,12 @@ internal abstract class BossAttack {
     /// 攻撃を終える。中断された場合も呼ばれる。
     /// </summary>
     internal virtual void Exit() {
+
+    }
+    /// <summary>
+    /// 移動の制限で止めていた進行を再開する。制限の間に動かされた今の位置から、残りの移動を続けられるよう経路を合わせる。
+    /// </summary>
+    internal virtual void ResumeAfterHold() {
 
     }
 

@@ -5,8 +5,7 @@ using Seisei3DActionGame.Rendering;
 namespace Seisei3DActionGame.Gameplay;
 
 /// <summary>
-/// 跳躍攻撃。固定の着地点のうちPlayerに一番近い所を選び、踏み切りのTimeline、放物線の空中、着地の叩きつけTimelineの順に進める。
-/// 着地点には判定と同じ円を1つだけ予兆として出し、空中の位置はコードで決める（Clipはその場で動くため）。叩きつけのClipは着地の少し前に始め、衝撃を着地の瞬間に合わせる。
+/// 着地点を選び、踏み切り・放物線の移動・着地のTimelineを順に進めて予告と衝撃の時刻を合わせる。
 /// </summary>
 internal sealed class LeapBossAttack : BossAttack {
 
@@ -120,7 +119,7 @@ internal sealed class LeapBossAttack : BossAttack {
 
         Owner.Timeline.Stop();
         ClearLandingAreas();
-        // 拘束中はその所有者が空中の位置を引き継ぐ。それ以外の中断では従来どおり地面へ戻す。
+        // 拘束中はその所有者が空中の位置を引き継ぐ。それ以外の中断では地面へ戻す。
         if (_phase == LeapPhase.Air && !Owner.IsMovementRestricted) {
 
             Vector3 foot = Owner.Position;

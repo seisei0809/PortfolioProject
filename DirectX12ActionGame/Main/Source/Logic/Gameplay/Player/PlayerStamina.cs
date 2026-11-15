@@ -57,6 +57,18 @@ internal sealed class PlayerStamina {
 
     }
     /// <summary>
+    /// 続けて使う行動の分を消費し、回復を待たせる。使い切った時はfalseを返す。
+    /// </summary>
+    /// <param name = "amount">このFrameで消費する量</param>
+    /// <returns>まだ残っている場合はtrue</returns>
+    internal bool ConsumeContinuous(float amount) {
+
+        Current = MathF.Max(0.0f, Current - amount);
+        _regenDelayRemaining = _settings.RegenDelay;
+        return Current > 0.0f;
+
+    }
+    /// <summary>
     /// 回復の待ち時間を進め、待ち終わっていれば回復させる。
     /// </summary>
     /// <param name = "deltaSeconds">経過秒数</param>

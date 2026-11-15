@@ -298,11 +298,11 @@ internal sealed class PlayerRuntimeBuilder {
                 scale: UnitEffectValue, timeScale: UnitEffectValue, owner: actor))
             .Build();
         PlayerStateRegistry.Register(states, new PlayerStateServices { Motion = motion, Animator = animator,
-            ModelGrounding = grounding, InputReader = input, Airborne = airborne, Targeting = targeting,
+            InputReader = input, Airborne = airborne, Targeting = targeting,
             ActionCoordinator = actions, AttackActions = attack, HeavyChargeVisuals = charge,
             ActionTimelinePlayer = timeline, TimelineEventDispatcher = dispatcher, MovementSettings = profile.Movement,
             AnimationSettings = profile.Animations, JumpSettings = profile.Jump,
-            HitReactionSettings = profile.HitReaction, HeavyChargeSettings = profile.HeavyCharge, });
+            HitReactionSettings = profile.HitReaction, HeavyChargeSettings = profile.HeavyCharge, Stamina = stamina, });
         states.Seal();
         PlayerDeadState dead = states.Create<PlayerDeadState>();
         JustDodgeActivity activity = new JustDodgeActivity.Builder()

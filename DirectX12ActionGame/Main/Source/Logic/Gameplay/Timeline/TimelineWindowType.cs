@@ -34,11 +34,7 @@ public enum TimelineWindowType {
     /// </summary>
     Telegraph,
     /// <summary>
-    /// 攻撃の後の大きな隙として、受けるDamageを増やす。ボスの斧が地面に刺さっている間などに使う。
-    /// </summary>
-    Opening,
-    /// <summary>
-    /// アニメーションを止めて構えを保つ溜め。ボスは隙と同じ色に光るが、受けるDamageは増えない。
+    /// アニメーションを止めて構えを保つ溜め。
     /// </summary>
     Hold
 

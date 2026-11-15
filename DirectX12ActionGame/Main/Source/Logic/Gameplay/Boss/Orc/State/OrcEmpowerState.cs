@@ -1,4 +1,4 @@
-using Seisei3DActionGame.Data;
+﻿using Seisei3DActionGame.Data;
 using System.Numerics;
 
 namespace Seisei3DActionGame.Gameplay;
@@ -50,21 +50,20 @@ internal sealed class OrcEmpowerState : IOrcBossState {
     public void Enter(OrcBossController owner) {
 
         owner.Strikes.Clear();
-        owner.BannerRemaining = 0.0f;
         owner.ScriptedInvulnerable = true;
         owner.Player.ExternallyInvulnerable = true;
         owner.Player.SetControlLocked(true);
         IsReleased = false;
         _elapsed = 0.0f;
         _roared = false;
-        _holdRemaining = owner.Profile.Empower.HoldSeconds;
+        _holdRemaining = owner.Empower.HoldSeconds;
         Vector3 axis = GameMath.FlatDirection(owner.Target.Position - owner.Position, 1.0e-4f, owner.Forward);
         owner.Motor.FaceImmediately(axis);
-        _shot = new OrcEmpowerCameraShot(owner.Profile.Empower.Camera,
+        _shot = new OrcEmpowerCameraShot(owner.Empower.Camera,
             () => EffekseerSpawner.TryGetBoneWorldPosition(owner, owner.Profile.Model.FaceBone,
             out Vector3 head) ? head : owner.AimPoint, () => owner.Position, axis);
         owner.CameraRig?.SetDirector(_shot);
-        owner.Timeline.Start(ActionTimeline.Load(owner.AssetManager, owner.Profile.Empower.Timeline));
+        owner.Timeline.Start(ActionTimeline.Load(owner.AssetManager, owner.Empower.Timeline));
 
     }
     /// <summary>
@@ -76,7 +75,7 @@ internal sealed class OrcEmpowerState : IOrcBossState {
 
         _elapsed += deltaSeconds;
         // 同じ合図で一度だけ気・衝撃波・引きのカメラを開始し、段階ごとの見た目を選ぶ。
-        if (!IsReleased && _elapsed >= owner.Profile.Empower.ReleaseSeconds) {
+        if (!IsReleased && _elapsed >= owner.Empower.ReleaseSeconds) {
 
             IsReleased = true;
             BossPhaseEmpowerSettings effects = DataValidation.Required(owner.Phase.Empower, "強化状態にはphase.empowerの設定が必要です。");

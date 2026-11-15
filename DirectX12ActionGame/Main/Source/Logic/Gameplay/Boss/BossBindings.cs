@@ -49,6 +49,10 @@ internal sealed class BossBindings {
     /// </summary>
     internal required BossStrikeTracker Strikes { get; init; }
     /// <summary>
+    /// 飛び道具の管理を取得する。
+    /// </summary>
+    internal required BossProjectileTracker Projectiles { get; init; }
+    /// <summary>
     /// 予兆と判定が共有する位置・向きの管理を取得する。
     /// </summary>
     internal required BossAreaTracker Areas { get; init; }

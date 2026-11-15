@@ -121,7 +121,7 @@ public sealed class BossHealthHud : BossHudPart {
 
             forms = new BossPhaseIndicators(formTemplate
                 ?? throw new InvalidDataException("BossHealthHud.formTemplateを指定してください。"), formSpacing);
-            forms.Prepare(BattleHudSources.For(Scene).Enemy.HealthStageCount);
+            forms.Prepare(BattleHudSources.For(Scene).Enemy?.HealthStageCount ?? 1);
 
         }
 

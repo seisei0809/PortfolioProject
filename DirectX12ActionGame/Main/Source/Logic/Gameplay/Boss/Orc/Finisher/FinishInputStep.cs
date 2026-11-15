@@ -5,7 +5,7 @@ namespace Seisei3DActionGame.Gameplay;
 /// <summary>
 /// 空中の構えを保ち、準備完了後は時間制限なしで通常攻撃の押下を待つ。
 /// </summary>
-internal sealed class FinishInputStep : IFinisherStep {
+internal sealed class FinishInputStep : ISequenceStep {
 
     /// <summary>
     /// 演出の俳優を保持する。

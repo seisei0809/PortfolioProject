@@ -1,6 +1,7 @@
 {
   "name": "Heavy2Flash",
   "animation": "HeavySweepR",
+  "groundEdgeMargin": 0.35,
   "animationSpeed": 1,
   "duration": 0.9,
   "windows": [

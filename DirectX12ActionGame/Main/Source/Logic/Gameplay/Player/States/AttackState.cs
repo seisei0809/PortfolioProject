@@ -44,6 +44,10 @@ internal class AttackState : TimelineActionState {
     protected virtual bool IsHeavy => false;
 
     /// <summary>
+    /// 通常攻撃と強攻撃を、実際に実行する攻撃の分類から練習へ伝える。
+    /// </summary>
+    internal override PlayerTrainingTraits TrainingTraits => new(NormalAttack: !IsHeavy, HeavyAttack: IsHeavy, ComboAttack: true);
+    /// <summary>
     /// 攻撃中は取消窓でスキルへ移れることを取得する。
     /// </summary>
     internal override bool AllowsSkillCancel => true;

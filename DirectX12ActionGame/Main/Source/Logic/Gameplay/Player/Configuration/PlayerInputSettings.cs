@@ -45,7 +45,7 @@ public sealed class PlayerInputSettings : IValidatable {
     /// <summary>
     /// 攻撃・強攻撃・回避・ジャンプ・スキルの押下を覚えておく秒数を取得または設定する。5種類の先行入力に共通で使う。
     /// </summary>
-    public float BufferSeconds { get; set; } = 0.25f;
+    public float BufferSeconds { get; set; }
     /// <summary>
     /// この設定の必須値と範囲を検証する。
     /// </summary>

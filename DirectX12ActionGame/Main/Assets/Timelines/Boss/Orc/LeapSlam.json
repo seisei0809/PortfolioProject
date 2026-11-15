@@ -7,11 +7,6 @@
       "type": "superArmor",
       "start": 0,
       "end": 1
-    },
-    {
-      "type": "opening",
-      "start": 0.3,
-      "end": 1.5
     }
   ],
   "events": [

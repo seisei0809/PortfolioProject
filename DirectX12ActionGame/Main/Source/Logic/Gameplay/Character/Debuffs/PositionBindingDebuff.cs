@@ -12,7 +12,7 @@ internal sealed class PositionBindingDebuff : PositionHoldDebuff {
     /// <param name = "definition">デバフの定義</param>
     /// <param name = "hold">このデバフが所有する位置拘束</param>
     internal PositionBindingDebuff(object source, DebuffDefinition definition,
-        CharacterMotor.PositionHold hold) : base(source, definition, hold) {
+        PositionHold hold) : base(source, definition, hold) {
 
     }
 

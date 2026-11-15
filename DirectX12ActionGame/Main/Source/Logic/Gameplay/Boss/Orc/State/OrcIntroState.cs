@@ -25,6 +25,10 @@ internal sealed class OrcIntroState : IOrcBossState {
     /// 登場のカメラを保持する。
     /// </summary>
     private OrcIntroCameraShot? _camera;
+    /// <summary>
+    /// 咆哮で称号と名前を出したかを保持する。
+    /// </summary>
+    private bool _named;
 
     /// <summary>
     /// 登場の表示名を取得する。
@@ -44,7 +48,7 @@ internal sealed class OrcIntroState : IOrcBossState {
     /// <param name="owner">ボス</param>
     public void Enter(OrcBossController owner) {
 
-        BossIntroSettings intro = owner.Profile.Intro;
+        BossIntroSettings intro = owner.Intro;
         owner.ScriptedInvulnerable = true;
         owner.SuspendGravity = true;
         owner.Strikes.Clear();
@@ -54,10 +58,11 @@ internal sealed class OrcIntroState : IOrcBossState {
         Vector3 start = _landing + new Vector3(intro.StartOffset[0], intro.StartOffset[1], intro.StartOffset[2]);
         _hop = new ParabolicHop(start, _landing, intro.ApexHeight, intro.FlightSeconds);
         _step = IntroStep.Flight;
+        _named = false;
         owner.Motor.Teleport(start + Vector3.UnitY * owner.FootOffset);
         owner.Motor.FaceImmediately(owner.Target.Position - _landing);
         owner.Animator.Play(new AnimationPlayback() { Clip = owner.Profile.Model.LeapAirClip, Restart = true, Loop = true, Speed = 1.0f });
-        _camera = new OrcIntroCameraShot(owner.Profile.Camera.Intro, _landing, owner.Target.Position, () => owner.Position);
+        _camera = new OrcIntroCameraShot(owner.CinematicCamera.Intro, _landing, owner.Target.Position, () => owner.Position);
         owner.CameraRig?.SetDirector(_camera);
 
     }
@@ -68,7 +73,7 @@ internal sealed class OrcIntroState : IOrcBossState {
     /// <param name="deltaSeconds">このFrameで進める秒数</param>
     public void Tick(OrcBossController owner, float deltaSeconds) {
 
-        BossIntroSettings intro = owner.Profile.Intro;
+        BossIntroSettings intro = owner.Intro;
         switch (_step) {
 
             case IntroStep.Flight:
@@ -107,13 +112,19 @@ internal sealed class OrcIntroState : IOrcBossState {
 
                     _step = IntroStep.Roar;
                     owner.StatusPresenter.ShowHud();
-                    owner.BannerRemaining = intro.NameSeconds;
                     owner.Timeline.Start(ActionTimeline.Load(owner.AssetManager, owner.Profile.Timelines.Roar));
 
                 }
 
                 break;
             default:
+                // 吠える声に合わせて、称号と名前を出す。
+                if (!_named && owner.Timeline.Time >= intro.NameDelay) {
+
+                    owner.TitleCardShown = true;
+                    _named = true;
+
+                }
                 if (owner.Timeline.Tick(deltaSeconds)) {
 
                     owner.NextRecovery = owner.Phase.RecoverySeconds;
@@ -127,7 +138,7 @@ internal sealed class OrcIntroState : IOrcBossState {
 
     }
     /// <summary>
-    /// 演出を終え、無敵とPlayerの操作停止とカメラ演出を解除する。
+    /// 演出を終え、無敵とPlayerの操作停止とカメラ演出を解除し、称号と名前を消す。
     /// </summary>
     /// <param name="owner">ボス</param>
     public void Exit(OrcBossController owner) {
@@ -138,6 +149,7 @@ internal sealed class OrcIntroState : IOrcBossState {
         owner.Player.SetControlLocked(false);
         owner.Player.ExternallyInvulnerable = false;
         owner.ReleaseCameraDirector();
+        owner.TitleCardShown = false;
         _camera = null;
         _hop = null;
 

@@ -27,6 +27,11 @@ internal interface ICameraDirector {
     /// 直接指定する振動へTimelineの衝撃も合成するかを取得する。結果の揺れで再振動させたくない演出はfalseを返す。
     /// </summary>
     bool RumbleFromTimeline => true;
+    /// <summary>
+    /// Cameraに付けた位置補正（壁や柱を避けて前へ押し出す）を演出の視点にも掛けるかを取得する。
+    /// 台本で視点を決めて撮る演出は、間の回廊や柱で押し出されると構図が崩れるのでfalseを返す。
+    /// </summary>
+    bool UsePositionConstraints => true;
 
 }
 

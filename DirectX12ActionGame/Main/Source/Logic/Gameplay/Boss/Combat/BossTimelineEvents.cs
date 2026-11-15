@@ -28,6 +28,7 @@ internal static class BossTimelineEvents {
             }
 
             TimelineEventRegistry.Register(new StrikeEventHandler());
+            TimelineEventRegistry.Register(new ProjectileEventHandler());
             s_registered = true;
 
         }
