@@ -194,7 +194,7 @@ internal sealed class StageSelectPage : MenuPage {
     /// <param name="stage">現在選択しているステージ</param>
     private void RefreshRecords(StageDefinition stage) {
 
-        bool showRecords = stage.Available && stage.Kind == "battle";
+        bool showRecords = stage.Available && stage.KeepsRecords;
         Canvas.SetActive("Records", showRecords);
         if (!showRecords) {
 
@@ -314,7 +314,7 @@ internal sealed class ElementSelectPage : MenuPage {
             ButtonUI view = AddButton("Element." + element.Id, () => {
 
                 Services.Element = element;
-                Services.Navigate(Services.Stage.Kind == "tutorial" ? FrontEndPage.Tutorial : FrontEndPage.Battle);
+                Services.Navigate(Services.Stage.PlayPage);
 
             });
             view.Caption = element.DisplayName;

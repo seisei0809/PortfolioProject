@@ -226,7 +226,9 @@ internal sealed class ResultPage : MenuPage {
             string[] labels = ["Stage", "Element", "Time", "Health"];
             string[] values = [Services.Stage.Name, Services.Element.DisplayName,
                 BattleTimeText.Format(summary.Seconds), $"{summary.Health:0}"];
-            for (int index = 0; index < (Services.Stage.Kind == "tutorial" ? 2 : labels.Length); ++index) {
+            // 記録を残さないステージは、ステージ名と属性だけを並べる。
+            int rows = Services.Stage.KeepsRecords ? labels.Length : 2;
+            for (int index = 0; index < rows; ++index) {
 
                 Canvas.DetailRow(labels[index], values[index]);
 

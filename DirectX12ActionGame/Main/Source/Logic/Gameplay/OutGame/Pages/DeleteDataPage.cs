@@ -43,7 +43,7 @@ internal sealed class DeleteDataPage : MenuPage {
 
         try {
 
-            if (Services.ReturnPage == FrontEndPage.Title && Services.ResetUserData()) {
+            if (Services.SettingsOrigin == FrontEndPage.Title && Services.ResetUserData()) {
 
                 Services.Navigate(FrontEndPage.Title);
                 return;

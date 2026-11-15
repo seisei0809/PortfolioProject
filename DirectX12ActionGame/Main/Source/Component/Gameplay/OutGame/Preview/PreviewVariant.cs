@@ -1,3 +1,4 @@
+using System.Numerics;
 using Seisei3DActionGame.Framework;
 using Seisei3DActionGame.Rendering;
 
@@ -19,11 +20,35 @@ public sealed class PreviewVariant : Component, IScenePreparation {
     /// </summary>
     [SerializeField]
     private string[] objects = [];
+    /// <summary>
+    /// この風景を表示する間に向きと色を合わせる、背景で共有する平行光を保持する。未指定なら変えない。
+    /// </summary>
+    [SerializeField]
+    private GameObject? light = null;
+    /// <summary>
+    /// 平行光の向き（度、Pitch / Yaw / Roll）を保持する。
+    /// </summary>
+    [SerializeField]
+    private float[] lightRotation = [];
+    /// <summary>
+    /// 平行光のRGBを保持する。
+    /// </summary>
+    [SerializeField]
+    private float[] lightColor = [];
+    /// <summary>
+    /// 平行光の環境光のRGBを保持する。
+    /// </summary>
+    [SerializeField]
+    private float[] lightAmbient = [];
 
     /// <summary>
     /// 読込時に解決した表示対象を保持する。
     /// </summary>
     private GameObject[] targets = [];
+    /// <summary>
+    /// 読込時に解決した共有の平行光を保持する。未指定ならnull。
+    /// </summary>
+    private DirectionalLight? sharedLight;
     /// <summary>
     /// 全背景の描画準備が終わったかを保持する。
     /// </summary>
@@ -53,6 +78,16 @@ public sealed class PreviewVariant : Component, IScenePreparation {
         foreach (GameObject item in targets) {
 
             item.Active = true;
+
+        }
+        // 平行光は一つしか有効にできないため、風景ごとの光は共有の一つへ値を当てて切り替える。
+        if (light is not null) {
+
+            sharedLight = light.RequireComponent<DirectionalLight>("PreviewVariant.lightにはDirectionalLightが必要です。");
+            SettingsValidation.Require(lightRotation.Length == 3 && lightRotation.All(float.IsFinite), "PreviewVariant.lightRotation",
+                "有限の数値を3個指定してください。");
+            SettingsValidation.Require(lightColor.Length == 3 && lightAmbient.Length == 3, "PreviewVariant.lightColor",
+                "lightColorとlightAmbientにはRGBの3個を指定してください。");
 
         }
 
@@ -87,6 +122,13 @@ public sealed class PreviewVariant : Component, IScenePreparation {
         foreach (GameObject item in targets) {
 
             item.Active = id == variant;
+
+        }
+        if (sharedLight is not null && id == variant) {
+
+            sharedLight.GameObject.Transform.Rotation = [lightRotation[0], lightRotation[1], lightRotation[2]];
+            sharedLight.Color = new Vector3(lightColor[0], lightColor[1], lightColor[2]);
+            sharedLight.Ambient = new Vector3(lightAmbient[0], lightAmbient[1], lightAmbient[2]);
 
         }
 

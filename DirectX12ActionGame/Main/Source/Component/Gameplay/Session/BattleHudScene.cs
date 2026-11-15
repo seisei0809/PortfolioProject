@@ -20,7 +20,7 @@ public sealed class BattleHudScene : Component, IScenePreparation {
     [SerializeField]
     private GameObject? player = null;
     /// <summary>
-    /// 表示元の敵を保持する。
+    /// 表示元の敵を保持する。敵のいないステージでは指定しない。
     /// </summary>
     [SerializeField]
     private GameObject? enemy = null;
@@ -55,7 +55,7 @@ public sealed class BattleHudScene : Component, IScenePreparation {
 
         ArgumentException.ThrowIfNullOrWhiteSpace(sceneAsset);
         PlayerController actor = player.RequireComponent<PlayerController>("BattleHudScene.playerにはPlayerControllerが必要です。");
-        IEnemyHudSource opponent = enemy?.Components.OfType<IEnemyHudSource>().SingleOrDefault()
+        IEnemyHudSource? opponent = enemy is null ? null : enemy.Components.OfType<IEnemyHudSource>().SingleOrDefault()
             ?? throw new InvalidDataException("BattleHudScene.enemyには敵HUDの参照元を指定してください。");
         Camera projection = camera.RequireComponent<Camera>("BattleHudScene.cameraにはCameraが必要です。");
         Scene candidate = Assets.LoadScene(sceneAsset);

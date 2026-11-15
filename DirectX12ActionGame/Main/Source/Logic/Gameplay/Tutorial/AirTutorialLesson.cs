@@ -1,18 +1,10 @@
-namespace Seisei3DActionGame.Gameplay;
+﻿namespace Seisei3DActionGame.Gameplay;
 
 /// <summary>
-/// 一度跳んでから空中で時間を止め、二段目または空中回避を練習する。
+/// 一度跳んでから空中で時間を止め、空中の行動を練習する。何を押させ、何をできたとみなすかは派生が決める。
 /// </summary>
-internal sealed class AirTutorialLesson : TutorialLesson {
+internal abstract class AirTutorialLesson : TutorialLesson {
 
-    /// <summary>
-    /// 空中で出す案内を保持する。
-    /// </summary>
-    private readonly string message;
-    /// <summary>
-    /// 空中で待つActionを保持する。
-    /// </summary>
-    private readonly string action;
     /// <summary>
     /// 空中の指示を出したかを保持する。
     /// </summary>
@@ -23,16 +15,18 @@ internal sealed class AirTutorialLesson : TutorialLesson {
     private bool observed;
 
     /// <summary>
-    /// 空中で練習する操作を受け取る。
+    /// 空中で出す案内を取得する。
     /// </summary>
-    /// <param name="message">案内</param>
-    /// <param name="action">Action名</param>
-    internal AirTutorialLesson(string message, string action) {
+    protected abstract string Message { get; }
+    /// <summary>
+    /// 空中で待つAction名を取得する。
+    /// </summary>
+    protected abstract string Action { get; }
+    /// <summary>
+    /// 空中の操作と同時に許可するAction名を取得する。
+    /// </summary>
+    protected virtual string[] AllowedWith => [];
 
-        this.message = message;
-        this.action = action;
-
-    }
     /// <summary>
     /// 最初のジャンプを時間停止で待つ。
     /// </summary>
@@ -53,11 +47,11 @@ internal sealed class AirTutorialLesson : TutorialLesson {
         if (!prompted && state.JumpCount == 1 && session.Actor.Position.Y > 0.8f) {
 
             prompted = true;
-            session.Prompt(message, action, action == "Dodge" ? ["Move"] : []);
+            session.Prompt(Message, Action, AllowedWith);
             return;
 
         }
-        if (prompted && !observed && (action == "Jump" ? state.JumpCount >= 2 : state.Dodge)) {
+        if (prompted && !observed && Performed(state)) {
 
             observed = true;
             session.Allow();
@@ -66,5 +60,11 @@ internal sealed class AirTutorialLesson : TutorialLesson {
         Complete = observed && state.Grounded && state.Idle;
 
     }
+    /// <summary>
+    /// 練習する空中の行動を実際に行えたかを返す。
+    /// </summary>
+    /// <param name="state">練習相手から見たプレイヤーの状態</param>
+    /// <returns>行えた場合はtrue</returns>
+    protected abstract bool Performed(PlayerTrainingSnapshot state);
 
 }

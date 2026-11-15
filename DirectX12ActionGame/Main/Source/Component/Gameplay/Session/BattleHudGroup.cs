@@ -30,6 +30,17 @@ public sealed class BattleHudGroup : GameObjectGroup {
         base.Start();
         enemyParts = Scene.GetComponents<BossHudPart>().ToArray();
 
+        // 敵のいないステージでは、敵の表示部品を隠す。
+        if (Sources.Enemy is null) {
+
+            foreach (BossHudPart part in enemyParts) {
+
+                part.GameObject.Active = false;
+
+            }
+
+        }
+
     }
     /// <summary>
     /// 敵の更新後の表示状態を一度取得し、有効なHUD部品へ渡す。
@@ -37,8 +48,8 @@ public sealed class BattleHudGroup : GameObjectGroup {
     /// <param name="deltaSeconds">このUI Sceneの経過秒数</param>
     public override void LateUpdate(float deltaSeconds) {
 
-        IEnemyHudSource enemy = Sources.Enemy;
-        if (!enemy.IsHudReady) {
+        IEnemyHudSource? enemy = Sources.Enemy;
+        if (enemy is null || !enemy.IsHudReady) {
 
             return;
 

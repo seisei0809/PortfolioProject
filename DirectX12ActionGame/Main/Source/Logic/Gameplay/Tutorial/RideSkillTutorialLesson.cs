@@ -56,7 +56,7 @@ internal sealed class RideSkillTutorialLesson : TutorialLesson {
                 if (elapsed >= 3f) {
 
                     phase = Phase.WaitCancel;
-                    session.Prompt("もう一度押すと解除します\n時間がたっても自動で解除されます", "Skill", "Move");
+                    session.Prompt("もう一度押すと解除します\nスタミナがなくなっても自動で解除されます", "Skill", "Move");
 
                 }
                 break;

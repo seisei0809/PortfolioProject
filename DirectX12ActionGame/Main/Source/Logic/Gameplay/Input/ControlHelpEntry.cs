@@ -14,7 +14,7 @@ internal sealed record ControlHelpEntry(string Name, string Action, string Instr
     internal static readonly System.Collections.Immutable.ImmutableList<ControlHelpEntry> Standard = [
         new("移動", "Move"), new("カメラ", "Look"), new("ズームイン・アウト", "Zoom"),
         new("通常攻撃", "Attack"), new("強攻撃", "HeavyAttack"), new("ジャンプ・二段ジャンプ", "Jump"),
-        new("回避・空中回避", "Dodge"), new("スキル", "Skill"), new("ロックオン", "LockOn"), new("設定", "Settings")
+        new("回避・空中回避", "Dodge"), new("スキル", "Skill"), new("ロックオン", "LockOn"), new("メニュー", "Settings")
     ];
     /// <summary>
     /// 練習中だけ追加するチャージ操作の説明を保持する。

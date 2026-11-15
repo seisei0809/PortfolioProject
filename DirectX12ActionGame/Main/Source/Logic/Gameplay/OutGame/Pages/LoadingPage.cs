@@ -10,6 +10,11 @@ namespace Seisei3DActionGame.Application;
 internal sealed class LoadingPage : MenuPage {
 
     /// <summary>
+    /// ドットを一つ進めるまでの秒数。
+    /// </summary>
+    private const float DotIntervalSeconds = 0.4f;
+
+    /// <summary>
     /// 読込状態の文字を保持する。
     /// </summary>
     private TextRenderer? status;
@@ -17,6 +22,10 @@ internal sealed class LoadingPage : MenuPage {
     /// 進捗の塗りを保持する。
     /// </summary>
     private SpriteRenderer? fill;
+    /// <summary>
+    /// ドット表示の一周の中で経過した秒数を保持する。
+    /// </summary>
+    private float dotTime;
 
     /// <summary>
     /// 読込中は新しいSceneを要求しない。
@@ -58,7 +67,12 @@ internal sealed class LoadingPage : MenuPage {
         float progress = Math.Clamp(Services.LoadProgress, 0, 1);
         if (status is not null && fill is not null) {
 
-            status.Text = progress >= 1 ? "Ready!" : "Loading...";
+            dotTime = (dotTime + deltaSeconds) % (3 * DotIntervalSeconds);
+            status.Text = progress >= 1 ? "Ready!" : dotTime switch {
+                < DotIntervalSeconds => "Loading.",
+                < 2 * DotIntervalSeconds => "Loading..",
+                _ => "Loading..."
+            };
             GaugeLayout.SetRatio(fill, progress);
 
         }

@@ -107,6 +107,12 @@ internal sealed class MenuCanvas : IDisposable {
     /// <returns>更新対象の文字</returns>
     internal TextRenderer Text(string key) => Object(key).RequireComponent<TextRenderer>($"メニューのテキスト'{key}'がありません。");
     /// <summary>
+    /// Sceneに配置済みの矩形の配置を、表示を切り替えずに取得する。
+    /// </summary>
+    /// <param name="key">グループ内の表示名</param>
+    /// <returns>位置と大きさを持つ配置</returns>
+    internal RectTransform Layout(string key) => group.GetMember(group.GameObject.Id + "/" + key).RequireComponent<RectTransform>($"メニューの配置'{key}'がありません。");
+    /// <summary>
     /// 画面全体を表示し、設定済みの所属状態を復元する。
     /// </summary>
     internal void Show() => group.SetActive(true);

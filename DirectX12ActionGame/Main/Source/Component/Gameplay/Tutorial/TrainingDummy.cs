@@ -1,5 +1,4 @@
-﻿using Seisei3DActionGame.Data;
-using Seisei3DActionGame.Framework;
+﻿using Seisei3DActionGame.Framework;
 
 namespace Seisei3DActionGame.Gameplay;
 
@@ -8,6 +7,11 @@ namespace Seisei3DActionGame.Gameplay;
 /// </summary>
 [SceneComponent("TrainingDummy")]
 public sealed class TrainingDummy : Character, IEnemyHudSource {
+
+    /// <summary>
+    /// 読み込み済みのProfile（名前・行動名・共通設定）を保持する。
+    /// </summary>
+    private TrainingDummyProfile _profile = new();
 
     /// <summary>
     /// 共通HUDへ状態を渡せるかを取得する。
@@ -22,26 +26,31 @@ public sealed class TrainingDummy : Character, IEnemyHudSource {
     /// </summary>
     bool IEnemyHudSource.Cinematic => false;
     /// <summary>
-    /// 行動名を取得する。Cubeの移動状態は切り替えない。
+    /// ProfileのstateNameを行動名として取得する。Cubeの移動状態は切り替えない。
     /// </summary>
-    public override string StateName => "Training";
+    public override string StateName => _profile.StateName;
 
     /// <summary>
     /// 通常の命中を受け付け、命中後の振動やスキルの付与を動かす。
     /// </summary>
     protected override bool IsInvulnerable => false;
     /// <summary>
-    /// 分割しないHPと実際のデバフを共通HUDへ渡す。
+    /// Profileの名前、分割しないHP、実際のデバフを共通HUDへ渡す。
     /// </summary>
     /// <returns>練習相手の表示用の状態</returns>
-    BossStatusSnapshot IEnemyHudSource.GetHudStatus() => new("練習相手", IsEffectivelyActive, 0,
+    BossStatusSnapshot IEnemyHudSource.GetHudStatus() => new(_profile.DisplayName, IsEffectivelyActive,
         Health.Current / Health.Maximum, false, 0, false, null, Debuffs.Snapshot()) { StageCount = 1 };
     /// <summary>
-    /// 練習用Cube自身の共通設定を読み込む。
+    /// 練習相手のProfileを読み込み、共通の調整値を返す。
     /// </summary>
-    /// <param name="profilePath">共通設定のPath</param>
+    /// <param name="profilePath">ProfileのPath</param>
     /// <returns>共通Character設定</returns>
-    protected override CharacterSettings LoadSettings(string profilePath) => DataSerializer.Load<CharacterSettings>(Assets, profilePath);
+    protected override CharacterSettings LoadSettings(string profilePath) {
+
+        _profile = TrainingDummyProfile.Load(Assets, profilePath);
+        return _profile.Character;
+
+    }
     /// <summary>
     /// 命中でHPを減らし、削り切られた場合は同じ被弾処理内で全回復する。
     /// </summary>

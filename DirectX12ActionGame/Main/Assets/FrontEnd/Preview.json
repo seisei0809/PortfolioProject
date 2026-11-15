@@ -185,5 +185,84 @@
         "fov": 50
       }
     ]
+  },
+  {
+    "id": "sky-temple",
+    "variant": "sky-temple",
+    "showPlayer": false,
+    "shots": [
+      {
+        "seconds": 12,
+        "eyeStart": [
+          42,
+          20,
+          -42
+        ],
+        "eyeEnd": [
+          36,
+          18,
+          -46
+        ],
+        "lookStart": [
+          0,
+          1,
+          0
+        ],
+        "lookEnd": [
+          0,
+          1,
+          1
+        ],
+        "fov": 50
+      },
+      {
+        "seconds": 12,
+        "eyeStart": [
+          -31,
+          12,
+          17
+        ],
+        "eyeEnd": [
+          -26,
+          12,
+          22
+        ],
+        "lookStart": [
+          6,
+          2,
+          0
+        ],
+        "lookEnd": [
+          8,
+          2,
+          2
+        ],
+        "fov": 50
+      },
+      {
+        "seconds": 12,
+        "eyeStart": [
+          0,
+          50,
+          -10
+        ],
+        "eyeEnd": [
+          6,
+          50,
+          -8
+        ],
+        "lookStart": [
+          0,
+          0,
+          0
+        ],
+        "lookEnd": [
+          0,
+          0,
+          0.5
+        ],
+        "fov": 55
+      }
+    ]
   }
 ]

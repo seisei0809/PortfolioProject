@@ -160,8 +160,9 @@ internal sealed class TutorialPage : MenuPage {
         UpdateHelp();
         if (session.PromptAction.Length > 0) {
 
-            string label = InputLabels.For(Services.Context.Input.GetActionMap(session.PromptMap).GetAction(session.PromptAction), helpLayout);
-            Vector4 color = session.PromptAction == "HeavyAttack" ? new Vector4(1, 1, 0, 1) : new Vector4(0, 0.5f, 1, 1);
+            InputAction action = Services.Context.Input.GetActionMap(session.PromptMap).GetAction(session.PromptAction);
+            string label = InputLabels.For(action, helpLayout);
+            Vector4 color = NoteView.FaceColor(action, new Vector4(0, 0.5f, 1, 1));
             prompt.Show(label, new Vector2(0, 180), 120, color, label.Length > 2 ? 24 : 48);
 
         }
@@ -197,7 +198,11 @@ internal sealed class TutorialPage : MenuPage {
         bool refresh = !helpInitialized || layout != helpLayout;
         if (finishHint is not null && refresh) {
 
-            finishHint.Text = InputLabels.For(Services.Context.Input, layout, "FinishTutorial") + " : 練習を終了";
+            // キーボードはキー、ゲームパッドは左右のトリガーの同時押しを案内する。
+            string finish = layout is null ? InputLabels.For(Services.Context.Input, layout, "FinishTutorial")
+                : InputLabels.For(Services.Context.Input, layout, "FinishTutorialLeft") + " + "
+                + InputLabels.For(Services.Context.Input, layout, "FinishTutorialRight");
+            finishHint.Text = finish + " : 練習を終了";
 
         }
         foreach (var row in helpRows) {

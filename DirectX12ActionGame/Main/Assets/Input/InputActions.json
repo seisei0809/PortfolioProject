@@ -340,9 +340,26 @@
           "bindings": [
             {
               "path": "<Keyboard>/enter"
-            },
+            }
+          ]
+        },
+        {
+          "name": "FinishTutorialLeft",
+          "type": "Axis1D",
+          "bindings": [
             {
-              "path": "<Gamepad>/leftStickButton"
+              "path": "<Gamepad>/leftTrigger",
+              "part": "positive"
+            }
+          ]
+        },
+        {
+          "name": "FinishTutorialRight",
+          "type": "Axis1D",
+          "bindings": [
+            {
+              "path": "<Gamepad>/rightTrigger",
+              "part": "positive"
             }
           ]
         }

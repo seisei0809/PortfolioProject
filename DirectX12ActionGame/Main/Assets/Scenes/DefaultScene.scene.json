@@ -787,7 +787,7 @@
             0,
             1
           ],
-          "layer": 100,
+          "layer": 250,
           "texture": ""
         }
       ]
@@ -823,7 +823,7 @@
         },
         {
           "type": "TextRenderer",
-          "text": "Loading...",
+          "text": "Loading.",
           "fontSize": 52,
           "alignment": "Left",
           "color": [
@@ -832,7 +832,7 @@
             1,
             1
           ],
-          "layer": 110,
+          "layer": 253,
           "font": "Fonts/Loading.font.json"
         }
       ]
@@ -874,7 +874,7 @@
             1,
             0.25
           ],
-          "layer": 100,
+          "layer": 251,
           "texture": ""
         }
       ]
@@ -916,7 +916,7 @@
             1,
             1
           ],
-          "layer": 100,
+          "layer": 252,
           "texture": ""
         }
       ]
@@ -7081,7 +7081,7 @@
         },
         {
           "type": "TextRenderer",
-          "text": "設定",
+          "text": "メニュー",
           "fontSize": 22,
           "alignment": "Left",
           "color": [
@@ -8861,264 +8861,6 @@
         {
           "type": "TextRenderer",
           "text": "戻る",
-          "fontSize": 26,
-          "alignment": "Left",
-          "color": [
-            1,
-            1,
-            1,
-            1
-          ],
-          "layer": 110,
-          "font": "Fonts/Default.font.json"
-        }
-      ]
-    },
-    // 設定：再挑戦ボタンの背景
-    {
-      "id": "menu-settings/Restart.Background",
-      "name": "settings.Restart.Background",
-      "components": [
-        {
-          "type": "RectTransform",
-          "anchorMin": [
-            0,
-            0
-          ],
-          "anchorMax": [
-            0,
-            0
-          ],
-          "pivot": [
-            0,
-            0
-          ],
-          "position": [
-            90,
-            550
-          ],
-          "sizeDelta": [
-            440,
-            52
-          ],
-          "parent": "menu-settings"
-        },
-        {
-          "type": "SpriteRenderer",
-          "color": [
-            1,
-            1,
-            1,
-            0
-          ],
-          "layer": 100,
-          "texture": ""
-        }
-      ]
-    },
-    // 設定：再挑戦ボタンの選択を示す下線
-    {
-      "id": "menu-settings/Restart.Line",
-      "name": "settings.Restart.Line",
-      "components": [
-        {
-          "type": "RectTransform",
-          "anchorMin": [
-            0,
-            1
-          ],
-          "anchorMax": [
-            1,
-            1
-          ],
-          "pivot": [
-            0,
-            0
-          ],
-          "position": [
-            0,
-            -2
-          ],
-          "sizeDelta": [
-            0,
-            2
-          ],
-          "parent": "menu-settings/Restart.Background"
-        },
-        {
-          "type": "SpriteRenderer",
-          "color": [
-            1,
-            1,
-            1,
-            1
-          ],
-          "layer": 100,
-          "texture": ""
-        }
-      ]
-    },
-    // 設定：再挑戦ボタンの表示文字
-    {
-      "id": "menu-settings/Restart.Label",
-      "name": "settings.Restart.Label",
-      "components": [
-        {
-          "type": "RectTransform",
-          "anchorMin": [
-            0,
-            0.5
-          ],
-          "anchorMax": [
-            1,
-            0.5
-          ],
-          "pivot": [
-            0.5,
-            0.5
-          ],
-          "position": [
-            18.0,
-            -6.0
-          ],
-          "sizeDelta": [
-            0,
-            26.0
-          ],
-          "parent": "menu-settings/Restart.Background"
-        },
-        {
-          "type": "TextRenderer",
-          "text": "再挑戦",
-          "fontSize": 26,
-          "alignment": "Left",
-          "color": [
-            1,
-            1,
-            1,
-            1
-          ],
-          "layer": 110,
-          "font": "Fonts/Default.font.json"
-        }
-      ]
-    },
-    // 設定：戦闘から離れるボタンの背景
-    {
-      "id": "menu-settings/Leave.Background",
-      "name": "settings.Leave.Background",
-      "components": [
-        {
-          "type": "RectTransform",
-          "anchorMin": [
-            0,
-            0
-          ],
-          "anchorMax": [
-            0,
-            0
-          ],
-          "pivot": [
-            0,
-            0
-          ],
-          "position": [
-            90,
-            605
-          ],
-          "sizeDelta": [
-            440,
-            52
-          ],
-          "parent": "menu-settings"
-        },
-        {
-          "type": "SpriteRenderer",
-          "color": [
-            1,
-            1,
-            1,
-            0
-          ],
-          "layer": 100,
-          "texture": ""
-        }
-      ]
-    },
-    // 設定：戦闘から離れるボタンの選択を示す下線
-    {
-      "id": "menu-settings/Leave.Line",
-      "name": "settings.Leave.Line",
-      "components": [
-        {
-          "type": "RectTransform",
-          "anchorMin": [
-            0,
-            1
-          ],
-          "anchorMax": [
-            1,
-            1
-          ],
-          "pivot": [
-            0,
-            0
-          ],
-          "position": [
-            0,
-            -2
-          ],
-          "sizeDelta": [
-            0,
-            2
-          ],
-          "parent": "menu-settings/Leave.Background"
-        },
-        {
-          "type": "SpriteRenderer",
-          "color": [
-            1,
-            1,
-            1,
-            1
-          ],
-          "layer": 100,
-          "texture": ""
-        }
-      ]
-    },
-    // 設定：戦闘から離れるボタンの表示文字
-    {
-      "id": "menu-settings/Leave.Label",
-      "name": "settings.Leave.Label",
-      "components": [
-        {
-          "type": "RectTransform",
-          "anchorMin": [
-            0,
-            0.5
-          ],
-          "anchorMax": [
-            1,
-            0.5
-          ],
-          "pivot": [
-            0.5,
-            0.5
-          ],
-          "position": [
-            18.0,
-            -6.0
-          ],
-          "sizeDelta": [
-            0,
-            26.0
-          ],
-          "parent": "menu-settings/Leave.Background"
-        },
-        {
-          "type": "TextRenderer",
-          "text": "タイトルへ戻る",
           "fontSize": 26,
           "alignment": "Left",
           "color": [
@@ -11948,6 +11690,1055 @@
         }
       ]
     },
+    // ゲーム中のメニュー：文字を読みやすくする暗い下地
+    {
+      "id": "menu-pause/Shade",
+      "name": "pause.Shade",
+      "components": [
+        {
+          "type": "RectTransform",
+          "anchorMin": [
+            0,
+            0
+          ],
+          "anchorMax": [
+            0,
+            0
+          ],
+          "pivot": [
+            0,
+            0
+          ],
+          "position": [
+            0,
+            0
+          ],
+          "sizeDelta": [
+            900,
+            720
+          ],
+          "parent": "menu-pause"
+        },
+        {
+          "type": "SpriteRenderer",
+          "color": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "layer": 100,
+          "texture": "Textures/UI/menu_shade.png"
+        }
+      ]
+    },
+    // ゲーム中のメニュー：見出し
+    {
+      "id": "menu-pause/Heading",
+      "name": "pause.Heading",
+      "components": [
+        {
+          "type": "RectTransform",
+          "anchorMin": [
+            0,
+            0
+          ],
+          "anchorMax": [
+            0,
+            0
+          ],
+          "pivot": [
+            0,
+            0
+          ],
+          "position": [
+            64,
+            120
+          ],
+          "sizeDelta": [
+            0,
+            38
+          ],
+          "parent": "menu-pause"
+        },
+        {
+          "type": "TextRenderer",
+          "text": "メニュー",
+          "fontSize": 38,
+          "alignment": "Left",
+          "color": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "layer": 110,
+          "font": "Fonts/Default.font.json"
+        }
+      ]
+    },
+    // ゲーム中のメニュー：ゲームへ戻るボタンの背景
+    {
+      "id": "menu-pause/Resume.Background",
+      "name": "pause.Resume.Background",
+      "components": [
+        {
+          "type": "RectTransform",
+          "anchorMin": [
+            0,
+            0
+          ],
+          "anchorMax": [
+            0,
+            0
+          ],
+          "pivot": [
+            0,
+            0
+          ],
+          "position": [
+            64,
+            200
+          ],
+          "sizeDelta": [
+            440,
+            52
+          ],
+          "parent": "menu-pause"
+        },
+        {
+          "type": "SpriteRenderer",
+          "color": [
+            1,
+            1,
+            1,
+            0
+          ],
+          "layer": 100,
+          "texture": ""
+        }
+      ]
+    },
+    // ゲーム中のメニュー：ゲームへ戻るボタンの選択を示す下線
+    {
+      "id": "menu-pause/Resume.Line",
+      "name": "pause.Resume.Line",
+      "components": [
+        {
+          "type": "RectTransform",
+          "anchorMin": [
+            0,
+            1
+          ],
+          "anchorMax": [
+            1,
+            1
+          ],
+          "pivot": [
+            0,
+            0
+          ],
+          "position": [
+            0,
+            -2
+          ],
+          "sizeDelta": [
+            0,
+            2
+          ],
+          "parent": "menu-pause/Resume.Background"
+        },
+        {
+          "type": "SpriteRenderer",
+          "color": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "layer": 100,
+          "texture": ""
+        }
+      ]
+    },
+    // ゲーム中のメニュー：ゲームへ戻るボタンの表示文字
+    {
+      "id": "menu-pause/Resume.Label",
+      "name": "pause.Resume.Label",
+      "components": [
+        {
+          "type": "RectTransform",
+          "anchorMin": [
+            0,
+            0.5
+          ],
+          "anchorMax": [
+            1,
+            0.5
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "position": [
+            18.0,
+            -6.0
+          ],
+          "sizeDelta": [
+            0,
+            26.0
+          ],
+          "parent": "menu-pause/Resume.Background"
+        },
+        {
+          "type": "TextRenderer",
+          "text": "ゲームに戻る",
+          "fontSize": 26,
+          "alignment": "Left",
+          "color": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "layer": 110,
+          "font": "Fonts/Default.font.json"
+        }
+      ]
+    },
+    // ゲーム中のメニュー：設定を開くボタンの背景
+    {
+      "id": "menu-pause/Settings.Background",
+      "name": "pause.Settings.Background",
+      "components": [
+        {
+          "type": "RectTransform",
+          "anchorMin": [
+            0,
+            0
+          ],
+          "anchorMax": [
+            0,
+            0
+          ],
+          "pivot": [
+            0,
+            0
+          ],
+          "position": [
+            64,
+            332
+          ],
+          "sizeDelta": [
+            440,
+            52
+          ],
+          "parent": "menu-pause"
+        },
+        {
+          "type": "SpriteRenderer",
+          "color": [
+            1,
+            1,
+            1,
+            0
+          ],
+          "layer": 100,
+          "texture": ""
+        }
+      ]
+    },
+    // ゲーム中のメニュー：設定を開くボタンの選択を示す下線
+    {
+      "id": "menu-pause/Settings.Line",
+      "name": "pause.Settings.Line",
+      "components": [
+        {
+          "type": "RectTransform",
+          "anchorMin": [
+            0,
+            1
+          ],
+          "anchorMax": [
+            1,
+            1
+          ],
+          "pivot": [
+            0,
+            0
+          ],
+          "position": [
+            0,
+            -2
+          ],
+          "sizeDelta": [
+            0,
+            2
+          ],
+          "parent": "menu-pause/Settings.Background"
+        },
+        {
+          "type": "SpriteRenderer",
+          "color": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "layer": 100,
+          "texture": ""
+        }
+      ]
+    },
+    // ゲーム中のメニュー：設定を開くボタンの表示文字
+    {
+      "id": "menu-pause/Settings.Label",
+      "name": "pause.Settings.Label",
+      "components": [
+        {
+          "type": "RectTransform",
+          "anchorMin": [
+            0,
+            0.5
+          ],
+          "anchorMax": [
+            1,
+            0.5
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "position": [
+            18.0,
+            -6.0
+          ],
+          "sizeDelta": [
+            0,
+            26.0
+          ],
+          "parent": "menu-pause/Settings.Background"
+        },
+        {
+          "type": "TextRenderer",
+          "text": "設定",
+          "fontSize": 26,
+          "alignment": "Left",
+          "color": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "layer": 110,
+          "font": "Fonts/Default.font.json"
+        }
+      ]
+    },
+    // ゲーム中のメニュー：操作方法を開くボタンの背景
+    {
+      "id": "menu-pause/Controls.Background",
+      "name": "pause.Controls.Background",
+      "components": [
+        {
+          "type": "RectTransform",
+          "anchorMin": [
+            0,
+            0
+          ],
+          "anchorMax": [
+            0,
+            0
+          ],
+          "pivot": [
+            0,
+            0
+          ],
+          "position": [
+            64,
+            398
+          ],
+          "sizeDelta": [
+            440,
+            52
+          ],
+          "parent": "menu-pause"
+        },
+        {
+          "type": "SpriteRenderer",
+          "color": [
+            1,
+            1,
+            1,
+            0
+          ],
+          "layer": 100,
+          "texture": ""
+        }
+      ]
+    },
+    // ゲーム中のメニュー：操作方法を開くボタンの選択を示す下線
+    {
+      "id": "menu-pause/Controls.Line",
+      "name": "pause.Controls.Line",
+      "components": [
+        {
+          "type": "RectTransform",
+          "anchorMin": [
+            0,
+            1
+          ],
+          "anchorMax": [
+            1,
+            1
+          ],
+          "pivot": [
+            0,
+            0
+          ],
+          "position": [
+            0,
+            -2
+          ],
+          "sizeDelta": [
+            0,
+            2
+          ],
+          "parent": "menu-pause/Controls.Background"
+        },
+        {
+          "type": "SpriteRenderer",
+          "color": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "layer": 100,
+          "texture": ""
+        }
+      ]
+    },
+    // ゲーム中のメニュー：操作方法を開くボタンの表示文字
+    {
+      "id": "menu-pause/Controls.Label",
+      "name": "pause.Controls.Label",
+      "components": [
+        {
+          "type": "RectTransform",
+          "anchorMin": [
+            0,
+            0.5
+          ],
+          "anchorMax": [
+            1,
+            0.5
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "position": [
+            18.0,
+            -6.0
+          ],
+          "sizeDelta": [
+            0,
+            26.0
+          ],
+          "parent": "menu-pause/Controls.Background"
+        },
+        {
+          "type": "TextRenderer",
+          "text": "操作方法",
+          "fontSize": 26,
+          "alignment": "Left",
+          "color": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "layer": 110,
+          "font": "Fonts/Default.font.json"
+        }
+      ]
+    },
+    // ゲーム中のメニュー：同じステージを最初からやり直すボタンの背景
+    {
+      "id": "menu-pause/Restart.Background",
+      "name": "pause.Restart.Background",
+      "components": [
+        {
+          "type": "RectTransform",
+          "anchorMin": [
+            0,
+            0
+          ],
+          "anchorMax": [
+            0,
+            0
+          ],
+          "pivot": [
+            0,
+            0
+          ],
+          "position": [
+            64,
+            266
+          ],
+          "sizeDelta": [
+            440,
+            52
+          ],
+          "parent": "menu-pause"
+        },
+        {
+          "type": "SpriteRenderer",
+          "color": [
+            1,
+            1,
+            1,
+            0
+          ],
+          "layer": 100,
+          "texture": ""
+        }
+      ]
+    },
+    // ゲーム中のメニュー：同じステージを最初からやり直すボタンの選択を示す下線
+    {
+      "id": "menu-pause/Restart.Line",
+      "name": "pause.Restart.Line",
+      "components": [
+        {
+          "type": "RectTransform",
+          "anchorMin": [
+            0,
+            1
+          ],
+          "anchorMax": [
+            1,
+            1
+          ],
+          "pivot": [
+            0,
+            0
+          ],
+          "position": [
+            0,
+            -2
+          ],
+          "sizeDelta": [
+            0,
+            2
+          ],
+          "parent": "menu-pause/Restart.Background"
+        },
+        {
+          "type": "SpriteRenderer",
+          "color": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "layer": 100,
+          "texture": ""
+        }
+      ]
+    },
+    // ゲーム中のメニュー：同じステージを最初からやり直すボタンの表示文字
+    {
+      "id": "menu-pause/Restart.Label",
+      "name": "pause.Restart.Label",
+      "components": [
+        {
+          "type": "RectTransform",
+          "anchorMin": [
+            0,
+            0.5
+          ],
+          "anchorMax": [
+            1,
+            0.5
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "position": [
+            18.0,
+            -6.0
+          ],
+          "sizeDelta": [
+            0,
+            26.0
+          ],
+          "parent": "menu-pause/Restart.Background"
+        },
+        {
+          "type": "TextRenderer",
+          "text": "再挑戦",
+          "fontSize": 26,
+          "alignment": "Left",
+          "color": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "layer": 110,
+          "font": "Fonts/Default.font.json"
+        }
+      ]
+    },
+    // ゲーム中のメニュー：属性選択へ戻るボタンの背景
+    {
+      "id": "menu-pause/Elements.Background",
+      "name": "pause.Elements.Background",
+      "components": [
+        {
+          "type": "RectTransform",
+          "anchorMin": [
+            0,
+            0
+          ],
+          "anchorMax": [
+            0,
+            0
+          ],
+          "pivot": [
+            0,
+            0
+          ],
+          "position": [
+            64,
+            464
+          ],
+          "sizeDelta": [
+            440,
+            52
+          ],
+          "parent": "menu-pause"
+        },
+        {
+          "type": "SpriteRenderer",
+          "color": [
+            1,
+            1,
+            1,
+            0
+          ],
+          "layer": 100,
+          "texture": ""
+        }
+      ]
+    },
+    // ゲーム中のメニュー：属性選択へ戻るボタンの選択を示す下線
+    {
+      "id": "menu-pause/Elements.Line",
+      "name": "pause.Elements.Line",
+      "components": [
+        {
+          "type": "RectTransform",
+          "anchorMin": [
+            0,
+            1
+          ],
+          "anchorMax": [
+            1,
+            1
+          ],
+          "pivot": [
+            0,
+            0
+          ],
+          "position": [
+            0,
+            -2
+          ],
+          "sizeDelta": [
+            0,
+            2
+          ],
+          "parent": "menu-pause/Elements.Background"
+        },
+        {
+          "type": "SpriteRenderer",
+          "color": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "layer": 100,
+          "texture": ""
+        }
+      ]
+    },
+    // ゲーム中のメニュー：属性選択へ戻るボタンの表示文字
+    {
+      "id": "menu-pause/Elements.Label",
+      "name": "pause.Elements.Label",
+      "components": [
+        {
+          "type": "RectTransform",
+          "anchorMin": [
+            0,
+            0.5
+          ],
+          "anchorMax": [
+            1,
+            0.5
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "position": [
+            18.0,
+            -6.0
+          ],
+          "sizeDelta": [
+            0,
+            26.0
+          ],
+          "parent": "menu-pause/Elements.Background"
+        },
+        {
+          "type": "TextRenderer",
+          "text": "属性選択へ戻る",
+          "fontSize": 26,
+          "alignment": "Left",
+          "color": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "layer": 110,
+          "font": "Fonts/Default.font.json"
+        }
+      ]
+    },
+    // ゲーム中のメニュー：ステージ選択へ戻るボタンの背景
+    {
+      "id": "menu-pause/Stages.Background",
+      "name": "pause.Stages.Background",
+      "components": [
+        {
+          "type": "RectTransform",
+          "anchorMin": [
+            0,
+            0
+          ],
+          "anchorMax": [
+            0,
+            0
+          ],
+          "pivot": [
+            0,
+            0
+          ],
+          "position": [
+            64,
+            530
+          ],
+          "sizeDelta": [
+            440,
+            52
+          ],
+          "parent": "menu-pause"
+        },
+        {
+          "type": "SpriteRenderer",
+          "color": [
+            1,
+            1,
+            1,
+            0
+          ],
+          "layer": 100,
+          "texture": ""
+        }
+      ]
+    },
+    // ゲーム中のメニュー：ステージ選択へ戻るボタンの選択を示す下線
+    {
+      "id": "menu-pause/Stages.Line",
+      "name": "pause.Stages.Line",
+      "components": [
+        {
+          "type": "RectTransform",
+          "anchorMin": [
+            0,
+            1
+          ],
+          "anchorMax": [
+            1,
+            1
+          ],
+          "pivot": [
+            0,
+            0
+          ],
+          "position": [
+            0,
+            -2
+          ],
+          "sizeDelta": [
+            0,
+            2
+          ],
+          "parent": "menu-pause/Stages.Background"
+        },
+        {
+          "type": "SpriteRenderer",
+          "color": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "layer": 100,
+          "texture": ""
+        }
+      ]
+    },
+    // ゲーム中のメニュー：ステージ選択へ戻るボタンの表示文字
+    {
+      "id": "menu-pause/Stages.Label",
+      "name": "pause.Stages.Label",
+      "components": [
+        {
+          "type": "RectTransform",
+          "anchorMin": [
+            0,
+            0.5
+          ],
+          "anchorMax": [
+            1,
+            0.5
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "position": [
+            18.0,
+            -6.0
+          ],
+          "sizeDelta": [
+            0,
+            26.0
+          ],
+          "parent": "menu-pause/Stages.Background"
+        },
+        {
+          "type": "TextRenderer",
+          "text": "ステージ選択へ戻る",
+          "fontSize": 26,
+          "alignment": "Left",
+          "color": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "layer": 110,
+          "font": "Fonts/Default.font.json"
+        }
+      ]
+    },
+    // ゲーム中のメニュー：タイトルへ戻るボタンの背景
+    {
+      "id": "menu-pause/Leave.Background",
+      "name": "pause.Leave.Background",
+      "components": [
+        {
+          "type": "RectTransform",
+          "anchorMin": [
+            0,
+            0
+          ],
+          "anchorMax": [
+            0,
+            0
+          ],
+          "pivot": [
+            0,
+            0
+          ],
+          "position": [
+            64,
+            596
+          ],
+          "sizeDelta": [
+            440,
+            52
+          ],
+          "parent": "menu-pause"
+        },
+        {
+          "type": "SpriteRenderer",
+          "color": [
+            1,
+            1,
+            1,
+            0
+          ],
+          "layer": 100,
+          "texture": ""
+        }
+      ]
+    },
+    // ゲーム中のメニュー：タイトルへ戻るボタンの選択を示す下線
+    {
+      "id": "menu-pause/Leave.Line",
+      "name": "pause.Leave.Line",
+      "components": [
+        {
+          "type": "RectTransform",
+          "anchorMin": [
+            0,
+            1
+          ],
+          "anchorMax": [
+            1,
+            1
+          ],
+          "pivot": [
+            0,
+            0
+          ],
+          "position": [
+            0,
+            -2
+          ],
+          "sizeDelta": [
+            0,
+            2
+          ],
+          "parent": "menu-pause/Leave.Background"
+        },
+        {
+          "type": "SpriteRenderer",
+          "color": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "layer": 100,
+          "texture": ""
+        }
+      ]
+    },
+    // ゲーム中のメニュー：タイトルへ戻るボタンの表示文字
+    {
+      "id": "menu-pause/Leave.Label",
+      "name": "pause.Leave.Label",
+      "components": [
+        {
+          "type": "RectTransform",
+          "anchorMin": [
+            0,
+            0.5
+          ],
+          "anchorMax": [
+            1,
+            0.5
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "position": [
+            18.0,
+            -6.0
+          ],
+          "sizeDelta": [
+            0,
+            26.0
+          ],
+          "parent": "menu-pause/Leave.Background"
+        },
+        {
+          "type": "TextRenderer",
+          "text": "タイトルへ戻る",
+          "fontSize": 26,
+          "alignment": "Left",
+          "color": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "layer": 110,
+          "font": "Fonts/Default.font.json"
+        }
+      ]
+    },
+    // ゲーム中のメニューをまとめて表示・非表示にするグループ
+    {
+      "id": "menu-pause",
+      "name": "Menu.pause",
+      "active": false,
+      "components": [
+        {
+          "type": "RectTransform",
+          "anchorMin": [
+            0,
+            0
+          ],
+          "anchorMax": [
+            1,
+            1
+          ],
+          "pivot": [
+            0,
+            0
+          ],
+          "position": [
+            0,
+            0
+          ],
+          "sizeDelta": [
+            0,
+            0
+          ]
+        },
+        {
+          "type": "GameObjectGroup",
+          "objects": [
+            "menu-pause/Shade",
+            "menu-pause/Heading",
+            "menu-pause/Resume.Background",
+            "menu-pause/Resume.Line",
+            "menu-pause/Resume.Label",
+            "menu-pause/Settings.Background",
+            "menu-pause/Settings.Line",
+            "menu-pause/Settings.Label",
+            "menu-pause/Controls.Background",
+            "menu-pause/Controls.Line",
+            "menu-pause/Controls.Label",
+            "menu-pause/Restart.Background",
+            "menu-pause/Restart.Line",
+            "menu-pause/Restart.Label",
+            "menu-pause/Elements.Background",
+            "menu-pause/Elements.Line",
+            "menu-pause/Elements.Label",
+            "menu-pause/Stages.Background",
+            "menu-pause/Stages.Line",
+            "menu-pause/Stages.Label",
+            "menu-pause/Leave.Background",
+            "menu-pause/Leave.Line",
+            "menu-pause/Leave.Label"
+          ]
+        }
+      ]
+    },
     // エラー画面をまとめて表示・非表示にするグループ
     {
       "id": "menu-error",
@@ -12327,12 +13118,6 @@
             "menu-settings/Back.Background",
             "menu-settings/Back.Line",
             "menu-settings/Back.Label",
-            "menu-settings/Restart.Background",
-            "menu-settings/Restart.Line",
-            "menu-settings/Restart.Label",
-            "menu-settings/Leave.Background",
-            "menu-settings/Leave.Line",
-            "menu-settings/Leave.Label",
             "menu-settings/Delete.Background",
             "menu-settings/Delete.Line",
             "menu-settings/Delete.Label"

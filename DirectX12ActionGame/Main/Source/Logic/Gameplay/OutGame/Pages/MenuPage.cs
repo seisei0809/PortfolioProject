@@ -154,10 +154,16 @@ internal abstract class MenuPage : IDisposable {
     /// </summary>
     protected virtual void Back() => Services.Navigate(FrontEndPage.Title);
     /// <summary>
-    /// 設定から現在の画面へ戻れるよう予約する。
+    /// 設定から現在の画面へ戻れるよう予約する。プレイ中はまずゲーム中のメニューを出す。
     /// </summary>
     protected void OpenSettings() {
 
+        if (Services.CurrentPage is FrontEndPage.Battle or FrontEndPage.Tutorial) {
+
+            Services.OpenMenu(MenuItems.Gameplay);
+            return;
+
+        }
         Services.ReturnPage = Services.CurrentPage;
         Services.Navigate(FrontEndPage.Settings);
 

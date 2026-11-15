@@ -21,12 +21,12 @@
       "music": "orc_battle"
     },
     {
-      "id": "stage-2",
-      "name": "ComingSoon...",
-      "scene": "",
-      "difficulty": "C",
-      "preview": "",
-      "music": ""
+      "id": "sky-temple",
+      "name": "空中神殿",
+      "scene": "Scenes/SkyTemple.scene.json",
+      "difficulty": "A",
+      "preview": "sky-temple",
+      "music": "dragon_battle"
     },
     {
       "id": "stage-3",

@@ -34,9 +34,9 @@ public sealed class TutorialSession : Component {
         new ActionTutorialLesson("強攻撃は押して離すと発動します", "HeavyAttack", value => value.Heavy),
         new ComboTutorialLesson(),
         new ActionTutorialLesson("ジャンプで高い場所へ移動できます", "Jump", value => value.JumpCount > 0),
-        new AirTutorialLesson("空中でもう一度押すと二段ジャンプできます", "Jump"),
+        new DoubleJumpTutorialLesson(),
         new ActionTutorialLesson("回避で敵の攻撃を避けられます", "Dodge", value => value.Dodge),
-        new AirTutorialLesson("空中でも回避で移動できます", "Dodge"),
+        new AirDodgeTutorialLesson(),
         new JustDodgeTutorialLesson(),
         new LockOnTutorialLesson(),
         new SkillTutorialLesson()
@@ -81,6 +81,10 @@ public sealed class TutorialSession : Component {
     /// 説明の確認待ちを含めて、時間を止めた入力待ちかを保持する。
     /// </summary>
     private bool pausedPrompt;
+    /// <summary>
+    /// 表示中の案内が、説明を読んで決定で進む待ちかを保持する。
+    /// </summary>
+    private bool explaining;
 
     /// <summary>
     /// スキルゲージ以外を暗くするかを取得する。
@@ -121,7 +125,7 @@ public sealed class TutorialSession : Component {
     /// <summary>
     /// 説明を読み、共通の決定操作を待っているかを取得する。
     /// </summary>
-    public bool WaitingForConfirmation => pausedPrompt && PromptMap == "UI" && PromptAction == "Confirm";
+    public bool WaitingForConfirmation => pausedPrompt && explaining;
     /// <summary>
     /// 現在の更新で進める秒数を取得する。
     /// </summary>
@@ -343,6 +347,7 @@ public sealed class TutorialSession : Component {
         PromptMap = "Player";
         PromptAction = action;
         pausedPrompt = false;
+        explaining = false;
         Allow(allowed);
 
     }
@@ -355,6 +360,7 @@ public sealed class TutorialSession : Component {
 
         Guide(message, "Confirm");
         PromptMap = "UI";
+        explaining = true;
         FocusSkillGauge = focusSkill;
         PauseForInput();
 
@@ -370,6 +376,7 @@ public sealed class TutorialSession : Component {
 
         PromptAction = string.Empty;
         pausedPrompt = false;
+        explaining = false;
 
     }
     /// <summary>

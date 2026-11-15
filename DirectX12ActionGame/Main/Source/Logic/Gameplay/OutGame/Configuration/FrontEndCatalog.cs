@@ -21,9 +21,9 @@ internal sealed class StageDefinition {
     /// </summary>
     public string Difficulty { get; set; } = "C";
     /// <summary>
-    /// 出撃後の画面種別を取得する。通常戦闘またはチュートリアル。
+    /// 遊び方の種類を取得する。通常戦闘またはチュートリアル。
     /// </summary>
-    public string Kind { get; set; } = "battle";
+    public StageKind Kind { get; set; } = StageKind.Battle;
     /// <summary>
     /// 風景カット列の識別子を取得または設定する。
     /// </summary>
@@ -41,6 +41,14 @@ internal sealed class StageDefinition {
     /// Packの出撃先と有効な背景カット列が両方揃ったかを取得または設定する。
     /// </summary>
     internal bool Available { get; set; }
+    /// <summary>
+    /// 出撃後に開く画面を取得する。
+    /// </summary>
+    internal FrontEndPage PlayPage => Kind == StageKind.Tutorial ? FrontEndPage.Tutorial : FrontEndPage.Battle;
+    /// <summary>
+    /// 最短時間とノーダメージの記録を残し、結果に表示するかを取得する。
+    /// </summary>
+    internal bool KeepsRecords => Kind == StageKind.Battle;
 
 }
 
@@ -90,7 +98,7 @@ internal sealed class FrontEndCatalog {
         SettingsValidation.Number(panel.RevealRise, "elementPanel.revealRise");
         SettingsValidation.Number(panel.UnselectedAlpha, "elementPanel.unselectedAlpha", maximum: 1);
         SettingsValidation.Number(panel.UnderlineAlpha, "elementPanel.underlineAlpha", maximum: 1);
-        if (result.Stages.Select(stage => stage.Id).Distinct(StringComparer.Ordinal).Count() != result.Stages.Count || result.Stages.Any(stage => string.IsNullOrWhiteSpace(stage.Id) || string.IsNullOrWhiteSpace(stage.Name) || stage.Kind is not ("battle" or "tutorial") || stage.Difficulty is not ("C" or "B" or "A" or "S"))) {
+        if (result.Stages.Select(stage => stage.Id).Distinct(StringComparer.Ordinal).Count() != result.Stages.Count || result.Stages.Any(stage => string.IsNullOrWhiteSpace(stage.Id) || string.IsNullOrWhiteSpace(stage.Name) || !Enum.IsDefined(stage.Kind) || stage.Difficulty is not ("C" or "B" or "A" or "S"))) {
 
             throw new InvalidDataException("ステージ一覧に不正または重複した項目があります。");
 

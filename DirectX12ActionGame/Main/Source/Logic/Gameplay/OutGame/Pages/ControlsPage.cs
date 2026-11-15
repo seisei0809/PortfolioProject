@@ -37,18 +37,32 @@ internal sealed class ControlsPage : MenuPage {
     /// 切断中の候補の名前と刻印を保持する。
     /// </summary>
     private GamepadDeviceInfo? draftInfo;
+    /// <summary>
+    /// メニューから開いたかを保持する。trueなら開いた画面のSceneと曲を保ち、閉じるとメニューへ戻る。
+    /// </summary>
+    private readonly bool fromPause;
 
     /// <summary>
-    /// この画面で開始するBGMを取得する。
+    /// この画面で開始するBGMを取得する。ゲーム中は戦闘の曲を続ける。
     /// </summary>
-    internal override string? Music => "menu";
+    internal override string? Music => fromPause ? null : "menu";
+    /// <summary>
+    /// 背景Sceneを取得する。ゲーム中はプレイ中のSceneを止めたまま保つ。
+    /// </summary>
+    internal override string? ContentScene => fromPause ? null : base.ContentScene;
+    /// <summary>
+    /// ゲーム中はプレイ中の画面へ重ねるので、黒からのフェードを使わない。
+    /// </summary>
+    internal override bool FadeIn => !fromPause;
 
     /// <summary>
     /// 操作方法の共有情報を受け取る。
     /// </summary>
     /// <param name="services">選択機器と設定の接続先</param>
-    internal ControlsPage(FrontEndServices services) : base(services, "controls") {
+    /// <param name="fromPause">メニューから開いたか</param>
+    internal ControlsPage(FrontEndServices services, bool fromPause = false) : base(services, "controls") {
 
+        this.fromPause = fromPause;
         draftIdentity = services.Context.Input.SelectedDeviceIdentity;
         draftInfo = services.Context.Input.SelectedGamepad;
 
@@ -58,6 +72,14 @@ internal sealed class ControlsPage : MenuPage {
     /// </summary>
     internal override void Enter() {
 
+        // プレイ中のメニューから開いた時はSceneとNativeの両方を止め、戦闘の表示を隠してから操作方法を出す。
+        if (fromPause && Services.MenuPausesGameplay) {
+
+            PauseContent();
+            Services.Context.SimulationPause.Set(this, true);
+            Services.SetBattleHud(false);
+
+        }
         Canvas.Rectangle("Shade");
         Canvas.Rectangle("Background");
         Canvas.Text("Heading");
@@ -83,6 +105,12 @@ internal sealed class ControlsPage : MenuPage {
     /// <param name="deltaSeconds">実時間</param>
     internal override void Update(MenuInputFrame input, float deltaSeconds) {
 
+        if (fromPause && input.Settings) {
+
+            Back();
+            return;
+
+        }
         Refresh();
         base.Update(input, deltaSeconds);
 
@@ -144,7 +172,7 @@ internal sealed class ControlsPage : MenuPage {
 
     }
     /// <summary>
-    /// 候補を保存できた時だけ使用機器を変更し、タイトルへ戻る。
+    /// 候補を保存できた時だけ使用機器を変更し、開いた元（タイトルかメニュー）へ戻る。
     /// </summary>
     private void Save() {
 
@@ -156,8 +184,12 @@ internal sealed class ControlsPage : MenuPage {
         }
         Services.Context.Input.SelectDevice(draftIdentity);
         Services.Settings = candidate;
-        Services.Navigate(FrontEndPage.Title);
+        Back();
 
     }
+    /// <summary>
+    /// 開いた元へ戻る。メニューから開いた時はメニューへ、それ以外はタイトルへ戻る。
+    /// </summary>
+    protected override void Back() => Services.Navigate(fromPause ? FrontEndPage.Pause : FrontEndPage.Title);
 
 }

@@ -11,6 +11,22 @@
           "objects": [
             "forest-stage",
             "forest-ground"
+          ],
+          "light": "preview-sun",
+          "lightRotation": [
+            49.39,
+            -90.17,
+            0
+          ],
+          "lightColor": [
+            1,
+            1,
+            1
+          ],
+          "lightAmbient": [
+            1,
+            1,
+            1
           ]
         }
       ]
@@ -29,12 +45,62 @@
             "preview-training-wall-east",
             "preview-training-wall-west",
             "preview-tutorial-sky"
+          ],
+          "light": "preview-sun",
+          "lightRotation": [
+            49.39,
+            -90.17,
+            0
+          ],
+          "lightColor": [
+            1,
+            1,
+            1
+          ],
+          "lightAmbient": [
+            1,
+            1,
+            1
+          ]
+        }
+      ]
+    },
+    // 空中神殿の背景を表示・非表示に切り替えるグループ
+    {
+      "name": "SkyTemplePreviewVariant",
+      "components": [
+        {
+          "type": "PreviewVariant",
+          "id": "sky-temple",
+          "objects": [
+            "preview-sky-temple-sky",
+            "preview-sky-temple-center",
+            "preview-sky-temple-ring-inner",
+            "preview-sky-temple-ring-middle",
+            "preview-sky-temple-ring-outer"
+          ],
+          "light": "preview-sun",
+          "lightRotation": [
+            10.37,
+            -90.24,
+            0
+          ],
+          "lightColor": [
+            1,
+            0.8,
+            0.26
+          ],
+          "lightAmbient": [
+            1,
+            0.8,
+            0.6
           ]
         }
       ]
     },
     // 太陽に相当する平行光
     {
+      "id": "preview-sun",
       "name": "DirectionalLight",
       "transform": {
         "position": [
@@ -355,6 +421,145 @@
         {
           "type": "SceneEnvironment",
           "settings": "Environments/Tutorial.environment.json"
+        }
+      ]
+    },
+    // ステージ選択に映す空中神殿の空
+    {
+      "id": "preview-sky-temple-sky",
+      "name": "SkyTemplePreviewSky",
+      "components": [
+        {
+          "type": "SceneEnvironment",
+          "settings": "Environments/SkyTemple.environment.json"
+        }
+      ]
+    },
+    // ステージ選択に映す空中神殿の中央の床
+    {
+      "id": "preview-sky-temple-center",
+      "name": "preview-sky-temple-center",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "components": [
+        {
+          "type": "StaticModelRenderer",
+          "model": "Models/SkyTemple/SkyTempleCenter.json",
+          "staticTransform": true
+        }
+      ]
+    },
+    // ステージ選択に映す空中神殿の内側の回廊（戦闘と同じ速さで回す）
+    {
+      "id": "preview-sky-temple-ring-inner",
+      "name": "preview-sky-temple-ring-inner",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "components": [
+        {
+          "type": "StaticModelRenderer",
+          "model": "Models/SkyTemple/SkyTempleRingInner.json",
+          "staticTransform": false
+        },
+        {
+          "type": "RotatingPlatform",
+          "degreesPerSecond": 2
+        }
+      ]
+    },
+    // ステージ選択に映す空中神殿の中間の回廊（戦闘と同じ速さで回す）
+    {
+      "id": "preview-sky-temple-ring-middle",
+      "name": "preview-sky-temple-ring-middle",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "components": [
+        {
+          "type": "StaticModelRenderer",
+          "model": "Models/SkyTemple/SkyTempleRingMiddle.json",
+          "staticTransform": false
+        },
+        {
+          "type": "RotatingPlatform",
+          "degreesPerSecond": -3
+        }
+      ]
+    },
+    // ステージ選択に映す空中神殿の外側の回廊（戦闘と同じ速さで回す）
+    {
+      "id": "preview-sky-temple-ring-outer",
+      "name": "preview-sky-temple-ring-outer",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "components": [
+        {
+          "type": "StaticModelRenderer",
+          "model": "Models/SkyTemple/SkyTempleRingOuter.json",
+          "staticTransform": false
+        },
+        {
+          "type": "RotatingPlatform",
+          "degreesPerSecond": 4
         }
       ]
     }

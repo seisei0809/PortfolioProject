@@ -22,7 +22,12 @@ internal enum FrontEndPage {
     Death,
     Result,
     Settings,
+    Pause,
+    PauseControls,
     LeaveBattle,
+    LeaveBattleToStages,
+    LeaveBattleToElements,
+    ConfirmRestart,
     DeleteData,
     Quit,
     Error
@@ -92,6 +97,22 @@ internal sealed class FrontEndServices {
     /// </summary>
     internal FrontEndPage ReturnPage { get; set; } = FrontEndPage.Title;
     /// <summary>
+    /// メニューを閉じた時に戻す、メニューを開いた画面を取得する。
+    /// </summary>
+    internal FrontEndPage MenuReturnPage { get; private set; } = FrontEndPage.Battle;
+    /// <summary>
+    /// 開いているメニューに並べる項目を取得する。
+    /// </summary>
+    internal MenuItems MenuItems { get; private set; } = MenuItems.Gameplay;
+    /// <summary>
+    /// メニューを開いた画面がプレイ中で、開いている間はプレイを止めるかを取得する。
+    /// </summary>
+    internal bool MenuPausesGameplay => MenuReturnPage is FrontEndPage.Battle or FrontEndPage.Tutorial or FrontEndPage.Outcome;
+    /// <summary>
+    /// 設定を開いた元の画面を取得する。メニューから開いた時は、メニューを開いた画面を返す。
+    /// </summary>
+    internal FrontEndPage SettingsOrigin => ReturnPage == FrontEndPage.Pause ? MenuReturnPage : ReturnPage;
+    /// <summary>
     /// リザルトへ渡す戦闘の計測値を取得または設定する。
     /// </summary>
     internal BattleSummary? Summary { get; set; }
@@ -150,6 +171,17 @@ internal sealed class FrontEndServices {
     /// <param name="page">遷移先の画面</param>
     internal void Navigate(FrontEndPage page) => requested = page;
     /// <summary>
+    /// 今の画面の上へ、指定した項目だけを並べたメニューを開く予約をする。閉じると今の画面へ戻る。
+    /// </summary>
+    /// <param name="items">並べる項目の組み合わせ</param>
+    internal void OpenMenu(MenuItems items) {
+
+        MenuReturnPage = CurrentPage;
+        MenuItems = items;
+        Navigate(FrontEndPage.Pause);
+
+    }
+    /// <summary>
     /// 予約を一度だけ取り出す。
     /// </summary>
     /// <returns>遷移先、未予約ならnull</returns>
@@ -167,7 +199,7 @@ internal sealed class FrontEndServices {
 
         Summary = null;
         Router.Begin(Stage.Scene);
-        Navigate(Stage.Kind == "tutorial" ? FrontEndPage.Tutorial : FrontEndPage.Battle);
+        Navigate(Stage.PlayPage);
 
     }
     /// <summary>

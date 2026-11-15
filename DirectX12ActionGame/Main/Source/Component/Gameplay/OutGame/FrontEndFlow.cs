@@ -124,7 +124,12 @@ public sealed class FrontEndFlow : Component {
             [FrontEndPage.Outcome] = () => new OutcomePage(services),
             [FrontEndPage.Result] = () => new ResultPage(services),
             [FrontEndPage.Settings] = () => new SettingsPage(services),
-            [FrontEndPage.LeaveBattle] = () => new LeaveBattlePage(services),
+            [FrontEndPage.Pause] = () => new PausePage(services),
+            [FrontEndPage.PauseControls] = () => new ControlsPage(services, fromPause: true),
+            [FrontEndPage.LeaveBattle] = () => new LeaveBattlePage(services, "タイトルへ戻りますか？", "タイトルへ", () => services.Navigate(FrontEndPage.Title)),
+            [FrontEndPage.LeaveBattleToStages] = () => new LeaveBattlePage(services, "ステージ選択へ戻りますか？", "ステージ選択へ", () => services.Navigate(FrontEndPage.Stages)),
+            [FrontEndPage.LeaveBattleToElements] = () => new LeaveBattlePage(services, "属性選択へ戻りますか？", "属性選択へ", () => services.Navigate(FrontEndPage.Elements)),
+            [FrontEndPage.ConfirmRestart] = () => new LeaveBattlePage(services, "再挑戦しますか？", "再挑戦", services.RestartStage),
             [FrontEndPage.DeleteData] = () => new DeleteDataPage(services),
             [FrontEndPage.Quit] = () => new QuitPage(services),
             [FrontEndPage.Error] = () => new ErrorPage(services)
@@ -230,10 +235,12 @@ public sealed class FrontEndFlow : Component {
         bool cinematic = page?.IsCinematic == true;
         bool gameplay = !cinematic && (services.CurrentPage is FrontEndPage.Battle or FrontEndPage.Tutorial) && inputGuard <= 0.0f && !captureFrame;
         SetGameplayInput(gameplay);
-        if (frame.Settings && !cinematic && services.CurrentPage is not (FrontEndPage.Loading or FrontEndPage.Settings or FrontEndPage.LeaveBattle or FrontEndPage.TutorialFinish or FrontEndPage.DeleteData or FrontEndPage.Error or FrontEndPage.Death or FrontEndPage.Result)) {
+        if (frame.Settings && !cinematic && services.CurrentPage is not (FrontEndPage.Loading or FrontEndPage.Settings or FrontEndPage.Pause or FrontEndPage.PauseControls
+                or FrontEndPage.LeaveBattle or FrontEndPage.LeaveBattleToStages or FrontEndPage.LeaveBattleToElements or FrontEndPage.ConfirmRestart
+                or FrontEndPage.TutorialFinish or FrontEndPage.DeleteData or FrontEndPage.Error or FrontEndPage.Death or FrontEndPage.Result)) {
 
-            services.ReturnPage = services.CurrentPage;
-            services.Navigate(FrontEndPage.Settings);
+            // どの画面でもメニューを出す。プレイ中は全項目、それ以外は戻る・設定・操作方法だけ。
+            services.OpenMenu(services.CurrentPage is FrontEndPage.Battle or FrontEndPage.Tutorial ? MenuItems.Gameplay : MenuItems.Basic);
 
         }
         else {
@@ -305,7 +312,8 @@ public sealed class FrontEndFlow : Component {
         this.page = page;
         services.CurrentPage = id;
         Context.SimulationPause.Set(this,
-            id is FrontEndPage.Loading or FrontEndPage.LeaveBattle or FrontEndPage.TutorialFinish or FrontEndPage.DeleteData or FrontEndPage.Result);
+            id is FrontEndPage.Loading or FrontEndPage.LeaveBattle or FrontEndPage.LeaveBattleToStages or FrontEndPage.LeaveBattleToElements or FrontEndPage.ConfirmRestart
+                or FrontEndPage.TutorialFinish or FrontEndPage.DeleteData or FrontEndPage.Result);
         inputGuard = 0.15f;
         SetGameplayInput(false);
         fadeAmount = page.FadeIn ? 1.0f : 0.0f;

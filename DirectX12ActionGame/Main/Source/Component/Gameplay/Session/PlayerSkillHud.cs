@@ -56,7 +56,7 @@ public sealed class PlayerSkillHud : Component {
     /// </summary>
     private const float ReadyEchoSeconds = 0.5f;
     /// <summary>
-    /// 残像の最大拡大率を保持する。68pxの枠なら最大680pxとなる（ユーザー決定）。
+    /// スキル準備完了の波紋を、元の枠に対して何倍まで広げるかを表す。
     /// </summary>
     private const float ReadyEchoScale = 10.0f;
     /// <summary>

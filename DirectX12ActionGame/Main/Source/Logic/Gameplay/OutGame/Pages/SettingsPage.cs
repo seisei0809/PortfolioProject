@@ -29,11 +29,15 @@ internal sealed class SettingsPage : MenuPage {
     /// 背景Sceneを維持する。
     /// </summary>
     internal override string? ContentScene => null;
+    /// <summary>
+    /// プレイ中の画面へ重ねる時は、黒からのフェードを使わない。
+    /// </summary>
+    internal override bool FadeIn => !FromGameplay;
 
     /// <summary>
     /// 設定を開いた元の画面がゲームプレイ側かを取得する。
     /// </summary>
-    private bool FromGameplay => Services.ReturnPage is FrontEndPage.Battle or FrontEndPage.Tutorial or FrontEndPage.Outcome or FrontEndPage.Result;
+    private bool FromGameplay => Services.SettingsOrigin is FrontEndPage.Battle or FrontEndPage.Tutorial or FrontEndPage.Outcome or FrontEndPage.Result;
 
     /// <summary>
     /// 変更可能な設定項目を組み立てる。
@@ -45,7 +49,7 @@ internal sealed class SettingsPage : MenuPage {
 
     }
     /// <summary>
-    /// 設定項目と戻るを作り、開いた場所に応じて削除または再挑戦を追加する。
+    /// 設定項目と戻るを作る。タイトルから開いた時だけデータ削除を足す。戦闘を離れる操作はゲーム中のメニューに置く。
     /// </summary>
     internal override void Enter() {
 
@@ -59,7 +63,7 @@ internal sealed class SettingsPage : MenuPage {
         Services.SetBattleHud(false);
         Services.Context.Input.SetGamepadRumble(0, 0, 0.1f);
         Canvas.Rectangle("Shade");
-        Canvas.Rectangle("Background").Color = new Vector4(0, 0, 0, Services.ReturnPage == FrontEndPage.Result ? 1 : 0.5f);
+        Canvas.Rectangle("Background").Color = new Vector4(0, 0, 0, Services.SettingsOrigin == FrontEndPage.Result ? 1 : 0.5f);
         Canvas.Text("Heading");
         foreach (SettingsItem item in items) {
 
@@ -68,13 +72,7 @@ internal sealed class SettingsPage : MenuPage {
 
         }
         AddButton("Back", Back);
-        if (FromGameplay) {
-
-            AddButton("Restart", Services.RestartStage);
-            AddButton("Leave", () => Services.Navigate(FrontEndPage.LeaveBattle));
-
-        }
-        else if (Services.ReturnPage == FrontEndPage.Title) {
+        if (Services.SettingsOrigin == FrontEndPage.Title) {
 
             AddButton("Delete", () => Services.Navigate(FrontEndPage.DeleteData));
 
@@ -161,7 +159,7 @@ internal sealed class SettingsPage : MenuPage {
             }
             catch (Exception restoreException) {
 
-                Console.Error.WriteLine("設定の復元に失敗しました: " + restoreException);
+                throw new AggregateException("設定を適用できず、変更前の状態にも戻せませんでした。", exception, restoreException);
 
             }
             Services.Context.Notifications.Show("保存に失敗しました");

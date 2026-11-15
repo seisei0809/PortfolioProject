@@ -11,7 +11,7 @@ namespace Seisei3DActionGame.Application;
 /// <param name="Confirm">決定が押されたか</param>
 /// <param name="Cancel">戻る操作が押されたか</param>
 /// <param name="Settings">設定の開閉が押されたか</param>
-/// <param name="FinishTutorial">練習終了の確認を開く操作</param>
+/// <param name="FinishTutorial">練習終了の確認を開く操作（キーボードのキー、またはゲームパッドの左右のトリガーの同時押し）</param>
 internal readonly record struct MenuInputFrame(int Horizontal, int Vertical, bool Confirm, bool Cancel, bool Settings,
     bool FinishTutorial = false);
 
@@ -32,6 +32,14 @@ internal sealed class MenuInput {
     /// 次の長押し移動までの秒数を保持する。
     /// </summary>
     private float repeat;
+    /// <summary>
+    /// 前のFrameで左右のトリガーを両方押し込んでいたかを保持する。押し込んだ最初のFrameだけを操作として扱う。
+    /// </summary>
+    private bool triggersHeld;
+    /// <summary>
+    /// トリガーを押し込んだとみなす値（0から1）。
+    /// </summary>
+    private const float TriggerPressThreshold = 0.5f;
 
     /// <summary>
     /// UI操作のMapを解決する。
@@ -61,10 +69,15 @@ internal sealed class MenuInput {
 
         }
         held = direction;
+        // スティックの押し込みは移動中に誤って押しやすいため、練習の終了は左右のトリガーを両方押し込んだ瞬間にする。
+        bool triggers = map.GetAction("FinishTutorialLeft").ReadFloat() >= TriggerPressThreshold
+            && map.GetAction("FinishTutorialRight").ReadFloat() >= TriggerPressThreshold;
+        bool triggersPressed = triggers && !triggersHeld;
+        triggersHeld = triggers;
         return new(move ? (int)direction.X : 0, move ? (int)direction.Y : 0,
             map.GetAction("Confirm").WasPressedThisFrame(includeMouse), map.GetAction("Cancel").WasPressedThisFrame(),
             map.GetAction("Settings").WasPressedThisFrame(),
-            map.GetAction("FinishTutorial").WasPressedThisFrame());
+            map.GetAction("FinishTutorial").WasPressedThisFrame() || triggersPressed);
 
     }
 

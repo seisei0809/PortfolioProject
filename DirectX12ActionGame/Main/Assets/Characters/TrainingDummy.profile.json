@@ -1,24 +1,7 @@
 {
-  "team": 1,
-  "maximumHealth": 3000,
-  "gravity": 20,
-  "footOffset": 1.5,
-  "aimHeight": 1.5,
-  "bodyRadius": 0.5,
-  "hurtboxHeight": 1.5,
-  "timeGroup": "enemy",
-  "kinematic": true,
-  "combatColliders": {
-    "trigger": {
-      "collisionLayer": 8,
-      "collisionMask": 2,
-      "debugDraw": false
-    },
-    "pools": [
-      {
-        "shape": "Cylinder",
-        "capacity": 1
-      }
-    ]
+  "displayName": "練習相手",
+  "stateName": "Training",
+  "character": {
+    "$ref": "Characters/TrainingDummy/Character.json"
   }
 }
