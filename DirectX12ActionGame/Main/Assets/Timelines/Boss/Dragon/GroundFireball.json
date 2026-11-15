@@ -1,0 +1,78 @@
+{
+  "name": "DragonGroundFireball",
+  "animation": "GroundFireball",
+  "thenAnimation": "GroundIdle",
+  "thenAnimationTime": 1.6,
+  "duration": 1.67,
+  "windows": [
+    {
+      "type": "telegraph",
+      "start": 0,
+      "end": 0.83
+    }
+  ],
+  "events": [
+    {
+      "type": "effekseer",
+      "time": 0.05,
+      "effect": "Effekseer/Boss/Dragon/dragon_mouth_charge.efkefc",
+      "offset": [
+        0,
+        0,
+        0.6
+      ],
+      "scale": 1.3,
+      "lifetime": 0.78,
+      "bone": "jawbone.x",
+      "attach": true
+    },
+    {
+      "type": "sound",
+      "time": 0.05,
+      "cue": "dragon_fire_charge",
+      "duration": 0.78
+    },
+    {
+      "type": "projectile",
+      "time": 0.83,
+      "effect": "Effekseer/Boss/Dragon/dragon_fireball.efkefc",
+      "effectScale": 1.4,
+      "bone": "jawbone.x",
+      "offset": [
+        0,
+        0,
+        1.2
+      ],
+      "count": 1,
+      "interval": 0,
+      "sweepDegrees": 0,
+      "aim": "target",
+      "leadSeconds": 0.2,
+      "speed": 14,
+      "gravity": 6,
+      "lifetime": 6,
+      "radius": 0.9,
+      "terrain": true,
+      "splashRadius": 2.6,
+      "splashHeight": 3.0,
+      "damageKey": "fireball",
+      "knockback": 2.5,
+      "hitStop": 0.08,
+      "impactEffect": "Effekseer/Boss/Dragon/dragon_fire_impact.efkefc",
+      "impactScale": 1.0,
+      "impactSound": "dragon_fireball_hit",
+      "launchEffect": "Effekseer/Boss/Dragon/dragon_mouth_flare.efkefc",
+      "launchSound": "dragon_fireball_shot",
+      "impactEvents": [
+        {
+          "type": "camera",
+          "time": 0,
+          "duration": 0.25,
+          "shake": 0.12
+        }
+      ],
+      "shadowRadius": 1.6,
+      "shadowMaterial": "Materials/Decals/ProjectileShadow.material.json"
+    }
+  ]
+}

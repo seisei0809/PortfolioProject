@@ -1,0 +1,45 @@
+{
+  "name": "dragon_gather_fairy_flash",
+  "loop": true,
+  "emitter": {
+    "count": 128,
+    "phaseSpread": true
+  },
+  "render": {
+    "blend": "alpha",
+    "trailBlend": "additive",
+    "color": [
+      1,
+      1,
+      0,
+      1
+    ],
+    "texture": "Textures/fairy.png",
+    "headSize": 0.045,
+    "headBrightness": 1.8,
+    "trailEnabled": false,
+    "trailSampleCount": 8,
+    "trailSize": 0.018,
+    "trailBrightness": 1.8
+  },
+  "states": [
+    {
+      "name": "seed",
+      "motion": "stationary",
+      "duration": 0.45,
+      "next": "packed",
+      "spread": 0.15,
+      "noiseStrength": 0.05
+    },
+    {
+      "name": "packed",
+      "motion": "sphere",
+      "loop": true,
+      "radius": 0.55,
+      "angularSpeed": 3.5,
+      "spread": 0.8,
+      "noiseStrength": 0.08,
+      "noiseSpeed": 2.0
+    }
+  ]
+}

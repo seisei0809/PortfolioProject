@@ -13,6 +13,13 @@
     "music": true,
     "gain": 1.0
   },
+  "dragon_battle": {
+    "path": "Audio/BGM/dragon_battle.mp3",
+    "voices": 1,
+    "loop": true,
+    "music": true,
+    "gain": 1.0
+  },
   "player_down": {
     "path": "Audio/BGM/player_down.mp3",
     "voices": 1,
@@ -337,14 +344,6 @@
     "gain": 1.0,
     "spatial": false
   },
-  "qte_success": {
-    "path": "Audio/SE/UI/ui_confirm.mp3",
-    "voices": 2
-  },
-  "qte_fail": {
-    "path": "Audio/SE/UI/ui_cancel.mp3",
-    "voices": 2
-  },
   "skill_ready": {
     "path": "Audio/SE/Character/Player/Skill/skill_ready.mp3",
     "voices": 4,
@@ -376,5 +375,157 @@
     "gain": 1.0,
     "spatial": true,
     "referenceDistance": 60.0
+  },
+  "dragon_bite": {
+    "path": "Audio/SE/Character/Boss/Dragon/dragon_bite.mp3",
+    "voices": 4,
+    "loop": false,
+    "music": false,
+    "spatial": true,
+    "gain": 1.0,
+    "minimumInterval": 0.05,
+    "referenceDistance": 60
+  },
+  "dragon_breath_loop": {
+    "path": "Audio/SE/Character/Boss/Dragon/dragon_breath_loop.mp3",
+    "voices": 2,
+    "loop": true,
+    "music": false,
+    "spatial": true,
+    "gain": 1.0,
+    "minimumInterval": 0.05,
+    "referenceDistance": 60
+  },
+  "dragon_fireball_hit": {
+    "path": "Audio/SE/Character/Boss/Dragon/dragon_fireball_hit.mp3",
+    "voices": 4,
+    "loop": false,
+    "music": false,
+    "spatial": true,
+    "gain": 1.0,
+    "minimumInterval": 0.1,
+    "referenceDistance": 60
+  },
+  "dragon_fireball_shot": {
+    "path": "Audio/SE/Character/Boss/Dragon/dragon_fireball_shot.mp3",
+    "voices": 4,
+    "loop": false,
+    "music": false,
+    "spatial": true,
+    "gain": 1.0,
+    "minimumInterval": 0.1,
+    "referenceDistance": 60
+  },
+  "dragon_big_charge": {
+    "path": "Audio/SE/Character/Boss/Dragon/dragon_fire_charge.mp3",
+    "voices": 2,
+    "loop": false,
+    "music": false,
+    "spatial": true,
+    "gain": 1.3,
+    "minimumInterval": 0.05,
+    "referenceDistance": 150,
+    "maximumDistance": 200
+  },
+  "dragon_roar_far": {
+    "path": "Audio/SE/Character/Boss/Dragon/dragon_roar.mp3",
+    "voices": 2,
+    "loop": false,
+    "music": false,
+    "spatial": true,
+    "gain": 1.0,
+    "minimumInterval": 0.05,
+    "referenceDistance": 150,
+    "maximumDistance": 200
+  },
+  "dragon_fire_charge": {
+    "path": "Audio/SE/Character/Boss/Dragon/dragon_fire_charge.mp3",
+    "voices": 4,
+    "loop": false,
+    "music": false,
+    "spatial": true,
+    "gain": 1.0,
+    "minimumInterval": 0.05,
+    "referenceDistance": 60
+  },
+  "dragon_ground_hit": {
+    "path": "Audio/SE/Character/Boss/Dragon/dragon_ground_hit.mp3",
+    "voices": 4,
+    "loop": false,
+    "music": false,
+    "spatial": true,
+    "gain": 1.0,
+    "minimumInterval": 0.05,
+    "referenceDistance": 60
+  },
+  "dragon_lava_loop": {
+    "path": "Audio/SE/Character/Boss/Dragon/dragon_lava_loop.mp3",
+    "voices": 2,
+    "loop": true,
+    "music": false,
+    "spatial": true,
+    "gain": 1.0,
+    "minimumInterval": 0.05,
+    "referenceDistance": 60
+  },
+  "dragon_meteor_fall": {
+    "path": "Audio/SE/Character/Boss/Dragon/dragon_meteor_fall.mp3",
+    "voices": 2,
+    "loop": false,
+    "music": false,
+    "spatial": true,
+    "gain": 1.0,
+    "minimumInterval": 0.05,
+    "referenceDistance": 60
+  },
+  "dragon_meteor_hit": {
+    "path": "Audio/SE/Character/Boss/Dragon/dragon_meteor_hit.mp3",
+    "voices": 4,
+    "loop": false,
+    "music": false,
+    "spatial": true,
+    "gain": 1.0,
+    "minimumInterval": 0.05,
+    "referenceDistance": 60
+  },
+  "dragon_roar": {
+    "path": "Audio/SE/Character/Boss/Dragon/dragon_roar.mp3",
+    "voices": 4,
+    "loop": false,
+    "music": false,
+    "spatial": true,
+    "gain": 1.0,
+    "minimumInterval": 0.05,
+    "referenceDistance": 60
+  },
+  "dragon_step": {
+    "path": "Audio/SE/Character/Boss/Dragon/dragon_step.mp3",
+    "voices": 4,
+    "loop": false,
+    "music": false,
+    "spatial": true,
+    "gain": 1.0,
+    "minimumInterval": 0.1,
+    "referenceDistance": 60
+  },
+  "dragon_tail_swing": {
+    "path": "Audio/SE/Character/Boss/Dragon/dragon_tail_swing.mp3",
+    "voices": 4,
+    "loop": false,
+    "music": false,
+    "spatial": true,
+    "gain": 1.5,
+    "minimumInterval": 0.05,
+    "referenceDistance": 60
+  },
+  "dragon_wing": {
+    "path": "Audio/SE/Character/Boss/Dragon/dragon_wing.mp3",
+    "voices": 4,
+    "loop": false,
+    "music": false,
+    "spatial": true,
+    "gain": 1.0,
+    "minimumInterval": 0.1,
+    "referenceDistance": 60
   }
 }

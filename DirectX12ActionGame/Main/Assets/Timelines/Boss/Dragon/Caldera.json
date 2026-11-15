@@ -1,0 +1,13 @@
+{
+  "name": "DragonCaldera",
+  "animation": "BreathCharge",
+  "duration": 9.3,
+  "windows": [
+    {
+      "type": "telegraph",
+      "start": 0,
+      "end": 6.43
+    }
+  ],
+  "events": []
+}

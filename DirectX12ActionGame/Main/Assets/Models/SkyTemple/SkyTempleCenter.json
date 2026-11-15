@@ -1,0 +1,51 @@
+{
+  "path": "Models/SkyTemple/sky_temple_center.fbx",
+  "sourceUnitScale": 0.01,
+  "preserveOrigin": true,
+  "materials": {
+    "SkyTempleBronze": {
+      "diffuseColor": [
+        0.48,
+        0.36,
+        0.17,
+        1
+      ]
+    },
+    "SkyTempleMarble": {
+      "diffuseColor": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "textures": {
+        "base": "Textures/sky_temple_marble.png",
+        "normal": "Textures/sky_temple_marble_normal.png"
+      }
+    },
+    "SkyTempleRock": {
+      "diffuseColor": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "textures": {
+        "base": "Textures/sky_temple_rock.png",
+        "normal": "Textures/sky_temple_rock_normal.png"
+      }
+    },
+    "SkyTempleStone": {
+      "diffuseColor": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "textures": {
+        "base": "Textures/sky_temple_stone.png",
+        "normal": "Textures/sky_temple_stone_normal.png"
+      }
+    }
+  }
+}

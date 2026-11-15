@@ -1,0 +1,39 @@
+{
+  "displayName": "ソルイグニス",
+  "character": {
+    "$ref": "Characters/Dragon/Character.json"
+  },
+  "model": {
+    "$ref": "Characters/Dragon/Model.json"
+  },
+  "movement": {
+    "$ref": "Characters/Dragon/Movement.json"
+  },
+  "selection": {
+    "$ref": "Characters/Dragon/Selection.json"
+  },
+  "phases": {
+    "$ref": "Characters/Dragon/Phases.json"
+  },
+  "attacks": {
+    "$ref": "Characters/Dragon/Attacks.json"
+  },
+  "defense": {
+    "$ref": "Characters/Dragon/Defense.json"
+  },
+  "pressure": {
+    "$ref": "Characters/Dragon/Pressure.json"
+  },
+  "damage": {
+    "$ref": "Characters/Dragon/Damage.json"
+  },
+  "timelines": {
+    "$ref": "Characters/Dragon/Timelines.json"
+  },
+  "areas": {
+    "$ref": "Characters/Dragon/Areas.json"
+  },
+  "impact": {
+    "$ref": "Characters/Dragon/Impact.json"
+  }
+}

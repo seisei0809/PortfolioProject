@@ -1,0 +1,56 @@
+{
+  "name": "DragonGroundRoar",
+  "animation": "GroundRoar",
+  "thenAnimation": "GroundIdle",
+  "thenAnimationTime": 1.75,
+  "duration": 1.8,
+  "windows": [
+    {
+      "type": "telegraph",
+      "start": 0,
+      "end": 0.53
+    }
+  ],
+  "events": [
+    {
+      "type": "sound",
+      "time": 0.45,
+      "cue": "dragon_roar"
+    },
+    {
+      "type": "effekseer",
+      "time": 0.53,
+      "effect": "Effekseer/Boss/Dragon/dragon_roar_wave.efkefc",
+      "offset": [
+        0,
+        0,
+        1.0
+      ],
+      "scale": 1.2,
+      "bone": "head.x"
+    },
+    {
+      "type": "strike",
+      "time": 0.53,
+      "shape": "circle",
+      "offset": [
+        0,
+        -2.36,
+        0
+      ],
+      "duration": 0.2,
+      "radius": 8.0,
+      "damageKey": "roar",
+      "knockback": 4.5,
+      "hitStop": 0.0,
+      "maxHeight": 4.0,
+      "showAreaByDefault": false
+    },
+    {
+      "type": "camera",
+      "time": 0.53,
+      "duration": 0.9,
+      "shake": 0.3
+    }
+  ]
+}

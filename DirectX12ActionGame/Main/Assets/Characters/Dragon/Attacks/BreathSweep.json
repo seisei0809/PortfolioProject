@@ -1,0 +1,9 @@
+{
+  "id": "breathSweep",
+  "type": "timeline",
+  "timeline": "Timelines/Boss/Dragon/AirBreathSweep.json",
+  "startRange": 50,
+  "maxStartAngle": 60,
+  "recoveryScale": 1,
+  "stance": "air"
+}

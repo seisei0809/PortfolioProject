@@ -1,0 +1,19 @@
+{
+  "shader": {
+    "builtin": "Decal"
+  },
+  "textures": {
+    "base": "Textures/Decals/warp_circle_inner.png"
+  },
+  "parameters": {
+    "DiffuseColor": [
+      2,
+      0,
+      2,
+      1
+    ]
+  },
+  "renderSettings": {
+    "blendMode": "Additive"
+  }
+}

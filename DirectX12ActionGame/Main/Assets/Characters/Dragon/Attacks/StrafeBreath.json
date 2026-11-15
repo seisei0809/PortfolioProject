@@ -1,0 +1,11 @@
+{
+  "id": "strafeBreath",
+  "type": "dragonStrafeBreath",
+  "timeline": "Timelines/Boss/Dragon/StrafeBreath.json",
+  "startRange": 80,
+  "maxStartAngle": 180,
+  "recoveryScale": 1,
+  "movesBoss": true,
+  "stance": "air",
+  "settings": "Characters/Dragon/Attacks/StrafeBreathMotion.json"
+}

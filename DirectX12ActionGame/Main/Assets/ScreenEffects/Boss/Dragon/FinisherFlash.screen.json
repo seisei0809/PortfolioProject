@@ -1,0 +1,24 @@
+{
+  "material": "Materials/Boss/Dragon/FinisherFlash.material.json",
+  "duration": 0.55,
+  "tracks": {
+    "CustomFloat0": [
+      [
+        0,
+        0
+      ],
+      [
+        0.02,
+        0.7
+      ],
+      [
+        0.12,
+        0.08
+      ],
+      [
+        0.55,
+        0
+      ]
+    ]
+  }
+}

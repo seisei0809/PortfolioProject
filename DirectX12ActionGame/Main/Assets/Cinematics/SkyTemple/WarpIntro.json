@@ -1,0 +1,64 @@
+{
+  "circleSeconds": 0.6,
+  "formDelay": 0.9,
+  "formSeconds": 1.8,
+  "settleSeconds": 0.3,
+  "outerCircleRadius": 2.4,
+  "innerCircleRadius": 1.5,
+  "circleRotationSpeed": 30.0,
+  "outerCircleMaterial": "Materials/SkyTemple/WarpCircleOuter.material.json",
+  "innerCircleMaterial": "Materials/SkyTemple/WarpCircleInner.material.json",
+  "pillarEffect": "Effects/WarpPillarLines.json",
+  "spiralEffects": [
+    "Effects/WarpSpiralCyan.json",
+    "Effects/WarpSpiralMagenta.json"
+  ],
+  "effectFadeFlag": "fade",
+  "forming": {
+    "height": 1.6,
+    "glowColor": [
+      0.0,
+      1.0,
+      1.0,
+      3.0
+    ],
+    "glowWidth": 0.35,
+    "ghostHeight": 0.6,
+    "stripeSpacing": 5.0,
+    "stripeSpeed": 90.0,
+    "noiseColor": [
+      1.0,
+      0.0,
+      1.0,
+      3.0
+    ],
+    "material": "Materials/SkyTemple/WarpForming.material.json"
+  },
+  "camera": {
+    "circleStart": {
+      "yawDegrees": 30.0,
+      "distance": 2.5,
+      "height": 0.6,
+      "lookHeight": 0.3
+    },
+    "circleEnd": {
+      "yawDegrees": 30.0,
+      "distance": 6.5,
+      "height": 3.5,
+      "lookHeight": 0.3
+    },
+    "formStart": {
+      "yawDegrees": 180.0,
+      "distance": 1.8,
+      "height": 0.25,
+      "lookHeight": 0.2
+    },
+    "formEnd": {
+      "yawDegrees": 0.0,
+      "distance": 2.8,
+      "height": 1.5,
+      "lookHeight": 1.3
+    },
+    "fieldOfView": 45.0
+  }
+}

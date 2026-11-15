@@ -1,0 +1,15 @@
+{
+  "id": "caldera",
+  "type": "dragonCaldera",
+  "settings": "Characters/Dragon/Attacks/CalderaMotion.json",
+  "timeline": "Timelines/Boss/Dragon/Caldera.json",
+  "startRange": 100,
+  "maxStartAngle": 180,
+  "recoveryScale": 1,
+  "movesBoss": true,
+  "cooldownSeconds": 45,
+  "showAreaIndicators": true,
+  "areaIndicators": {
+    "caldera": true
+  }
+}

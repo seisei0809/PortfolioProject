@@ -1,0 +1,9 @@
+{
+  "id": "groundFireball",
+  "type": "timeline",
+  "timeline": "Timelines/Boss/Dragon/GroundFireball.json",
+  "startRange": 40,
+  "maxStartAngle": 45,
+  "recoveryScale": 1,
+  "stance": "ground"
+}

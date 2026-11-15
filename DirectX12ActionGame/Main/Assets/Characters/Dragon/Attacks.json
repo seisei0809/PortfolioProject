@@ -1,0 +1,53 @@
+[
+  {
+    "$ref": "Characters/Dragon/Attacks/Fireball.json"
+  },
+  {
+    "$ref": "Characters/Dragon/Attacks/FireballTriple.json"
+  },
+  {
+    "$ref": "Characters/Dragon/Attacks/BreathSweep.json"
+  },
+  {
+    "$ref": "Characters/Dragon/Attacks/HomingOrbs.json"
+  },
+  {
+    "$ref": "Characters/Dragon/Attacks/HomingOrbsMany.json"
+  },
+  {
+    "$ref": "Characters/Dragon/Attacks/Dive.json"
+  },
+  {
+    "$ref": "Characters/Dragon/Attacks/StrafeBreath.json"
+  },
+  {
+    "$ref": "Characters/Dragon/Attacks/MeteorVolley.json"
+  },
+  {
+    "$ref": "Characters/Dragon/Attacks/BiteLunge.json"
+  },
+  {
+    "$ref": "Characters/Dragon/Attacks/TailSpin.json"
+  },
+  {
+    "$ref": "Characters/Dragon/Attacks/Roar.json"
+  },
+  {
+    "$ref": "Characters/Dragon/Attacks/GroundFireball.json"
+  },
+  {
+    "$ref": "Characters/Dragon/Attacks/BackhopFireball.json"
+  },
+  {
+    "$ref": "Characters/Dragon/Attacks/Charge.json"
+  },
+  {
+    "$ref": "Characters/Dragon/Attacks/PerchFireball.json"
+  },
+  {
+    "$ref": "Characters/Dragon/Attacks/PerchFireballTriple.json"
+  },
+  {
+    "$ref": "Characters/Dragon/Attacks/Caldera.json"
+  }
+]

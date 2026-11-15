@@ -1,0 +1,9 @@
+{
+  "cinematic": "Cinematics/SkyTemple/DragonSkyfall.json",
+  "meteors": "Characters/Dragon/Meteors/Skyfall.json",
+  "rainClip": "Hover",
+  "rainTail": 1.0,
+  "descendClip": "IntroDescend",
+  "descendSeconds": 2.2,
+  "descendRadius": 29.6
+}

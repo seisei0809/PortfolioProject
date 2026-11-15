@@ -1,0 +1,13 @@
+{
+  "shader": {
+    "custom": "Shaders/WarpFormingPixelShader.cso",
+    "shadow": "Shaders/WarpFormingShadowPixelShader.cso"
+  },
+  "textures": {},
+  "parameters": {},
+  "renderSettings": {
+    "blendMode": "Opaque",
+    "inheritSurface": true,
+    "inheritLighting": true
+  }
+}

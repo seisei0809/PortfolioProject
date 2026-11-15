@@ -1,0 +1,7 @@
+{
+  "name": "DragonCharge",
+  "animation": "GroundChargeStart",
+  "duration": 6.0,
+  "windows": [],
+  "events": []
+}

@@ -1,0 +1,93 @@
+{
+  "name": "DragonAirHomingCastMany",
+  "animation": "AirHomingCast",
+  "thenAnimation": "Hover",
+  "thenAnimationTime": 1.6,
+  "duration": 3.2,
+  "windows": [
+    {
+      "type": "faceTarget",
+      "start": 0,
+      "end": 0.8,
+      "turnSpeed": 200
+    },
+    {
+      "type": "telegraph",
+      "start": 0,
+      "end": 0.9
+    }
+  ],
+  "events": [
+    {
+      "type": "sound",
+      "time": 0,
+      "cue": "dragon_fire_charge",
+      "duration": 0.9
+    },
+    {
+      "type": "effekseer",
+      "time": 0.0,
+      "effect": "Effekseer/Boss/Dragon/dragon_mouth_charge.efkefc",
+      "offset": [
+        0,
+        0,
+        0.6
+      ],
+      "scale": 1.2,
+      "lifetime": 0.9,
+      "bone": "jawbone.x",
+      "attach": true
+    },
+    {
+      "type": "projectile",
+      "time": 0.9,
+      "effect": "Effekseer/Boss/Dragon/dragon_homing_orb.efkefc",
+      "effectScale": 1.5,
+      "bone": "jawbone.x",
+      "offset": [
+        0,
+        0.5,
+        1.0
+      ],
+      "count": 5,
+      "interval": 0.45,
+      "sweepDegrees": 160,
+      "aim": "launch",
+      "launchDirection": [
+        0,
+        1.0,
+        0.5
+      ],
+      "speed": 12,
+      "gravity": 0,
+      "homingDelay": 0.7,
+      "homingSeconds": 1.4,
+      "homingTurnDegrees": 130,
+      "homingSpeed": 12.5,
+      "homingEndTelegraph": true,
+      "lifetime": 6.5,
+      "radius": 0.9,
+      "terrain": true,
+      "splashRadius": 2.2,
+      "splashHeight": 3.0,
+      "damageKey": "homing",
+      "knockback": 2,
+      "hitStop": 0.06,
+      "impactEffect": "Effekseer/Boss/Dragon/dragon_homing_impact.efkefc",
+      "impactScale": 1.0,
+      "impactSound": "dragon_fireball_hit",
+      "launchEffect": "Effekseer/Boss/Dragon/dragon_mouth_flare.efkefc",
+      "launchSound": "dragon_fireball_shot",
+      "impactEvents": [
+        {
+          "type": "camera",
+          "time": 0,
+          "duration": 0.2,
+          "shake": 0.1
+        }
+      ],
+      "shadowRadius": 1.2,
+      "shadowMaterial": "Materials/Decals/ProjectileShadow.material.json"
+    }
+  ]
+}

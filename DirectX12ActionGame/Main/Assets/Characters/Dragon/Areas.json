@@ -1,0 +1,33 @@
+{
+  "defaultAttacks": [],
+  "floorOffset": 0.05,
+  "normalThreshold": 0.5,
+  "minimumFill": 0.1,
+  "ringSegments": 64,
+  "styles": [
+    {
+      "id": "circle",
+      "type": "circle",
+      "outlineMaterial": "Materials/Decals/CircleOutline.material.json",
+      "fillMaterial": "Materials/Decals/CircleFill.material.json",
+      "impactMaterial": "Materials/Decals/CircleImpact.material.json",
+      "showDuringStrike": false
+    },
+    {
+      "id": "line",
+      "type": "line",
+      "outlineMaterial": "Materials/Decals/LineOutline.material.json",
+      "fillMaterial": "Materials/Decals/LineFill.material.json",
+      "impactMaterial": "Materials/Decals/LineImpact.material.json",
+      "showDuringStrike": false
+    },
+    {
+      "id": "fan",
+      "type": "fan",
+      "outlineMaterial": "Materials/Decals/FanOutline.material.json",
+      "fillMaterial": "Materials/Decals/FanFill.material.json",
+      "impactMaterial": "Materials/Decals/FanImpact.material.json",
+      "showDuringStrike": false
+    }
+  ]
+}

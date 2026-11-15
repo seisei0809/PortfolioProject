@@ -1,0 +1,104 @@
+[
+  {
+    "id": "small",
+    "fallSeconds": 1.5,
+    "projectile": {
+      "type": "projectile",
+      "time": 0,
+      "effect": "Effekseer/Boss/Dragon/dragon_meteor.efkefc",
+      "effectScale": 0.8,
+      "count": 1,
+      "aim": "target",
+      "speed": 30,
+      "gravity": 0,
+      "lifetime": 8,
+      "radius": 0.48,
+      "terrain": true,
+      "splashRadius": 2.2,
+      "splashHeight": 4.0,
+      "damageKey": "meteorSmall",
+      "knockback": 1.5,
+      "hitStop": 0.1,
+      "impactEffect": "Effekseer/Boss/Dragon/dragon_meteor_impact.efkefc",
+      "impactScale": 2.2,
+      "impactSound": "dragon_ground_hit",
+      "telegraph": true,
+      "impactEvents": [
+        {
+          "type": "camera",
+          "time": 0,
+          "duration": 0.35,
+          "shake": 0.096
+        }
+      ]
+    }
+  },
+  {
+    "id": "medium",
+    "fallSeconds": 1.9,
+    "projectile": {
+      "type": "projectile",
+      "time": 0,
+      "effect": "Effekseer/Boss/Dragon/dragon_meteor.efkefc",
+      "effectScale": 1.3,
+      "count": 1,
+      "aim": "target",
+      "speed": 30,
+      "gravity": 0,
+      "lifetime": 8,
+      "radius": 0.78,
+      "terrain": true,
+      "splashRadius": 3.6,
+      "splashHeight": 4.0,
+      "damageKey": "meteorMedium",
+      "knockback": 2.5,
+      "hitStop": 0.1,
+      "impactEffect": "Effekseer/Boss/Dragon/dragon_meteor_impact.efkefc",
+      "impactScale": 3.6,
+      "impactSound": "dragon_ground_hit",
+      "telegraph": true,
+      "impactEvents": [
+        {
+          "type": "camera",
+          "time": 0,
+          "duration": 0.35,
+          "shake": 0.156
+        }
+      ]
+    }
+  },
+  {
+    "id": "large",
+    "fallSeconds": 2.6,
+    "projectile": {
+      "type": "projectile",
+      "time": 0,
+      "effect": "Effekseer/Boss/Dragon/dragon_meteor.efkefc",
+      "effectScale": 2.2,
+      "count": 1,
+      "aim": "target",
+      "speed": 30,
+      "gravity": 0,
+      "lifetime": 8,
+      "radius": 1.32,
+      "terrain": true,
+      "splashRadius": 6.5,
+      "splashHeight": 4.0,
+      "damageKey": "meteorLarge",
+      "knockback": 3.5,
+      "hitStop": 0.1,
+      "impactEffect": "Effekseer/Boss/Dragon/dragon_meteor_impact.efkefc",
+      "impactScale": 6.5,
+      "impactSound": "dragon_ground_hit",
+      "telegraph": true,
+      "impactEvents": [
+        {
+          "type": "camera",
+          "time": 0,
+          "duration": 0.35,
+          "shake": 0.264
+        }
+      ]
+    }
+  }
+]

@@ -1,0 +1,18 @@
+{
+  "fireball": 14,
+  "breath": 6,
+  "homing": 12,
+  "dive": 22,
+  "flame": 6,
+  "meteorSmall": 10,
+  "meteorMedium": 16,
+  "meteorLarge": 24,
+  "clashLose": 22,
+  "bite": 18,
+  "tail": 16,
+  "roar": 0,
+  "backhop": 16,
+  "charge": 24,
+  "calderaImpact": 24,
+  "calderaLava": 6
+}

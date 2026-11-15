@@ -1,0 +1,54 @@
+{
+  "cinematic": "Cinematics/SkyTemple/DragonFinisher.json",
+  "victoryTimeline": "Timelines/Player/Victory.timeline.json",
+  "inputMarker": "input",
+  "chargeMarker": "charge",
+  "chargeSound": "finisher_charge_loop",
+  "promptOffset": [
+    340,
+    170
+  ],
+  "releaseHoldMarker": "releaseHold",
+  "releaseClip": "FinisherRelease",
+  "releasePoseAt": 0.3333333333333333,
+  "breath": {
+    "effect": "Effekseer/Boss/Dragon/dragon_breath_flame.efkefc",
+    "mouthBone": "jawbone.x",
+    "interval": 0.04,
+    "speed": 24,
+    "scale": 0.7,
+    "reachRatio": 0.55
+  },
+  "swarm": {
+    "releaseMarker": "release",
+    "count": 144,
+    "interval": 0.015,
+    "flightSeconds": 0.8,
+    "hitSeconds": 0.55,
+    "hitScale": [
+      0.8,
+      2.4
+    ],
+    "hitShake": [
+      0.025,
+      0.17
+    ],
+    "effect": "Effects/Boss/Dragon/Finisher/DragonFinisherFlight{Element}.json",
+    "hitEffect": "Effects/Boss/Dragon/Finisher/DragonFunnelHit{Element}.json",
+    "scale": 1.6,
+    "sourceOffset": [
+      0,
+      1.5,
+      -4.5
+    ],
+    "sourceRadius": [
+      3.4,
+      2.2,
+      1
+    ],
+    "angleStep": 2.39996,
+    "arcSide": 0.65,
+    "arcUp": 0.4,
+    "targetRadius": 1
+  }
+}

@@ -1,0 +1,49 @@
+{
+  "maximumActive": 32,
+  "probeAbove": 2,
+  "probeDistance": 12,
+  "effects": {
+    "Effekseer/Boss/Dragon/dragon_fire_impact.efkefc": {
+      "material": "Materials/Decals/GroundCrackGlow.material.json",
+      "size": 4,
+      "lifetime": 2.5,
+      "fadeOut": 1,
+      "minimumInterval": 0.06
+    },
+    "Effekseer/Boss/Dragon/dragon_breath_splash.efkefc": {
+      "material": "Materials/Decals/GroundCrackGlow.material.json",
+      "size": 2.2,
+      "lifetime": 1.6667,
+      "fadeOut": 0.8,
+      "minimumInterval": 0.12
+    },
+    "Effekseer/Boss/Dragon/dragon_glide_splash.efkefc": {
+      "material": "Materials/Decals/GroundCrackGlow.material.json",
+      "size": 2.2,
+      "lifetime": 0.5,
+      "fadeOut": 0.2,
+      "minimumInterval": 0.08
+    },
+    "Effekseer/Boss/Dragon/dragon_meteor_impact.efkefc": {
+      "material": "Materials/Decals/GroundCrackGlow.material.json",
+      "size": 3,
+      "lifetime": 3.3333,
+      "fadeOut": 1,
+      "minimumInterval": 0.02
+    },
+    "Effekseer/Boss/Dragon/dragon_crash.efkefc": {
+      "material": "Materials/Decals/GroundCrackGlow.material.json",
+      "size": 26,
+      "lifetime": 10,
+      "fadeOut": 2,
+      "minimumInterval": 0.05
+    },
+    "Effekseer/Boss/Dragon/dragon_ground_impact.efkefc": {
+      "material": "Materials/Decals/GroundCrackDark.material.json",
+      "size": 6,
+      "lifetime": 2,
+      "fadeOut": 0.8333,
+      "minimumInterval": 0.06
+    }
+  }
+}

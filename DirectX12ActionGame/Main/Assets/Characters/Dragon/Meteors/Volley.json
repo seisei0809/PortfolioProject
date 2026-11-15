@@ -1,0 +1,33 @@
+{
+  "centerReach": 0.9,
+  "dropHeight": 40,
+  "drift": 10,
+  "centerShare": 0.5,
+  "kinds": {
+    "$ref": "Characters/Dragon/Meteors/Kinds.json"
+  },
+  "waves": [
+    {
+      "time": 0.0,
+      "kind": "medium",
+      "count": 1,
+      "target": "player",
+      "scatter": 0
+    },
+    {
+      "time": 0.15,
+      "kind": "small",
+      "count": 4,
+      "spacing": 0.18,
+      "target": "player",
+      "scatter": 6
+    },
+    {
+      "time": 0.9,
+      "kind": "small",
+      "count": 3,
+      "spacing": 0.2,
+      "target": "arena"
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "name": "DragonHitReactGround",
+  "animation": "HitReactGround",
+  "thenAnimation": "GroundIdle",
+  "thenAnimationTime": 0.6,
+  "duration": 0.67,
+  "windows": [],
+  "events": []
+}

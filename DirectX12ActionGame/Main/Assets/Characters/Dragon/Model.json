@@ -1,0 +1,15 @@
+{
+  "footLocalY": 0,
+  "anchorBone": "root.x",
+  "aimBone": "spine_02.x",
+  "axeBone": "",
+  "faceBone": "head.x",
+  "crossfadeSeconds": 0.4,
+  "idleClip": "Hover",
+  "walkClip": "FlyFlap",
+  "breakLoopClip": "Hover",
+  "clashLoopClip": "",
+  "leapAirClip": "",
+  "clipFallbacks": {},
+  "finishedCrossfadeSeconds": 0.08
+}

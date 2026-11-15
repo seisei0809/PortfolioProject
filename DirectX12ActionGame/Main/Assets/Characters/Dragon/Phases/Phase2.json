@@ -1,0 +1,58 @@
+{
+  "id": "phase2",
+  "speedScale": 1.22,
+  "walkSpeed": 5,
+  "recoverySeconds": 0.15,
+  "leapFollowUp": "",
+  "leapChainChance": 0,
+  "table": {
+    "near": {
+      "fireballTriple": 3,
+      "dive": 3,
+      "strafeBreath": 3,
+      "homingOrbsMany": 1,
+      "meteorVolley": 1,
+      "biteLunge": 4,
+      "tailSpin": 4,
+      "roar": 1,
+      "groundFireball": 2,
+      "backhopFireball": 3,
+      "charge": 3,
+      "perchFireball": 2,
+      "perchFireballTriple": 2,
+      "caldera": 3
+    },
+    "mid": {
+      "fireballTriple": 3,
+      "dive": 3,
+      "strafeBreath": 3,
+      "homingOrbsMany": 1,
+      "meteorVolley": 1,
+      "biteLunge": 4,
+      "tailSpin": 4,
+      "roar": 1,
+      "groundFireball": 2,
+      "backhopFireball": 3,
+      "charge": 3,
+      "perchFireball": 2,
+      "perchFireballTriple": 2,
+      "caldera": 3
+    },
+    "far": {
+      "fireballTriple": 3,
+      "dive": 3,
+      "strafeBreath": 3,
+      "homingOrbsMany": 1,
+      "meteorVolley": 1,
+      "biteLunge": 4,
+      "tailSpin": 4,
+      "roar": 1,
+      "groundFireball": 2,
+      "backhopFireball": 3,
+      "charge": 3,
+      "perchFireball": 2,
+      "perchFireballTriple": 2,
+      "caldera": 3
+    }
+  }
+}

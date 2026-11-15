@@ -1,0 +1,14 @@
+{
+  "id": "tailSpin",
+  "type": "timeline",
+  "timeline": "Timelines/Boss/Dragon/GroundTailSpin.json",
+  "startRange": 10,
+  "maxStartAngle": 180,
+  "recoveryScale": 1,
+  "stance": "ground",
+  "minStartAngle": 50,
+  "showAreaIndicators": true,
+  "areaIndicators": {
+    "tail": true
+  }
+}

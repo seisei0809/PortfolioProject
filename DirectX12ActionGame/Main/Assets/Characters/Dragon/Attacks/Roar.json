@@ -1,0 +1,9 @@
+{
+  "id": "roar",
+  "type": "timeline",
+  "timeline": "Timelines/Boss/Dragon/GroundRoar.json",
+  "startRange": 12,
+  "maxStartAngle": 180,
+  "recoveryScale": 1,
+  "stance": "ground"
+}

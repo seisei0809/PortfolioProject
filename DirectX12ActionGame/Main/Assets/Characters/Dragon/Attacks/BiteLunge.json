@@ -1,0 +1,10 @@
+{
+  "id": "biteLunge",
+  "type": "timeline",
+  "timeline": "Timelines/Boss/Dragon/GroundBiteLunge.json",
+  "startRange": 9,
+  "maxStartAngle": 45,
+  "recoveryScale": 1,
+  "movesBoss": true,
+  "stance": "ground"
+}

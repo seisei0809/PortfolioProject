@@ -1,0 +1,15 @@
+{
+  "id": "charge",
+  "type": "dragonCharge",
+  "timeline": "Timelines/Boss/Dragon/Charge.json",
+  "startRange": 30,
+  "maxStartAngle": 45,
+  "recoveryScale": 0.4,
+  "stance": "ground",
+  "requiresFreeMovement": true,
+  "settings": "Characters/Dragon/Attacks/ChargeMotion.json",
+  "showAreaIndicators": true,
+  "areaIndicators": {
+    "path": true
+  }
+}

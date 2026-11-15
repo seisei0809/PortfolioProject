@@ -1,0 +1,38 @@
+{
+  "team": 1,
+  "maximumHealth": 8000,
+  "modelForwardOffset": 0,
+  "arenaRadius": 0,
+  "gravity": 20,
+  "footOffset": 0,
+  "aimHeight": 0,
+  "bodyRadius": 3,
+  "hurtboxHeight": 0,
+  "hitboxHeight": 0,
+  "hitboxForward": 0,
+  "timeGroup": "enemy",
+  "groundSnapDistance": 0.5,
+  "probeStartHeight": 1,
+  "bodyPushRatio": 0.5,
+  "kinematic": true,
+  "combatColliders": {
+    "trigger": {
+      "collisionLayer": 8,
+      "collisionMask": 2,
+      "debugDraw": true
+    },
+    "pools": [
+      {
+        "shape": "box",
+        "capacity": 4
+      },
+      {
+        "shape": "cylinder",
+        "capacity": 64
+      }
+    ]
+  },
+  "animationSounds": {
+    "$ref": "Characters/Dragon/AnimationAudio.json"
+  }
+}

@@ -1,0 +1,55 @@
+{
+  "shader": {
+    "custom": "Shaders/CloudVolumePixelShader.cso"
+  },
+  "textures": {
+    "base": "Textures/Clouds/cloud_noise.png"
+  },
+  "renderSettings": {
+    "blendMode": "Transparent"
+  },
+  "parameters": {
+    "DiffuseColor": [
+      1,
+      0.75,
+      0.45,
+      0.6
+    ],
+    "AmbientColor": [
+      0.35,
+      0.22,
+      0.25,
+      1
+    ],
+    "SpecularColor": [
+      1,
+      0.18,
+      0,
+      1
+    ],
+    "EmissiveColor": [
+      1,
+      0.8,
+      0.5,
+      0.15
+    ],
+    "ShadeColor": [
+      10,
+      10,
+      30,
+      60
+    ],
+    "CustomVector0": [
+      0,
+      2.5,
+      1,
+      0.01
+    ],
+    "CustomVector1": [
+      0.0125,
+      0.65,
+      0.15,
+      1.2
+    ]
+  }
+}

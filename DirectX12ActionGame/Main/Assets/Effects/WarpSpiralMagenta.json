@@ -1,0 +1,81 @@
+{
+  "name": "warp_spiral_magenta",
+  "loop": false,
+  "emitter": {
+    "count": 18,
+    "phaseSpread": true,
+    "phaseStep": 2.4
+  },
+  "render": {
+    "blend": "alpha",
+    "trailBlend": "additive",
+    "texture": "Textures/fairy.png",
+    "color": [
+      1.0,
+      0.0,
+      1.0,
+      1.0
+    ],
+    "headSize": 0.035,
+    "headBrightness": 2.0,
+    "trailEnabled": true,
+    "trailSampleCount": 8,
+    "trailSize": 0.02,
+    "trailBrightness": 1.5
+  },
+  "states": [
+    {
+      "name": "warp",
+      "motion": "orbit",
+      "ease": "linear",
+      "loop": true,
+      "duration": 1.8,
+      "localPosition": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "direction": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "radius": 1.1,
+      "radiusTo": 0.35,
+      "heightFrom": 0.2,
+      "heightTo": 1.7,
+      "angularSpeed": -5.0,
+      "noiseStrength": 0.05,
+      "noiseSpeed": 2.0,
+      "transitions": [
+        {
+          "flag": "fade",
+          "next": "fade"
+        }
+      ]
+    },
+    {
+      "name": "fade",
+      "motion": "orbit",
+      "ease": "easeOutCubic",
+      "duration": 0.8,
+      "localPosition": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "direction": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "radius": 0.35,
+      "radiusTo": 0.8,
+      "heightFrom": 1.7,
+      "heightTo": 2.3,
+      "angularSpeed": -5.0,
+      "noiseStrength": 0.05,
+      "noiseSpeed": 2.0
+    }
+  ]
+}

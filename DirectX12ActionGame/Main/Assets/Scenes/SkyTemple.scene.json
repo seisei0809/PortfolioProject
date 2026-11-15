@@ -1,0 +1,1021 @@
+{
+  "name": "SkyTemple",
+  "gameObjects": [
+    // 床の材質に対応する足音の設定
+    {
+      "name": "FootstepSurface",
+      "components": [
+        {
+          "type": "FootstepSurface",
+          "cue": "player_step_floor"
+        }
+      ]
+    },
+    // プレイヤーを追従し、ロックオンと演出にも使うカメラ
+    {
+      "id": "main-camera",
+      "name": "MainCamera",
+      "transform": {
+        "position": [
+          0,
+          2.5,
+          -6
+        ],
+        "rotation": [
+          15,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "components": [
+        {
+          "type": "Camera",
+          "fovY": 55,
+          "near": 0.1,
+          "far": 220
+        },
+        {
+          "type": "Raycast",
+          "collisionLayer": 32,
+          "collisionMask": 1,
+          "collisionId": 0,
+          "ignoredCollisionIds": 0,
+          "hitTriggers": false,
+          "hitStatic": true,
+          "hitDynamic": true
+        },
+        {
+          "type": "CameraCollision",
+          "collisionOffset": 0.5,
+          "returnSharpness": 6
+        },
+        {
+          "type": "PlayerCameraRig",
+          "target": "player",
+          "actionMap": "Camera",
+          "lookAction": "Look",
+          "zoomAction": "Zoom",
+          "pivotHeight": 1.1,
+          "distance": 11,
+          "minDistance": 1.5,
+          "maxDistance": 20,
+          "zoomSpeed": 6,
+          "initialPitch": 15,
+          "minPitch": -30,
+          "maxPitch": 70,
+          "mouseSensitivity": 0.1,
+          "gamepadLookSpeed": 140,
+          "followSharpness": 14,
+          "lockDistance": 8.5,
+          "lockHeight": 2.2,
+          "lockSide": 2.4,
+          "lockSharpness": 7,
+          "lockMaxPullBack": 16,
+          "lockHeightPerPull": 0.4,
+          "lockFrameMargin": 0.65,
+          "lockMinHorizontal": 2,
+          "lockTurnSpeed": 200,
+          "rumbleEnabled": true,
+          "rumbleMinimumAmplitude": 0.1,
+          "rumbleFullAmplitude": 0.3,
+          "rumbleHighRatio": 0.6
+        }
+      ]
+    },
+    // 太陽に相当する平行光
+    {
+      "name": "DirectionalLight",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          10.37,
+          -90.24,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "components": [
+        {
+          "type": "DirectionalLight",
+          "color": [
+            1,
+            0.8,
+            0.26,
+            1
+          ],
+          "intensity": 1.5,
+          "ambient": [
+            1,
+            0.8,
+            0.6,
+            1
+          ]
+        }
+      ]
+    },
+    // UnityChanの本体：描画・操作・足音。中央の床の真ん中に足元を合わせて置く
+    {
+      "id": "player",
+      "name": "UnityChanSSU",
+      "transform": {
+        "position": [
+          0,
+          0.75,
+          0
+        ],
+        "rotation": [
+          0,
+          180,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "components": [
+        {
+          "type": "RiggedModelRenderer",
+          "model": "Models/UnityChanSSU/Model.json",
+          "receivesDecals": false,
+          "animation": "Idle",
+          "morphTargets": true,
+          "sway": true
+        },
+        {
+          "type": "Raycast",
+          "collisionLayer": 1,
+          "collisionMask": 1,
+          "collisionId": 0,
+          "ignoredCollisionIds": 0,
+          "hitTriggers": false,
+          "hitStatic": true,
+          "hitDynamic": false
+        },
+        {
+          "type": "PlayerController",
+          "profile": "Characters/Player.profile.json",
+          "movementReference": "main-camera",
+          "hurtbox": "player-hurtbox",
+          "arenaRadius": 47.2
+        },
+        {
+          "type": "CharacterFootsteps"
+        }
+      ]
+    },
+    // プレイヤーが攻撃を受ける判定
+    {
+      "id": "player-hurtbox",
+      "name": "PlayerHurtbox",
+      "transform": {
+        "position": [
+          0,
+          0.9,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "components": [
+        {
+          "type": "CapsuleCollider",
+          "size": [
+            0.3,
+            0.9,
+            0.3
+          ],
+          "debugDraw": true,
+          "collisionLayer": 2,
+          "collisionMask": 8
+        },
+        {
+          "type": "Rigidbody",
+          "bodyType": "Kinematic",
+          "disableGravity": true
+        }
+      ]
+    },
+    // 粒子と外部エフェクトの再生窓口
+    {
+      "id": "effects",
+      "name": "Effects",
+      "components": [
+        {
+          "type": "EffectSpawner",
+          "preload": [
+            "Effects/WarpPillarLines.json",
+            "Effects/WarpSpiralCyan.json",
+            "Effects/WarpSpiralMagenta.json"
+          ],
+          "maximumActive": 64
+        },
+        {
+          "type": "EffekseerSpawner",
+          "prewarm": true,
+          "preload": [
+            "Effekseer/Boss/Dragon/dragon_fireball.efkefc",
+            "Effekseer/Boss/Dragon/dragon_caldera_meteor.efkefc",
+            "Effekseer/Boss/Dragon/dragon_caldera_impact.efkefc",
+            "Effekseer/Boss/Dragon/dragon_caldera_lava.efkefc",
+            "Effekseer/Boss/Dragon/dragon_fire_impact.efkefc",
+            "Effekseer/Boss/Dragon/dragon_breath_flame.efkefc",
+            "Effekseer/Boss/Dragon/dragon_breath_splash.efkefc",
+            "Effekseer/Boss/Dragon/dragon_glide_splash.efkefc",
+            "Effekseer/Boss/Dragon/dragon_homing_orb.efkefc",
+            "Effekseer/Boss/Dragon/dragon_homing_impact.efkefc",
+            "Effekseer/Boss/Dragon/dragon_meteor.efkefc",
+            "Effekseer/Boss/Dragon/dragon_meteor_impact.efkefc",
+            "Effekseer/Boss/Dragon/dragon_mouth_charge.efkefc",
+            "Effekseer/Boss/Dragon/dragon_mouth_flare.efkefc",
+            "Effekseer/Boss/Dragon/dragon_sky_charge.efkefc",
+            "Effekseer/Boss/Dragon/dragon_sky_burst.efkefc",
+            "Effekseer/Boss/Dragon/dragon_caldera_charge.efkefc",
+            "Effekseer/Boss/Dragon/dragon_caldera_release.efkefc",
+            "Effekseer/Boss/Dragon/dragon_roar_wave.efkefc",
+            "Effekseer/Boss/Dragon/dragon_gust.efkefc",
+            "Effekseer/Boss/Dragon/dragon_dive_aura.efkefc",
+            "Effekseer/Boss/Dragon/dragon_beam_mouth.efkefc",
+            "Effekseer/Boss/Dragon/dragon_clash_contact.efkefc",
+            "Effekseer/Boss/Dragon/dragon_clash_blast.efkefc",
+            "Effekseer/Boss/Dragon/dragon_burning_fall.efkefc",
+            "Effekseer/Boss/Dragon/dragon_crash.efkefc",
+            "Effekseer/Boss/Dragon/dragon_finisher_burst.efkefc",
+            "Effekseer/Boss/Dragon/dragon_ground_impact.efkefc",
+            "Effekseer/Boss/Dragon/dragon_downdraft.efkefc",
+            "Effekseer/Boss/Dragon/dragon_downdraft_charge.efkefc",
+            "Effekseer/Boss/Dragon/dragon_tail_sweep.efkefc",
+            "Effekseer/Boss/Dragon/dragon_bite_snap.efkefc"
+          ],
+          "maximumActive": 160
+        },
+        {
+          "type": "Raycast",
+          "collisionLayer": 1,
+          "collisionMask": 1,
+          "hitStatic": true,
+          "hitDynamic": false,
+          "hitTriggers": false
+        },
+        {
+          "type": "SurfaceDecalSpawner",
+          "settings": "Decals/Boss/Dragon/GroundMarks.json"
+        }
+      ]
+    },
+    // 戦闘時間と勝敗を記録する進行制御
+    {
+      "id": "session",
+      "name": "CombatSession",
+      "components": [
+        {
+          "type": "CombatSession",
+          "player": "player"
+        }
+      ]
+    },
+    // 対象ごとの時間倍率と停止の制御
+    {
+      "id": "world-time",
+      "name": "WorldTime",
+      "components": [
+        {
+          "type": "WorldTime"
+        }
+      ]
+    },
+    // プレイヤーの属性色で周囲を照らす光
+    {
+      "id": "player-element-light",
+      "name": "PlayerElementLight",
+      "components": [
+        {
+          "type": "PointLight",
+          "color": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "intensity": 0.5,
+          "lightRange": 2
+        },
+        {
+          "type": "PlayerElementLight",
+          "player": "player",
+          "height": 0.5
+        }
+      ]
+    },
+    // 空中神殿の空と光の設定
+    {
+      "id": "sky-temple-stage",
+      "name": "SkyTempleStage",
+      "components": [
+        {
+          "type": "SceneEnvironment",
+          "settings": "Environments/SkyTemple.environment.json"
+        }
+      ]
+    },
+    // 回らない中央の床：描画と当たり判定で同じモデルを使う
+    {
+      "id": "sky-temple-center",
+      "name": "SkyTempleCenter",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "components": [
+        {
+          "type": "StaticModelRenderer",
+          "model": "Models/SkyTemple/SkyTempleCenter.json",
+          "staticTransform": true
+        },
+        {
+          "type": "MeshCollider",
+          "model": "Models/SkyTemple/SkyTempleCenter.json",
+          "debugDraw": true,
+          "collisionId": 1
+        },
+        {
+          "type": "Rigidbody",
+          "bodyType": "Static"
+        }
+      ]
+    },
+    // 内側の回廊：中心を軸にゆっくり回り、上に立ったキャラクターを運ぶ
+    {
+      "id": "sky-temple-ring-inner",
+      "name": "SkyTempleRingInner",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "components": [
+        {
+          "type": "StaticModelRenderer",
+          "model": "Models/SkyTemple/SkyTempleRingInner.json",
+          "staticTransform": false
+        },
+        {
+          "type": "MeshCollider",
+          "model": "Models/SkyTemple/SkyTempleRingInner.json",
+          "debugDraw": true,
+          "collisionId": 2
+        },
+        {
+          "type": "Raycast",
+          "collisionLayer": 1,
+          "collisionMask": 1,
+          "collisionId": 0,
+          "ignoredCollisionIds": 0,
+          "hitTriggers": false,
+          "hitStatic": true,
+          "hitDynamic": false
+        },
+        {
+          "type": "Rigidbody",
+          "bodyType": "Static"
+        },
+        {
+          "type": "RotatingPlatform",
+          "degreesPerSecond": 2
+        }
+      ]
+    },
+    // 中間の回廊：内側と逆向きに回り、上に立ったキャラクターを運ぶ
+    {
+      "id": "sky-temple-ring-middle",
+      "name": "SkyTempleRingMiddle",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "components": [
+        {
+          "type": "StaticModelRenderer",
+          "model": "Models/SkyTemple/SkyTempleRingMiddle.json",
+          "staticTransform": false
+        },
+        {
+          "type": "MeshCollider",
+          "model": "Models/SkyTemple/SkyTempleRingMiddle.json",
+          "debugDraw": true,
+          "collisionId": 4
+        },
+        {
+          "type": "Raycast",
+          "collisionLayer": 1,
+          "collisionMask": 1,
+          "collisionId": 0,
+          "ignoredCollisionIds": 0,
+          "hitTriggers": false,
+          "hitStatic": true,
+          "hitDynamic": false
+        },
+        {
+          "type": "Rigidbody",
+          "bodyType": "Static"
+        },
+        {
+          "type": "RotatingPlatform",
+          "degreesPerSecond": -3
+        }
+      ]
+    },
+    // 外側の回廊：最も速く回り、上に立ったキャラクターを運ぶ
+    {
+      "id": "sky-temple-ring-outer",
+      "name": "SkyTempleRingOuter",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "components": [
+        {
+          "type": "StaticModelRenderer",
+          "model": "Models/SkyTemple/SkyTempleRingOuter.json",
+          "staticTransform": false
+        },
+        {
+          "type": "MeshCollider",
+          "model": "Models/SkyTemple/SkyTempleRingOuter.json",
+          "debugDraw": true,
+          "collisionId": 8
+        },
+        {
+          "type": "Raycast",
+          "collisionLayer": 1,
+          "collisionMask": 1,
+          "collisionId": 0,
+          "ignoredCollisionIds": 0,
+          "hitTriggers": false,
+          "hitStatic": true,
+          "hitDynamic": false
+        },
+        {
+          "type": "Rigidbody",
+          "bodyType": "Static"
+        },
+        {
+          "type": "RotatingPlatform",
+          "degreesPerSecond": 4
+        }
+      ]
+    },
+    // 足場から落ちたプレイヤーを、カメラをその場に止めて落ちていく姿を見せた後、中央へ魔法陣から呼び直す
+    {
+      "id": "fall-respawn",
+      "name": "FallRespawn",
+      "components": [
+        {
+          "type": "FallRespawn",
+          "target": "player",
+          "camera": "main-camera",
+          "intro": "warp-intro",
+          "minimumHeight": -10,
+          "respawnDelay": 1.2,
+          "fallDamage": 10
+        }
+      ]
+    },
+    // ステージ開始時に、魔法陣と光の線の中でプレイヤーを足元から順に描き出して登場させる演出
+    {
+      "id": "warp-intro",
+      "name": "PlayerWarpIntro",
+      "components": [
+        {
+          "type": "PlayerWarpIntro",
+          "player": "player",
+          "camera": "main-camera",
+          "effects": "effects",
+          "settings": "Cinematics/SkyTemple/WarpIntro.json"
+        }
+      ]
+    },
+    // 空中神殿のボスのドラゴン（骨付きモデル、0.8倍で翼幅約24m）。足元の地面を探さないので重力を使わず飛んだまま動く。置いた位置は登場演出の終わりの浮く位置で、再戦もここから始める
+    {
+      "id": "dragon",
+      "name": "Dragon",
+      "transform": {
+        "position": [
+          24,
+          9,
+          0
+        ],
+        "rotation": [
+          0,
+          -90,
+          0
+        ],
+        "scale": [
+          0.65,
+          0.65,
+          0.65
+        ]
+      },
+      "components": [
+        {
+          "type": "RiggedModelRenderer",
+          "model": "Models/Boss/Dragon/Dragon.json",
+          "receivesDecals": false,
+          "animation": "Hover"
+        },
+        {
+          "type": "DragonBossController",
+          "profile": "Characters/Dragon.profile.json",
+          "target": "player",
+          "cameraRig": "main-camera",
+          "effects": "effects",
+          "projectileQuery": "dragon-projectile-query",
+          "hurtbox": "dragon-hurtbox",
+          "flight": "Characters/Dragon/Flight.json",
+          "down": "Characters/Dragon/Down.json",
+          "groundHitReact": "Timelines/Boss/Dragon/HitReactGround.json"
+        },
+        {
+          "type": "DragonIntro",
+          "cinematic": "dragon-intro",
+          "nameAt": 5.88
+        },
+        {
+          "type": "DragonSkyfall",
+          "settings": "Characters/Dragon/Skyfall.json"
+        },
+        {
+          "type": "DragonBeamClash",
+          "settings": "Characters/Dragon/Clash.json"
+        },
+        {
+          "type": "DragonFinisher",
+          "settings": "Characters/Dragon/Finisher.json"
+        },
+        {
+          "type": "CharacterAudio"
+        },
+        {
+          "type": "LockOnTarget"
+        }
+      ]
+    },
+    // ドラゴンの火球・隕石が足場に当たったかを調べるRay
+    {
+      "id": "dragon-projectile-query",
+      "name": "DragonProjectileQuery",
+      "components": [
+        {
+          "type": "Raycast",
+          "collisionLayer": 1,
+          "collisionMask": 1,
+          "collisionId": 0,
+          "ignoredCollisionIds": 0,
+          "hitTriggers": false,
+          "hitStatic": true,
+          "hitDynamic": true
+        }
+      ]
+    },
+    // ドラゴンが攻撃を受ける判定（翼を除く胴体）
+    {
+      "id": "dragon-hurtbox",
+      "name": "DragonHurtbox",
+      "transform": {
+        "position": [
+          24,
+          9,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "components": [
+        {
+          "type": "BoxCollider",
+          "size": [
+            4,
+            3.3,
+            4
+          ],
+          "debugDraw": true,
+          "collisionLayer": 16,
+          "collisionMask": 4
+        },
+        {
+          "type": "Rigidbody",
+          "bodyType": "Kinematic",
+          "disableGravity": true
+        }
+      ]
+    },
+    // 共通の戦闘UI（プレイヤーとドラゴンのHUDと黒帯）を読み込み、プレイヤー・ドラゴン・カメラへ接続する。ドラゴンの開始後に読むため、ドラゴンより後に置く
+    {
+      "id": "battle-hud",
+      "name": "BattleHud",
+      "components": [
+        {
+          "type": "BattleHudScene",
+          "sceneAsset": "Scenes/BattleUI.scene.json",
+          "player": "player",
+          "enemy": "dragon",
+          "camera": "main-camera"
+        }
+      ]
+    },
+    // プレイヤーの登場の後に、ドラゴンが太陽を横切り雲を突き抜けて降りてきて咆哮する登場演出（仮）
+    {
+      "id": "dragon-intro",
+      "name": "DragonIntroCinematic",
+      "components": [
+        {
+          "type": "DragonIntroCinematic",
+          "player": "player",
+          "camera": "main-camera",
+          "intro": "warp-intro",
+          "dragon": "dragon",
+          "settings": "Cinematics/SkyTemple/DragonIntro.json"
+        }
+      ]
+    },
+    // ステージの下に広がる雲海の層1
+    {
+      "id": "cloud-sea-1",
+      "name": "CloudSea1",
+      "transform": {
+        "position": [
+          0,
+          -14,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          600,
+          1,
+          600
+        ]
+      },
+      "components": [
+        {
+          "type": "StaticModelRenderer",
+          "model": "Models/SkyTemple/CloudPlane.json",
+          "materials": [
+            "Materials/SkyTemple/CloudSea.material.json"
+          ],
+          "staticTransform": true,
+          "receivesDecals": false
+        },
+        {
+          "type": "CloudLayer"
+        }
+      ]
+    },
+    // ステージの下に広がる雲海の層3
+    {
+      "id": "cloud-sea-3",
+      "name": "CloudSea3",
+      "transform": {
+        "position": [
+          0,
+          -19,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          600,
+          1,
+          600
+        ]
+      },
+      "components": [
+        {
+          "type": "StaticModelRenderer",
+          "model": "Models/SkyTemple/CloudPlane.json",
+          "materials": [
+            "Materials/SkyTemple/CloudSea.material.json"
+          ],
+          "staticTransform": true,
+          "receivesDecals": false
+        },
+        {
+          "type": "CloudLayer"
+        }
+      ]
+    },
+    // 下が見えないように覆う一番下の雲海
+    {
+      "id": "cloud-sea-floor",
+      "name": "CloudSeaFloor",
+      "transform": {
+        "position": [
+          0,
+          -26,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          600,
+          1,
+          600
+        ]
+      },
+      "components": [
+        {
+          "type": "StaticModelRenderer",
+          "model": "Models/SkyTemple/CloudPlane.json",
+          "materials": [
+            "Materials/SkyTemple/CloudSeaFloor.material.json"
+          ],
+          "staticTransform": true,
+          "receivesDecals": false
+        },
+        {
+          "type": "CloudLayer"
+        }
+      ]
+    },
+    // 回廊の隙間から見える、ステージのすぐ下を流れる薄い雲
+    {
+      "id": "cloud-veil-low",
+      "name": "CloudVeilLow",
+      "transform": {
+        "position": [
+          0,
+          -3,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          300,
+          1,
+          300
+        ]
+      },
+      "components": [
+        {
+          "type": "StaticModelRenderer",
+          "model": "Models/SkyTemple/CloudPlane.json",
+          "materials": [
+            "Materials/SkyTemple/CloudVeil.material.json"
+          ],
+          "staticTransform": true,
+          "receivesDecals": false
+        },
+        {
+          "type": "CloudLayer"
+        }
+      ]
+    },
+    // 柱の上を流れる薄い雲
+    {
+      "id": "cloud-veil-high",
+      "name": "CloudVeilHigh",
+      "transform": {
+        "position": [
+          0,
+          25,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          300,
+          1,
+          300
+        ]
+      },
+      "components": [
+        {
+          "type": "StaticModelRenderer",
+          "model": "Models/SkyTemple/CloudPlane.json",
+          "materials": [
+            "Materials/SkyTemple/CloudVeil.material.json"
+          ],
+          "staticTransform": true,
+          "receivesDecals": false
+        },
+        {
+          "type": "CloudLayer"
+        }
+      ]
+    },
+    // 上空の大きな雲の層1
+    {
+      "id": "cloud-high-1",
+      "name": "CloudHigh1",
+      "transform": {
+        "position": [
+          0,
+          80,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          600,
+          1,
+          600
+        ]
+      },
+      "components": [
+        {
+          "type": "StaticModelRenderer",
+          "model": "Models/SkyTemple/CloudPlane.json",
+          "materials": [
+            "Materials/SkyTemple/CloudHigh.material.json"
+          ],
+          "staticTransform": true,
+          "receivesDecals": false
+        },
+        {
+          "type": "CloudLayer"
+        }
+      ]
+    },
+    // 上空の大きな雲の層2
+    {
+      "id": "cloud-high-2",
+      "name": "CloudHigh2",
+      "transform": {
+        "position": [
+          0,
+          110,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          600,
+          1,
+          600
+        ]
+      },
+      "components": [
+        {
+          "type": "StaticModelRenderer",
+          "model": "Models/SkyTemple/CloudPlane.json",
+          "materials": [
+            "Materials/SkyTemple/CloudHigh.material.json"
+          ],
+          "staticTransform": true,
+          "receivesDecals": false
+        },
+        {
+          "type": "CloudLayer"
+        }
+      ]
+    },
+    // 登場の咆哮で上部の黒帯の下へ出す「天空の王 ソルイグニス」の画像
+    {
+      "id": "boss-title-card",
+      "name": "BossTitleCard",
+      "components": [
+        {
+          "type": "RectTransform",
+          "anchorMin": [
+            0.5,
+            0
+          ],
+          "anchorMax": [
+            0.5,
+            0
+          ],
+          "pivot": [
+            0.5,
+            0
+          ],
+          "position": [
+            0,
+            82
+          ],
+          "sizeDelta": [
+            600,
+            150
+          ]
+        },
+        {
+          "type": "SpriteRenderer",
+          "texture": "Textures/UI/Boss/Dragon/dragon_title_card.png",
+          "color": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "layer": 90,
+          "visible": false
+        },
+        {
+          "type": "BossTitleCard",
+          "boss": "dragon"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,61 @@
+{
+  "name": "dragon_land_fairies_orb",
+  "loop": false,
+  "emitter": {
+    "count": 64,
+    "phaseSpread": true
+  },
+  "render": {
+    "blend": "alpha",
+    "trailBlend": "additive",
+    "texture": "Textures/fairy.png",
+    "color": [
+      0,
+      1,
+      1,
+      1
+    ],
+    "headSize": 0.07,
+    "headBrightness": 1.6,
+    "trailEnabled": true,
+    "trailSampleCount": 12,
+    "trailSize": 0.018,
+    "trailBrightness": 1.2
+  },
+  "states": [
+    {
+      "name": "ring",
+      "motion": "orbit",
+      "duration": 0.45,
+      "radius": 0.25,
+      "radiusTo": 1.65,
+      "angularSpeed": 2,
+      "direction": [
+        0,
+        1,
+        0
+      ],
+      "heightFrom": 0.05,
+      "heightTo": 0.1,
+      "ease": "easeOutCubic",
+      "next": "rise"
+    },
+    {
+      "name": "rise",
+      "motion": "orbit",
+      "duration": 0.65,
+      "radius": 1.65,
+      "radiusTo": 1.9,
+      "angularSpeed": 1,
+      "direction": [
+        0,
+        1,
+        0
+      ],
+      "heightFrom": 0.1,
+      "heightTo": 1.1,
+      "spread": 0.2,
+      "ease": "easeOutCubic"
+    }
+  ]
+}

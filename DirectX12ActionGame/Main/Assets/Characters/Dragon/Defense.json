@@ -1,0 +1,11 @@
+{
+  "armorThreshold": 260,
+  "armorDecayPerSecond": 40,
+  "breakMaximum": 300,
+  "breakPerDamage": 0.09,
+  "breakTelegraphMultiplier": 2,
+  "breakDecayDelay": 4,
+  "breakDecayPerSecond": 6,
+  "breakSeconds": 4.0,
+  "breakDamageMultiplier": 1.5
+}

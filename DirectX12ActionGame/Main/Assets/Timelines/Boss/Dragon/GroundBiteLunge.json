@@ -1,0 +1,69 @@
+{
+  "name": "DragonGroundBiteLunge",
+  "animation": "GroundBiteLunge",
+  "thenAnimation": "GroundIdle",
+  "thenAnimationTime": 1.95,
+  "duration": 2.0,
+  "windows": [
+    {
+      "type": "telegraph",
+      "start": 0,
+      "end": 0.73
+    },
+    {
+      "type": "move",
+      "start": 0.7,
+      "end": 0.98,
+      "distance": 5.0,
+      "ease": "Smooth"
+    }
+  ],
+  "events": [
+    {
+      "type": "sound",
+      "time": 0.15,
+      "cue": "dragon_roar"
+    },
+    {
+      "type": "effekseer",
+      "time": 0.9,
+      "effect": "Effekseer/Boss/Dragon/dragon_bite_snap.efkefc",
+      "offset": [
+        0,
+        0,
+        0.5
+      ],
+      "scale": 1.2,
+      "bone": "jawbone.x"
+    },
+    {
+      "type": "sound",
+      "time": 0.9,
+      "cue": "dragon_bite"
+    },
+    {
+      "type": "strike",
+      "time": 0.9,
+      "shape": "fan",
+      "offset": [
+        0,
+        -2.36,
+        1.0
+      ],
+      "duration": 0.15,
+      "radius": 6.5,
+      "damageKey": "bite",
+      "knockback": 4,
+      "hitStop": 0.1,
+      "maxHeight": 4.0,
+      "showAreaByDefault": false,
+      "angle": 60
+    },
+    {
+      "type": "camera",
+      "time": 0.9,
+      "duration": 0.25,
+      "shake": 0.12
+    }
+  ]
+}

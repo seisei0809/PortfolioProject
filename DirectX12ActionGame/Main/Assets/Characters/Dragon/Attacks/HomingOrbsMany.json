@@ -1,0 +1,9 @@
+{
+  "id": "homingOrbsMany",
+  "type": "timeline",
+  "timeline": "Timelines/Boss/Dragon/AirHomingCastMany.json",
+  "startRange": 70,
+  "maxStartAngle": 90,
+  "recoveryScale": 1,
+  "stance": "air"
+}

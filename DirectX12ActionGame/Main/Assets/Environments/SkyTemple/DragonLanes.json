@@ -1,0 +1,28 @@
+{
+  "center": [
+    0,
+    0
+  ],
+  "centerRadius": 15,
+  "calderaCastPosition": [110, 16, -3],
+  "lanes": [
+    {
+      "inner": 16,
+      "outer": 24.4,
+      "top": 0.9,
+      "platform": "SkyTempleRingInner"
+    },
+    {
+      "inner": 25.4,
+      "outer": 33.8,
+      "top": 2,
+      "platform": "SkyTempleRingMiddle"
+    },
+    {
+      "inner": 34.8,
+      "outer": 43.2,
+      "top": 3.1,
+      "platform": "SkyTempleRingOuter"
+    }
+  ]
+}

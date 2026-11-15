@@ -1,0 +1,42 @@
+{
+  "name": "dragon_sphere_fairy_orb",
+  "loop": true,
+  "emitter": {
+    "count": 1,
+    "phaseSpread": true
+  },
+  "render": {
+    "blend": "alpha",
+    "trailBlend": "additive",
+    "color": [
+      0,
+      1,
+      1,
+      1
+    ],
+    "texture": "Textures/fairy.png",
+    "headSize": 0.03,
+    "headBrightness": 1,
+    "trailEnabled": false,
+    "trailSampleCount": 32,
+    "trailSize": 0.015,
+    "trailBrightness": 4
+  },
+  "states": [
+    {
+      "name": "flight",
+      "motion": "sphere",
+      "ease": "linear",
+      "loop": true,
+      "localPosition": [
+        0,
+        0,
+        0
+      ],
+      "radius": 0.1,
+      "angularSpeed": 4,
+      "noiseStrength": 0.02,
+      "noiseSpeed": 1
+    }
+  ]
+}

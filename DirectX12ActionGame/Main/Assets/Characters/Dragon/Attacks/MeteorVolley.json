@@ -1,0 +1,10 @@
+{
+  "id": "meteorVolley",
+  "type": "dragonMeteorVolley",
+  "timeline": "Timelines/Boss/Dragon/EruptionVolley.json",
+  "startRange": 70,
+  "maxStartAngle": 180,
+  "recoveryScale": 1,
+  "stance": "air",
+  "settings": "Characters/Dragon/Attacks/EruptionVolleyMotion.json"
+}

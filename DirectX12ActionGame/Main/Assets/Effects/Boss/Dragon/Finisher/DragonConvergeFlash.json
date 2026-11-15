@@ -1,0 +1,47 @@
+{
+  "name": "dragon_converge_flash",
+  "loop": true,
+  "emitter": {
+    "count": 96,
+    "spawnMode": "rate",
+    "rate": 40,
+    "lifetime": 1.25,
+    "phaseStep": 2.39996
+  },
+  "render": {
+    "blend": "alpha",
+    "trailBlend": "additive",
+    "texture": "Textures/fairy.png",
+    "color": [
+      1,
+      1,
+      0,
+      1
+    ],
+    "headSize": 0.08,
+    "headBrightness": 1.8,
+    "trailEnabled": true,
+    "trailRibbon": true,
+    "trailSampleCount": 24,
+    "trailSize": 0.025,
+    "trailBrightness": 1.5
+  },
+  "states": [
+    {
+      "name": "spiral",
+      "motion": "orbit",
+      "loop": true,
+      "radius": 8.5,
+      "radiusTo": 0.2,
+      "angularSpeed": 7,
+      "heightFrom": 2,
+      "heightTo": 0,
+      "direction": [
+        0,
+        1,
+        0
+      ],
+      "ease": "easeOutCubic"
+    }
+  ]
+}

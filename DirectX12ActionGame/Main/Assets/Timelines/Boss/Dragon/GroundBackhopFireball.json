@@ -1,0 +1,101 @@
+{
+  "name": "DragonGroundBackhopFireball",
+  "animation": "GroundBackhopFireball",
+  "thenAnimation": "GroundIdle",
+  "thenAnimationTime": 1.95,
+  "duration": 2.0,
+  "windows": [
+    {
+      "type": "telegraph",
+      "start": 0,
+      "end": 0.5
+    },
+    {
+      "type": "move",
+      "start": 0.5,
+      "end": 1.27,
+      "distance": -7.0,
+      "ease": "Smooth"
+    }
+  ],
+  "events": [
+    {
+      "type": "sound",
+      "time": 0.3,
+      "cue": "dragon_step"
+    },
+    {
+      "type": "effekseer",
+      "time": 0.6,
+      "effect": "Effekseer/Boss/Dragon/dragon_mouth_charge.efkefc",
+      "offset": [
+        0,
+        0,
+        0.6
+      ],
+      "scale": 1.2,
+      "lifetime": 0.32,
+      "bone": "jawbone.x",
+      "attach": true
+    },
+    {
+      "type": "projectile",
+      "time": 0.93,
+      "effect": "Effekseer/Boss/Dragon/dragon_fireball.efkefc",
+      "effectScale": 1.4,
+      "bone": "jawbone.x",
+      "offset": [
+        0,
+        0,
+        1.2
+      ],
+      "count": 1,
+      "interval": 0,
+      "sweepDegrees": 0,
+      "aim": "target",
+      "leadSeconds": 0.0,
+      "speed": 22,
+      "gravity": 4,
+      "lifetime": 6,
+      "radius": 0.9,
+      "terrain": true,
+      "splashRadius": 1.6,
+      "splashHeight": 3.0,
+      "damageKey": "backhop",
+      "knockback": 2.5,
+      "hitStop": 0.08,
+      "impactEffect": "Effekseer/Boss/Dragon/dragon_fire_impact.efkefc",
+      "impactScale": 1.5,
+      "impactSound": "dragon_fireball_hit",
+      "launchEffect": "Effekseer/Boss/Dragon/dragon_mouth_flare.efkefc",
+      "launchSound": "dragon_fireball_shot",
+      "impactEvents": [
+        {
+          "type": "camera",
+          "time": 0,
+          "duration": 0.25,
+          "shake": 0.12
+        }
+      ],
+      "shadowRadius": 1.6,
+      "shadowMaterial": "Materials/Decals/ProjectileShadow.material.json",
+      "splashDuration": 0
+    },
+    {
+      "type": "effekseer",
+      "time": 1.27,
+      "effect": "Effekseer/Boss/Dragon/dragon_ground_impact.efkefc",
+      "offset": [
+        0,
+        -2.36,
+        0
+      ],
+      "scale": 0.8
+    },
+    {
+      "type": "sound",
+      "time": 1.27,
+      "cue": "dragon_step"
+    }
+  ]
+}

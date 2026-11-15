@@ -1,0 +1,9 @@
+{
+  "id": "fireballTriple",
+  "type": "timeline",
+  "timeline": "Timelines/Boss/Dragon/AirFireballTriple.json",
+  "startRange": 70,
+  "maxStartAngle": 60,
+  "recoveryScale": 1,
+  "stance": "air"
+}

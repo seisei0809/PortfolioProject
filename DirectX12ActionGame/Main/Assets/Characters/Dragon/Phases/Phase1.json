@@ -1,0 +1,49 @@
+{
+  "id": "phase1",
+  "speedScale": 1.08,
+  "walkSpeed": 4,
+  "recoverySeconds": 0.25,
+  "leapFollowUp": "",
+  "leapChainChance": 0,
+  "table": {
+    "near": {
+      "fireball": 3,
+      "dive": 3,
+      "strafeBreath": 2,
+      "homingOrbs": 1,
+      "breathSweep": 1,
+      "biteLunge": 4,
+      "tailSpin": 4,
+      "roar": 1,
+      "groundFireball": 2,
+      "backhopFireball": 2,
+      "charge": 2
+    },
+    "mid": {
+      "fireball": 3,
+      "dive": 3,
+      "strafeBreath": 2,
+      "homingOrbs": 1,
+      "breathSweep": 1,
+      "biteLunge": 4,
+      "tailSpin": 4,
+      "roar": 1,
+      "groundFireball": 2,
+      "backhopFireball": 2,
+      "charge": 2
+    },
+    "far": {
+      "fireball": 3,
+      "dive": 3,
+      "strafeBreath": 2,
+      "homingOrbs": 1,
+      "breathSweep": 1,
+      "biteLunge": 4,
+      "tailSpin": 4,
+      "roar": 1,
+      "groundFireball": 2,
+      "backhopFireball": 2,
+      "charge": 2
+    }
+  }
+}

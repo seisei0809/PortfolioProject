@@ -1,0 +1,9 @@
+{
+  "id": "fireball",
+  "type": "timeline",
+  "timeline": "Timelines/Boss/Dragon/AirFireball.json",
+  "startRange": 70,
+  "maxStartAngle": 60,
+  "recoveryScale": 1,
+  "stance": "air"
+}

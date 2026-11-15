@@ -1,0 +1,9 @@
+{
+  "releaseTime": 1.8,
+  "releaseClip": "EruptionRelease",
+  "afterClip": "Hover",
+  "afterTime": 3.4,
+  "meteorDelay": 0.6,
+  "meteors": "Characters/Dragon/Meteors/Volley.json",
+  "tailSeconds": 0.6
+}

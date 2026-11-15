@@ -1,0 +1,199 @@
+{
+  "tracks": [
+    {
+      "clip": "Hover",
+      "cue": "dragon_wing",
+      "times": [
+        0.283
+      ]
+    },
+    {
+      "clip": "FlyFlap",
+      "cue": "dragon_wing",
+      "times": [
+        0.283
+      ]
+    },
+    {
+      "clip": "AirFireball",
+      "cue": "dragon_wing",
+      "times": [
+        0.617,
+        1.25
+      ]
+    },
+    {
+      "clip": "AirHomingCast",
+      "cue": "dragon_wing",
+      "times": [
+        0.883
+      ]
+    },
+    {
+      "clip": "AirBreathSweep",
+      "cue": "dragon_wing",
+      "times": [
+        1.017,
+        2.317,
+        3.283,
+        3.617
+      ]
+    },
+    {
+      "clip": "BreathCharge",
+      "cue": "dragon_wing",
+      "times": [
+        0.25
+      ]
+    },
+    {
+      "clip": "IntroRoar",
+      "cue": "dragon_wing",
+      "times": [
+        0.0,
+        0.317,
+        1.183,
+        1.583
+      ]
+    },
+    {
+      "clip": "IntroDescend",
+      "cue": "dragon_wing",
+      "times": [
+        0.15,
+        1.15
+      ]
+    },
+    {
+      "clip": "SunsetBeamCharge",
+      "cue": "dragon_wing",
+      "times": [
+        0.25,
+        1.617
+      ]
+    },
+    {
+      "clip": "SunsetBeamFire",
+      "cue": "dragon_wing",
+      "times": [
+        0.383,
+        1.65,
+        2.683
+      ]
+    },
+    {
+      "clip": "EruptionChargeStart",
+      "cue": "dragon_wing",
+      "times": [
+        0.283
+      ]
+    },
+    {
+      "clip": "EruptionChargeLoop",
+      "cue": "dragon_wing",
+      "times": [
+        0.617
+      ]
+    },
+    {
+      "clip": "GroundWalk",
+      "cue": "dragon_step",
+      "times": [
+        0.6,
+        1.25
+      ],
+      "requireMovement": true
+    },
+    {
+      "clip": "GroundChargeStart",
+      "cue": "dragon_step",
+      "times": [
+        0.367,
+        0.783
+      ],
+      "requireMovement": false
+    },
+    {
+      "clip": "GroundChargeRun",
+      "cue": "dragon_step",
+      "times": [
+        0.05,
+        0.167
+      ],
+      "requireMovement": true
+    },
+    {
+      "clip": "GroundTurnLeft90",
+      "cue": "dragon_step",
+      "times": [
+        0.467,
+        0.633,
+        1.1
+      ],
+      "requireMovement": false
+    },
+    {
+      "clip": "GroundTurnRight90",
+      "cue": "dragon_step",
+      "times": [
+        0.467,
+        0.633,
+        1.1
+      ],
+      "requireMovement": false
+    },
+    {
+      "clip": "GroundTurn180",
+      "cue": "dragon_step",
+      "times": [
+        0.833,
+        0.967,
+        1.067,
+        1.7
+      ],
+      "requireMovement": false
+    },
+    {
+      "clip": "GroundLand",
+      "cue": "dragon_wing",
+      "times": [
+        0.617
+      ]
+    },
+    {
+      "clip": "GroundTakeOff",
+      "cue": "dragon_wing",
+      "times": [
+        0.05,
+        0.417
+      ]
+    },
+    {
+      "clip": "GroundHop",
+      "cue": "dragon_wing",
+      "times": [
+        0.0,
+        0.583
+      ]
+    },
+    {
+      "clip": "IntroRoar",
+      "cue": "dragon_roar_far",
+      "times": [
+        0.93
+      ]
+    },
+    {
+      "clip": "AirBreathSweep",
+      "cue": "dragon_breath_loop",
+      "sustain": true,
+      "start": 1.2,
+      "end": 3.2
+    },
+    {
+      "clip": "SunsetBeamFire",
+      "cue": "dragon_breath_loop",
+      "sustain": true
+    }
+  ]
+}
