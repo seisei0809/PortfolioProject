@@ -52,6 +52,10 @@ public sealed class CharacterSettings : IValidatable {
     /// </summary>
     public float BodyRadius { get; set; } = 0.3f;
     /// <summary>
+    /// 地形との重なりを水平に解消するかを取得または設定する。
+    /// </summary>
+    public bool RecoverWallPenetration { get; set; }
+    /// <summary>
     /// 足元から被弾Collider中心までの高さ（m）を取得または設定する。
     /// </summary>
     public float HurtboxHeight { get; set; } = 0.8f;

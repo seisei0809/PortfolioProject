@@ -202,6 +202,7 @@ internal sealed class PlayerRuntime : IDisposable {
     internal void SetCinematicPose(bool active) {
 
         _frames.CinematicPose = active;
+        _parts.Actor.Motor.SuspendWallRecovery = active;
         if (!active && IsReady) {
 
             _parts.Animator.SetPaused(false);
@@ -249,6 +250,7 @@ internal sealed class PlayerRuntime : IDisposable {
 
         _frames.InputLocked = false;
         _frames.CinematicPose = false;
+        _parts.Actor.Motor.SuspendWallRecovery = false;
         StopActionState();
         _parts.Grounding.Reset();
         _parts.LockOn.Clear();

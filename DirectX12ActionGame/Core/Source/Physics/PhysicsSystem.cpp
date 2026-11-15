@@ -1,6 +1,8 @@
 ﻿#include "pch.h"
 
 #include "PhysicsSystem.h"
+#include "PhysicsQueryFilter.h"
+#include "PhysicsPenetrationQuery.h"
 
 namespace {
 
@@ -73,65 +75,6 @@ physx::PxFilterFlags PhysicsSimulationFilterShader(physx::PxFilterObjectAttribut
 	return physx::PxFilterFlag::eDEFAULT;
 
 }
-
-/// <summary>
-/// Raycast QueryへSimulationと同じLayer / Mask / Ignore ID規則を適用する。
-/// </summary>
-class PhysicsRaycastFilter final : public physx::PxQueryFilterCallback {
-public:
-	/// <summary>
-	/// Raycastで当たってよい層と、除く物体を受け取る。
-	/// </summary>
-	/// <param name="hitTriggers">Trigger ShapeをHit対象に含める場合はtrue</param>
-	explicit PhysicsRaycastFilter(bool hitTriggers) : m_hitTriggers(hitTriggers) {
-
-	}
-	/// <summary>
-	/// Exact Intersection Test前にShapeをFilterする。
-	/// </summary>
-	physx::PxQueryHitType::Enum preFilter(const physx::PxFilterData &filterData, const physx::PxShape *shape,
-	                                      const physx::PxRigidActor *actor, physx::PxHitFlags &queryFlags) override {
-
-		(void)queryFlags;
-		if (shape == nullptr || actor == nullptr ||
-		    actor->getActorFlags().isSet(physx::PxActorFlag::eDISABLE_SIMULATION)) {
-
-			return physx::PxQueryHitType::eNONE;
-
-		}
-		if (!m_hitTriggers && shape->getFlags().isSet(physx::PxShapeFlag::eTRIGGER_SHAPE)) {
-
-			return physx::PxQueryHitType::eNONE;
-
-		}
-
-		const physx::PxFilterData shapeData = shape->getQueryFilterData();
-		const bool layerMatches =
-		    (filterData.word0 & shapeData.word1) != 0 && (shapeData.word0 & filterData.word1) != 0;
-		const bool pairIsIgnored =
-		    (filterData.word3 & shapeData.word2) != 0 || (shapeData.word3 & filterData.word2) != 0;
-		return layerMatches && !pairIsIgnored ? physx::PxQueryHitType::eBLOCK : physx::PxQueryHitType::eNONE;
-
-	}
-	/// <summary>
-	/// Post Filterは使用せず、Pre FilterのBlocking結果を維持する。
-	/// </summary>
-	physx::PxQueryHitType::Enum postFilter(const physx::PxFilterData &filterData, const physx::PxQueryHit &hit,
-	                                       const physx::PxShape *shape, const physx::PxRigidActor *actor) override {
-
-		(void)filterData;
-		(void)hit;
-		(void)shape;
-		(void)actor;
-		return physx::PxQueryHitType::eBLOCK;
-
-	}
-
-private:
-	// Trigger ShapeをHit対象に含める場合はtrue。
-	bool m_hitTriggers = false;
-
-};
 
 } // namespace
 
@@ -1061,6 +1004,24 @@ bool PhysicsSystem::Raycast(const RaycastQuery &query, RaycastHit &hit) const {
 }
 
 /// <summary>
+/// カプセルと重なる接触面を物理世界へ問い合わせる。
+/// </summary>
+/// <param name="query">カプセルと衝突条件</param>
+/// <param name="hits">結果の書き込み先</param>
+/// <returns>容量を超えた分も含む結果数</returns>
+std::uint32_t PhysicsSystem::CapsulePenetrations(const CorePhysicsCapsuleQuery &query,
+	std::span<CorePhysicsPenetration> hits) const {
+
+	if (m_scene == nullptr) {
+
+		throw std::runtime_error("重なり判定の前にPhysXを初期化してください。");
+
+	}
+	return QueryCapsulePenetrations(*m_scene, query, hits);
+
+}
+
+/// <summary>
 /// Rayの値を確かめ、長さ1の方向を返す。有限でない値・正でない距離・長さ0の方向は例外にする。
 /// </summary>
 /// <param name="query">確かめるRay</param>
@@ -1112,7 +1073,7 @@ bool PhysicsSystem::CastRay(const RaycastQuery &query, const physx::PxVec3 &dire
 	const physx::PxQueryFilterData filterData(
 	    physx::PxFilterData(query.collisionLayer, query.collisionMask, query.collisionId, query.ignoredCollisionIds),
 	    queryFlags);
-	PhysicsRaycastFilter filter(query.hitTriggers);
+	PhysicsQueryFilter filter(query.hitTriggers);
 	const physx::PxHitFlags hitFlags = physx::PxHitFlag::ePOSITION | physx::PxHitFlag::eNORMAL;
 	const bool hasHit = m_scene->raycast(physx::PxVec3(query.origin.x, query.origin.y, query.origin.z), direction,
 	                                     query.distance, hitBuffer, hitFlags, filterData, &filter);

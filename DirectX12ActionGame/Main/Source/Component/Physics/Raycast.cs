@@ -46,6 +46,21 @@ public sealed class Raycast : Component {
     private bool hitDynamic = true;
 
     /// <summary>
+    /// 同じ対象へ形状の問い合わせを行うための衝突条件を取得する。
+    /// </summary>
+    public PhysicsQueryFilter Filter => new() {
+
+        CollisionLayer = collisionLayer,
+        CollisionMask = collisionMask,
+        CollisionId = collisionId,
+        IgnoredCollisionIds = ignoredCollisionIds,
+        HitTriggers = hitTriggers,
+        HitStatic = hitStatic,
+        HitDynamic = hitDynamic
+
+    };
+
+    /// <summary>
     /// 指定OriginからDirectionへRayを発射し、最も近いBlocking Hitを返す。
     /// RayのOrigin / Direction / Distanceは呼出し側Componentが1本ごとに指定する。
     /// </summary>

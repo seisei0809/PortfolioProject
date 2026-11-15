@@ -246,7 +246,20 @@ public abstract class Character : Component, IFocusTarget, ICombatant {
         _health = new CharacterHealth(_settings.MaximumHealth);
         CharacterCollisionMovement? collisionMovement = groundRaycast is null ? null : new CharacterCollisionMovement(groundRaycast,
             _settings);
-        _motor = new CharacterMotor.Builder().WithTransform(GameObject.Transform).WithModelForwardOffset(_settings.ModelForwardOffset).WithArenaRadius(arenaRadius > 0.0f ? arenaRadius : _settings.ArenaRadius).WithGravity(_settings.Gravity).WithFootOffset(_settings.FootOffset).WithGroundProbe(groundProbe).WithHorizontalResolver(collisionMovement is null ? null : collisionMovement.Resolve).WithGroundSnapDistance(_settings.GroundSnapDistance).WithProbeStartHeight(_settings.ProbeStartHeight).Build();
+        CharacterWallRecovery? wallRecovery = groundRaycast is not null && _settings.RecoverWallPenetration
+            ? new CharacterWallRecovery(Core, groundRaycast, _settings) : null;
+        _motor = new CharacterMotor.Builder()
+            .WithTransform(GameObject.Transform)
+            .WithModelForwardOffset(_settings.ModelForwardOffset)
+            .WithArenaRadius(arenaRadius > 0.0f ? arenaRadius : _settings.ArenaRadius)
+            .WithGravity(_settings.Gravity)
+            .WithFootOffset(_settings.FootOffset)
+            .WithGroundProbe(groundProbe)
+            .WithHorizontalResolver(collisionMovement is null ? null : collisionMovement.Resolve)
+            .WithWallRecovery(wallRecovery is null ? null : wallRecovery.Resolve, wallRecovery is null ? null : wallRecovery.Reset)
+            .WithGroundSnapDistance(_settings.GroundSnapDistance)
+            .WithProbeStartHeight(_settings.ProbeStartHeight)
+            .Build();
         _initialPosition = _motor.Position;
         _initialYaw = _motor.Yaw;
         _colliders = new CharacterColliderRig(GameObject, hurtbox, hitbox);
@@ -260,6 +273,11 @@ public abstract class Character : Component, IFocusTarget, ICombatant {
     public override void PrePhysicsUpdate() {
 
         CharacterBodySeparation.Separate(this);
+        if (!Context.SimulationPaused) {
+
+            Motor.RecoverWallPenetration();
+
+        }
         Vector3 feet = Position;
         _colliders?.PlaceHurtbox(feet, Settings.HurtboxHeight);
         Vector3 hitPosition = feet + Motor.Forward * Settings.HitboxForward + Vector3.UnitY * Settings.HitboxHeight;

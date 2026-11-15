@@ -8,6 +8,7 @@
   "footOffset": 0.75,
   "aimHeight": 1,
   "bodyRadius": 0.35,
+  "recoverWallPenetration": true,
   "hurtboxHeight": 0.75,
   "hitboxHeight": 0.75,
   "hitboxForward": 0.8,

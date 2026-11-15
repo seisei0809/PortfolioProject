@@ -3,6 +3,7 @@ using System.Text;
 using System.Runtime.InteropServices;
 using Seisei3DActionGame.Framework;
 using Seisei3DActionGame.Rendering;
+using Seisei3DActionGame.Physics;
 
 namespace Seisei3DActionGame.Native;
 
@@ -398,6 +399,42 @@ public unsafe sealed class CoreRuntime : IDisposable {
     /// <param name = "logicalPath">対象AssetのPath</param>
     /// <returns>読み取ったDataを返す。</returns>
     public string ReadAssetText(string logicalPath) => Encoding.UTF8.GetString(ReadAsset(logicalPath));
+    /// <summary>
+    /// カプセルと重なる接触面ごとの解消方向を、呼出側が再利用する配列へ書き込む。
+    /// </summary>
+    /// <param name="query">カプセルと衝突条件</param>
+    /// <param name="hits">結果の書き込み先</param>
+    /// <returns>必要な要素数。容量より大きければ配列を拡張して再問い合わせする</returns>
+    public int GetCapsulePenetrations(PhysicsCapsuleQuery query, Span<PhysicsPenetration> hits) {
+
+        CorePhysicsCapsuleQuery data = default;
+        data.point0[0] = query.Point0.X;
+        data.point0[1] = query.Point0.Y;
+        data.point0[2] = query.Point0.Z;
+        data.point1[0] = query.Point1.X;
+        data.point1[1] = query.Point1.Y;
+        data.point1[2] = query.Point1.Z;
+        data.radius = query.Radius;
+        data.collisionLayer = query.Filter.CollisionLayer;
+        data.collisionMask = query.Filter.CollisionMask;
+        data.collisionId = query.Filter.CollisionId;
+        data.ignoredCollisionIds = query.Filter.IgnoredCollisionIds;
+        data.hitTriggers = query.Filter.HitTriggers ? 1 : 0;
+        data.hitStatic = query.Filter.HitStatic ? 1 : 0;
+        data.hitDynamic = query.Filter.HitDynamic ? 1 : 0;
+        uint count = 0;
+        Span<CorePhysicsPenetration> nativeHits = MemoryMarshal.Cast<PhysicsPenetration, CorePhysicsPenetration>(hits);
+        CorePhysicsPenetration empty = new() { direction = default, depth = 0.0f, position = default, collisionId = 0, minimumTranslation = 0, userId = 0 };
+        nativeHits.Fill(empty);
+        fixed (CorePhysicsPenetration* buffer = nativeHits) {
+
+            CoreException.ThrowIfFailed(NativeMethods.Core_PhysicsCapsulePenetrations(Handle, &data,
+                buffer, checked((uint)hits.Length), &count));
+
+        }
+        return checked((int)count);
+
+    }
     /// <summary>
     /// 所有しているResourceを解放する。
     /// </summary>

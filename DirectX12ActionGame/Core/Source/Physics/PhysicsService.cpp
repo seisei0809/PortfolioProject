@@ -369,6 +369,19 @@ bool PhysicsService::RaycastPhysics(const CorePhysicsRaycastData &raycastData, C
 }
 
 /// <summary>
+/// 衝突条件に合うカプセルの重なりを、物理世界へ問い合わせる。
+/// </summary>
+/// <param name="query">カプセルと衝突条件</param>
+/// <param name="hits">結果の書き込み先</param>
+/// <returns>必要な結果配列の要素数</returns>
+std::uint32_t PhysicsService::CapsulePenetrations(const CorePhysicsCapsuleQuery &query,
+	std::span<CorePhysicsPenetration> hits) const {
+
+	return m_physicsSystem.CapsulePenetrations(query, hits);
+
+}
+
+/// <summary>
 /// Physics Bodyを破棄する。
 /// </summary>
 /// <param name="bodyId">対象Physics BodyのRuntime ID</param>

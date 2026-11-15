@@ -20,7 +20,7 @@ constexpr std::uint32_t CoreVersionMinor = 0;
 // Coreの版の小さな番号。
 constexpr std::uint32_t CoreVersionPatch = 0;
 // 現在の公開C言語APIの互換性番号。
-constexpr std::uint32_t CoreApiVersion = 42;
+constexpr std::uint32_t CoreApiVersion = 43;
 // このCoreを使えるC APIの版の下限。
 constexpr std::uint32_t MinimumCompatibleApiVersion = CoreApiVersion;
 

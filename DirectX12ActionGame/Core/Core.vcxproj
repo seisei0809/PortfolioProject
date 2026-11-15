@@ -132,6 +132,7 @@ dotnet ClangSharpPInvokeGenerator %40CoreBindings.clangsharp</Command>
     <ClCompile Include="Source\Effects\EffekseerSystem.cpp" />
     <ClCompile Include="Source\Particles\ParticleEffectSystem.cpp" />
     <ClCompile Include="Source\Physics\PhysicsSystem.cpp" />
+    <ClCompile Include="Source\Physics\PhysicsPenetrationQuery.cpp" />
     <ClCompile Include="Source\Rendering\PipelineStateManager.cpp" />
     <ClCompile Include="Source\Rendering\Renderer.cpp" />
     <ClCompile Include="Source\Rendering\GpuFence.cpp" />

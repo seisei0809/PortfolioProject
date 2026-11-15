@@ -452,6 +452,46 @@ CoreResult CORE_CALL Core_PhysicsRaycast(CoreHandle coreHandle, const CorePhysic
 }
 
 /// <summary>
+/// カプセルの重なりを調べ、呼出側の配列へ解消方向を書き込む。
+/// </summary>
+/// <param name="coreHandle">問い合わせるCore</param>
+/// <param name="query">カプセルと衝突条件</param>
+/// <param name="hits">結果配列。容量0ではnullを指定できる</param>
+/// <param name="capacity">結果配列の要素数</param>
+/// <param name="outCount">必要な要素数の出力先</param>
+/// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResult</returns>
+CoreResult CORE_CALL Core_PhysicsCapsulePenetrations(CoreHandle coreHandle, const CorePhysicsCapsuleQuery *query,
+	CorePhysicsPenetration *hits, std::uint32_t capacity, std::uint32_t *outCount) {
+
+	if (query == nullptr || outCount == nullptr || (capacity != 0 && hits == nullptr)) {
+
+		SetLastError("カプセルの検索条件と件数の出力先、および容量に合う結果配列を指定してください。");
+		return CoreResult_InvalidArgument;
+
+	}
+	*outCount = 0;
+	CoreRuntime *core = FindCore(coreHandle);
+	if (core == nullptr) {
+
+		SetLastError("Coreのハンドルが不正です。");
+		return CoreResult_InvalidHandle;
+
+	}
+	try {
+
+		*outCount = core->Physics().CapsulePenetrations(*query, {hits, capacity});
+		ClearLastError();
+		return CoreResult_Success;
+
+	} catch (...) {
+
+		return TranslateCurrentException();
+
+	}
+
+}
+
+/// <summary>
 /// Physics Bodyの対象を破棄する。
 /// </summary>
 /// <param name="bodyHandle">操作対象Physics BodyのOpaque Handle</param>

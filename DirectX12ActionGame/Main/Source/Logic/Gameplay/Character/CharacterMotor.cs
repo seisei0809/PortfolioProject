@@ -42,6 +42,14 @@ internal sealed class CharacterMotor {
     /// </summary>
     private readonly Func<Vector3, Vector3, Vector3>? _horizontalResolver;
     /// <summary>
+    /// 地形との重なりから水平位置を戻す処理を保持する。未指定なら補正しない。
+    /// </summary>
+    private readonly Func<Vector3, Vector3>? _wallRecovery;
+    /// <summary>
+    /// 直接配置の時に位置補正側の移動履歴を破棄する通知先を保持する。
+    /// </summary>
+    private readonly Action? _resetWallRecovery;
+    /// <summary>
     /// 接地中に段差やわずかな下り坂へ吸着させる最大距離（m）を保持する。
     /// </summary>
     private readonly float _groundSnapDistance;
@@ -122,6 +130,10 @@ internal sealed class CharacterMotor {
     /// 空中の足場上で重力を停止するかを取得または設定する。
     /// </summary>
     public bool SuspendGravity { get; set; }
+    /// <summary>
+    /// 専用演出が位置を所有する間、壁との重なりの補正を停止するかを取得または設定する。
+    /// </summary>
+    public bool SuspendWallRecovery { get; set; }
 
     /// <summary>
     /// 論理World位置を取得する。表示用のOffsetは含まない。
@@ -205,6 +217,8 @@ internal sealed class CharacterMotor {
         _groundProbe = groundProbe;
         _groundSupport = groundProbe is null ? null : new GroundSupportQuery(ProbeGroundHeightAt);
         _horizontalResolver = builder.HorizontalResolver;
+        _wallRecovery = builder.WallRecovery;
+        _resetWallRecovery = builder.ResetWallRecovery;
         _yaw = NormalizeAngle(_transform.Rotation[1] - modelForwardOffset);
         _position = _transform.GetPosition();
         IsGrounded = groundProbe is null;
@@ -252,7 +266,19 @@ internal sealed class CharacterMotor {
     /// <param name = "displacement">World移動量。Y成分は無視する</param>
     public void MoveHorizontal(Vector3 displacement) {
 
-        SetPosition(ResolveHorizontalPosition(Position, displacement));
+        SetPosition(ResolveMovementPosition(Position, displacement));
+
+    }
+    /// <summary>
+    /// 地形との重なりを解消する。位置を固定する演出中は所有者の配置を優先する。
+    /// </summary>
+    internal void RecoverWallPenetration() {
+
+        if (!_positionHolds.Any && !SuspendWallRecovery && _wallRecovery is not null) {
+
+            SetPosition(_wallRecovery(Position));
+
+        }
 
     }
     /// <summary>
@@ -270,7 +296,7 @@ internal sealed class CharacterMotor {
 
         }
         Vector3 offset = Vector3.UnitY * _footOffset;
-        Vector3 to = ResolveHorizontalPosition(from, displacement);
+        Vector3 to = ResolveMovementPosition(from, displacement);
         Vector3 supported = _groundSupport.Limit(from - offset, to - offset, edgeMargin, _groundSnapDistance) + offset;
         SetPosition(supported);
         return GameMath.Flat(Position - from);
@@ -282,6 +308,7 @@ internal sealed class CharacterMotor {
     /// <param name="position">設定する論理World位置</param>
     public void Teleport(Vector3 position) {
 
+        _resetWallRecovery?.Invoke();
         SetPosition(position);
         VerticalVelocity = 0.0f;
         IsGrounded = false;
@@ -530,7 +557,7 @@ internal sealed class CharacterMotor {
         bool wasGrounded = IsGrounded;
         if (!wasGrounded && _carry.AirInertia != Vector3.Zero) {
 
-            SetPosition(ResolveHorizontalPosition(Position, _carry.AirInertia * deltaSeconds));
+            SetPosition(ResolveMovementPosition(Position, _carry.AirInertia * deltaSeconds));
 
         }
 
@@ -595,11 +622,13 @@ internal sealed class CharacterMotor {
     internal void Reset(Vector3 position, float yaw) {
 
         ClearPositionHolds();
+        _resetWallRecovery?.Invoke();
         _animationOffset = Vector3.Zero;
         SetPosition(position);
         _yaw = NormalizeAngle(yaw);
         VerticalVelocity = 0.0f;
         SuspendGravity = false;
+        SuspendWallRecovery = false;
         GravityScale = 1.0f;
         IsGrounded = _groundProbe is null;
         _carry.Clear();
@@ -708,6 +737,20 @@ internal sealed class CharacterMotor {
 
     }
     /// <summary>
+    /// 実際の移動にだけ位置補正を適用し、配置の予測Queryへ移動履歴を持ち込まない。
+    /// </summary>
+    /// <param name="position">現在の論理中心</param>
+    /// <param name="displacement">今回の水平移動量</param>
+    /// <returns>地形への侵入を補正した移動先</returns>
+    private Vector3 ResolveMovementPosition(Vector3 position, Vector3 displacement) {
+
+        bool recover = !SuspendWallRecovery && !_positionHolds.Any && _wallRecovery is not null;
+        Vector3 from = recover ? _wallRecovery!(position) : position;
+        Vector3 result = ResolveHorizontalPosition(from, displacement);
+        return recover ? _wallRecovery!(result) : result;
+
+    }
+    /// <summary>
     /// 表示の向きをTransformへ書き込む。
     /// </summary>
     private void WriteYaw() {
@@ -782,6 +825,14 @@ internal sealed class CharacterMotor {
         /// 地形に対する水平移動の解決先を保持する。
         /// </summary>
         internal Func<Vector3, Vector3, Vector3>? HorizontalResolver { get; private set; }
+        /// <summary>
+        /// 地形との重なりから水平位置を戻す処理を取得する。
+        /// </summary>
+        internal Func<Vector3, Vector3>? WallRecovery { get; private set; }
+        /// <summary>
+        /// 直接配置で位置補正の移動履歴を破棄する処理を取得する。
+        /// </summary>
+        internal Action? ResetWallRecovery { get; private set; }
         /// <summary>
         /// 着地時に地面へ吸着する距離上限を保持する。
         /// </summary>
@@ -865,6 +916,19 @@ internal sealed class CharacterMotor {
         public Builder WithHorizontalResolver(Func<Vector3, Vector3, Vector3>? value) {
 
             HorizontalResolver = value;
+            return this;
+
+        }
+        /// <summary>
+        /// 地形との重なりから位置を戻す処理を接続する。
+        /// </summary>
+        /// <param name="value">現在位置から補正位置を返す処理</param>
+        /// <param name="reset">直接配置の時に移動履歴を破棄する処理</param>
+        /// <returns>このBuilder</returns>
+        public Builder WithWallRecovery(Func<Vector3, Vector3>? value, Action? reset = null) {
+
+            WallRecovery = value;
+            ResetWallRecovery = reset;
             return this;
 
         }

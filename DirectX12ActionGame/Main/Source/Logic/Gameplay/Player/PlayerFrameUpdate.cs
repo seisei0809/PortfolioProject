@@ -111,6 +111,11 @@ internal sealed class PlayerFrameUpdate {
 
         }
         _parts.Actor.Motor.GravityScale = _parts.Airborne.Active && _parts.Actor.Motor.VerticalVelocity < 0 ? _parts.Profile.Jump.FallGravityScale : 1;
+        if (!CinematicPose) {
+
+            _parts.Actor.Motor.RecoverWallPenetration();
+
+        }
         _parts.Actor.Motor.StepVertical(actionDelta);
         PlayerAirState.ResolveLanding(_parts.ActionContext);
 

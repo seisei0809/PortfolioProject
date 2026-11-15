@@ -10,7 +10,7 @@ public unsafe sealed class CoreBuilder : IDisposable {
     /// <summary>
     /// MainがBuildされた時点で要求するC ABI世代。 DLL自身から取得したVersionをそのまま戻すのではなく、Main側の期待値と照合する。
     /// </summary>
-    internal const uint ExpectedCoreApiVersion = 42;
+    internal const uint ExpectedCoreApiVersion = 43;
 
     /// <summary>
     /// Handleを保持する。

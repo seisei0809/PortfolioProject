@@ -144,6 +144,14 @@ public:
 	/// <returns>Hitした場合はtrueを返す。</returns>
 	[[nodiscard]] bool RaycastPhysics(const CorePhysicsRaycastData &raycastData, CorePhysicsRaycastHit &outHit) const;
 	/// <summary>
+	/// Scene内のカプセルとの重なりを調べ、配列へ書き込み必要数を返す。
+	/// </summary>
+	/// <param name="query">カプセルと衝突条件</param>
+	/// <param name="hits">結果の書き込み先。容量を超えた分は件数だけ数える</param>
+	/// <returns>重なりの解消方向を求められた接触面の総数</returns>
+	[[nodiscard]] std::uint32_t CapsulePenetrations(const CorePhysicsCapsuleQuery &query,
+		std::span<CorePhysicsPenetration> hits) const;
+	/// <summary>
 	/// Physics Bodyを破棄する。
 	/// </summary>
 	/// <param name="bodyId">対象Physics BodyのRuntime ID</param>

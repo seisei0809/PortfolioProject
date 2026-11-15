@@ -28,6 +28,8 @@
 #include <propsys.h>
 #include <functiondiscoverykeys_devpkey.h>
 #include <PxPhysicsAPI.h>
+#include <PxImmediateMode.h>
+#include <geomutils/PxContactPoint.h>
 #include <geometry/PxConvexCoreGeometry.h>
 #include <Stb/stb_truetype.h>
 #include <wincodec.h>

@@ -496,6 +496,50 @@ typedef struct CorePhysicsRaycastHit {
 
 } CorePhysicsRaycastHit;
 
+// カプセルを構成する球の中心2点と、問い合わせの衝突条件。
+typedef struct CorePhysicsCapsuleQuery {
+
+    // 一方の端の球のWorld中心。
+    float point0[3];
+    // もう一方の端の球のWorld中心。同じ点なら球として調べる。
+    float point1[3];
+    // 球と円柱に共通の半径（m）。
+    float radius;
+    // 問い合わせ側の衝突レイヤー。
+    uint32_t collisionLayer;
+    // 調べる相手の衝突レイヤー。
+    uint32_t collisionMask;
+    // 問い合わせ側の個体ビット。
+    uint32_t collisionId;
+    // 除外する個体ビット。
+    uint32_t ignoredCollisionIds;
+    // Triggerも含める場合は1。
+    int32_t hitTriggers;
+    // 静止物を含める場合は1。
+    int32_t hitStatic;
+    // DynamicとKinematicを含める場合は1。
+    int32_t hitDynamic;
+
+} CorePhysicsCapsuleQuery;
+
+// カプセルと相手の重なりを解消する方向と距離。
+typedef struct CorePhysicsPenetration {
+
+    // カプセルを相手から離すWorld方向。長さ1。
+    float direction[3];
+    // この方向へ移動すれば重なりを解消できる距離（m）。
+    float depth;
+    // 接触面上のWorld位置。薄い縁や張り出しの高さを確かめる時に使う。
+    float position[3];
+    // 相手の個体ビット。
+    uint32_t collisionId;
+    // 形状全体の最小解消量なら1、個別の接触面なら0。
+    uint32_t minimumTranslation;
+    // 相手の作成時に指定された所有者の識別番号。
+    uint64_t userId;
+
+} CorePhysicsPenetration;
+
 typedef struct CoreParticleEffectData {
 
 	// Positionを保持する。
@@ -1776,6 +1820,19 @@ CORE_API CoreResult CORE_CALL PhysicsBody_SetSize(CorePhysicsBodyHandle bodyHand
 /// <returns>処理結果</returns>
 CORE_API CoreResult CORE_CALL PhysicsBody_Sweep(CorePhysicsBodyHandle triggerHandle, CorePhysicsBodyHandle otherHandle,
 	float x, float y, float z, float* outFraction, int32_t* outHit);
+/// <summary>
+/// カプセルと重なる形状を調べ、各接触面から離れる方向と距離を返す。
+/// </summary>
+/// <param name="coreHandle">問い合わせるCore</param>
+/// <param name="query">カプセルと衝突条件</param>
+/// <param name="hits">呼出側が所有する結果配列。容量0ではnullを指定できる</param>
+/// <param name="capacity">結果配列の要素数</param>
+/// <param name="outCount">必要な要素数。容量を超えた場合は配列を拡張して再問い合わせする</param>
+/// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResult</returns>
+CORE_API CoreResult CORE_CALL Core_PhysicsCapsulePenetrations(
+    CoreHandle coreHandle, const CorePhysicsCapsuleQuery* query,
+    CorePhysicsPenetration* hits, uint32_t capacity, uint32_t* outCount);
+
 /// <summary>
 /// PhysX SceneへRaycastし、最も近いBlocking Hitを取得する。
 /// </summary>
