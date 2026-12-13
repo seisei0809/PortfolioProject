@@ -19,9 +19,13 @@ internal sealed class ScreenEffectPlayback {
     /// </summary>
     private readonly CoreRuntime _core;
     /// <summary>
-    /// PostProcessの所属Sceneを保持する。
+    /// 再生部品を所有するSceneを保持する。対象が無い時のCameraを探す。
     /// </summary>
     private readonly Scene _scene;
+    /// <summary>
+    /// 再生中のMaterialを加える全画面効果の一覧を保持する。
+    /// </summary>
+    private readonly ScreenEffectStack _stack;
     /// <summary>
     /// 再生中の画面演出の定義とMaterialを保持する。
     /// </summary>
@@ -34,10 +38,6 @@ internal sealed class ScreenEffectPlayback {
     /// 再生中の画面演出の定義とMaterialの組。
     /// </summary>
     private sealed record PlaybackBound(ScreenEffectDefinition Definition, Material Material);
-    /// <summary>
-    /// Scene PostProcessへ追加した項目を保持する。取り除く時に使う。
-    /// </summary>
-    private PostProcessEffect? _entry;
     /// <summary>
     /// 再生中の演出の経過秒数を保持する。
     /// </summary>
@@ -76,29 +76,30 @@ internal sealed class ScreenEffectPlayback {
     /// <summary>
     /// 演出1つをSceneとCoreへ接続する。
     /// </summary>
-    /// <param name = "assets">Pack内のAssetと描画Resourceの取得口</param>
-    /// <param name = "core">Native機能の呼び出しを管理するCoreRuntime</param>
-    /// <param name = "scene">部品を検索または登録するScene</param>
-    internal ScreenEffectPlayback(AssetManager assets, CoreRuntime core, Scene scene) {
+    /// <param name="assets">Pack内のAssetと描画Resourceの取得口</param>
+    /// <param name="core">Native機能の呼び出しを管理するCoreRuntime</param>
+    /// <param name="scene">部品を検索または登録するScene</param>
+    /// <param name="stack">再生中のMaterialを加える全画面効果の一覧</param>
+    internal ScreenEffectPlayback(AssetManager assets, CoreRuntime core, Scene scene, ScreenEffectStack stack) {
 
         _assets = assets;
         _core = core;
         _scene = scene;
+        _stack = stack;
 
     }
 
     /// <summary>
-    /// 再生中の演出を取り消し、Post Processから取り除く。
+    /// 再生中の演出を取り消し、全画面効果の一覧から取り除く。
     /// </summary>
     public void Stop() {
 
-        if (_entry is not null && IsEffectivelyAttached()) {
+        if (_bound is not null) {
 
-            _scene.PostProcess.Remove(_entry);
+            _stack.Remove(_bound.Material);
 
         }
 
-        _entry = null;
         _bound = null;
         CurrentPath = string.Empty;
         _elapsed = 0.0f;
@@ -110,9 +111,9 @@ internal sealed class ScreenEffectPlayback {
     }
 
     /// <summary>
-    /// 再生中の演出を実時間で進め、Parameterを更新する。終わったらPost Processから取り除く。
+    /// 再生中の演出を実時間で進め、Parameterを更新する。終わったら全画面効果の一覧から取り除く。
     /// </summary>
-    /// <param name = "deltaSeconds">このFrameで進める実時間の秒数</param>
+    /// <param name="deltaSeconds">このFrameで進める実時間の秒数</param>
     internal void Update(float deltaSeconds) {
 
         if (_bound is null || _manualProgress) {
@@ -152,10 +153,10 @@ internal sealed class ScreenEffectPlayback {
     /// <summary>
     /// 画面効果を読み込み、所有者と指定期間で再生する。
     /// </summary>
-    /// <param name = "path">検証結果に添えるJSONの設定Path</param>
-    /// <param name = "definition">Definition</param>
-    /// <param name = "subject">画面効果の中心を投影する対象Object</param>
-    /// <param name = "durationSeconds">Profileから渡す画面効果の実時間の尺</param>
+    /// <param name="path">検証結果に添えるJSONの設定Path</param>
+    /// <param name="definition">Definition</param>
+    /// <param name="subject">画面効果の中心を投影する対象Object</param>
+    /// <param name="durationSeconds">Profileから渡す画面効果の実時間の尺</param>
     internal void Play(string path, ScreenEffectDefinition definition, GameObject? subject = null, float? durationSeconds = null) {
 
         if (durationSeconds.HasValue && (!float.IsFinite(durationSeconds.Value) || durationSeconds.Value <= 0.0f)) {
@@ -165,15 +166,9 @@ internal sealed class ScreenEffectPlayback {
         }
 
         Stop();
-        // MaterialをPost Processの末尾へ加え、最初のFrameから0秒の値で描く。
+        // Materialを全画面効果の一覧の末尾へ加え、最初のFrameから0秒の値で描く。
         Material material = _assets.LoadMaterial(definition.Material);
-        _entry = new PostProcessEffect {
-
-            Material = definition.Material,
-            Enabled = true
-
-        };
-        _scene.PostProcess.Add(_entry);
+        _stack.Add(material);
         _bound = new PlaybackBound(definition, material);
         CurrentPath = path;
         _elapsed = 0.0f;
@@ -201,13 +196,13 @@ internal sealed class ScreenEffectPlayback {
     /// <summary>
     /// 指定Pathの効果を再生中か取得する。
     /// </summary>
-    /// <param name = "path">検証結果に添えるJSONの設定Path</param>
+    /// <param name="path">検証結果に添えるJSONの設定Path</param>
     /// <returns>再生中か</returns>
     internal bool IsPlayingPath(string path) => IsPlaying && string.Equals(CurrentPath, path, StringComparison.OrdinalIgnoreCase);
     /// <summary>
     /// 指定したPathの再生だけを停止する。
     /// </summary>
-    /// <param name = "path">検証結果に添えるJSONの設定Path</param>
+    /// <param name="path">検証結果に添えるJSONの設定Path</param>
     internal void Stop(string path) {
 
         if (IsPlayingPath(path)) {
@@ -249,7 +244,7 @@ internal sealed class ScreenEffectPlayback {
     /// <summary>
     /// 指定秒の各TrackのParameter値をMaterialへ書く。
     /// </summary>
-    /// <param name = "time">イベントが発生するTimeline上の秒数</param>
+    /// <param name="time">イベントが発生するTimeline上の秒数</param>
     private void ApplyTracks(float time) {
 
         PlaybackBound playback = Bound;
@@ -266,24 +261,6 @@ internal sealed class ScreenEffectPlayback {
                 playback.Material.SetVector4(name, new Vector4(value[0], value[1], value[2], value.Length == 4 ? value[3] : 1.0f));
 
             }
-
-        }
-
-    }
-    /// <summary>
-    /// このComponentが_sceneへ所属したままかを調べる。破棄後に_sceneへ触れないために使う。
-    /// </summary>
-    /// <returns>所属していればtrue</returns>
-    private bool IsEffectivelyAttached() {
-
-        try {
-
-            return _scene.IsStarted;
-
-        }
-        catch (InvalidOperationException) {
-
-            return false;
 
         }
 

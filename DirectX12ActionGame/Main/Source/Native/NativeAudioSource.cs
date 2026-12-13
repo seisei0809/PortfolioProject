@@ -25,16 +25,16 @@ internal unsafe sealed class NativeAudioSource : IDisposable {
     /// <summary>
     /// NativeAudioSourceを初期化する。
     /// </summary>
-    /// <param name = "handle">対象Native ResourceのHandle</param>
+    /// <param name="handle">対象Native ResourceのHandle</param>
     internal NativeAudioSource(void* handle) {
 
         _handle = handle != null ? handle : throw new ArgumentException("AudioSourceのハンドルにはnullを指定できません。", nameof(handle));
 
     }
     /// <summary>
-    /// Dataを設定する。
+    /// 描く値をまとめて差し替える。
     /// </summary>
-    /// <param name = "data">処理に使用するData</param>
+    /// <param name="data">新しい位置・音量・高さ</param>
     internal void SetData(CoreAudioSourceData data) => CoreException.ThrowIfFailed(NativeMethods.AudioSource_SetData(Handle, &data));
     /// <summary>
     /// 対象を再生する。
@@ -50,12 +50,24 @@ internal unsafe sealed class NativeAudioSource : IDisposable {
     internal void Stop() => CoreException.ThrowIfFailed(NativeMethods.AudioSource_Stop(Handle));
 
     /// <summary>
-    /// Handleを保持する。
+    /// 再生中の音声素材の先頭からの秒数を取得する。
+    /// </summary>
+    /// <returns>素材内の秒数</returns>
+    internal float GetPlaybackSeconds() {
+
+        float seconds;
+        CoreException.ThrowIfFailed(NativeMethods.AudioSource_GetPlaybackSeconds(Handle, &seconds));
+        return seconds;
+
+    }
+
+    /// <summary>
+    /// Coreが返したHandleを保持する。破棄後はnull。
     /// </summary>
     private void* _handle;
 
     /// <summary>
-    /// Handleを取得する。
+    /// 破棄していないかを確かめてHandleを取得する。
     /// </summary>
     private void* Handle {
 

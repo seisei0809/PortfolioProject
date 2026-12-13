@@ -1,0 +1,33 @@
+{
+  "shader": {
+    "custom": "Shaders/MedallionTracePixelShader.cso"
+  },
+  "textures": {
+    "base": "Textures/Decals/medallion_trace.png"
+  },
+  "renderSettings": {
+    "blendMode": "Additive"
+  },
+  "parameters": {
+    "DiffuseColor": [
+      1.0,
+      0.85,
+      0.45,
+      0.9
+    ],
+    "EmissiveColor": [
+      1.0,
+      1.0,
+      0.9,
+      3.0
+    ],
+    "CustomVector0": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "Shininess": 22.0,
+    "ShadowThreshold": 1.0
+  }
+}

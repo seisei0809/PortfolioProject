@@ -1,0 +1,9 @@
+{
+  "shader": {
+    "custom": "Shaders/AwakenImpactPixelShader.cso"
+  },
+  "textures": {},
+  "parameters": {
+    "DiffuseColor": [1.0, 0.92, 0.7, 1.0]
+  }
+}

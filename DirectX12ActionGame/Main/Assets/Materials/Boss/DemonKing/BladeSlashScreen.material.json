@@ -1,0 +1,9 @@
+{
+  "shader": {
+    "custom": "Shaders/BladeSlashPixelShader.cso"
+  },
+  "textures": {},
+  "parameters": {
+    "DiffuseColor": [1.0, 1.0, 1.0, 1.0]
+  }
+}

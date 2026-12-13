@@ -151,7 +151,7 @@ public sealed class InputActionMap {
     /// <summary>
     /// 名前からActionを取得する。
     /// </summary>
-    /// <param name = "name">Action名</param>
+    /// <param name="name">Action名</param>
     /// <returns>一致したActionを返す。</returns>
     public InputAction GetAction(string name) {
 
@@ -164,8 +164,8 @@ public sealed class InputActionMap {
     /// <summary>
     /// JSON定義からAction Mapを生成する。
     /// </summary>
-    /// <param name = "reader">Device入力の読取元</param>
-    /// <param name = "definition">Action Map定義</param>
+    /// <param name="reader">Device入力の読取元</param>
+    /// <param name="definition">Action Map定義</param>
     internal InputActionMap(IInputDeviceReader reader, InputActionMapDefinition definition) {
 
         _reader = reader ?? throw new ArgumentNullException(nameof(reader), "参照にはnullを指定できません。");
@@ -224,7 +224,7 @@ public sealed class InputAction {
     /// </summary>
     public bool Enabled { get; set; } = true;
     /// <summary>
-    /// Action Value Typeを取得する。
+    /// 値の種類（ボタン・1軸・2軸）を取得する。
     /// </summary>
     public InputActionValueType Type { get; }
     /// <summary>
@@ -339,7 +339,7 @@ public sealed class InputAction {
     /// <summary>
     /// Capture用Clickを除外し、残るKeyboard・Gamepadの押下を判定する。
     /// </summary>
-    /// <param name = "includeMouse">Mouse Bindingを判定へ含めるか</param>
+    /// <param name="includeMouse">Mouse Bindingを判定へ含めるか</param>
     /// <returns>対象のBinding全体が未押下から押下へ変化した場合はtrue</returns>
     internal bool WasPressedThisFrame(bool includeMouse) {
 
@@ -358,9 +358,9 @@ public sealed class InputAction {
     /// <summary>
     /// JSON定義からActionを生成し、全Bindingを解析・検証する。
     /// </summary>
-    /// <param name = "actionMap">所属Action Map</param>
-    /// <param name = "reader">Device入力の読取元</param>
-    /// <param name = "definition">Action定義</param>
+    /// <param name="actionMap">所属Action Map</param>
+    /// <param name="reader">Device入力の読取元</param>
+    /// <param name="definition">Action定義</param>
     internal InputAction(InputActionMap actionMap, IInputDeviceReader reader, InputActionDefinition definition) {
 
         _actionMap = actionMap ?? throw new ArgumentNullException(nameof(actionMap), "参照にはnullを指定できません。");
@@ -440,7 +440,7 @@ public sealed class InputAction {
     /// <summary>
     /// Button Action全体の現在Frameと前Frameの状態を取得する。
     /// </summary>
-    /// <param name = "includeMouse">Mouse Bindingを判定へ含めるか</param>
+    /// <param name="includeMouse">Mouse Bindingを判定へ含めるか</param>
     /// <param name="device">読み取り対象のDevice。nullなら全Device</param>
     /// <returns>現在と前Frameの押下状態を返す。</returns>
     private (bool Current, bool Previous) ReadButtonState(bool includeMouse = true, InputDevice? device = null) {
@@ -495,7 +495,7 @@ public sealed class InputAction {
     /// <summary>
     /// ActionのValue Typeが要求と一致することを確認する。
     /// </summary>
-    /// <param name = "requiredType">要求するValue Type</param>
+    /// <param name="requiredType">要求するValue Type</param>
     private void RequireType(InputActionValueType requiredType) {
 
         if (Type != requiredType) {

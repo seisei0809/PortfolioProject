@@ -48,7 +48,7 @@ internal unsafe sealed class NativeModel : IDisposable {
     /// <summary>
     /// NativeModelを初期化する。
     /// </summary>
-    /// <param name = "handle">Native Resourceを識別するハンドル</param>
+    /// <param name="handle">Native Resourceを識別するハンドル</param>
     internal NativeModel(void* handle) {
 
         _handle = handle != null ? handle : throw new ArgumentException("モデルのハンドルにはnullを指定できません。", nameof(handle));
@@ -57,7 +57,7 @@ internal unsafe sealed class NativeModel : IDisposable {
     /// <summary>
     /// 同じModelの表示PoseをこのInstanceへ複写して固定する。
     /// </summary>
-    /// <param name = "source">命中情報または描画Poseの取得元</param>
+    /// <param name="source">命中情報または描画Poseの取得元</param>
     internal void CopyPoseFrom(NativeModel source) {
 
         ArgumentValidation.NotNull(source);
@@ -65,44 +65,26 @@ internal unsafe sealed class NativeModel : IDisposable {
 
     }
     /// <summary>
-    /// 全Material Slotを共有Resourceで上書きする。
+    /// パス（番号0が本体、1以降は同じ姿勢のまま重ねて描くパス）の設定を描画側へ渡す。
     /// </summary>
-    /// <param name = "material">描画に適用するMaterial</param>
-    internal void SetMaterialForAllSlots(NativeMaterial? material) => CoreException.ThrowIfFailed(NativeMethods.Model_SetMaterialForAllSlots(Handle,
-        material is null ? null : material.DangerousHandle));
+    /// <param name="passIndex">パスの番号</param>
+    /// <param name="pass">パスの設定</param>
+    internal void SetPass(uint passIndex, CoreModelPassData pass) => CoreException.ThrowIfFailed(NativeMethods.Model_SetPass(Handle, passIndex, &pass));
     /// <summary>
-    /// このInstanceだけ指定Slotを非表示にする。
+    /// パスで描かない元Slotを描画側へ渡す。
     /// </summary>
-    /// <param name = "slots">非表示にする元Slot名</param>
-    internal void SetHiddenSourceSlots(IReadOnlyList<string> slots) {
+    /// <param name="passIndex">パスの番号</param>
+    /// <param name="slots">描かない元Slot名</param>
+    internal void SetPassHiddenSourceSlots(uint passIndex, IReadOnlyList<string> slots) {
 
         using NativeUtf8String names = new(Seisei3DActionGame.Data.DataSerializer.Serialize(slots));
-        CoreException.ThrowIfFailed(NativeMethods.Model_SetHiddenSourceSlots(Handle, names.Pointer));
+        CoreException.ThrowIfFailed(NativeMethods.Model_SetPassHiddenSourceSlots(Handle, passIndex, names.Pointer));
 
     }
     /// <summary>
-    /// 非Instanced Modelの描画層を変更する。
+    /// 位置・回転・拡大率を設定する。
     /// </summary>
-    /// <param name = "renderLayer">描画順と描画段階を選ぶLayer</param>
-    internal void SetRenderLayer(Rendering.ModelRenderLayer renderLayer) {
-
-        CoreException.ThrowIfFailed(NativeMethods.Model_SetRenderLayer(Handle, (CoreRenderLayer)renderLayer));
-
-    }
-    /// <summary>
-    /// Instanceだけの色・Alpha・合成方法を上書きする。
-    /// </summary>
-    /// <param name = "tint">描画時に掛ける色倍率</param>
-    /// <param name = "blendMode">描画色の合成方法</param>
-    internal void SetTintOverride(Vector4 tint, Rendering.MaterialBlendMode blendMode) {
-
-        CoreException.ThrowIfFailed(NativeMethods.Model_SetTintOverride(Handle, tint.X, tint.Y, tint.Z, tint.W, (CoreBlendMode)blendMode));
-
-    }
-    /// <summary>
-    /// Transformを設定する。
-    /// </summary>
-    /// <param name = "transform">位置・回転・Scaleを持つScene Transform</param>
+    /// <param name="transform">位置・回転・Scaleを持つScene Transform</param>
     internal void SetTransform(Transform transform) {
 
         CoreTransformData nativeTransform = ToCoreTransformData(transform);
@@ -110,10 +92,10 @@ internal unsafe sealed class NativeModel : IDisposable {
 
     }
     /// <summary>
-    /// Materialを設定する。
+    /// 指定したSlotのMaterialを差し替える。
     /// </summary>
-    /// <param name = "materialSlot">差し替えるModelのMaterial Slot</param>
-    /// <param name = "material">描画に適用するMaterial</param>
+    /// <param name="materialSlot">差し替えるModelのMaterial Slot</param>
+    /// <param name="material">描画に適用するMaterial</param>
     internal void SetMaterial(int materialSlot, NativeMaterial material) {
 
         ArgumentValidation.Nonnegative(materialSlot);
@@ -124,7 +106,7 @@ internal unsafe sealed class NativeModel : IDisposable {
     /// <summary>
     /// 指定Material SlotをModel Asset既定Materialへ戻す。
     /// </summary>
-    /// <param name = "materialSlot">差し替えるModelのMaterial Slot</param>
+    /// <param name="materialSlot">差し替えるModelのMaterial Slot</param>
     internal void ResetMaterial(int materialSlot) {
 
         ArgumentValidation.Nonnegative(materialSlot);
@@ -134,19 +116,24 @@ internal unsafe sealed class NativeModel : IDisposable {
     /// <summary>
     /// false中はAnimation/Morph状態を保持したまま描画対象から除外する。
     /// </summary>
-    /// <param name = "enabled">Native Resourceを有効にするか</param>
+    /// <param name="enabled">Native Resourceを有効にするか</param>
     internal void SetEnabled(bool enabled) => CoreException.ThrowIfFailed(NativeMethods.Model_SetEnabled(Handle, enabled ? 1 : 0));
     /// <summary>
-    /// このModelが投影デカールを受けるかを設定する。
+    /// このModelの属するレイヤー（ビットの組）を設定する。
     /// </summary>
-    /// <param name="receivesDecals">投影を受けるか</param>
-    internal void SetReceivesDecals(bool receivesDecals) => CoreException.ThrowIfFailed(NativeMethods.Model_SetReceivesDecals(Handle,
-        receivesDecals ? 1 : 0));
+    /// <param name="layers">属するレイヤー</param>
+    internal void SetLayers(uint layers) => CoreException.ThrowIfFailed(NativeMethods.Model_SetLayers(Handle, layers));
     /// <summary>
-    /// Animationを設定する。
+    /// このModelが平行光源の影を落とすかを設定する。
     /// </summary>
-    /// <param name = "clipName">Model内のAnimation Take名</param>
-    /// <param name = "restart">同じClipでも先頭から再開するか</param>
+    /// <param name="castsShadows">影を落とすか</param>
+    internal void SetCastsShadows(bool castsShadows) => CoreException.ThrowIfFailed(NativeMethods.Model_SetCastsShadows(Handle,
+        castsShadows ? 1 : 0));
+    /// <summary>
+    /// 名前で指定したClipを再生する。
+    /// </summary>
+    /// <param name="clipName">Model内のAnimation Take名</param>
+    /// <param name="restart">同じClipでも先頭から再開するか</param>
     internal void SetAnimation(string clipName, bool restart) {
 
         ArgumentException.ThrowIfNullOrWhiteSpace(clipName);
@@ -157,8 +144,8 @@ internal unsafe sealed class NativeModel : IDisposable {
     /// <summary>
     /// Animation Playbackを設定する。
     /// </summary>
-    /// <param name = "loop">Clipを繰り返し再生するか</param>
-    /// <param name = "speed">Clipの基準速度に掛ける再生倍率</param>
+    /// <param name="loop">Clipを繰り返し再生するか</param>
+    /// <param name="speed">Clipの基準速度に掛ける再生倍率</param>
     internal void SetAnimationPlayback(bool loop, float speed) {
 
         if (!float.IsFinite(speed) || speed < 0.0f) {
@@ -209,8 +196,8 @@ internal unsafe sealed class NativeModel : IDisposable {
     /// <summary>
     /// 現在のAnimation時刻でのSkeleton NodeのModel空間位置を取得する。
     /// </summary>
-    /// <param name = "nodeName">Model内のNodeを参照する名前</param>
-    /// <param name = "position">World空間の発生位置</param>
+    /// <param name="nodeName">Model内のNodeを参照する名前</param>
+    /// <param name="position">World空間の発生位置</param>
     /// <returns>Model Instanceが生成済みでNodeが見つかった場合はtrueを返す。</returns>
     internal bool TryGetNodePosition(string nodeName, out Vector3 position) {
 
@@ -226,8 +213,8 @@ internal unsafe sealed class NativeModel : IDisposable {
     /// <summary>
     /// Skeleton NodeのLocal回転へ、Animationの上から重ねる回転Offsetを設定する。
     /// </summary>
-    /// <param name = "nodeName">Model内のNodeを参照する名前</param>
-    /// <param name = "rotation">発射時に固定するWorld回転</param>
+    /// <param name="nodeName">Model内のNodeを参照する名前</param>
+    /// <param name="rotation">発射時に固定するWorld回転</param>
     /// <returns>Model Instanceが生成済みでNodeが見つかった場合はtrueを返す。</returns>
     internal bool SetNodeRotationOffset(string nodeName, Quaternion rotation) {
 
@@ -246,7 +233,7 @@ internal unsafe sealed class NativeModel : IDisposable {
     /// <summary>
     /// 次のClip切り替えから使うCrossfadeの秒数を設定する。
     /// </summary>
-    /// <param name = "seconds">継続する時間の秒数</param>
+    /// <param name="seconds">継続する時間の秒数</param>
     internal void SetAnimationCrossfade(float seconds) {
 
         if (!float.IsFinite(seconds) || seconds < 0.0f) {
@@ -259,10 +246,10 @@ internal unsafe sealed class NativeModel : IDisposable {
 
     }
     /// <summary>
-    /// Morphを設定する。
+    /// 名前で指定したMorph Targetの重みを設定する。
     /// </summary>
-    /// <param name = "targetName">Morph Targetを参照する名前</param>
-    /// <param name = "weight">Morph Targetに適用するWeight</param>
+    /// <param name="targetName">Morph Targetを参照する名前</param>
+    /// <param name="weight">Morph Targetに適用するWeight</param>
     internal void SetMorph(string targetName, float weight) {
 
         ArgumentException.ThrowIfNullOrWhiteSpace(targetName);
@@ -283,7 +270,7 @@ internal unsafe sealed class NativeModel : IDisposable {
     /// <summary>
     /// Native Transform形式へ値を変換する。
     /// </summary>
-    /// <param name = "transform">位置・回転・Scaleを持つScene Transform</param>
+    /// <param name="transform">位置・回転・Scaleを持つScene Transform</param>
     /// <returns>Native境界へ渡す位置・回転・ScaleのSnapshot</returns>
     internal static CoreTransformData ToCoreTransformData(Transform transform) {
 
@@ -304,7 +291,7 @@ internal unsafe sealed class NativeModel : IDisposable {
     /// <summary>
     /// 名前と独立Weightを一括で渡す。
     /// </summary>
-    /// <param name = "weights">Morph名と適用Weightの対応表</param>
+    /// <param name="weights">Morph名と適用Weightの対応表</param>
     internal void SetMorphWeights(IReadOnlyDictionary<string, float> weights) {
 
         ArgumentValidation.NotNull(weights);

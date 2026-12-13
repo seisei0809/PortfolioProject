@@ -24,8 +24,8 @@ internal sealed class VirtualKeyInputControl : IInputControl {
     /// <summary>
     /// Virtual-Key Controlを生成する。
     /// </summary>
-    /// <param name = "device">Keyboard または Mouse</param>
-    /// <param name = "virtualKey">Win32の仮想キーコード</param>
+    /// <param name="device">Keyboard または Mouse</param>
+    /// <param name="virtualKey">Win32の仮想キーコード</param>
     internal VirtualKeyInputControl(InputDevice device, int virtualKey) {
 
         Device = device;
@@ -36,7 +36,7 @@ internal sealed class VirtualKeyInputControl : IInputControl {
     /// <summary>
     /// Virtual-Key Codeの押下、押下Frame、解放Frameを読み取る。
     /// </summary>
-    /// <param name = "reader">Device状態の読取元</param>
+    /// <param name="reader">Device状態の読取元</param>
     /// <returns>読み取ったControl状態を返す。</returns>
     public InputControlSample Read(IInputDeviceReader reader) {
 

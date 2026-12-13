@@ -1,0 +1,10 @@
+{
+  "shader": {
+    "custom": "Shaders/WhiteoutTransitionPixelShader.cso"
+  },
+  "textures": {},
+  "parameters": {
+    "CustomFloat0": 0,
+    "CustomFloat1": 0
+  }
+}

@@ -11,11 +11,11 @@ public sealed class RenderSettings {
     /// </summary>
     public float[] ClearColor { get; set; } = [0.0f, 0.0f, 0.1f, 1.0f];
     /// <summary>
-    /// Normal Mapping Enabledを取得または設定する。
+    /// 法線Mapを使うかを取得または設定する。
     /// </summary>
     public bool NormalMappingEnabled { get; set; }
     /// <summary>
-    /// Gpu Instancing Enabledを取得または設定する。
+    /// 同じModelをInstancingでまとめて描くかを取得または設定する。
     /// </summary>
     public bool GpuInstancingEnabled { get; set; } = true;
     /// <summary>
@@ -23,7 +23,7 @@ public sealed class RenderSettings {
     /// </summary>
     public bool BloomEnabled { get; set; } = true;
     /// <summary>
-    /// Particle Trail Enabledを取得または設定する。
+    /// 粒の尾を描くかを取得または設定する。
     /// </summary>
     public bool ParticleTrailEnabled { get; set; } = true;
     /// <summary>
@@ -51,7 +51,7 @@ public sealed class RenderSettings {
     /// </summary>
     public float BloomStrength { get; set; } = 0.3f;
     /// <summary>
-    /// Bloom Blur Scaleを取得または設定する。
+    /// Bloomのにじみの広さの倍率を取得または設定する。
     /// </summary>
     public float BloomBlurScale { get; set; } = 3.0f;
     /// <summary>
@@ -63,7 +63,7 @@ public sealed class RenderSettings {
     /// </summary>
     public float DirectionalShadowSize { get; set; } = 30.0f;
     /// <summary>
-    /// Directional Shadow Near Zを取得または設定する。
+    /// 平行光の影を描く範囲の手前の距離（m）を取得または設定する。
     /// </summary>
     public float DirectionalShadowNearZ { get; set; } = 0.1f;
     /// <summary>

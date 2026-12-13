@@ -10,7 +10,7 @@ internal unsafe ref struct NativeUtf8String {
     /// <summary>
     /// NativeUtf8Stringを初期化する。
     /// </summary>
-    /// <param name = "value">変換する文字列。nullの場合はNull Pointerを保持する。</param>
+    /// <param name="value">変換する文字列。nullの場合はNull Pointerを保持する。</param>
     internal NativeUtf8String(string? value) {
 
         _memory = value is null ? IntPtr.Zero : Marshal.StringToCoTaskMemUTF8(value);

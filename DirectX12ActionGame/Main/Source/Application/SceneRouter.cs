@@ -69,8 +69,9 @@ internal sealed class SceneRouter : IDisposable {
     /// <param name="path">Pack内のScene Asset</param>
     internal void Begin(string path) {
 
-        // 表示Sceneを替える区切りで、そのSceneが開始した画面効果を持ち越さない。
+        // 表示Sceneを替える区切りで、前の演出の画面効果と音量補正を解除する。
         context.ScreenEffects?.Stop();
+        context.Audio.ResetFocus();
         pending = path;
         preparation = context.SceneManager.PrepareAsync(path);
         delay = 0.1f;

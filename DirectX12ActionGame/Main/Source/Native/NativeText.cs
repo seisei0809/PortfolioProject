@@ -25,16 +25,16 @@ internal unsafe sealed class NativeText : IDisposable {
     /// <summary>
     /// NativeTextを初期化する。
     /// </summary>
-    /// <param name = "handle">対象Native ResourceのHandle</param>
+    /// <param name="handle">対象Native ResourceのHandle</param>
     internal NativeText(void* handle) {
 
         _handle = handle != null ? handle : throw new ArgumentException("テキストのハンドルにはnullを指定できません。", nameof(handle));
 
     }
     /// <summary>
-    /// Textを設定する。
+    /// 表示する文字列を差し替える。
     /// </summary>
-    /// <param name = "text">設定または変換する文字列</param>
+    /// <param name="text">設定または変換する文字列</param>
     internal void SetText(string text) {
 
         ArgumentValidation.NotNull(text);
@@ -43,18 +43,18 @@ internal unsafe sealed class NativeText : IDisposable {
 
     }
     /// <summary>
-    /// Dataを設定する。
+    /// 描く値をまとめて差し替える。
     /// </summary>
-    /// <param name = "data">処理に使用するData</param>
+    /// <param name="data">新しい位置・大きさ・色</param>
     internal void SetData(CoreTextData data) => CoreException.ThrowIfFailed(NativeMethods.Text_SetData(Handle, &data));
 
     /// <summary>
-    /// Handleを保持する。
+    /// Coreが返したHandleを保持する。破棄後はnull。
     /// </summary>
     private void* _handle;
 
     /// <summary>
-    /// Handleを取得する。
+    /// 破棄していないかを確かめてHandleを取得する。
     /// </summary>
     private void* Handle {
 

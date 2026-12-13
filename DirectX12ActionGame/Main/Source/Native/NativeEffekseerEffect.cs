@@ -8,12 +8,12 @@ namespace Seisei3DActionGame.Native;
 internal unsafe sealed class NativeEffekseerEffect : IDisposable {
 
     /// <summary>
-    /// Handleを保持する。
+    /// Coreが返したHandleを保持する。破棄後はnull。
     /// </summary>
     private void* _handle;
 
     /// <summary>
-    /// Handleを取得する。
+    /// 破棄していないかを確かめてHandleを取得する。
     /// </summary>
     private void* Handle {
 
@@ -29,7 +29,7 @@ internal unsafe sealed class NativeEffekseerEffect : IDisposable {
     /// <summary>
     /// NativeEffekseerEffectを初期化する。
     /// </summary>
-    /// <param name = "handle">対象Native ResourceのHandle</param>
+    /// <param name="handle">対象Native ResourceのHandle</param>
     internal NativeEffekseerEffect(void* handle) {
 
         _handle = handle != null ? handle : throw new ArgumentException("Effekseerエフェクトのハンドルにはnullを指定できません。", nameof(handle));
@@ -55,10 +55,10 @@ internal unsafe sealed class NativeEffekseerEffect : IDisposable {
     /// <summary>
     /// Effectを再生する。
     /// </summary>
-    /// <param name = "position">World空間の再生位置</param>
-    /// <param name = "rotationDegrees">X・Y・Z軸のEuler角、度</param>
-    /// <param name = "scale">X・Y・Zの拡大率</param>
-    /// <param name = "speed">再生速度（0以上、1で通常）</param>
+    /// <param name="position">World空間の再生位置</param>
+    /// <param name="rotationDegrees">X・Y・Z軸のEuler角、度</param>
+    /// <param name="scale">X・Y・Zの拡大率</param>
+    /// <param name="speed">再生速度（0以上、1で通常）</param>
     /// <returns>再生Instanceを所有する部品</returns>
     internal NativeEffekseerInstance Play(Vector3 position, Vector3 rotationDegrees, Vector3 scale, float speed) {
 

@@ -1,0 +1,8 @@
+{
+  "material": "Materials/AwakenFocusScreen.material.json",
+  "duration": 1,
+  "tracks": {
+    "CustomFloat0": [[0, 0], [1, 0.6]],
+    "CustomFloat1": [[0, 0], [1, 0.82]]
+  }
+}

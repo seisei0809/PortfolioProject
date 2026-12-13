@@ -55,7 +55,7 @@ public sealed class SoundCueSettings {
     /// <param name="exists">Pack内の存在確認</param>
     internal void Validate(Func<string, bool> exists) {
 
-        if (string.IsNullOrWhiteSpace(Path) || !exists(Path) || Voices < 1 || Voices > 16 || !float.IsFinite(MinimumInterval) || MinimumInterval < 0 || !float.IsFinite(Gain) || Gain < 0 || Music && (!Loop || Voices != 1 || Spatial) || !float.IsFinite(ReferenceDistance) || ReferenceDistance <= 0 || !float.IsFinite(MaximumDistance) || MaximumDistance < ReferenceDistance || !float.IsFinite(RolloffFactor) || RolloffFactor < 0) {
+        if (string.IsNullOrWhiteSpace(Path) || !exists(Path) || Voices < 1 || Voices > 64 || !float.IsFinite(MinimumInterval) || MinimumInterval < 0 || !float.IsFinite(Gain) || Gain < 0 || Music && (!Loop || Voices != 1 || Spatial) || !float.IsFinite(ReferenceDistance) || ReferenceDistance <= 0 || !float.IsFinite(MaximumDistance) || MaximumDistance < ReferenceDistance || !float.IsFinite(RolloffFactor) || RolloffFactor < 0) {
 
             throw new InvalidDataException($"音の識別子が不正です: {Path}");
 
@@ -67,12 +67,14 @@ public sealed class SoundCueSettings {
     /// </summary>
     /// <param name="mixer">共通音量</param>
     /// <param name="position">発音地点。2Dの音では定位に使わない</param>
+    /// <param name="gain">今回の再生だけに掛ける音量</param>
+    /// <param name="foreground">消音から外す再生の所有元</param>
     /// <returns>再生設定</returns>
-    internal unsafe CoreAudioSourceData Data(AudioMixer mixer, Vector3 position = default) {
+    internal unsafe CoreAudioSourceData Data(AudioMixer mixer, Vector3 position = default, float gain = 1.0f, object? foreground = null) {
 
         CoreAudioSourceData data = new() {
 
-            gain = mixer.ResolveGain(Music ? AudioBus.Music : AudioBus.Effects, Gain),
+            gain = mixer.ResolveGain(Music ? AudioBus.Music : AudioBus.Effects, Gain * gain, foreground),
             pitch = 1.0f,
             referenceDistance = ReferenceDistance,
             maximumDistance = MaximumDistance,

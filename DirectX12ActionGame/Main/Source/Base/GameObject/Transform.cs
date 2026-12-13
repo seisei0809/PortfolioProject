@@ -43,8 +43,8 @@ public sealed class Transform {
     /// <summary>
     /// Vectorの設定値を検証する。
     /// </summary>
-    /// <param name = "values">変換または検証する値一覧</param>
-    /// <param name = "name">ValidateVectorで検索・設定する名前</param>
+    /// <param name="values">変換または検証する値一覧</param>
+    /// <param name="name">ValidateVectorで検索・設定する名前</param>
     private static void ValidateVector(float[] values, string name) {
 
         if (values.Length != 3) {

@@ -8,7 +8,7 @@ public static class AssetPath {
     /// <summary>
     /// 対象を正規化する。
     /// </summary>
-    /// <param name = "logicalPath">対象AssetのPath</param>
+    /// <param name="logicalPath">対象AssetのPath</param>
     /// <returns>変換後の値を返す。</returns>
     public static string Normalize(string logicalPath) {
 

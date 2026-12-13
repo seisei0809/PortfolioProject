@@ -26,10 +26,10 @@ internal sealed class GamepadButtonInputControl : IInputControl {
     public InputControlValueType ValueType => InputControlValueType.Button;
 
     /// <summary>
-    /// Gamepad Button Controlを生成する。
+    /// 指定したSlotのGamepadのボタンを読む入力を作る。
     /// </summary>
-    /// <param name = "gamepadSlot">0始まりのGamepad Slot</param>
-    /// <param name = "button">読み取るGamepad Button</param>
+    /// <param name="gamepadSlot">0始まりのGamepad Slot</param>
+    /// <param name="button">読み取るGamepad Button</param>
     internal GamepadButtonInputControl(int gamepadSlot, GamepadButton button) {
 
         _gamepadSlot = gamepadSlot;
@@ -40,7 +40,7 @@ internal sealed class GamepadButtonInputControl : IInputControl {
     /// <summary>
     /// Gamepad Buttonの押下、押下Frame、解放Frameを読み取る。
     /// </summary>
-    /// <param name = "reader">Device状態の読取元</param>
+    /// <param name="reader">Device状態の読取元</param>
     /// <returns>読み取ったControl状態を返す。</returns>
     public InputControlSample Read(IInputDeviceReader reader) {
 

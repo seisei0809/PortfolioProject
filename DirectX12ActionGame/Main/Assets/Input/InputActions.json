@@ -219,6 +219,15 @@
               "path": "<Keyboard>/f3"
             }
           ]
+        },
+        {
+          "name": "ToggleAiPanel",
+          "type": "Button",
+          "bindings": [
+            {
+              "path": "<Keyboard>/f4"
+            }
+          ]
         }
       ]
     },
@@ -344,6 +353,35 @@
           ]
         },
         {
+          "name": "AwakenBlade",
+          "type": "Button",
+          "bindings": [
+            {
+              "path": "<Keyboard>/v"
+            }
+          ]
+        },
+        {
+          "name": "AwakenBladeLeft",
+          "type": "Axis1D",
+          "bindings": [
+            {
+              "path": "<Gamepad>/leftTrigger",
+              "part": "positive"
+            }
+          ]
+        },
+        {
+          "name": "AwakenBladeRight",
+          "type": "Axis1D",
+          "bindings": [
+            {
+              "path": "<Gamepad>/rightTrigger",
+              "part": "positive"
+            }
+          ]
+        },
+        {
           "name": "FinishTutorialLeft",
           "type": "Axis1D",
           "bindings": [
@@ -355,6 +393,35 @@
         },
         {
           "name": "FinishTutorialRight",
+          "type": "Axis1D",
+          "bindings": [
+            {
+              "path": "<Gamepad>/rightTrigger",
+              "part": "positive"
+            }
+          ]
+        },
+        {
+          "name": "SkipCinematic",
+          "type": "Button",
+          "bindings": [
+            {
+              "path": "<Keyboard>/v"
+            }
+          ]
+        },
+        {
+          "name": "SkipCinematicLeft",
+          "type": "Axis1D",
+          "bindings": [
+            {
+              "path": "<Gamepad>/leftTrigger",
+              "part": "positive"
+            }
+          ]
+        },
+        {
+          "name": "SkipCinematicRight",
           "type": "Axis1D",
           "bindings": [
             {

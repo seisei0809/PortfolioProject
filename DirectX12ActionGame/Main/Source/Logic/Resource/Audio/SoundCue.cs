@@ -26,6 +26,14 @@ internal sealed class SoundCue : IDisposable {
     /// 再利用中のSourceごとの発音地点を保持し、音量更新でも維持する。
     /// </summary>
     private readonly Vector3[] positions;
+    /// <summary>
+    /// 再生単位の音量を保持する。
+    /// </summary>
+    private readonly float[] gains;
+    /// <summary>
+    /// 消音対象から外した音の所有元を保持する。
+    /// </summary>
+    private readonly object?[] foregrounds;
 
     /// <summary>
     /// 素材と再生設定を取得する。
@@ -51,6 +59,9 @@ internal sealed class SoundCue : IDisposable {
         Settings = settings;
         Owners = new object?[settings.Voices];
         positions = new Vector3[settings.Voices];
+        gains = new float[settings.Voices];
+        Array.Fill(gains, 1.0f);
+        foregrounds = new object?[settings.Voices];
         context.Assets.LoadAudioAsync(settings.Path, settings.Spatial);
 
     }
@@ -78,7 +89,8 @@ internal sealed class SoundCue : IDisposable {
     /// 最も古いSourceを先頭から再生し、短い音を重ねる。
     /// </summary>
     /// <param name="position">今回の発音地点</param>
-    internal void Play(Vector3 position = default) {
+    /// <param name="foreground">消音対象から外す再生の所有元</param>
+    internal void Play(Vector3 position = default, object? foreground = null) {
 
         if (Sources.Count == 0) {
 
@@ -97,7 +109,9 @@ internal sealed class SoundCue : IDisposable {
         next = (next + 1) % Settings.Voices;
         source.Stop();
         positions[index] = position;
-        source.SetData(Settings.Data(context.Audio, position));
+        gains[index] = 1.0f;
+        foregrounds[index] = foreground;
+        ApplySourceData(index);
         source.Play();
 
     }
@@ -108,19 +122,10 @@ internal sealed class SoundCue : IDisposable {
     /// <param name="active">再生を維持するか</param>
     /// <param name="paused">一時停止中か</param>
     /// <param name="position">持続音の現在の発音地点</param>
-    internal void SetOwned(object owner, bool active, bool paused, Vector3 position = default) {
+    /// <param name="gain">今回の音量倍率</param>
+    internal void SetOwned(object owner, bool active, bool paused, Vector3 position = default, float gain = 1.0f) {
 
-        int index = -1;
-        for (int candidate = 0; candidate < Owners.Length; ++candidate) {
-
-            if (ReferenceEquals(Owners[candidate], owner)) {
-
-                index = candidate;
-                break;
-
-            }
-
-        }
+        int index = FindOwner(owner);
         if (!active) {
 
             if (index >= 0) {
@@ -134,8 +139,13 @@ internal sealed class SoundCue : IDisposable {
         }
         if (index >= 0) {
 
-            positions[index] = position;
-            Sources[index].SetData(Settings.Data(context.Audio, position));
+            if (positions[index] != position || gains[index] != gain) {
+
+                positions[index] = position;
+                gains[index] = gain;
+                ApplySourceData(index);
+
+            }
             return;
 
         }
@@ -152,11 +162,40 @@ internal sealed class SoundCue : IDisposable {
         }
         Owners[index] = owner;
         positions[index] = position;
-        Sources[index].SetData(Settings.Data(context.Audio, position));
+        gains[index] = gain;
+        foregrounds[index] = null;
+        ApplySourceData(index);
         Sources[index].Stop();
         if (!paused) {
 
             Sources[index].Play();
+
+        }
+
+    }
+    /// <summary>
+    /// 指定した所有元の音の再生位置を取得する。
+    /// </summary>
+    /// <param name="owner">音の所有元</param>
+    /// <returns>素材内の秒数。再生していなければnull</returns>
+    internal float? PlaybackSeconds(object owner) {
+
+        int index = FindOwner(owner);
+        return index >= 0 ? Sources[index].GetPlaybackSeconds() : null;
+
+    }
+    /// <summary>
+    /// 所有元の無い単発のSourceを止める。
+    /// </summary>
+    internal void StopUnowned() {
+
+        for (int index = 0; index < Sources.Count; ++index) {
+
+            if (Owners[index] is null) {
+
+                Sources[index].Stop();
+
+            }
 
         }
 
@@ -194,11 +233,24 @@ internal sealed class SoundCue : IDisposable {
 
         for (int index = 0; index < Sources.Count; ++index) {
 
-            Sources[index].SetData(Settings.Data(context.Audio, positions[index]));
+            ApplySourceData(index);
 
         }
 
     }
+    /// <summary>
+    /// 指定された再生枠の位置・音量をNativeへ反映する。
+    /// </summary>
+    /// <param name="index">再生枠</param>
+    private void ApplySourceData(int index) =>
+        Sources[index].SetData(Settings.Data(context.Audio, positions[index], gains[index], foregrounds[index]));
+    /// <summary>
+    /// 所有元が使う枠の番号を取得する。
+    /// </summary>
+    /// <param name="owner">持続音の所有元</param>
+    /// <returns>見つからなければ-1</returns>
+    private int FindOwner(object owner) => Array.FindIndex(Owners, value => ReferenceEquals(value, owner));
+
     /// <summary>
     /// 全Sourceと持続音の所有権を解放する。
     /// </summary>

@@ -5,16 +5,6 @@ using Seisei3DActionGame.Native;
 namespace Seisei3DActionGame.Rendering;
 
 /// <summary>
-/// ModelをSceneまたは画面効果後に描く層を定義する。
-/// </summary>
-public enum ModelRenderLayer {
-
-    Scene = 0,
-    AfterPostProcess = 1
-
-}
-
-/// <summary>
 /// Sway・物理なしのModel Instanceを所有し、取得した表示Poseを固定して描画する。
 /// </summary>
 public sealed class ModelPoseSnapshot : IDisposable {
@@ -41,9 +31,14 @@ public sealed class ModelPoseSnapshot : IDisposable {
     private readonly Transform _offsetTransform = new();
 
     /// <summary>
+    /// この写しのパス（番号0の本体と重ねて描くパス）の一覧を取得する。Material・描画層・色の上書きはPasses.Mainで設定する。
+    /// </summary>
+    public ModelPassSet Passes { get; }
+
+    /// <summary>
     /// 検証済みBuilderの値を、このModelPoseSnapshotへ固定する。
     /// </summary>
-    /// <param name = "builder">必須項目を確認した構築設定</param>
+    /// <param name="builder">必須項目を確認した構築設定</param>
     private ModelPoseSnapshot(Builder builder) {
 
         NativeModel model = builder.Model;
@@ -54,20 +49,31 @@ public sealed class ModelPoseSnapshot : IDisposable {
         _core = core;
         _usesSkinning = usesSkinning;
         _assetPath = assetPath;
+        Passes = new ModelPassSet(() => _core, usesSkinning);
+        Passes.Attach(model);
 
     }
 
     /// <summary>
     /// 表示中の位置・回転・Scaleと、Animation・Morph・Sway込みのPoseを固定する。
     /// </summary>
-    /// <param name = "source">同じAssetを使用する表示中のModel</param>
+    /// <param name="source">同じAssetを使用する表示中のModel</param>
     public void CaptureFrom(ModelRenderer source) => CaptureFrom(source, Vector3.Zero);
     /// <summary>
     /// 表示Poseを固定し、取得先だけをWorld Offsetで移動する。
     /// </summary>
-    /// <param name = "source">同じAssetの取得元</param>
-    /// <param name = "offset">描画用のWorldずれ量</param>
-    public void CaptureFrom(ModelRenderer source, Vector3 offset) {
+    /// <param name="source">同じAssetの取得元</param>
+    /// <param name="offset">描画用のWorldずれ量</param>
+    public void CaptureFrom(ModelRenderer source, Vector3 offset) => CaptureFrom(source, offset, 1.0f, Vector3.Zero);
+    /// <summary>
+    /// 表示Poseを固定し、取得先を基準点から拡大した位置と大きさへ置き、さらにWorld Offsetで動かす。
+    /// 基準点をCameraにすると、画面上では元と同じ位置・大きさのまま、奥へ下げた写しを作れる。
+    /// </summary>
+    /// <param name="source">同じAssetの取得元</param>
+    /// <param name="offset">描画用のWorldずれ量</param>
+    /// <param name="scale">基準点からの拡大率</param>
+    /// <param name="anchor">拡大の基準点</param>
+    public void CaptureFrom(ModelRenderer source, Vector3 offset, float scale, Vector3 anchor) {
 
         ArgumentValidation.NotNull(source);
         if (!string.Equals(source.PoseAssetPath, _assetPath, StringComparison.OrdinalIgnoreCase)) {
@@ -85,9 +91,9 @@ public sealed class ModelPoseSnapshot : IDisposable {
 
         for (int axis = 0; axis < 3; ++axis) {
 
-            _offsetTransform.Position[axis] = source.GameObject.Transform.Position[axis] + offset[axis];
+            _offsetTransform.Position[axis] = anchor[axis] + (source.GameObject.Transform.Position[axis] - anchor[axis]) * scale + offset[axis];
             _offsetTransform.Rotation[axis] = source.GameObject.Transform.Rotation[axis];
-            _offsetTransform.Scale[axis] = source.GameObject.Transform.Scale[axis];
+            _offsetTransform.Scale[axis] = source.GameObject.Transform.Scale[axis] * scale;
 
         }
 
@@ -95,47 +101,10 @@ public sealed class ModelPoseSnapshot : IDisposable {
 
     }
     /// <summary>
-    /// 固定Instanceだけの色・Alpha・合成を設定する。
-    /// </summary>
-    /// <param name = "tint">RGB倍率とAlpha倍率</param>
-    /// <param name = "blendMode">残像の合成方法</param>
-    public void SetTintOverride(Vector4 tint, MaterialBlendMode blendMode) => _model.SetTintOverride(tint, blendMode);
-    /// <summary>
     /// Resourceを維持したまま表示・非表示を切り替える。
     /// </summary>
-    /// <param name = "enabled">表示する場合はtrue</param>
+    /// <param name="enabled">表示する場合はtrue</param>
     public void SetEnabled(bool enabled) => _model.SetEnabled(enabled);
-    /// <summary>
-    /// 固定Instanceの全Slotを同じMaterialで描く。nullで解除する。
-    /// </summary>
-    /// <param name = "material">使用する共有Material</param>
-    public void SetMaterialForAllSlots(Material? material) {
-
-        material?.PrepareForModel(_core, _usesSkinning);
-        _model.SetMaterialForAllSlots(material?.Bind(_core));
-
-    }
-    /// <summary>
-    /// 固定Instanceの描画層を設定する。
-    /// </summary>
-    /// <param name = "renderLayer">Sceneまたは画面効果後</param>
-    public void SetRenderLayer(ModelRenderLayer renderLayer) => _model.SetRenderLayer(renderLayer);
-    /// <summary>
-    /// 元Slot名で、このInstanceの描画だけを除外する。空配列で解除する。
-    /// </summary>
-    /// <param name = "slots">非表示にする元Slot名</param>
-    public void SetHiddenSourceSlots(IReadOnlyList<string> slots) {
-
-        ArgumentValidation.NotNull(slots);
-        if (slots.Any(slot => string.IsNullOrWhiteSpace(slot) || slot.Contains('\0'))) {
-
-            throw new ArgumentException("非表示にするスロット名は空にせず、NUL文字を含めないでください。", nameof(slots));
-
-        }
-
-        _model.SetHiddenSourceSlots(slots);
-
-    }
     /// <summary>
     /// 所有するModel Instanceを解放する。
     /// </summary>
@@ -168,7 +137,7 @@ public sealed class ModelPoseSnapshot : IDisposable {
         /// </summary>
         internal NativeModel Model => BuilderValidation.Required(_model, nameof(Model));
         /// <summary>
-        /// Native Resourceを確定するCore Runtimeを保持する。
+        /// Native機能を呼ぶCoreRuntimeを取得する。
         /// </summary>
         internal CoreRuntime Core => BuilderValidation.Required(_core, nameof(Core));
         /// <summary>
@@ -183,7 +152,7 @@ public sealed class ModelPoseSnapshot : IDisposable {
         /// <summary>
         /// Poseの取得先となるNative Modelを指定する。
         /// </summary>
-        /// <param name = "value">Poseの取得先となるNative Model</param>
+        /// <param name="value">Poseの取得先となるNative Model</param>
         /// <returns>このBuilder</returns>
         public Builder WithModel(NativeModel value) {
 
@@ -192,9 +161,9 @@ public sealed class ModelPoseSnapshot : IDisposable {
 
         }
         /// <summary>
-        /// Native Resourceを確定するCore Runtimeを指定する。
+        /// Native機能を呼ぶCoreRuntimeを指定する。
         /// </summary>
-        /// <param name = "value">Native Resourceを確定するCore Runtime</param>
+        /// <param name="value">Native機能を呼ぶCoreRuntime</param>
         /// <returns>このBuilder</returns>
         public Builder WithCore(CoreRuntime value) {
 
@@ -205,7 +174,7 @@ public sealed class ModelPoseSnapshot : IDisposable {
         /// <summary>
         /// 骨行列を持つ描画コピーかを指定する。
         /// </summary>
-        /// <param name = "value">骨行列を持つ描画コピーか</param>
+        /// <param name="value">骨行列を持つ描画コピーか</param>
         /// <returns>このBuilder</returns>
         public Builder WithUsesSkinning(bool value) {
 
@@ -217,7 +186,7 @@ public sealed class ModelPoseSnapshot : IDisposable {
         /// <summary>
         /// ModelまたはFontのPack内Pathを指定する。
         /// </summary>
-        /// <param name = "value">ModelまたはFontのPack内Path</param>
+        /// <param name="value">ModelまたはFontのPack内Path</param>
         /// <returns>このBuilder</returns>
         public Builder WithAssetPath(string value) {
 

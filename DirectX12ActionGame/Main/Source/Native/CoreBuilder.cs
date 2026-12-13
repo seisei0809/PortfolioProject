@@ -10,10 +10,10 @@ public unsafe sealed class CoreBuilder : IDisposable {
     /// <summary>
     /// MainがBuildされた時点で要求するC ABI世代。 DLL自身から取得したVersionをそのまま戻すのではなく、Main側の期待値と照合する。
     /// </summary>
-    internal const uint ExpectedCoreApiVersion = 43;
+    internal const uint ExpectedCoreApiVersion = 58;
 
     /// <summary>
-    /// Handleを保持する。
+    /// C APIのCoreBuilderのHandleを保持する。破棄後はnull。
     /// </summary>
     private void* _handle;
     /// <summary>
@@ -22,7 +22,7 @@ public unsafe sealed class CoreBuilder : IDisposable {
     private bool _fullscreen;
 
     /// <summary>
-    /// Handleを取得する。
+    /// 破棄していないかを確かめてHandleを取得する。
     /// </summary>
     private void* Handle {
 
@@ -48,8 +48,8 @@ public unsafe sealed class CoreBuilder : IDisposable {
     /// <summary>
     /// Window・描画・物理・Asset Packの起動設定をBuilderへ渡す。
     /// </summary>
-    /// <param name = "settings">検証済みのCore起動設定</param>
-    /// <param name = "assetPackPath">読み込むAsset PackのFile Path</param>
+    /// <param name="settings">検証済みのCore起動設定</param>
+    /// <param name="assetPackPath">読み込むAsset PackのFile Path</param>
     /// <returns>チェーンを続ける同じCoreBuilder</returns>
     public CoreBuilder Apply(BuildSettings settings, string assetPackPath) {
 
@@ -65,8 +65,13 @@ public unsafe sealed class CoreBuilder : IDisposable {
         CoreException.ThrowIfFailed(NativeMethods.CoreBuilder_SetVSync(Handle, settings.VSync ? 1 : 0));
         CoreException.ThrowIfFailed(NativeMethods.CoreBuilder_SetBackBufferCount(Handle, settings.BackBufferCount));
         CoreException.ThrowIfFailed(NativeMethods.CoreBuilder_SetShadowMapSize(Handle, settings.ShadowMapSize));
+        CoreException.ThrowIfFailed(NativeMethods.CoreBuilder_SetRenderCapacity(Handle, settings.Capacity.Textures,
+            settings.Capacity.Sprites));
+        CoreException.ThrowIfFailed(NativeMethods.CoreBuilder_SetEffectCapacity(Handle, settings.Capacity.ParticleEffects,
+            settings.Capacity.ParticlesPerEffect, settings.Capacity.Particles, settings.Capacity.EffekseerInstances));
         CoreException.ThrowIfFailed(NativeMethods.CoreBuilder_SetPhysicsSettings(Handle, settings.Physics.Gravity[0],
             settings.Physics.Gravity[1], settings.Physics.Gravity[2], settings.Physics.FixedDeltaSeconds));
+        CoreException.ThrowIfFailed(NativeMethods.CoreBuilder_SetAudioSettings(Handle, settings.Audio.DopplerFactor));
         CoreRenderSettingsData renderSettings = CoreRuntime.ToNativeRenderSettings(settings.Rendering);
         CoreException.ThrowIfFailed(NativeMethods.CoreBuilder_SetRenderSettings(Handle, &renderSettings));
         CoreException.ThrowIfFailed(NativeMethods.CoreBuilder_SetAssetPackPath(Handle, nativeAssetPackPath.Pointer));

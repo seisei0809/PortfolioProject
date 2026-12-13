@@ -1,4 +1,4 @@
-﻿using Seisei3DActionGame.Debugging;
+using Seisei3DActionGame.Debugging;
 using Seisei3DActionGame.Framework;
 using Seisei3DActionGame.Native;
 using Seisei3DActionGame.Rendering;
@@ -23,15 +23,15 @@ public enum AssetLoadState {
 public sealed class AssetManager : IDisposable {
 
     /// <summary>
-    /// Coreを保持する。
+    /// Native Resourceを作るCoreRuntimeを保持する。
     /// </summary>
     private readonly CoreRuntime _core;
     /// <summary>
-    /// Readerを保持する。
+    /// Packから直接読む読み取り口を保持する。
     /// </summary>
     private readonly CoreAssetReader _reader;
     /// <summary>
-    /// Load Requests Syncを保持する。
+    /// 読み込みの要求の一覧の読み書きを排他する錠を保持する。
     /// </summary>
     private readonly object _loadRequestsSync = new();
     /// <summary>
@@ -39,7 +39,7 @@ public sealed class AssetManager : IDisposable {
     /// </summary>
     private readonly Dictionary<string, LoadRequest> _loadRequests = new(StringComparer.OrdinalIgnoreCase);
     /// <summary>
-    /// Materialsを保持する。
+    /// 読み込んだMaterialを、Pathで引けるように保持する。
     /// </summary>
     private readonly Dictionary<string, Material> _materials = new(StringComparer.OrdinalIgnoreCase);
     /// <summary>
@@ -47,7 +47,7 @@ public sealed class AssetManager : IDisposable {
     /// </summary>
     private readonly object _fontsSync = new();
     /// <summary>
-    /// Fontsを保持する。
+    /// 読み込んだFontを、Pathで引けるように保持する。
     /// </summary>
     private readonly Dictionary<string, FontResource> _fonts = new(StringComparer.OrdinalIgnoreCase);
     /// <summary>
@@ -59,7 +59,7 @@ public sealed class AssetManager : IDisposable {
     /// </summary>
     private readonly HashSet<string> _missingEffekseer = new(StringComparer.OrdinalIgnoreCase);
     /// <summary>
-    /// Disposedを保持する。
+    /// Disposeしたかを保持する。
     /// </summary>
     private bool _disposed;
     /// <summary>
@@ -177,8 +177,8 @@ public sealed class AssetManager : IDisposable {
     /// <summary>
     /// AssetManagerを初期化する。
     /// </summary>
-    /// <param name = "core">Coreの実行基盤</param>
-    /// <param name = "reader">Assetの読込元</param>
+    /// <param name="core">Coreの実行基盤</param>
+    /// <param name="reader">Assetの読込元</param>
     public AssetManager(CoreRuntime core, CoreAssetReader reader) {
 
         _core = core ?? throw new ArgumentNullException(nameof(core), "参照にはnullを指定できません。");
@@ -205,27 +205,39 @@ public sealed class AssetManager : IDisposable {
     /// <summary>
     /// 指定Assetが存在するか確認する。
     /// </summary>
-    /// <param name = "logicalPath">対象AssetのPath</param>
+    /// <param name="logicalPath">対象AssetのPath</param>
     /// <returns>条件を満たす場合はtrueを返す。</returns>
     public bool Exists(string logicalPath) => _reader.Exists(AssetPath.Normalize(logicalPath));
     /// <summary>
     /// Binaryを読み取る。
     /// </summary>
-    /// <param name = "logicalPath">対象AssetのPath</param>
-    /// <returns>読み取ったDataを返す。</returns>
+    /// <param name="logicalPath">対象AssetのPath</param>
+    /// <returns>AssetのByte列</returns>
     public byte[] ReadBinary(string logicalPath) => _reader.ReadBinary(AssetPath.Normalize(logicalPath));
     /// <summary>
     /// Textを読み取る。
     /// </summary>
-    /// <param name = "logicalPath">対象AssetのPath</param>
-    /// <returns>読み取ったDataを返す。</returns>
+    /// <param name="logicalPath">対象AssetのPath</param>
+    /// <returns>Assetの文字列</returns>
     public string ReadText(string logicalPath) => _reader.ReadText(AssetPath.Normalize(logicalPath));
     /// <summary>
     /// Sceneを読み込む。
     /// </summary>
-    /// <param name = "logicalPath">対象AssetのPath</param>
-    /// <param name = "registry">Scene JSONのComponent型を解決するComponentRegistry</param>
+    /// <param name="logicalPath">対象AssetのPath</param>
+    /// <param name="registry">Scene JSONのComponent型を解決するComponentRegistry</param>
     public Scene LoadScene(string logicalPath, ComponentRegistry? registry = null) => SceneLoader.Load(ReadText(logicalPath), registry);
+    /// <summary>
+    /// 次の生成から設定を読み直す。使用中の設定自体は書き換えない。
+    /// </summary>
+    public void InvalidateDataCache() {
+
+        lock (_dataAssetsSync) {
+
+            _dataAssets.Clear();
+
+        }
+
+    }
     /// <summary>
     /// 正規化したPathと型で設定Assetを共有する。読込失敗はCacheへ残さない。
     /// </summary>
@@ -257,9 +269,9 @@ public sealed class AssetManager : IDisposable {
     /// <summary>
     /// 同じPathとSkinning設定のModel読込を非同期で開始する。
     /// </summary>
-    /// <param name = "logicalPath">Packから読むAssetの相対Path</param>
-    /// <param name = "useSkinning">UseSkinning</param>
-    /// <param name = "useMorphTargets">UseMorphTargets</param>
+    /// <param name="logicalPath">Packから読むAssetの相対Path</param>
+    /// <param name="useSkinning">UseSkinning</param>
+    /// <param name="useMorphTargets">UseMorphTargets</param>
     public void LoadModelAsync(string logicalPath, bool useSkinning = false, bool useMorphTargets = false) {
 
         // 入力を検証して、必要なAsset準備処理を開始する。
@@ -271,9 +283,9 @@ public sealed class AssetManager : IDisposable {
     /// <summary>
     /// Modelの非同期準備の現在状態を取得する。
     /// </summary>
-    /// <param name = "logicalPath">Packから読むAssetの相対Path</param>
-    /// <param name = "useSkinning">UseSkinning</param>
-    /// <param name = "useMorphTargets">UseMorphTargets</param>
+    /// <param name="logicalPath">Packから読むAssetの相対Path</param>
+    /// <param name="useSkinning">UseSkinning</param>
+    /// <param name="useMorphTargets">UseMorphTargets</param>
     /// <returns>GetModelLoadStateの処理結果</returns>
     public AssetLoadState GetModelLoadState(string logicalPath, bool useSkinning = false, bool useMorphTargets = false) {
 
@@ -283,9 +295,9 @@ public sealed class AssetManager : IDisposable {
     /// <summary>
     /// Modelの非同期準備が完了したかを判定する。
     /// </summary>
-    /// <param name = "logicalPath">Packから読むAssetの相対Path</param>
-    /// <param name = "useSkinning">UseSkinning</param>
-    /// <param name = "useMorphTargets">UseMorphTargets</param>
+    /// <param name="logicalPath">Packから読むAssetの相対Path</param>
+    /// <param name="useSkinning">UseSkinning</param>
+    /// <param name="useMorphTargets">UseMorphTargets</param>
     /// <returns>IsModelLoadedの処理結果</returns>
     public bool IsModelLoaded(string logicalPath, bool useSkinning = false, bool useMorphTargets = false) {
 
@@ -296,9 +308,9 @@ public sealed class AssetManager : IDisposable {
     /// <summary>
     /// Model読込の失敗情報を例外として通知する。
     /// </summary>
-    /// <param name = "logicalPath">Packから読むAssetの相対Path</param>
-    /// <param name = "useSkinning">UseSkinning</param>
-    /// <param name = "useMorphTargets">UseMorphTargets</param>
+    /// <param name="logicalPath">Packから読むAssetの相対Path</param>
+    /// <param name="useSkinning">UseSkinning</param>
+    /// <param name="useMorphTargets">UseMorphTargets</param>
     public void ThrowIfModelLoadFailed(string logicalPath, bool useSkinning = false, bool useMorphTargets = false) {
 
         ThrowIfLoadFailed(BuildModelRequestKey(AssetPath.Normalize(logicalPath), useSkinning, useMorphTargets));
@@ -307,7 +319,7 @@ public sealed class AssetManager : IDisposable {
     /// <summary>
     /// Texture Asyncを読み込む。
     /// </summary>
-    /// <param name = "logicalPath">対象AssetのPath</param>
+    /// <param name="logicalPath">対象AssetのPath</param>
     public void LoadTextureAsync(string logicalPath) {
 
         // 入力を検証して、必要なAsset準備処理を開始する。
@@ -317,26 +329,26 @@ public sealed class AssetManager : IDisposable {
 
     }
     /// <summary>
-    /// Texture Load Stateを取得する。
+    /// Textureの読み込みの状態を取得する。
     /// </summary>
-    /// <param name = "logicalPath">対象AssetのPath</param>
+    /// <param name="logicalPath">対象AssetのPath</param>
     public AssetLoadState GetTextureLoadState(string logicalPath) => GetLoadState(BuildTextureRequestKey(AssetPath.Normalize(logicalPath)));
     /// <summary>
     /// Texture Loadedかどうかを確認する。
     /// </summary>
-    /// <param name = "logicalPath">対象AssetのPath</param>
+    /// <param name="logicalPath">対象AssetのPath</param>
     /// <returns>条件を満たす場合はtrueを返す。</returns>
     public bool IsTextureLoaded(string logicalPath) => GetTextureLoadState(logicalPath) == AssetLoadState.Loaded;
     /// <summary>
-    /// Texture Load Failedの場合に例外を送出する。
+    /// Textureの読み込みに失敗していれば例外にする。
     /// </summary>
-    /// <param name = "logicalPath">対象AssetのPath</param>
+    /// <param name="logicalPath">対象AssetのPath</param>
     public void ThrowIfTextureLoadFailed(string logicalPath) => ThrowIfLoadFailed(BuildTextureRequestKey(AssetPath.Normalize(logicalPath)));
     /// <summary>
     /// 同じPathと空間音響設定のAudio読込を非同期で開始する。
     /// </summary>
-    /// <param name = "logicalPath">Packから読むAssetの相対Path</param>
-    /// <param name = "spatial">Spatial</param>
+    /// <param name="logicalPath">Packから読むAssetの相対Path</param>
+    /// <param name="spatial">Spatial</param>
     public void LoadAudioAsync(string logicalPath, bool spatial = false) {
 
         // 入力を検証して、必要なAsset準備処理を開始する。
@@ -348,8 +360,8 @@ public sealed class AssetManager : IDisposable {
     /// <summary>
     /// Audioの非同期準備の現在状態を取得する。
     /// </summary>
-    /// <param name = "logicalPath">Packから読むAssetの相対Path</param>
-    /// <param name = "spatial">Spatial</param>
+    /// <param name="logicalPath">Packから読むAssetの相対Path</param>
+    /// <param name="spatial">Spatial</param>
     /// <returns>GetAudioLoadStateの処理結果</returns>
     public AssetLoadState GetAudioLoadState(string logicalPath, bool spatial = false) {
 
@@ -359,8 +371,8 @@ public sealed class AssetManager : IDisposable {
     /// <summary>
     /// Audioの非同期準備が完了したかを判定する。
     /// </summary>
-    /// <param name = "logicalPath">Packから読むAssetの相対Path</param>
-    /// <param name = "spatial">Spatial</param>
+    /// <param name="logicalPath">Packから読むAssetの相対Path</param>
+    /// <param name="spatial">Spatial</param>
     /// <returns>IsAudioLoadedの処理結果</returns>
     public bool IsAudioLoaded(string logicalPath, bool spatial = false) {
 
@@ -370,8 +382,8 @@ public sealed class AssetManager : IDisposable {
     /// <summary>
     /// Audio読込の失敗情報を例外として通知する。
     /// </summary>
-    /// <param name = "logicalPath">Packから読むAssetの相対Path</param>
-    /// <param name = "spatial">Spatial</param>
+    /// <param name="logicalPath">Packから読むAssetの相対Path</param>
+    /// <param name="spatial">Spatial</param>
     public void ThrowIfAudioLoadFailed(string logicalPath, bool spatial = false) {
 
         ThrowIfLoadFailed(BuildAudioRequestKey(AssetPath.Normalize(logicalPath), spatial));
@@ -380,7 +392,7 @@ public sealed class AssetManager : IDisposable {
     /// <summary>
     /// Font Asyncを読み込む。
     /// </summary>
-    /// <param name = "logicalPath">対象AssetのPath</param>
+    /// <param name="logicalPath">対象AssetのPath</param>
     public void LoadFontAsync(string logicalPath) {
 
         // 入力を検証して、必要なAsset準備処理を開始する。
@@ -404,25 +416,25 @@ public sealed class AssetManager : IDisposable {
 
     }
     /// <summary>
-    /// Font Load Stateを取得する。
+    /// Fontの読み込みの状態を取得する。
     /// </summary>
-    /// <param name = "logicalPath">対象AssetのPath</param>
+    /// <param name="logicalPath">対象AssetのPath</param>
     public AssetLoadState GetFontLoadState(string logicalPath) => GetLoadState(BuildFontRequestKey(AssetPath.Normalize(logicalPath)));
     /// <summary>
     /// Font Loadedかどうかを確認する。
     /// </summary>
-    /// <param name = "logicalPath">対象AssetのPath</param>
+    /// <param name="logicalPath">対象AssetのPath</param>
     /// <returns>条件を満たす場合はtrueを返す。</returns>
     public bool IsFontLoaded(string logicalPath) => GetFontLoadState(logicalPath) == AssetLoadState.Loaded;
     /// <summary>
-    /// Font Load Failedの場合に例外を送出する。
+    /// Fontの読み込みに失敗していれば例外にする。
     /// </summary>
-    /// <param name = "logicalPath">対象AssetのPath</param>
+    /// <param name="logicalPath">対象AssetのPath</param>
     public void ThrowIfFontLoadFailed(string logicalPath) => ThrowIfLoadFailed(BuildFontRequestKey(AssetPath.Normalize(logicalPath)));
     /// <summary>
     /// Materialを読み込む。
     /// </summary>
-    /// <param name = "logicalPath">対象AssetのPath</param>
+    /// <param name="logicalPath">対象AssetのPath</param>
     public Material LoadMaterial(string logicalPath) {
 
         // 入力を検証して、必要なAsset準備処理を開始する。
@@ -441,8 +453,8 @@ public sealed class AssetManager : IDisposable {
     /// <summary>
     /// Effekseer Effectを読み込む。同じPathと拡大率はCacheを共有する。GPU Resourceを作るためMain Threadで呼ぶ。
     /// </summary>
-    /// <param name = "logicalPath">Pack内のEffect File Path（.efkefcまたは.efk）</param>
-    /// <param name = "magnification">読込時にEffect全体へ掛ける拡大率（0より大きい値）</param>
+    /// <param name="logicalPath">Pack内のEffect File Path（.efkefcまたは.efk）</param>
+    /// <param name="magnification">読込時にEffect全体へ掛ける拡大率（0より大きい値）</param>
     /// <returns>共有されるEffect Asset。呼び出し側はDisposeしない</returns>
     public EffekseerEffect LoadEffekseer(string logicalPath, float magnification = 1.0f) {
 
@@ -476,13 +488,13 @@ public sealed class AssetManager : IDisposable {
     /// <summary>
     /// Effekseer EffectのFileがPackにあるかを返す。
     /// </summary>
-    /// <param name = "logicalPath">Pack内のEffect File Path</param>
+    /// <param name="logicalPath">Pack内のEffect File Path</param>
     /// <returns>存在する場合はtrue</returns>
     public bool HasEffekseer(string logicalPath) => _reader.Exists(AssetPath.Normalize(logicalPath));
     /// <summary>
     /// Effekseer Effectを読み込む。Pack内にFileが無い場合は、一度だけログを出してnullを返す。後から差し替える演出素材を参照だけ先に置くために使う。
     /// </summary>
-    /// <param name = "logicalPath">Pack内のEffect File Path</param>
+    /// <param name="logicalPath">Pack内のEffect File Path</param>
     /// <returns>読み込んだEffect。Fileが無ければnull</returns>
     public EffekseerEffect? TryLoadEffekseer(string logicalPath) {
 
@@ -583,7 +595,7 @@ public sealed class AssetManager : IDisposable {
     /// <summary>
     /// Font Resourceを取得する。
     /// </summary>
-    /// <param name = "logicalPath">対象AssetのPath</param>
+    /// <param name="logicalPath">対象AssetのPath</param>
     internal FontResource GetFontResource(string logicalPath) {
 
         string path = AssetPath.Normalize(logicalPath);
@@ -600,7 +612,7 @@ public sealed class AssetManager : IDisposable {
     /// <summary>
     /// Existing Pathを正規化する。
     /// </summary>
-    /// <param name = "logicalPath">対象AssetのPath</param>
+    /// <param name="logicalPath">対象AssetのPath</param>
     /// <returns>Packに存在する正規化済みのAsset Path</returns>
     private string NormalizeExistingPath(string logicalPath) {
 
@@ -618,9 +630,9 @@ public sealed class AssetManager : IDisposable {
     /// <summary>
     /// 同じ要求識別子のWorkerを重複して開始しない。
     /// </summary>
-    /// <param name = "requestKey">Asset Prepare Requestを一意化するKey</param>
-    /// <param name = "threadName">診断用Thread名</param>
-    /// <param name = "operation">Worker上で実行するAssetの準備処理</param>
+    /// <param name="requestKey">Asset Prepare Requestを一意化するKey</param>
+    /// <param name="threadName">診断用Thread名</param>
+    /// <param name="operation">Worker上で実行するAssetの準備処理</param>
     private void StartRequest(string requestKey, string threadName, Action operation) {
 
         lock (_loadRequestsSync) {
@@ -642,7 +654,7 @@ public sealed class AssetManager : IDisposable {
     /// <summary>
     /// Load Stateを取得する。
     /// </summary>
-    /// <param name = "requestKey">Asset Prepare Requestを一意化するKey</param>
+    /// <param name="requestKey">Asset Prepare Requestを一意化するKey</param>
     private AssetLoadState GetLoadState(string requestKey) {
 
         lock (_loadRequestsSync) {
@@ -655,7 +667,7 @@ public sealed class AssetManager : IDisposable {
     /// <summary>
     /// Load Failedの場合に例外を送出する。
     /// </summary>
-    /// <param name = "requestKey">Asset Prepare Requestを一意化するKey</param>
+    /// <param name="requestKey">Asset Prepare Requestを一意化するKey</param>
     private void ThrowIfLoadFailed(string requestKey) {
 
         LoadRequest? request;
@@ -674,31 +686,31 @@ public sealed class AssetManager : IDisposable {
 
     }
     /// <summary>
-    /// Model Request Keyを構築する。
+    /// Modelの読み込み要求を見分けるキーを作る。Skinningの有無も含める。
     /// </summary>
-    /// <param name = "normalizedPath">normalizedのLogical PathまたはFile Path</param>
-    /// <param name = "useSkinning">Skinning機能を有効にする場合はtrue</param>
-    /// <param name = "useMorphTargets">MorphTargets機能を有効にする場合はtrue</param>
+    /// <param name="normalizedPath">normalizedのLogical PathまたはFile Path</param>
+    /// <param name="useSkinning">Skinning機能を有効にする場合はtrue</param>
+    /// <param name="useMorphTargets">MorphTargets機能を有効にする場合はtrue</param>
     /// <returns>Pathと読込条件を含む要求識別子を返す。</returns>
     private static string BuildModelRequestKey(string normalizedPath, bool useSkinning,
         bool useMorphTargets) => $"Model|{normalizedPath}|Skinning={(useSkinning ? 1 : 0)}|Morph={(useMorphTargets ? 1 : 0)}";
     /// <summary>
-    /// Texture Request Keyを構築する。
+    /// Textureの読み込み要求を見分けるキーを作る。
     /// </summary>
-    /// <param name = "normalizedPath">normalizedのLogical PathまたはFile Path</param>
+    /// <param name="normalizedPath">normalizedのLogical PathまたはFile Path</param>
     private static string BuildTextureRequestKey(string normalizedPath) => $"Texture|{normalizedPath}";
     /// <summary>
-    /// Audio Request Keyを構築する。
+    /// 音の読み込み要求を見分けるキーを作る。
     /// </summary>
-    /// <param name = "normalizedPath">normalizedのLogical PathまたはFile Path</param>
-    /// <param name = "spatial">3D距離減衰を有効にする場合はtrue</param>
+    /// <param name="normalizedPath">normalizedのLogical PathまたはFile Path</param>
+    /// <param name="spatial">3D距離減衰を有効にする場合はtrue</param>
     /// <returns>Pathと読込条件を含む要求識別子を返す。</returns>
     private static string BuildAudioRequestKey(string normalizedPath,
         bool spatial) => $"Audio|{normalizedPath}|Spatial={(spatial ? 1 : 0)}";
     /// <summary>
-    /// Font Request Keyを構築する。
+    /// Fontの読み込み要求を見分けるキーを作る。
     /// </summary>
-    /// <param name = "normalizedPath">normalizedのLogical PathまたはFile Path</param>
+    /// <param name="normalizedPath">normalizedのLogical PathまたはFile Path</param>
     private static string BuildFontRequestKey(string normalizedPath) => $"Font|{normalizedPath}";
     /// <summary>
     /// 1件の非同期Asset Prepare Task、状態、例外を追跡する。
@@ -706,15 +718,15 @@ public sealed class AssetManager : IDisposable {
     private sealed class LoadRequest {
 
         /// <summary>
-        /// Syncを保持する。
+        /// 状態の読み書きを排他するための錠を保持する。
         /// </summary>
         private readonly object _sync = new();
         /// <summary>
-        /// Stateを保持する。
+        /// 読み込みの進み具合を保持する。
         /// </summary>
         private AssetLoadState _state = AssetLoadState.Loading;
         /// <summary>
-        /// Errorを保持する。
+        /// 読み込みに失敗した時の例外を保持する。
         /// </summary>
         private Exception? _error;
 
@@ -727,7 +739,7 @@ public sealed class AssetManager : IDisposable {
         /// </summary>
         internal Thread WorkerThread => Worker ?? throw new InvalidOperationException("読み込みThreadが無い。");
         /// <summary>
-        /// Stateを取得する。
+        /// 読み込みの進み具合を取得する。
         /// </summary>
         internal AssetLoadState State {
 
@@ -743,7 +755,7 @@ public sealed class AssetManager : IDisposable {
 
         }
         /// <summary>
-        /// Errorを取得する。
+        /// 読み込みに失敗した時の例外を取得する。
         /// </summary>
         internal Exception? Error {
 
@@ -762,8 +774,8 @@ public sealed class AssetManager : IDisposable {
         /// <summary>
         /// 専用Workerで準備処理を実行し、完了状態または例外を保持する。
         /// </summary>
-        /// <param name = "threadName">診断用Thread名</param>
-        /// <param name = "operation">Worker上で実行するAssetの準備処理</param>
+        /// <param name="threadName">診断用Thread名</param>
+        /// <param name="operation">Worker上で実行するAssetの準備処理</param>
         internal void Start(string threadName, Action operation) {
 
             Worker = new Thread(() => {

@@ -11,8 +11,8 @@ internal static class JsonTypeDiscriminator {
     /// <summary>
     /// Objectのtypeを大文字小文字を区別せずに取得する。
     /// </summary>
-    /// <param name = "root">設定Object</param>
-    /// <param name = "kind">エラーに表示する設定の種類</param>
+    /// <param name="root">設定Object</param>
+    /// <param name="kind">エラーに表示する設定の種類</param>
     /// <returns>空でない種類ID</returns>
     internal static string Read(JsonElement root, string kind) {
 

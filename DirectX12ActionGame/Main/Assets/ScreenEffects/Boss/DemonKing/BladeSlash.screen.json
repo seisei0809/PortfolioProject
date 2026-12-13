@@ -1,0 +1,11 @@
+{
+  "material": "Materials/Boss/DemonKing/BladeSlashScreen.material.json",
+  "duration": 1.0,
+  "frameParameter": "AmbientColor",
+  "frameWorldOffset": [0.0, 7.5, 0.0],
+  "tracks": {
+    "CustomFloat0": [[0,0],[1.0,1]],
+    "CustomFloat1": [[0,1],[0.9,1],[1.0,0]],
+    "CustomFloat2": [[0,50],[1.0,50]]
+  }
+}

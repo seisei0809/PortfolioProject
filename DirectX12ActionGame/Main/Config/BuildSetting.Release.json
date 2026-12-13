@@ -20,6 +20,17 @@
     ],
     "fixedDeltaSeconds": 0.016666667
   },
+  "capacity": {
+    "textures": 256,
+    "sprites": 4096,
+    "particleEffects": 128,
+    "particlesPerEffect": 128,
+    "particles": 4096,
+    "effekseerInstances": 4000
+  },
+  "audio": {
+    "dopplerFactor": 0.0
+  },
   "rendering": {
     "clearColor": [
       0,

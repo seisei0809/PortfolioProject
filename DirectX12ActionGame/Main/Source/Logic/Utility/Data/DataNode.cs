@@ -91,7 +91,7 @@ public readonly struct DataNode {
     /// <summary>
     /// JSON要素からDataNodeを作る。
     /// </summary>
-    /// <param name = "element">包むJSON要素</param>
+    /// <param name="element">包むJSON要素</param>
     internal DataNode(JsonElement element) {
 
         _element = element;
@@ -102,7 +102,7 @@ public readonly struct DataNode {
     /// <summary>
     /// 文字列を解析して木の根を返す。コメントと末尾のカンマを許可する。
     /// </summary>
-    /// <param name = "text">解析する文字列</param>
+    /// <param name="text">解析する文字列</param>
     /// <returns>木の根</returns>
     public static DataNode Parse(string text) {
 
@@ -114,8 +114,8 @@ public readonly struct DataNode {
     /// <summary>
     /// Objectから名前の値を取り出す。名前の大文字小文字は区別しない。
     /// </summary>
-    /// <param name = "name">取り出す名前</param>
-    /// <param name = "value">見つかった値</param>
+    /// <param name="name">取り出す名前</param>
+    /// <param name="value">見つかった値</param>
     /// <returns>見つかった場合はtrue</returns>
     public bool TryGet(string name, out DataNode value) {
 
@@ -150,14 +150,14 @@ public readonly struct DataNode {
     /// <summary>
     /// Objectから名前の値を取り出す。なければ例外にする。
     /// </summary>
-    /// <param name = "name">取り出す名前</param>
+    /// <param name="name">取り出す名前</param>
     /// <returns>見つかった値</returns>
     public DataNode Get(string name) => TryGet(name,
         out DataNode value) ? value : throw new InvalidDataException($"データには'{name}'プロパティが必要です。");
     /// <summary>
     /// 指定した名前を持つかを確認する。
     /// </summary>
-    /// <param name = "name">確認する名前</param>
+    /// <param name="name">確認する名前</param>
     /// <returns>持つ場合はtrue</returns>
     public bool Has(string name) => TryGet(name, out _);
     /// <summary>
@@ -195,16 +195,16 @@ public readonly struct DataNode {
     /// <summary>
     /// 名前の値を文字列として読む。なければ既定値を返す。
     /// </summary>
-    /// <param name = "name">取り出す名前</param>
-    /// <param name = "fallback">なければ返す値</param>
+    /// <param name="name">取り出す名前</param>
+    /// <param name="fallback">なければ返す値</param>
     /// <returns>文字列</returns>
     public string GetString(string name, string fallback) => TryGet(name,
         out DataNode value) && value.Kind == DataKind.String ? value.AsString() : fallback;
     /// <summary>
     /// 名前の値を実数として読む。なければ既定値を返す。
     /// </summary>
-    /// <param name = "name">取り出す名前</param>
-    /// <param name = "fallback">なければ返す値</param>
+    /// <param name="name">取り出す名前</param>
+    /// <param name="fallback">なければ返す値</param>
     /// <returns>実数</returns>
     public float GetFloat(string name, float fallback) => TryGet(name,
         out DataNode value) && value.Kind == DataKind.Number ? value.AsFloat() : fallback;

@@ -25,7 +25,7 @@ internal unsafe sealed class NativeFont : IDisposable {
     /// <summary>
     /// NativeFontを初期化する。
     /// </summary>
-    /// <param name = "handle">対象Native ResourceのHandle</param>
+    /// <param name="handle">対象Native ResourceのHandle</param>
     internal NativeFont(void* handle) {
 
         _handle = handle != null ? handle : throw new ArgumentException("フォントのハンドルにはnullを指定できません。", nameof(handle));
@@ -38,12 +38,12 @@ internal unsafe sealed class NativeFont : IDisposable {
     internal void* DangerousHandle => Handle;
 
     /// <summary>
-    /// Handleを保持する。
+    /// Coreが返したHandleを保持する。破棄後はnull。
     /// </summary>
     private void* _handle;
 
     /// <summary>
-    /// Handleを取得する。
+    /// 破棄していないかを確かめてHandleを取得する。
     /// </summary>
     private void* Handle {
 

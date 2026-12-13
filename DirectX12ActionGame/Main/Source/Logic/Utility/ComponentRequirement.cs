@@ -9,8 +9,8 @@ internal static class ComponentRequirement {
     /// <summary>
     /// GameObjectから必須Componentを取得し、無ければInvalidDataExceptionを投げる。
     /// </summary>
-    /// <param name = "gameObject">Componentを探すGameObject</param>
-    /// <param name = "message">Componentが無い時の説明</param>
+    /// <param name="gameObject">Componentを探すGameObject</param>
+    /// <param name="message">Componentが無い時の説明</param>
     /// <returns>見つかったComponent</returns>
     internal static T RequireComponent<T>(this GameObject? gameObject,
         string message) where T : Component => gameObject?.GetComponent<T>() ?? throw new InvalidDataException(message);

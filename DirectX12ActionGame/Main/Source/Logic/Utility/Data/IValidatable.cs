@@ -8,7 +8,7 @@ public interface IValidatable {
     /// <summary>
     /// 不正な値の設定Pathを含む例外を返す。
     /// </summary>
-    /// <param name = "path">設定元のPath</param>
+    /// <param name="path">設定元のPath</param>
     void Validate(string path);
 
 }

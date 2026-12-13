@@ -1,16 +1,16 @@
-using System.Runtime.ExceptionServices;
+﻿using System.Runtime.ExceptionServices;
 using Seisei3DActionGame.Assets;
 using Seisei3DActionGame.Rendering;
 
 namespace Seisei3DActionGame.Framework;
 
 /// <summary>
-/// SceneManagerが担当するResource一覧とLifecycleを一元管理する。
+/// 読み込んだSceneの一覧を持ち、追加・削除と、毎Frameの更新・描画の順番を管理する。
 /// </summary>
 public sealed class SceneManager : IDisposable {
 
     /// <summary>
-    /// scenesを保持する。
+    /// 読み込み済みのSceneを、追加した順に保持する。
     /// </summary>
     private readonly List<Scene> _scenes = [];
     /// <summary>
@@ -30,22 +30,18 @@ public sealed class SceneManager : IDisposable {
     /// </summary>
     private sealed record SceneManagerBound(GameContext Context, ComponentRegistry Registry);
     /// <summary>
-    /// applied Post Process Signatureを保持する。
-    /// </summary>
-    private string? _appliedPostProcessSignature;
-    /// <summary>
     /// 最後にCoreへ反映した有効な環境の所有元を保持する。
     /// </summary>
     private SceneEnvironment? _appliedEnvironment;
 
     /// <summary>
-    /// Scenesを取得する。
+    /// 読み込み済みのSceneの一覧を取得する。
     /// </summary>
     public IReadOnlyList<Scene> Scenes => _scenes;
     /// <summary>
     /// 読み込み済みSceneから名前が一致するSceneを検索する。
     /// </summary>
-    /// <param name = "name">検索するScene名</param>
+    /// <param name="name">検索するScene名</param>
     /// <returns>一致するScene。見つからない場合はnull。</returns>
     public Scene? FindScene(string name) {
 
@@ -77,9 +73,9 @@ public sealed class SceneManager : IDisposable {
     /// <summary>
     /// GameContextを保持し、指定Sceneを最初のSceneとしてSceneManagerを初期化する。
     /// </summary>
-    /// <param name = "context">Core、Asset、UI等を共有するGameContext</param>
-    /// <param name = "scene">操作対象Scene</param>
-    /// <param name = "registry">Scene JSONのComponent型を解決するComponentRegistry</param>
+    /// <param name="context">Core、Asset、UI等を共有するGameContext</param>
+    /// <param name="scene">操作対象Scene</param>
+    /// <param name="registry">Scene JSONのComponent型を解決するComponentRegistry</param>
     public void Initialize(GameContext context, Scene scene, ComponentRegistry registry) {
 
         ArgumentValidation.NotNull(context);
@@ -91,7 +87,7 @@ public sealed class SceneManager : IDisposable {
     /// <summary>
     /// 現在読み込まれているSceneをすべてUnloadし、対象Sceneだけを読み込む。
     /// </summary>
-    /// <param name = "scene">操作対象Scene</param>
+    /// <param name="scene">操作対象Scene</param>
     public void Switch(Scene scene) {
 
         EnsureInitialized();
@@ -119,7 +115,7 @@ public sealed class SceneManager : IDisposable {
     /// <summary>
     /// 現在読み込まれているSceneをすべてUnloadし、指定AssetのSceneだけを読み込む。
     /// </summary>
-    /// <param name = "sceneAssetPath">Pack内のScene Asset Path</param>
+    /// <param name="sceneAssetPath">Pack内のScene Asset Path</param>
     public void Switch(string sceneAssetPath) {
 
         EnsureInitialized();
@@ -131,8 +127,8 @@ public sealed class SceneManager : IDisposable {
     /// <summary>
     /// 対象Sceneを追加で読み込む。
     /// </summary>
-    /// <param name = "scene">操作対象Scene</param>
-    /// <returns>読み込んだSceneを返す。</returns>
+    /// <param name="scene">操作対象Scene</param>
+    /// <returns>読み込んだScene</returns>
     public Scene Load(Scene scene) {
 
         EnsureInitialized();
@@ -144,7 +140,6 @@ public sealed class SceneManager : IDisposable {
         }
 
         _scenes.Add(scene);
-        _appliedPostProcessSignature = null;
         try {
 
             scene.Start(Bound.Context);
@@ -154,8 +149,7 @@ public sealed class SceneManager : IDisposable {
         catch {
 
             _scenes.Remove(scene);
-            _appliedPostProcessSignature = null;
-            try {
+                try {
 
                 scene.Destroy();
 
@@ -190,8 +184,8 @@ public sealed class SceneManager : IDisposable {
     /// <summary>
     /// 指定AssetのSceneを追加で読み込む。
     /// </summary>
-    /// <param name = "sceneAssetPath">Pack内のScene Asset Path</param>
-    /// <returns>読み込んだSceneを返す。</returns>
+    /// <param name="sceneAssetPath">Pack内のScene Asset Path</param>
+    /// <returns>読み込んだScene</returns>
     public Scene Load(string sceneAssetPath) {
 
         EnsureInitialized();
@@ -203,7 +197,7 @@ public sealed class SceneManager : IDisposable {
     /// <summary>
     /// 指定SceneだけをUnloadする。
     /// </summary>
-    /// <param name = "scene">UnloadするScene</param>
+    /// <param name="scene">UnloadするScene</param>
     /// <returns>SceneをUnloadした場合はtrue</returns>
     public bool Unload(Scene scene) {
 
@@ -217,7 +211,6 @@ public sealed class SceneManager : IDisposable {
         }
 
         _scenes.RemoveAt(index);
-        _appliedPostProcessSignature = null;
         scene.Destroy();
         return true;
 
@@ -254,7 +247,7 @@ public sealed class SceneManager : IDisposable {
     /// <summary>
     /// 毎Frameの状態更新処理を行う。
     /// </summary>
-    /// <param name = "deltaSeconds">前Frameからの経過秒数</param>
+    /// <param name="deltaSeconds">前Frameからの経過秒数</param>
     public void Update(float deltaSeconds) {
 
         // Scene Callback中のLoad / Unload / Switchを許可し、同じIndexに
@@ -296,7 +289,7 @@ public sealed class SceneManager : IDisposable {
     /// <summary>
     /// 通常Update後に必要な同期処理を行う。
     /// </summary>
-    /// <param name = "deltaSeconds">前Frameからの経過秒数</param>
+    /// <param name="deltaSeconds">前Frameからの経過秒数</param>
     public void LateUpdate(float deltaSeconds) {
 
         // Updateと同じScene Mutation規則を使い、Unload済みSceneへ
@@ -320,10 +313,8 @@ public sealed class SceneManager : IDisposable {
     /// </summary>
     public void Render() {
 
-        // PostProcessを読み込み済みSceneへ合わせた後、Render Callback中の
-        // Scene変更でも破棄済みSceneを再描画しないようIdentityを追跡する。
+        // Render Callback中のScene変更でも破棄済みSceneを再描画しないようIdentityを追跡する。
         EnsureInitialized();
-        ApplyPostProcessIfNeeded();
         for (int index = 0; index < _scenes.Count;) {
 
             Scene scene = _scenes[index];
@@ -379,7 +370,6 @@ public sealed class SceneManager : IDisposable {
 
             try {
 
-                _bound.Context.Core.ClearPostProcess();
                 _bound.Context.Core.SetEnvironment(new EnvironmentSettings { FogEnabled = false });
 
             }
@@ -392,7 +382,6 @@ public sealed class SceneManager : IDisposable {
         }
 
         _bound = null;
-        _appliedPostProcessSignature = null;
         _appliedEnvironment = null;
         GC.SuppressFinalize(this);
         if (firstError is not null) {
@@ -403,43 +392,6 @@ public sealed class SceneManager : IDisposable {
 
     }
 
-    /// <summary>
-    /// Post Process If Neededを適用する。
-    /// </summary>
-    private void ApplyPostProcessIfNeeded() {
-
-        string signature = string.Join('\n',
-            _scenes.SelectMany(scene => scene.PostProcess.Where(effect => effect.Enabled).Select(effect => effect.Material)));
-        if (string.Equals(signature, _appliedPostProcessSignature, StringComparison.Ordinal)) {
-
-            return;
-
-        }
-
-        Bound.Context.Core.ClearPostProcess();
-        for (int sceneIndex = 0; sceneIndex < _scenes.Count; ++sceneIndex) {
-
-            Scene scene = _scenes[sceneIndex];
-            for (int index = 0; index < scene.PostProcess.Count; ++index) {
-
-                PostProcessEffect effect = scene.PostProcess[index];
-                if (!effect.Enabled) {
-
-                    continue;
-
-                }
-
-                Material material = Bound.Context.Assets.LoadMaterial(effect.Material);
-                GameContext context = Bound.Context;
-                context.Core.AddPostProcess(material.Bind(context.Core));
-
-            }
-
-        }
-
-        _appliedPostProcessSignature = signature;
-
-    }
     /// <summary>
     /// 最後に読み込んだ有効な環境を選び、所有元が変わった時だけ空と霧を反映する。
     /// </summary>

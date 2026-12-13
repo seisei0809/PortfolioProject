@@ -25,16 +25,16 @@ internal unsafe sealed class NativeLight : IDisposable {
     /// <summary>
     /// NativeLightを初期化する。
     /// </summary>
-    /// <param name = "handle">対象Native ResourceのHandle</param>
+    /// <param name="handle">対象Native ResourceのHandle</param>
     internal NativeLight(void* handle) {
 
         _handle = handle != null ? handle : throw new ArgumentException("ライトのハンドルにはnullを指定できません。", nameof(handle));
 
     }
     /// <summary>
-    /// Dataを設定する。
+    /// 描く値をまとめて差し替える。
     /// </summary>
-    /// <param name = "data">処理に使用するData</param>
+    /// <param name="data">新しい種類・位置・色</param>
     internal void SetData(CoreLightData data) => CoreException.ThrowIfFailed(NativeMethods.Light_SetData(Handle, &data));
     /// <summary>
     /// false中はLight Dataを保持したままScene照明から除外する。
@@ -42,12 +42,12 @@ internal unsafe sealed class NativeLight : IDisposable {
     internal void SetEnabled(bool enabled) => CoreException.ThrowIfFailed(NativeMethods.Light_SetEnabled(Handle, enabled ? 1 : 0));
 
     /// <summary>
-    /// Handleを保持する。
+    /// Coreが返したHandleを保持する。破棄後はnull。
     /// </summary>
     private void* _handle;
 
     /// <summary>
-    /// Handleを取得する。
+    /// 破棄していないかを確かめてHandleを取得する。
     /// </summary>
     private void* Handle {
 

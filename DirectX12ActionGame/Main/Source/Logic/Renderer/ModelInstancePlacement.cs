@@ -16,9 +16,9 @@ public sealed class ModelInstancePlacement {
     /// </summary>
     public List<string> Materials { get; set; } = [];
     /// <summary>
-    /// この配置が投影デカールを受けるかを取得または設定する。
+    /// この配置の属するレイヤーを取得または設定する（GameLayers）。指定しなければ配置群の設定を使う。
     /// </summary>
-    public bool ReceivesDecals { get; set; } = true;
+    public LayerMask? Layers { get; set; }
     /// <summary>
     /// 配置Transformを取得または設定する。
     /// </summary>

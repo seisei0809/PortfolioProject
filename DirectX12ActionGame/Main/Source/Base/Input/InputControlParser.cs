@@ -21,7 +21,7 @@ internal static class InputControlParser {
     /// <summary>
     /// Binding Pathを解析し、対応するControl部品を生成する。
     /// </summary>
-    /// <param name = "binding">解析するBinding定義</param>
+    /// <param name="binding">解析するBinding定義</param>
     /// <returns>読み取り部品を返す。</returns>
     internal static IInputControl Parse(InputBindingDefinition binding) {
 
@@ -58,7 +58,7 @@ internal static class InputControlParser {
     /// <summary>
     /// Mouse Control名を解析する。
     /// </summary>
-    /// <param name = "control">Mouse Control名（接頭辞を除く）</param>
+    /// <param name="control">Mouse Control名（接頭辞を除く）</param>
     /// <returns>Mouse Control部品を返す。</returns>
     private static IInputControl ParseMouseControl(string control) {
 
@@ -80,9 +80,9 @@ internal static class InputControlParser {
     /// <summary>
     /// Gamepad Control名を解析する。Stick・Triggerのアナログ入力とButtonを区別する。
     /// </summary>
-    /// <param name = "control">Gamepad Control名（接頭辞を除く）</param>
-    /// <param name = "gamepadSlot">0始まりのGamepad Slot</param>
-    /// <param name = "deadzone">アナログ入力へ適用するDeadzone</param>
+    /// <param name="control">Gamepad Control名（接頭辞を除く）</param>
+    /// <param name="gamepadSlot">0始まりのGamepad Slot</param>
+    /// <param name="deadzone">アナログ入力へ適用するDeadzone</param>
     /// <returns>Gamepad Control部品を返す。</returns>
     private static IInputControl ParseGamepadControl(string control, int gamepadSlot, float deadzone) {
 
@@ -99,7 +99,7 @@ internal static class InputControlParser {
     /// <summary>
     /// Gamepadのアナログ入力名を解析する。Buttonの場合はnullを返す。
     /// </summary>
-    /// <param name = "control">Gamepad Control名</param>
+    /// <param name="control">Gamepad Control名</param>
     /// <returns>アナログ入力の種類、またはnull</returns>
     private static GamepadAnalogSource? ResolveAnalogSource(string control) => control.ToLowerInvariant() switch {
 
@@ -115,7 +115,7 @@ internal static class InputControlParser {
     /// <summary>
     /// Keyboard Control名をWin32の仮想キーコードへ変換する。
     /// </summary>
-    /// <param name = "control">Keyboard Control名</param>
+    /// <param name="control">Keyboard Control名</param>
     /// <returns>Win32の仮想キーコードを返す。</returns>
     private static int ResolveKeyboardControl(string control) {
 
@@ -144,6 +144,7 @@ internal static class InputControlParser {
             "rightshift" => KeyCode.RightShift,
             "f2" => KeyCode.F2,
             "f3" => KeyCode.F3,
+            "f4" => KeyCode.F4,
             "f11" => KeyCode.F11,
             _ => throw new InvalidDataException($"対応していないキーボードの操作です: {control}")
 
@@ -153,7 +154,7 @@ internal static class InputControlParser {
     /// <summary>
     /// Gamepad Control名をButtonへ変換する。
     /// </summary>
-    /// <param name = "control">Gamepad Control名</param>
+    /// <param name="control">Gamepad Control名</param>
     /// <returns>対応するButtonを返す。</returns>
     private static GamepadButton ResolveGamepadButton(string control) => control.ToLowerInvariant() switch {
 
@@ -177,7 +178,7 @@ internal static class InputControlParser {
     /// <summary>
     /// Mouse Control名をWin32の仮想キーコードへ変換する。
     /// </summary>
-    /// <param name = "control">Mouse Control名</param>
+    /// <param name="control">Mouse Control名</param>
     /// <returns>Win32の仮想キーコードを返す。</returns>
     private static int ResolveMouseButton(string control) => control.ToLowerInvariant() switch {
 

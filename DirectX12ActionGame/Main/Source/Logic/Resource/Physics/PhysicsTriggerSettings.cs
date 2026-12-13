@@ -1,4 +1,5 @@
 ﻿using Seisei3DActionGame.Native;
+using Seisei3DActionGame.Framework;
 
 namespace Seisei3DActionGame.Physics;
 
@@ -22,11 +23,11 @@ public sealed class PhysicsTriggerSettings {
     /// <summary>
     /// 衝突Layerを取得または設定する。
     /// </summary>
-    public uint CollisionLayer { get; set; } = (uint)CorePhysicsCollisionLayers.CorePhysicsCollisionLayers_Default;
+    public LayerMask CollisionLayer { get; set; } = GameLayers.Environment;
     /// <summary>
     /// 衝突対象Maskを取得または設定する。
     /// </summary>
-    public uint CollisionMask { get; set; } = (uint)CorePhysicsCollisionLayers.CorePhysicsCollisionLayers_All;
+    public LayerMask CollisionMask { get; set; } = GameLayers.PhysicsAll;
     /// <summary>
     /// 実体のデバッグ線を表示するかを取得または設定する。
     /// </summary>

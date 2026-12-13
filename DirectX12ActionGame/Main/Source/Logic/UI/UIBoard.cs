@@ -18,8 +18,8 @@ public sealed class UIBoard {
     /// <summary>
     /// UIBoardを初期化する。
     /// </summary>
-    /// <param name = "referenceWidth">UI Reference Resolutionの幅（pixel）</param>
-    /// <param name = "referenceHeight">UI Reference Resolutionの高さ（pixel）</param>
+    /// <param name="referenceWidth">UI Reference Resolutionの幅（pixel）</param>
+    /// <param name="referenceHeight">UI Reference Resolutionの高さ（pixel）</param>
     public UIBoard(float referenceWidth, float referenceHeight) {
 
         if (!float.IsFinite(referenceWidth) || !float.IsFinite(referenceHeight) || referenceWidth <= 0.0f || referenceHeight <= 0.0f) {
@@ -35,19 +35,19 @@ public sealed class UIBoard {
     /// <summary>
     /// 基準解像度上の座標を現在のClient座標へ変換する。
     /// </summary>
-    /// <param name = "x">X成分</param>
-    /// <param name = "y">Y成分</param>
-    /// <param name = "currentWidth">現在Client領域の幅（pixel）</param>
-    /// <param name = "currentHeight">現在Client領域の高さ（pixel）</param>
+    /// <param name="x">X成分</param>
+    /// <param name="y">Y成分</param>
+    /// <param name="currentWidth">現在Client領域の幅（pixel）</param>
+    /// <param name="currentHeight">現在Client領域の高さ（pixel）</param>
     public (float X, float Y) ScalePosition(float x, float y, float currentWidth,
         float currentHeight) => (x * currentWidth / ReferenceWidth, y * currentHeight / ReferenceHeight);
     /// <summary>
     /// Reference Resolution基準のSizeを現在Client Sizeへ拡縮する。
     /// </summary>
-    /// <param name = "width">対象の横幅</param>
-    /// <param name = "height">対象の縦幅</param>
-    /// <param name = "currentWidth">現在Client領域の幅（pixel）</param>
-    /// <param name = "currentHeight">現在Client領域の高さ（pixel）</param>
+    /// <param name="width">対象の横幅</param>
+    /// <param name="height">対象の縦幅</param>
+    /// <param name="currentWidth">現在Client領域の幅（pixel）</param>
+    /// <param name="currentHeight">現在Client領域の高さ（pixel）</param>
     public (float Width, float Height) ScaleSize(float width, float height, float currentWidth,
         float currentHeight) => (width * currentWidth / ReferenceWidth, height * currentHeight / ReferenceHeight);
     /// <summary>

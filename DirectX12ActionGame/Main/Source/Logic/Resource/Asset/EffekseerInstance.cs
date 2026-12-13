@@ -21,7 +21,7 @@ public sealed class EffekseerInstance : IDisposable {
     /// <summary>
     /// EffekseerInstanceを初期化する。
     /// </summary>
-    /// <param name = "native">再生中のNative Instance</param>
+    /// <param name="native">再生中のNative Instance</param>
     internal EffekseerInstance(NativeEffekseerInstance native) {
 
         _native = native;
@@ -31,22 +31,22 @@ public sealed class EffekseerInstance : IDisposable {
     /// <summary>
     /// 位置を設定する。
     /// </summary>
-    /// <param name = "position">World空間の位置</param>
+    /// <param name="position">World空間の位置</param>
     public void SetPosition(Vector3 position) => _native.SetPosition(position);
     /// <summary>
     /// Euler角を設定する。
     /// </summary>
-    /// <param name = "rotationDegrees">X・Y・Z軸のEuler角、度</param>
+    /// <param name="rotationDegrees">X・Y・Z軸のEuler角、度</param>
     public void SetRotation(Vector3 rotationDegrees) => _native.SetRotation(rotationDegrees);
     /// <summary>
     /// 拡大率を設定する。
     /// </summary>
-    /// <param name = "scale">X・Y・Zの拡大率（0より大きい値）</param>
+    /// <param name="scale">X・Y・Zの拡大率（0より大きい値）</param>
     public void SetScale(Vector3 scale) => _native.SetScale(scale);
     /// <summary>
     /// このInstanceだけの再生速度を設定する。
     /// </summary>
-    /// <param name = "speed">再生速度（0で停止、1で通常）</param>
+    /// <param name="speed">再生速度（0で停止、1で通常）</param>
     public void SetSpeed(float speed) => _native.SetSpeed(speed);
     /// <summary>
     /// 即座に停止する。

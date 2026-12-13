@@ -5,7 +5,7 @@ using Seisei3DActionGame.UI;
 namespace Seisei3DActionGame.Framework;
 
 /// <summary>
-/// GameObject一覧とPostProcessを所有し、Component Lifecycleを安全に進行する。
+/// GameObject一覧を所有し、Component Lifecycleを安全に進行する。
 /// </summary>
 public sealed class Scene {
 
@@ -14,7 +14,7 @@ public sealed class Scene {
     /// </summary>
     private readonly List<GameObject> _gameObjects = new();
     /// <summary>
-    /// contextを保持する。
+    /// SceneManagerへ登録された時に受け取った共有の機能を保持する。
     /// </summary>
     private GameContext? _context;
 
@@ -43,10 +43,6 @@ public sealed class Scene {
     /// </summary>
     public IReadOnlyList<GameObject> GameObjects => _gameObjects;
     /// <summary>
-    /// Post Processを取得する。
-    /// </summary>
-    public List<PostProcessEffect> PostProcess { get; } = new();
-    /// <summary>
     /// Startedかどうかを取得する。
     /// </summary>
     public bool IsStarted => _context is not null;
@@ -62,7 +58,7 @@ public sealed class Scene {
     /// <summary>
     /// Sceneを初期化する。
     /// </summary>
-    /// <param name = "name">GameObjectまたはSceneを識別する名前</param>
+    /// <param name="name">GameObjectまたはSceneを識別する名前</param>
     public Scene(string name) {
 
         Name = string.IsNullOrWhiteSpace(name) ? "Scene" : name;
@@ -71,9 +67,9 @@ public sealed class Scene {
     /// <summary>
     /// SceneへGameObjectを追加し、任意のTransformとIDを割り当てる。
     /// </summary>
-    /// <param name = "name">Scene ObjectまたはMaterial Parameterの識別名</param>
-    /// <param name = "transform">位置・回転・Scaleを持つScene Transform</param>
-    /// <param name = "id">登録対象を識別するID</param>
+    /// <param name="name">Scene ObjectまたはMaterial Parameterの識別名</param>
+    /// <param name="transform">位置・回転・Scaleを持つScene Transform</param>
+    /// <param name="id">登録対象を識別するID</param>
     /// <returns>CreateGameObjectの処理結果</returns>
     public GameObject CreateGameObject(string name, Transform? transform = null, string? id = null) {
 
@@ -86,7 +82,7 @@ public sealed class Scene {
     /// <summary>
     /// Game Objectを追加する。
     /// </summary>
-    /// <param name = "gameObject">操作対象GameObject</param>
+    /// <param name="gameObject">操作対象GameObject</param>
     public void AddGameObject(GameObject gameObject) {
 
         ArgumentValidation.NotNull(gameObject);
@@ -152,7 +148,7 @@ public sealed class Scene {
     /// <summary>
     /// Game Objectを削除する。
     /// </summary>
-    /// <param name = "gameObject">操作対象GameObject</param>
+    /// <param name="gameObject">操作対象GameObject</param>
     /// <returns>条件を満たす場合はtrueを返す。</returns>
     public bool RemoveGameObject(GameObject gameObject) {
 
@@ -205,11 +201,11 @@ public sealed class Scene {
     /// <summary>
     /// Game Objectを検索する。
     /// </summary>
-    /// <param name = "name">GameObjectまたはSceneを識別する名前</param>
+    /// <param name="name">GameObjectまたはSceneを識別する名前</param>
     public GameObject? FindGameObject(string name) => _gameObjects.FirstOrDefault(gameObject => gameObject.Name.Equals(name,
         StringComparison.Ordinal));
     /// <summary>
-    /// Componentsを取得する。
+    /// Scene内の全GameObjectから、指定した型のComponentを全て取得する。
     /// </summary>
     public IEnumerable<T> GetComponents<T>()
         where T : Component {
@@ -229,7 +225,7 @@ public sealed class Scene {
     /// <summary>
     /// SceneをContextへ接続し、配置済みの有効ObjectからComponentのAwakeとStartを一度だけ呼ぶ。
     /// </summary>
-    /// <param name = "context">Core、Asset、UI等を共有するGameContext</param>
+    /// <param name="context">Core、Asset、UI等を共有するGameContext</param>
     internal void Start(GameContext context) {
 
         if (_context is not null) {
@@ -255,7 +251,7 @@ public sealed class Scene {
     /// <summary>
     /// 毎Frameの状態更新処理を行う。
     /// </summary>
-    /// <param name = "deltaSeconds">前Frameからの経過秒数</param>
+    /// <param name="deltaSeconds">前Frameからの経過秒数</param>
     internal void Update(float deltaSeconds) {
 
         // Callback中のGameObject / Component削除やScene切替を許可するため、
@@ -285,7 +281,7 @@ public sealed class Scene {
     /// <summary>
     /// 通常Update後に必要な同期処理を行う。
     /// </summary>
-    /// <param name = "deltaSeconds">前Frameからの経過秒数</param>
+    /// <param name="deltaSeconds">前Frameからの経過秒数</param>
     internal void LateUpdate(float deltaSeconds) {
 
         // Updateと同じMutation規則で走査し、破棄済みObjectへ
@@ -342,7 +338,7 @@ public sealed class Scene {
     /// <summary>
     /// Component Added通知を受け、必要な内部状態を同期する。
     /// </summary>
-    /// <param name = "component">操作対象Component</param>
+    /// <param name="component">操作対象Component</param>
     internal void OnComponentAdded(Component component) {
 
         if (_context is not null && component.GameObject.ActiveInHierarchy) {
@@ -356,8 +352,8 @@ public sealed class Scene {
     /// <summary>
     /// ActiveなGameObjectへ未開始ComponentのAwake / Startを順番に実行する。
     /// </summary>
-    /// <param name = "gameObject">このSceneへ所属している開始対象のGameObject</param>
-    /// <param name = "context">Componentへ渡す現在のGameContext</param>
+    /// <param name="gameObject">このSceneへ所属している開始対象のGameObject</param>
+    /// <param name="context">Componentへ渡す現在のGameContext</param>
     private void StartGameObject(GameObject gameObject, GameContext context) {
 
         // Awake / Start自身が所属元を削除できるため、呼出し後に
@@ -385,8 +381,8 @@ public sealed class Scene {
     /// <summary>
     /// Scene内ComponentをCallback中の追加・削除に耐える形で走査する。
     /// </summary>
-    /// <param name = "context">走査開始時のGameContext。Scene切替検出にも使用する。</param>
-    /// <param name = "callback">現在も有効なComponentへ実行するLifecycle処理</param>
+    /// <param name="context">走査開始時のGameContext。Scene切替検出にも使用する。</param>
+    /// <param name="callback">現在も有効なComponentへ実行するLifecycle処理</param>
     private void RunComponentLifecycle(GameContext context, Action<Component> callback) {
 
         // GameObject削除時は同じIndexへ次Objectが詰まるため、
@@ -447,8 +443,8 @@ public sealed class Scene {
     /// <summary>
     /// Callback後もGameObjectがこのSceneのLifecycle対象かを判定する。
     /// </summary>
-    /// <param name = "context">走査開始時に保持したGameContext</param>
-    /// <param name = "gameObject">所属とActive状態を確認するGameObject</param>
+    /// <param name="context">走査開始時に保持したGameContext</param>
+    /// <param name="gameObject">所属とActive状態を確認するGameObject</param>
     /// <returns>同じSceneが継続中で、GameObjectが所属したままActiveならtrue</returns>
     private bool IsLifecycleTarget(GameContext context, GameObject gameObject) => ReferenceEquals(_context,
         context) && ReferenceEquals(gameObject.Scene, this) && gameObject.ActiveInHierarchy;

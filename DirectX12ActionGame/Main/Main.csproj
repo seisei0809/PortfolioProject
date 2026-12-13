@@ -1,6 +1,9 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <OutputType Condition="'$(Configuration)'=='Debug'">Exe</OutputType>
+    <Configurations>Debug;Release;Editor</Configurations>
+    <NativeConfiguration Condition="'$(Configuration)'=='Editor'">Debug</NativeConfiguration>
+    <NativeConfiguration Condition="'$(NativeConfiguration)'==''">$(Configuration)</NativeConfiguration>
+    <OutputType Condition="'$(Configuration)'!='Release'">Exe</OutputType>
     <OutputType Condition="'$(Configuration)'=='Release'">WinExe</OutputType>
     <TargetFramework>net10.0-windows</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
@@ -13,11 +16,20 @@
     <Product>ECREVIA</Product>
     <ApplicationIcon>Assets\Textures\UI\title_icon.ico</ApplicationIcon>
     <RootNamespace>Seisei3DActionGame</RootNamespace>
-    <PostBuildEvent>"$(MSBuildProjectDirectory)\Tools\AssetPacker\AssetPacker.exe" "$(MSBuildProjectDirectory)\Assets" "$(MSBuildProjectDirectory)\..\Core\$(PlatformTarget)\$(Configuration)\Shaders" "$(MSBuildProjectDirectory)\..\MainShaders\$(PlatformTarget)\$(Configuration)\Shaders" "$(TargetDir)GameAssets.pack"</PostBuildEvent>
+    <PostBuildEvent>"$(MSBuildProjectDirectory)\Tools\AssetPacker\AssetPacker.exe" "$(MSBuildProjectDirectory)\Assets" "$(MSBuildProjectDirectory)\..\Core\$(PlatformTarget)\$(NativeConfiguration)\Shaders" "$(MSBuildProjectDirectory)\..\MainShaders\$(PlatformTarget)\$(NativeConfiguration)\Shaders" "$(TargetDir)GameAssets.pack"</PostBuildEvent>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <EmitCompilerGeneratedFiles>true</EmitCompilerGeneratedFiles>
   </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)'=='Editor'">
+    <DefineConstants>$(DefineConstants);DEBUG;TRACE;EDITOR</DefineConstants>
+    <Optimize>false</Optimize>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(Configuration)'!='Editor'">
+    <Compile Remove="Source\Logic\Gameplay\Development\**\*.cs" />
+    <Compile Remove="Source\Logic\Editor\**\*.cs" />
+  </ItemGroup>
   <ItemGroup>
-    <EmbeddedResource Include="Config\BuildSetting.Debug.json" Condition="'$(Configuration)'=='Debug'">
+    <EmbeddedResource Include="Config\BuildSetting.Debug.json" Condition="'$(Configuration)'!='Release'">
       <LogicalName>Seisei3DActionGame.Config.BuildSetting.json</LogicalName>
     </EmbeddedResource>
     <EmbeddedResource Include="Config\BuildSetting.Release.json" Condition="'$(Configuration)'=='Release'">
@@ -26,19 +38,19 @@
     <Compile Include="..\NativeMethods.cs">
       <Link>Source\Native\NativeMethods.cs</Link>
     </Compile>
-    <ProjectReference Include="..\Tools\SceneComponentGenerator\SceneComponentGenerator.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
-    <ProjectReference Include="..\Core\Core.vcxproj" ReferenceOutputAssembly="false" SetPlatform="Platform=x64" />
-    <ProjectReference Include="..\MainShaders\MainShaders.vcxproj" ReferenceOutputAssembly="false" SetPlatform="Platform=x64" />
-    <None Include="..\Core\$(PlatformTarget)\$(Configuration)\Seisei3DActionCore.dll" Link="Seisei3DActionCore.dll" CopyToOutputDirectory="PreserveNewest" Visible="false" />
+    <ProjectReference Include="..\Tools\SceneComponentGenerator\SceneComponentGenerator.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" SetConfiguration="Configuration=$(NativeConfiguration)" />
+    <ProjectReference Include="..\Core\Core.vcxproj" ReferenceOutputAssembly="false" SetPlatform="Platform=x64" SetConfiguration="Configuration=$(NativeConfiguration)" />
+    <ProjectReference Include="..\MainShaders\MainShaders.vcxproj" ReferenceOutputAssembly="false" SetPlatform="Platform=x64" SetConfiguration="Configuration=$(NativeConfiguration)" />
+    <None Include="..\Core\$(PlatformTarget)\$(NativeConfiguration)\Seisei3DActionCore.dll" Link="Seisei3DActionCore.dll" CopyToOutputDirectory="PreserveNewest" Visible="false" />
     <UpToDateCheckInput Include="Assets\**\*" />
-    <UpToDateCheckInput Include="Config\BuildSetting.Debug.json" Condition="'$(Configuration)'=='Debug'" />
+    <UpToDateCheckInput Include="Config\BuildSetting.Debug.json" Condition="'$(Configuration)'!='Release'" />
     <UpToDateCheckInput Include="Config\BuildSetting.Release.json" Condition="'$(Configuration)'=='Release'" />
     <UpToDateCheckInput Include="Tools\AssetPacker\AssetPacker.exe" />
   </ItemGroup>
   <Target Name="IncludeRuntimeFilesInPublish" AfterTargets="ComputeFilesToPublish">
     <ItemGroup>
       <ResolvedFileToPublish Include="$(TargetDir)GameAssets.pack" RelativePath="GameAssets.pack" CopyToPublishDirectory="Always" ExcludeFromSingleFile="true" />
-      <ResolvedFileToPublish Include="$(MSBuildProjectDirectory)\..\Core\$(PlatformTarget)\$(Configuration)\Seisei3DActionCore.dll" RelativePath="Seisei3DActionCore.dll" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
+      <ResolvedFileToPublish Include="$(MSBuildProjectDirectory)\..\Core\$(PlatformTarget)\$(NativeConfiguration)\Seisei3DActionCore.dll" RelativePath="Seisei3DActionCore.dll" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
     </ItemGroup>
   </Target>
 </Project>

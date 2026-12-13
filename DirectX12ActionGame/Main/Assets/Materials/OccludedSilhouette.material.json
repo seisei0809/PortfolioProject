@@ -1,0 +1,14 @@
+{
+  "shader": {
+    "custom": "Shaders/OccludedSilhouettePixelShader.cso"
+  },
+  "textures": {},
+  "renderSettings": {
+    "blendMode": "Transparent",
+    "depthTest": false,
+    "layerDepths": [0]
+  },
+  "parameters": {
+    "DiffuseColor": [1.0, 1.0, 1.0, 1.0]
+  }
+}

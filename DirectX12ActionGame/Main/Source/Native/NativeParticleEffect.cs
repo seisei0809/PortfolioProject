@@ -27,7 +27,7 @@ internal unsafe sealed class NativeParticleEffect : IDisposable {
     /// <summary>
     /// NativeParticleEffectを初期化する。
     /// </summary>
-    /// <param name = "handle">対象Native ResourceのHandle</param>
+    /// <param name="handle">対象Native ResourceのHandle</param>
     internal NativeParticleEffect(void* handle) {
 
         _handle = handle != null ? handle : throw new ArgumentException("パーティクルエフェクトのハンドルにはnullを指定できません。", nameof(handle));
@@ -50,35 +50,39 @@ internal unsafe sealed class NativeParticleEffect : IDisposable {
     }
 
     /// <summary>
-    /// Positionを設定する。
+    /// 粒子の所有者がハンドルを解放したかを取得する。
     /// </summary>
-    /// <param name = "x">X成分</param>
-    /// <param name = "y">Y成分</param>
-    /// <param name = "z">Z成分</param>
+    internal bool IsDisposed => _handle == null;
+    /// <summary>
+    /// 再生位置を動かす。
+    /// </summary>
+    /// <param name="x">X成分</param>
+    /// <param name="y">Y成分</param>
+    /// <param name="z">Z成分</param>
     internal void SetPosition(float x, float y,
         float z) => CoreException.ThrowIfFailed(NativeMethods.ParticleEffect_SetPosition(Handle, x, y, z));
     /// <summary>
     /// Effect位置を中心に、広がりと粒の大きさへ掛ける倍率を設定する。
     /// </summary>
-    /// <param name = "scale">倍率（0より大きい値）</param>
+    /// <param name="scale">倍率（0より大きい値）</param>
     internal void SetScale(float scale) => CoreException.ThrowIfFailed(NativeMethods.ParticleEffect_SetScale(Handle, scale));
     /// <summary>
     /// Instance位置を中心にParticle本体とTrailをEuler角で回転する。
     /// </summary>
-    /// <param name = "rotation">X・Y・ZのEuler角、度</param>
+    /// <param name="rotation">X・Y・ZのEuler角、度</param>
     internal void SetRotation(Vector3 rotation) => CoreException.ThrowIfFailed(NativeMethods.ParticleEffect_SetRotation(Handle,
         rotation.X, rotation.Y, rotation.Z));
     /// <summary>
     /// このEffect Instanceだけの時間倍率を設定する。
     /// </summary>
-    /// <param name = "timeScale">時間倍率（0で停止、1で通常速度）</param>
+    /// <param name="timeScale">時間倍率（0で停止、1で通常速度）</param>
     internal void SetTimeScale(float timeScale) => CoreException.ThrowIfFailed(NativeMethods.ParticleEffect_SetTimeScale(Handle,
         timeScale));
     /// <summary>
-    /// Flagを設定する。
+    /// エフェクトのStateを切り替えるFlagを設定する。
     /// </summary>
-    /// <param name = "name">Particle State Machineで更新するFlag名</param>
-    /// <param name = "value">Particle Flagへ設定するbool値</param>
+    /// <param name="name">Particle State Machineで更新するFlag名</param>
+    /// <param name="value">Particle Flagへ設定するbool値</param>
     internal void SetFlag(string name, bool value) {
 
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
@@ -92,12 +96,12 @@ internal unsafe sealed class NativeParticleEffect : IDisposable {
     internal void Stop() => CoreException.ThrowIfFailed(NativeMethods.ParticleEffect_Stop(Handle));
 
     /// <summary>
-    /// Handleを保持する。
+    /// Coreが返したHandleを保持する。破棄後はnull。
     /// </summary>
     private void* _handle;
 
     /// <summary>
-    /// Handleを取得する。
+    /// 破棄していないかを確かめてHandleを取得する。
     /// </summary>
     private void* Handle {
 

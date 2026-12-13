@@ -5,12 +5,12 @@ using System.Numerics;
 namespace Seisei3DActionGame.Rendering;
 
 /// <summary>
-/// 画面全体へ重ねる演出のData（ScreenEffects/*.screen.json）。 使うPost Process Materialと、その時間とParameterの変化を書く。Shaderを足すだけで新しい演出を作れる。
+/// 画面全体へ重ねる演出のData（ScreenEffects/*.screen.json）。 使う全画面のMaterialと、その時間とParameterの変化を書く。Shaderを足すだけで新しい演出を作れる。
 /// </summary>
 public sealed class ScreenEffectDefinition {
 
     /// <summary>
-    /// 演出に使うPost Process MaterialのPack内Pathを取得または設定する。
+    /// 演出に使う全画面のMaterialのPack内Pathを取得または設定する。
     /// </summary>
     public string Material { get; set; } = string.Empty;
     /// <summary>
@@ -32,7 +32,7 @@ public sealed class ScreenEffectDefinition {
     /// <summary>
     /// 値の範囲とKeyframeの並びを検証する。
     /// </summary>
-    /// <param name = "logicalPath">Packから読むAssetの相対Path</param>
+    /// <param name="logicalPath">Packから読むAssetの相対Path</param>
     public void Validate(string logicalPath) {
 
         SettingsValidation.Text(Material, $"{logicalPath}.material");
@@ -74,8 +74,8 @@ public sealed class ScreenEffectDefinition {
     /// <summary>
     /// 指定秒でのParameter値を線形補間で求める。最初のKeyより前は最初の値、最後のKeyより後は最後の値を返す。
     /// </summary>
-    /// <param name = "keys">登録済み識別キーの一覧</param>
-    /// <param name = "time">イベントが発生するTimeline上の秒数</param>
+    /// <param name="keys">登録済み識別キーの一覧</param>
+    /// <param name="time">イベントが発生するTimeline上の秒数</param>
     /// <returns>Parameter値。floatは要素1つ、float3 / float4は要素3または4</returns>
     public static float[] Evaluate(IReadOnlyList<float[]> keys, float time) {
 

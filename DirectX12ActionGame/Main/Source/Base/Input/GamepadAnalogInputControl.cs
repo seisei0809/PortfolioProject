@@ -51,9 +51,9 @@ internal sealed class GamepadAnalogInputControl : IInputControl {
     /// <summary>
     /// Gamepadアナログ Controlを生成する。
     /// </summary>
-    /// <param name = "gamepadSlot">0始まりのGamepad Slot</param>
-    /// <param name = "source">読み取るアナログ入力</param>
-    /// <param name = "deadzone">0以上1未満のDeadzone</param>
+    /// <param name="gamepadSlot">0始まりのGamepad Slot</param>
+    /// <param name="source">読み取るアナログ入力</param>
+    /// <param name="deadzone">0以上1未満のDeadzone</param>
     internal GamepadAnalogInputControl(int gamepadSlot, GamepadAnalogSource source, float deadzone) {
 
         _gamepadSlot = gamepadSlot;
@@ -65,7 +65,7 @@ internal sealed class GamepadAnalogInputControl : IInputControl {
     /// <summary>
     /// アナログ入力を読み取り、Deadzone適用後の値を返す。接続されていない場合は既定値を返す。
     /// </summary>
-    /// <param name = "reader">Device状態の読取元</param>
+    /// <param name="reader">Device状態の読取元</param>
     /// <returns>読み取ったControl状態を返す。</returns>
     public InputControlSample Read(IInputDeviceReader reader) {
 
@@ -96,8 +96,8 @@ internal sealed class GamepadAnalogInputControl : IInputControl {
     /// <summary>
     /// StickへRadial Deadzoneを適用する。Deadzone値はロード時に検証済みとする。
     /// </summary>
-    /// <param name = "value">元のStick値</param>
-    /// <param name = "deadzone">0以上1未満のDeadzone</param>
+    /// <param name="value">元のStick値</param>
+    /// <param name="deadzone">0以上1未満のDeadzone</param>
     /// <returns>Deadzone適用後のStick値を返す。</returns>
     private static Vector2 ApplyRadialDeadzone(Vector2 value, float deadzone) {
 
@@ -115,8 +115,8 @@ internal sealed class GamepadAnalogInputControl : IInputControl {
     /// <summary>
     /// 1D AxisへDeadzoneを適用してSampleを生成する。Deadzone値はロード時に検証済みとする。
     /// </summary>
-    /// <param name = "value">元のAxis値</param>
-    /// <param name = "deadzone">0以上1未満のDeadzone</param>
+    /// <param name="value">元のAxis値</param>
+    /// <param name="deadzone">0以上1未満のDeadzone</param>
     /// <returns>Deadzone適用後のSampleを返す。</returns>
     private static InputControlSample CreateAxisSample(float value, float deadzone) {
 
@@ -127,7 +127,7 @@ internal sealed class GamepadAnalogInputControl : IInputControl {
     /// <summary>
     /// 符号付き1D値を-1から1へ丸めてAxis Sampleを生成する。
     /// </summary>
-    /// <param name = "value">符号付き1D値</param>
+    /// <param name="value">符号付き1D値</param>
     /// <returns>Axis Sampleを返す。</returns>
     private static InputControlSample CreateSignedAxisSample(float value) => new(Math.Clamp(value, -1.0f, 1.0f),
         Vector2.Zero, false, false, false);

@@ -27,7 +27,7 @@ public sealed class FontResource : IDisposable {
     /// </summary>
     public string RegisteredCharacters { get; }
     /// <summary>
-    /// Source Pixel Heightを取得する。
+    /// SDFを作った時の文字の高さ（pixel）を取得する。
     /// </summary>
     public float SourcePixelHeight { get; }
     /// <summary>
@@ -46,7 +46,7 @@ public sealed class FontResource : IDisposable {
     /// <summary>
     /// 検証済みBuilderの値を、このFontResourceへ固定する。
     /// </summary>
-    /// <param name = "builder">必須項目を確認した構築設定</param>
+    /// <param name="builder">必須項目を確認した構築設定</param>
     private FontResource(Builder builder) {
 
         string assetPath = builder.AssetPath;
@@ -81,7 +81,7 @@ public sealed class FontResource : IDisposable {
     /// <summary>
     /// 対象を事前準備する。
     /// </summary>
-    /// <param name = "core">Coreの実行基盤</param>
+    /// <param name="core">Coreの実行基盤</param>
     internal void Prepare(CoreRuntime core) {
 
         // 入力を検証して、必要なAsset準備処理を開始する。
@@ -93,7 +93,7 @@ public sealed class FontResource : IDisposable {
     /// <summary>
     /// 対象をNative Resourceへ接続する。
     /// </summary>
-    /// <param name = "core">Coreの実行基盤</param>
+    /// <param name="core">Coreの実行基盤</param>
     internal NativeFont Bind(CoreRuntime core) {
 
         ArgumentValidation.NotNull(core);
@@ -105,8 +105,8 @@ public sealed class FontResource : IDisposable {
     /// <summary>
     /// 対象を読み込む。
     /// </summary>
-    /// <param name = "assets">Assetの読込元</param>
-    /// <param name = "logicalPath">対象AssetのPath</param>
+    /// <param name="assets">Assetの読込元</param>
+    /// <param name="logicalPath">対象AssetのPath</param>
     internal static FontResource Load(CoreAssetReader assets, string logicalPath) {
 
         // 入力を検証して、必要なAsset準備処理を開始する。
@@ -197,7 +197,7 @@ public sealed class FontResource : IDisposable {
         /// <summary>
         /// ModelまたはFontのPack内Pathを指定する。
         /// </summary>
-        /// <param name = "value">ModelまたはFontのPack内Path</param>
+        /// <param name="value">ModelまたはFontのPack内Path</param>
         /// <returns>このBuilder</returns>
         public Builder WithAssetPath(string value) {
 
@@ -208,7 +208,7 @@ public sealed class FontResource : IDisposable {
         /// <summary>
         /// Pack内のFont FileのPathを指定する。
         /// </summary>
-        /// <param name = "value">Pack内のFont FileのPath</param>
+        /// <param name="value">Pack内のFont FileのPath</param>
         /// <returns>このBuilder</returns>
         public Builder WithFontAssetPath(string value) {
 
@@ -219,7 +219,7 @@ public sealed class FontResource : IDisposable {
         /// <summary>
         /// Font Atlasへ登録する文字の一覧を指定する。
         /// </summary>
-        /// <param name = "value">Font Atlasへ登録する文字の一覧</param>
+        /// <param name="value">Font Atlasへ登録する文字の一覧</param>
         /// <returns>このBuilder</returns>
         public Builder WithRegisteredCharacters(string value) {
 
@@ -230,7 +230,7 @@ public sealed class FontResource : IDisposable {
         /// <summary>
         /// Fontを焼き込む基準のPixel高さを指定する。
         /// </summary>
-        /// <param name = "value">Fontを焼き込む基準のPixel高さ</param>
+        /// <param name="value">Fontを焼き込む基準のPixel高さ</param>
         /// <returns>このBuilder</returns>
         public Builder WithSourcePixelHeight(float value) {
 
@@ -242,7 +242,7 @@ public sealed class FontResource : IDisposable {
         /// <summary>
         /// 文字Atlasの横Pixel数を指定する。
         /// </summary>
-        /// <param name = "value">文字Atlasの横Pixel数</param>
+        /// <param name="value">文字Atlasの横Pixel数</param>
         /// <returns>このBuilder</returns>
         public Builder WithAtlasWidth(uint value) {
 
@@ -254,7 +254,7 @@ public sealed class FontResource : IDisposable {
         /// <summary>
         /// 文字Atlasの縦Pixel数を指定する。
         /// </summary>
-        /// <param name = "value">文字Atlasの縦Pixel数</param>
+        /// <param name="value">文字Atlasの縦Pixel数</param>
         /// <returns>このBuilder</returns>
         public Builder WithAtlasHeight(uint value) {
 
@@ -266,7 +266,7 @@ public sealed class FontResource : IDisposable {
         /// <summary>
         /// Glyphの間に置くPixel余白を指定する。
         /// </summary>
-        /// <param name = "value">Glyphの間に置くPixel余白</param>
+        /// <param name="value">Glyphの間に置くPixel余白</param>
         /// <returns>このBuilder</returns>
         public Builder WithGlyphPadding(uint value) {
 

@@ -18,11 +18,11 @@ public sealed class GameContext {
     private SoundPlayer? sounds;
 
     /// <summary>
-    /// Coreを取得する。
+    /// Native機能を呼ぶCoreRuntimeを取得する。
     /// </summary>
     public CoreRuntime Core { get; }
     /// <summary>
-    /// Assetsを取得する。
+    /// Pack内のAssetを読むAssetManagerを取得する。
     /// </summary>
     public AssetManager Assets { get; }
     /// <summary>
@@ -30,11 +30,11 @@ public sealed class GameContext {
     /// </summary>
     public SceneManager SceneManager { get; }
     /// <summary>
-    /// Inputを取得する。
+    /// 入力のAction Mapを持つInputを取得する。
     /// </summary>
     public Input Input { get; }
     /// <summary>
-    /// UIBoardを取得する。
+    /// 画面のUIの基準の大きさと配置を持つUIBoardを取得する。
     /// </summary>
     public UIBoard UIBoard { get; }
     /// <summary>
@@ -46,9 +46,17 @@ public sealed class GameContext {
     /// </summary>
     public AudioMixer Audio { get; } = new();
     /// <summary>
+    /// 演出のスキップの受付と早送りを取得する。
+    /// </summary>
+    public CinematicSkip CinematicSkip { get; } = new();
+    /// <summary>
     /// 共通Sceneが所有する全画面効果の再生先を取得する。
     /// </summary>
     public ScreenEffectController? ScreenEffects { get; internal set; }
+    /// <summary>
+    /// 再生中の全画面効果のMaterialを掛ける順に保持する一覧を取得する。描画パイプラインがこの順にBlitで重ねる。
+    /// </summary>
+    public ScreenEffectStack ScreenEffectStack { get; } = new();
     /// <summary>
     /// 共通Sceneが所有する音の再生先を取得する。
     /// </summary>
@@ -92,7 +100,7 @@ public sealed class GameContext {
     /// <summary>
     /// 検証済みBuilderの値を、このGameContextへ固定する。
     /// </summary>
-    /// <param name = "bound">必須項目を確認した構築設定</param>
+    /// <param name="bound">必須項目を確認した構築設定</param>
     private GameContext(BuildBound bound) {
 
         SimulationPause.Changed += paused => Sounds?.PauseLoops(paused);
@@ -148,9 +156,9 @@ public sealed class GameContext {
         internal float ReferenceHeight { get; private set; }
 
         /// <summary>
-        /// Native Resourceを確定するCore Runtimeを指定する。
+        /// Native機能を呼ぶCoreRuntimeを指定する。
         /// </summary>
-        /// <param name = "value">Native Resourceを確定するCore Runtime</param>
+        /// <param name="value">Native機能を呼ぶCoreRuntime</param>
         /// <returns>このBuilder</returns>
         public Builder WithCore(CoreRuntime value) {
 
@@ -161,7 +169,7 @@ public sealed class GameContext {
         /// <summary>
         /// Pack内のAssetを取得する管理部品を指定する。
         /// </summary>
-        /// <param name = "value">Pack内のAssetを取得する管理部品</param>
+        /// <param name="value">Pack内のAssetを取得する管理部品</param>
         /// <returns>このBuilder</returns>
         public Builder WithAssets(AssetManager value) {
 
@@ -172,7 +180,7 @@ public sealed class GameContext {
         /// <summary>
         /// SceneManagerとして使用する構築値を指定する。
         /// </summary>
-        /// <param name = "value">SceneManagerとして使用する構築値</param>
+        /// <param name="value">Sceneの一覧を持つSceneManager</param>
         /// <returns>このBuilder</returns>
         public Builder WithSceneManager(SceneManager value) {
 
@@ -183,7 +191,7 @@ public sealed class GameContext {
         /// <summary>
         /// 先行入力と移動意図を読み取る入力契約を指定する。
         /// </summary>
-        /// <param name = "value">先行入力と移動意図を読み取る入力契約</param>
+        /// <param name="value">先行入力と移動意図を読み取る入力契約</param>
         /// <returns>このBuilder</returns>
         public Builder WithInput(Input value) {
 
@@ -194,7 +202,7 @@ public sealed class GameContext {
         /// <summary>
         /// ReferenceWidthとして使用する構築値を指定する。
         /// </summary>
-        /// <param name = "value">ReferenceWidthとして使用する構築値</param>
+        /// <param name="value">UIの基準の横幅（pixel）</param>
         /// <returns>このBuilder</returns>
         public Builder WithReferenceWidth(float value) {
 
@@ -206,7 +214,7 @@ public sealed class GameContext {
         /// <summary>
         /// ReferenceHeightとして使用する構築値を指定する。
         /// </summary>
-        /// <param name = "value">ReferenceHeightとして使用する構築値</param>
+        /// <param name="value">UIの基準の縦幅（pixel）</param>
         /// <returns>このBuilder</returns>
         public Builder WithReferenceHeight(float value) {
 

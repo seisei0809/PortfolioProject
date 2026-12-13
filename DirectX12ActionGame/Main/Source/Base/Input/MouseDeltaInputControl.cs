@@ -33,9 +33,9 @@ internal sealed class MouseDeltaInputControl : IInputControl {
     public InputControlValueType ValueType => _axis == MouseDeltaAxis.Both ? InputControlValueType.Axis2D : InputControlValueType.Axis1D;
 
     /// <summary>
-    /// Mouse Delta Controlを生成する。
+    /// マウスの移動量の1軸を読む入力を作る。
     /// </summary>
-    /// <param name = "axis">読み取る成分</param>
+    /// <param name="axis">読み取る成分</param>
     internal MouseDeltaInputControl(MouseDeltaAxis axis) {
 
         _axis = axis;
@@ -45,7 +45,7 @@ internal sealed class MouseDeltaInputControl : IInputControl {
     /// <summary>
     /// 指定成分のMouse移動量を読み取る。
     /// </summary>
-    /// <param name = "reader">Device状態の読取元</param>
+    /// <param name="reader">Device状態の読取元</param>
     /// <returns>読み取ったControl状態を返す。</returns>
     public InputControlSample Read(IInputDeviceReader reader) {
 

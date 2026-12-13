@@ -32,33 +32,37 @@ internal static class TransformHierarchy {
 
     }
     /// <summary>
-    /// 指定したWorld姿勢を保つための、親から見たTransformを求める。
+    /// 指定したWorld姿勢を保つための相対行列を求める。軸が直交しない場合も行列のまま保持する。
     /// </summary>
     /// <param name="world">保ちたいWorldの姿勢</param>
     /// <param name="parent">接続する親</param>
-    /// <returns>子へ設定するTransform</returns>
-    internal static Transform Relative(Matrix4x4 world, GameObject parent) {
+    /// <param name="local">親に対する相対行列</param>
+    /// <returns>親の姿勢を逆変換できたか</returns>
+    internal static bool TryRelative(Matrix4x4 world, GameObject parent, out Matrix4x4 local) {
 
-        if (!Matrix4x4.Invert(World(parent), out Matrix4x4 inverse)) {
+        Matrix4x4 parentWorld = World(parent);
+        if (!float.IsFinite(parentWorld.GetDeterminant()) || !Matrix4x4.Invert(parentWorld, out Matrix4x4 inverse)) {
 
-            throw new InvalidOperationException("倍率が0の親にはWorldの姿勢を保って接続できません。");
+            local = default;
+            return false;
 
         }
-        Transform result = new();
-        Apply(world * inverse, result);
-        return result;
+        local = world * inverse;
+        return true;
 
     }
     /// <summary>
-    /// 行列を位置・回転・倍率へ分解して書き込む。
+    /// 行列を位置・回転・倍率へ分解できる場合だけ書き込む。
     /// </summary>
     /// <param name="matrix">分解する姿勢</param>
     /// <param name="destination">書き込み先</param>
-    internal static void Apply(Matrix4x4 matrix, Transform destination) {
+    /// <returns>有限な姿勢へ分解できたか</returns>
+    internal static bool TryApply(Matrix4x4 matrix, Transform destination) {
 
-        if (!Matrix4x4.Decompose(matrix, out Vector3 scale, out Quaternion q, out Vector3 position)) {
+        if (!Matrix4x4.Decompose(matrix, out Vector3 scale, out Quaternion q, out Vector3 position)
+            || !float.IsFinite(scale.LengthSquared()) || !float.IsFinite(q.LengthSquared()) || !float.IsFinite(position.LengthSquared())) {
 
-            throw new InvalidOperationException("親子の姿勢を位置・回転・倍率へ分解できません。");
+            return false;
 
         }
         float pitch = MathF.Asin(Math.Clamp(2 * (q.W * q.X - q.Y * q.Z), -1, 1));
@@ -73,6 +77,7 @@ internal static class TransformHierarchy {
         destination.Scale[0] = scale.X;
         destination.Scale[1] = scale.Y;
         destination.Scale[2] = scale.Z;
+        return true;
 
     }
 

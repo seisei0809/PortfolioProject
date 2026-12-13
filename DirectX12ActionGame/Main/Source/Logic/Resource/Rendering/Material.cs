@@ -1,4 +1,4 @@
-using System.Numerics;
+﻿using System.Numerics;
 using Seisei3DActionGame.Assets;
 using Seisei3DActionGame.Data;
 using Seisei3DActionGame.Native;
@@ -22,9 +22,17 @@ public enum MaterialBlendMode {
 public sealed class Material : IDisposable {
 
     /// <summary>
-    /// parametersを保持する。
+    /// Shaderへ渡す名前付きの数値を保持する。
     /// </summary>
     private readonly Dictionary<string, float[]> _parameters = new(StringComparer.OrdinalIgnoreCase);
+    /// <summary>
+    /// Texture枠へ割り当てたゲーム側の描画先を保持する。
+    /// </summary>
+    private readonly Dictionary<string, RenderTexture> _renderTextures = new(StringComparer.OrdinalIgnoreCase);
+    /// <summary>
+    /// 頂点の種類ごとに差し替えた頂点シェーダーのPathを保持する。
+    /// </summary>
+    private readonly Dictionary<ModelVertexKind, string> _vertexShaders = new();
     /// <summary>
     /// native Materialを保持する。
     /// </summary>
@@ -35,15 +43,15 @@ public sealed class Material : IDisposable {
     /// </summary>
     public string AssetPath { get; }
     /// <summary>
-    /// Shaderを取得する。
+    /// 使う組み込みShaderか差し替えたShaderを取得する。
     /// </summary>
     public ShaderReference Shader { get; }
     /// <summary>
-    /// Texturesを取得する。
+    /// Texture枠の名前と画像のPathの組を取得する。
     /// </summary>
     public Dictionary<string, string> Textures { get; } = new(StringComparer.OrdinalIgnoreCase);
     /// <summary>
-    /// Parametersを取得する。
+    /// Shaderへ渡す名前付きの数値を取得する。
     /// </summary>
     public IReadOnlyDictionary<string, float[]> Parameters => _parameters;
     /// <summary>
@@ -59,6 +67,14 @@ public sealed class Material : IDisposable {
     /// </summary>
     public MaterialSurfaceInheritance SurfaceInheritance { get; private set; }
     /// <summary>
+    /// 深度テストをするかを取得する。falseなら手前の物に隠れた所にも描く（独自PixelShaderのMaterialだけ）。
+    /// </summary>
+    public bool DepthTest { get; private set; } = true;
+    /// <summary>
+    /// 読むレイヤーの深度（段の番号のビットの組、段0がt7）を取得する。読むMaterialで描くModelがあるFrameはその段の深度を写す。
+    /// </summary>
+    public uint LayerDepthReads { get; private set; }
+    /// <summary>
     /// 元SlotのTextureとDiffuse色を引き継ぐかを取得する。
     /// </summary>
     public bool InheritSurface => SurfaceInheritance != MaterialSurfaceInheritance.None;
@@ -70,12 +86,20 @@ public sealed class Material : IDisposable {
     /// 演出を重ねない元Slot名を取得する。
     /// </summary>
     public IReadOnlyList<string> ExcludedSourceSlots { get; private set; } = Array.Empty<string>();
+    /// <summary>
+    /// ステンシルの比較と書き込みを取得する。nullなら使わない。
+    /// </summary>
+    public MaterialStencil? Stencil { get; private set; }
+    /// <summary>
+    /// 頂点の種類ごとに差し替えた頂点シェーダーのPathを取得する。
+    /// </summary>
+    public IReadOnlyDictionary<ModelVertexKind, string> VertexShaders => _vertexShaders;
 
     /// <summary>
     /// Materialを初期化する。
     /// </summary>
-    /// <param name = "assetPath">AssetPack内のAsset Path</param>
-    /// <param name = "shader">適用するShader Resourceまたは設定</param>
+    /// <param name="assetPath">AssetPack内のAsset Path</param>
+    /// <param name="shader">適用するShader Resourceまたは設定</param>
     internal Material(string assetPath, ShaderReference shader) {
 
         AssetPath = assetPath;
@@ -86,7 +110,7 @@ public sealed class Material : IDisposable {
     /// <summary>
     /// 非Instanced Modelの元Slotから質感をどこまで引き継ぐかを設定する。
     /// </summary>
-    /// <param name = "inheritance">引き継ぐ範囲</param>
+    /// <param name="inheritance">引き継ぐ範囲</param>
     /// <returns>このMaterial</returns>
     public Material SetSurfaceInheritance(MaterialSurfaceInheritance inheritance) {
 
@@ -96,16 +120,75 @@ public sealed class Material : IDisposable {
 
     }
     /// <summary>
+    /// 深度テストをするかを設定する。独自PixelShaderのMaterialだけに効く。
+    /// </summary>
+    /// <param name="enabled">深度テストをするならtrue</param>
+    /// <returns>このMaterial</returns>
+    public Material SetDepthTest(bool enabled) {
+
+        DepthTest = enabled;
+        _nativeMaterial?.SetDepthTest(enabled);
+        return this;
+
+    }
+    /// <summary>
+    /// ステンシルの比較と書き込みを設定する。nullで使わない。ModelとBlitで描く時に効く。
+    /// </summary>
+    /// <param name="stencil">ステンシルの設定</param>
+    /// <returns>このMaterial</returns>
+    public Material SetStencil(MaterialStencil? stencil) {
+
+        Stencil = stencil;
+        _nativeMaterial?.SetStencil(stencil?.ToNative() ?? default);
+        return this;
+
+    }
+    /// <summary>
+    /// 頂点の種類ごとの頂点シェーダー（Pack内の.cso）を差し替える。空文字かnullで標準へ戻す。
+    /// 頂点の入力の形は標準と同じで、出力はModelShaderCommon.hlsliのPSInputに合わせる。
+    /// </summary>
+    /// <param name="kind">頂点の種類</param>
+    /// <param name="compiledAssetPath">頂点シェーダーのPath</param>
+    /// <returns>このMaterial</returns>
+    public Material SetVertexShader(ModelVertexKind kind, string? compiledAssetPath) {
+
+        if (string.IsNullOrEmpty(compiledAssetPath)) {
+
+            _vertexShaders.Remove(kind);
+
+        }
+        else {
+
+            _vertexShaders[kind] = compiledAssetPath;
+
+        }
+        _nativeMaterial?.SetVertexShader((CoreVertexKind)kind, compiledAssetPath ?? string.Empty);
+        return this;
+
+    }
+    /// <summary>
+    /// 読むレイヤーの深度の段を設定する（段0がt7、段1がt8）。
+    /// </summary>
+    /// <param name="stages">読む段の番号のビットの組</param>
+    /// <returns>このMaterial</returns>
+    public Material SetLayerDepthReads(uint stages) {
+
+        LayerDepthReads = stages;
+        _nativeMaterial?.SetLayerDepthReads(stages);
+        return this;
+
+    }
+    /// <summary>
     /// Model用のPSOをLoading中にCacheへ用意する。
     /// </summary>
-    /// <param name = "core">描画Core</param>
-    /// <param name = "useSkinning">Skinningを使用するか</param>
+    /// <param name="core">描画Core</param>
+    /// <param name="useSkinning">Skinningを使用するか</param>
     public void PrepareForModel(CoreRuntime core, bool useSkinning) => Bind(core).Prepare(useSkinning, false);
     /// <summary>
     /// 元の合成とSlot名で演出対象を制限する。
     /// </summary>
-    /// <param name = "opaqueOnly">Opaqueだけを対象にするか</param>
-    /// <param name = "excludedSlots">除外するSlot名</param>
+    /// <param name="opaqueOnly">Opaqueだけを対象にするか</param>
+    /// <param name="excludedSlots">除外するSlot名</param>
     /// <returns>このMaterial</returns>
     public Material SetSurfaceSelection(bool opaqueOnly, IEnumerable<string> excludedSlots) {
 
@@ -126,7 +209,7 @@ public sealed class Material : IDisposable {
     /// <summary>
     /// Fullscreen用のPSOをLoading中にCacheへ用意する。
     /// </summary>
-    /// <param name = "core">描画Core</param>
+    /// <param name="core">描画Core</param>
     public void PrepareForFullscreen(CoreRuntime core) => Bind(core).Prepare(false, true);
     /// <summary>
     /// 投影用Materialと共有PSOをロード中に準備する。
@@ -141,9 +224,14 @@ public sealed class Material : IDisposable {
 
     }
     /// <summary>
-    /// Shaderを設定する。
+    /// 体の外側に縁を描くパスのPSOをロード中に準備する。
     /// </summary>
-    /// <param name = "shader">適用するShader Resourceまたは設定</param>
+    /// <param name="core">描画Core</param>
+    public void PrepareForModelScreen(CoreRuntime core) => Bind(core).PrepareModelScreen();
+    /// <summary>
+    /// 組み込みShaderを設定する。
+    /// </summary>
+    /// <param name="shader">適用するShader Resourceまたは設定</param>
     public Material SetShader(BuiltinShader shader) {
 
         if (shader == BuiltinShader.Sprite) {
@@ -159,9 +247,9 @@ public sealed class Material : IDisposable {
 
     }
     /// <summary>
-    /// Shaderを設定する。
+    /// Pack内の独自のPixel Shaderを設定する。
     /// </summary>
-    /// <param name = "customShader">Materialが使用するCustom Pixel Shader情報</param>
+    /// <param name="customShader">Materialが使用するCustom Pixel Shader情報</param>
     /// <returns>チェーンを続ける同じMaterial</returns>
     public Material SetShader(string customShader) {
 
@@ -185,10 +273,10 @@ public sealed class Material : IDisposable {
 
     }
     /// <summary>
-    /// Textureを設定する。
+    /// 名前の付いたTexture枠へ画像を設定する。
     /// </summary>
-    /// <param name = "name">Material ParameterまたはTexture Slotを識別する名前</param>
-    /// <param name = "logicalPath">対象AssetのPath</param>
+    /// <param name="name">Material ParameterまたはTexture Slotを識別する名前</param>
+    /// <param name="logicalPath">対象AssetのPath</param>
     /// <returns>チェーンを続ける同じMaterial</returns>
     public Material SetTexture(string name, string logicalPath) {
 
@@ -201,10 +289,26 @@ public sealed class Material : IDisposable {
 
     }
     /// <summary>
-    /// Floatを設定する。
+    /// Texture枠へゲーム側の描画先を割り当てる。base / shadow / specular / emission / normal以外の名前は任意名の枠になり、
+    /// 独自ShaderではMaterialに名前を付けた順にregister(t0〜t7, space1)で読む（画像の枠が先、描画先の枠が後）。
     /// </summary>
-    /// <param name = "name">Material ParameterまたはTexture Slotを識別する名前</param>
-    /// <param name = "value">Material float Parameterへ設定する値</param>
+    /// <param name="name">Texture枠の名前</param>
+    /// <param name="renderTexture">読む描画先</param>
+    /// <returns>チェーンを続ける同じMaterial</returns>
+    public Material SetTexture(string name, RenderTexture renderTexture) {
+
+        ArgumentException.ThrowIfNullOrWhiteSpace(name);
+        ArgumentNullException.ThrowIfNull(renderTexture);
+        _renderTextures[name] = renderTexture;
+        _nativeMaterial?.SetRenderTexture(name, renderTexture);
+        return this;
+
+    }
+    /// <summary>
+    /// Shaderへ渡す数値を名前で設定する。
+    /// </summary>
+    /// <param name="name">Material ParameterまたはTexture Slotを識別する名前</param>
+    /// <param name="value">Material float Parameterへ設定する値</param>
     /// <returns>チェーンを続ける同じMaterial</returns>
     public Material SetFloat(string name, float value) {
 
@@ -221,10 +325,10 @@ public sealed class Material : IDisposable {
 
     }
     /// <summary>
-    /// Vector4を設定する。
+    /// Shaderへ渡す4成分の値を名前で設定する。
     /// </summary>
-    /// <param name = "name">Material ParameterまたはTexture Slotを識別する名前</param>
-    /// <param name = "vector">Materialに渡す4成分の値</param>
+    /// <param name="name">Material ParameterまたはTexture Slotを識別する名前</param>
+    /// <param name="vector">Materialに渡す4成分の値</param>
     /// <returns>チェーンを続ける同じMaterial</returns>
     public Material SetVector4(string name, Vector4 vector) {
 
@@ -242,9 +346,9 @@ public sealed class Material : IDisposable {
 
     }
     /// <summary>
-    /// Visibleを設定する。
+    /// このMaterialを使う面を描くかを設定する。
     /// </summary>
-    /// <param name = "visible">描画対象にする場合はtrue</param>
+    /// <param name="visible">描画対象にする場合はtrue</param>
     /// <returns>設定を続けて指定できるこのMaterial</returns>
     public Material SetVisible(bool visible) {
 
@@ -256,7 +360,7 @@ public sealed class Material : IDisposable {
     /// <summary>
     /// Blend Modeを設定する。
     /// </summary>
-    /// <param name = "blendMode">適用するOpaque / Transparent / Additive Blend Mode</param>
+    /// <param name="blendMode">適用するOpaque / Transparent / Additive Blend Mode</param>
     public Material SetBlendMode(MaterialBlendMode blendMode) {
 
         BlendMode = blendMode;
@@ -279,7 +383,7 @@ public sealed class Material : IDisposable {
     /// <summary>
     /// 対象をNative Resourceへ接続する。
     /// </summary>
-    /// <param name = "core">Coreの実行基盤</param>
+    /// <param name="core">Coreの実行基盤</param>
     internal NativeMaterial Bind(CoreRuntime core) {
 
         if (_nativeMaterial is not null) {
@@ -314,11 +418,29 @@ public sealed class Material : IDisposable {
                 nativeMaterial.SetTexture(name, logicalPath);
 
             }
+            foreach ( // name、renderTextureを保持する。
+            (string name, RenderTexture renderTexture) in _renderTextures) {
+
+                nativeMaterial.SetRenderTexture(name, renderTexture);
+
+            }
 
             nativeMaterial.SetVisible(Visible);
             nativeMaterial.SetSurfaceInheritance(ToNativeSurfaceInheritance(SurfaceInheritance));
+            nativeMaterial.SetDepthTest(DepthTest);
+            nativeMaterial.SetLayerDepthReads(LayerDepthReads);
             nativeMaterial.SetSurfaceSelection(OpaqueSurfaceOnly, ExcludedSourceSlots);
             nativeMaterial.SetBlendMode(ToNativeBlendMode(BlendMode));
+            if (Stencil is MaterialStencil stencil) {
+
+                nativeMaterial.SetStencil(stencil.ToNative());
+
+            }
+            foreach ((ModelVertexKind kind, string path) in _vertexShaders) {
+
+                nativeMaterial.SetVertexShader((CoreVertexKind)kind, path);
+
+            }
             foreach ( // name、valueを保持する。
             (string name, float[] value) in _parameters) {
 
@@ -341,8 +463,8 @@ public sealed class Material : IDisposable {
     /// <summary>
     /// 対象を読み込む。
     /// </summary>
-    /// <param name = "assets">Assetの読込元</param>
-    /// <param name = "logicalPath">対象AssetのPath</param>
+    /// <param name="assets">Assetの読込元</param>
+    /// <param name="logicalPath">対象AssetのPath</param>
     internal static Material Load(CoreAssetReader assets, string logicalPath) {
 
         // 入力を検証して、必要なAsset準備処理を開始する。
@@ -383,6 +505,30 @@ public sealed class Material : IDisposable {
 
         }
 
+        // vertexに頂点の種類ごとの頂点シェーダーを書く（static・skinned・instanced・skinnedInstanced）。
+        Dictionary<ModelVertexKind, string> vertexShaders = new();
+        if (shaderJson.TryGet("vertex", out DataNode vertexNode)) {
+
+            if (vertexNode.Kind != DataKind.Object) {
+
+                throw new InvalidDataException("shader.vertexには頂点の種類ごとのシェーダーのオブジェクトを指定してください。");
+
+            }
+            foreach (KeyValuePair<string, DataNode> entry in vertexNode.Properties) {
+
+                ModelVertexKind kind = Enum.Parse<ModelVertexKind>(entry.Key, true);
+                string vertexPath = AssetPathUtility(entry.Value.AsString());
+                if (!string.Equals(Path.GetExtension(vertexPath), ".cso", StringComparison.OrdinalIgnoreCase) || !assets.Exists(vertexPath)) {
+
+                    throw new InvalidDataException($"頂点シェーダーにはGameAssets.packにあるコンパイル済みの.csoを指定してください: {vertexPath}");
+
+                }
+                vertexShaders[kind] = vertexPath;
+
+            }
+
+        }
+
         shader.Validate();
         if (!string.IsNullOrWhiteSpace(shader.Custom)) {
 
@@ -401,6 +547,11 @@ public sealed class Material : IDisposable {
         }
 
         Material material = new(normalizedPath, shader);
+        foreach ((ModelVertexKind kind, string vertexPath) in vertexShaders) {
+
+            material.SetVertexShader(kind, vertexPath);
+
+        }
         if (root.TryGet("textures", out DataNode textures)) {
 
             if (textures.Kind != DataKind.Object) {
@@ -459,6 +610,57 @@ public sealed class Material : IDisposable {
         material.SetSurfaceInheritance(inheritLighting ? MaterialSurfaceInheritance.Lighting
             : inheritSurface ? MaterialSurfaceInheritance.BaseColor : MaterialSurfaceInheritance.None);
 
+        // depthTest:falseは、手前の物に隠れた所にも描く独自Shaderだけで使える（遮られた人物のシルエット等）。
+        if (renderSettings.TryGet("depthTest", out DataNode depthNode)) {
+
+            if (!depthNode.AsBool() && material.Shader.Custom is null) {
+
+                throw new InvalidDataException("depthTest:falseは独自のPixelShader（shader.custom）を持つMaterialだけで使えます。");
+
+            }
+            material.SetDepthTest(depthNode.AsBool());
+
+        }
+        // layerDepthsに読む段の番号を並べる（段0をt7、段1をt8で読む）。番号は描画パイプラインがCaptureLayerDepthで写すSlot。
+        if (renderSettings.TryGet("layerDepths", out DataNode layerDepthNode)) {
+
+            if (layerDepthNode.Kind != DataKind.Array) {
+
+                throw new InvalidDataException("layerDepthsには段の番号の配列を指定してください。");
+
+            }
+            uint stages = 0;
+            foreach (DataNode stage in layerDepthNode.Items) {
+
+                uint index = stage.AsUInt();
+                if (index > 1) {
+
+                    throw new InvalidDataException("layerDepthsの段の番号は0か1で指定してください。");
+
+                }
+                stages |= 1u << (int)index;
+
+            }
+            material.SetLayerDepthReads(stages);
+
+        }
+        // stencilはreference（0〜255）と、compare・pass・fail・depthFail・readMask・writeMaskを書く。
+        if (renderSettings.TryGet("stencil", out DataNode stencilNode)) {
+
+            if (stencilNode.Kind != DataKind.Object || !stencilNode.TryGet("reference", out DataNode referenceNode)) {
+
+                throw new InvalidDataException("stencilにはreferenceを持つオブジェクトを指定してください。");
+
+            }
+            material.SetStencil(new MaterialStencil(checked((byte)referenceNode.AsUInt()),
+                ReadStencilEnum(stencilNode, "compare", StencilCompare.Always),
+                ReadStencilEnum(stencilNode, "pass", StencilOperation.Keep),
+                ReadStencilEnum(stencilNode, "fail", StencilOperation.Keep),
+                ReadStencilEnum(stencilNode, "depthFail", StencilOperation.Keep),
+                stencilNode.TryGet("readMask", out DataNode readMask) ? checked((byte)readMask.AsUInt()) : (byte)0xFF,
+                stencilNode.TryGet("writeMask", out DataNode writeMask) ? checked((byte)writeMask.AsUInt()) : (byte)0xFF));
+
+        }
         bool opaqueOnly = renderSettings.TryGet("opaqueSurfaceOnly", out DataNode opaqueNode) && opaqueNode.AsBool();
         string[] excluded = [];
         if (renderSettings.TryGet("excludedSourceSlots", out DataNode excludedNode)) {
@@ -492,11 +694,21 @@ public sealed class Material : IDisposable {
     }
 
     /// <summary>
+    /// ステンシルの設定の列挙値を名前で読む。書かれていなければ既定値。
+    /// </summary>
+    /// <typeparam name="TEnum">列挙型</typeparam>
+    /// <param name="node">stencilのオブジェクト</param>
+    /// <param name="key">キー</param>
+    /// <param name="fallback">既定値</param>
+    /// <returns>読んだ値</returns>
+    private static TEnum ReadStencilEnum<TEnum>(DataNode node, string key, TEnum fallback) where TEnum : struct, Enum =>
+        node.TryGet(key, out DataNode value) ? Enum.Parse<TEnum>(value.AsString(), true) : fallback;
+    /// <summary>
     /// Parameterを適用する。要素1つはfloat、3つはw=1のfloat4、4つはfloat4として渡す。
     /// </summary>
-    /// <param name = "nativeMaterial">Model SlotへBindするNative Material Resource</param>
-    /// <param name = "name">ApplyParameterで検索・設定する名前</param>
-    /// <param name = "value">ApplyParameterへ適用する値</param>
+    /// <param name="nativeMaterial">Model SlotへBindするNative Material Resource</param>
+    /// <param name="name">ApplyParameterで検索・設定する名前</param>
+    /// <param name="value">ApplyParameterへ適用する値</param>
     private static void ApplyParameter(NativeMaterial nativeMaterial, string name, float[] value) {
 
         switch (value.Length) {
@@ -519,8 +731,8 @@ public sealed class Material : IDisposable {
     /// <summary>
     /// Parameterの設定値を検証して読み取る。
     /// </summary>
-    /// <param name = "name">ReadParameterで検索・設定する名前</param>
-    /// <param name = "value">JSONのParameter値</param>
+    /// <param name="name">ReadParameterで検索・設定する名前</param>
+    /// <param name="value">JSONのParameter値</param>
     /// <returns>float（要素1つ）、float3（要素3つ）、float4（要素4つ）のいずれか</returns>
     private static float[] ReadParameter(string name, DataNode value) {
 
@@ -552,9 +764,9 @@ public sealed class Material : IDisposable {
 
     }
     /// <summary>
-    /// Native Blend Mode形式へ値を変換する。
+    /// 合成方法を、C APIへ渡す値へ変える。
     /// </summary>
-    /// <param name = "blendMode">適用するOpaque / Transparent / Additive Blend Mode</param>
+    /// <param name="blendMode">適用するOpaque / Transparent / Additive Blend Mode</param>
     /// <returns>Native境界で使う合成方法の列挙値</returns>
     private static CoreBlendMode ToNativeBlendMode(MaterialBlendMode blendMode) => blendMode switch {
 
@@ -567,7 +779,7 @@ public sealed class Material : IDisposable {
     /// <summary>
     /// 元の質感を引き継ぐ範囲をNative形式へ変換する。
     /// </summary>
-    /// <param name = "inheritance">引き継ぐ範囲</param>
+    /// <param name="inheritance">引き継ぐ範囲</param>
     /// <returns>Native境界で使う列挙値</returns>
     private static CoreSurfaceInheritance ToNativeSurfaceInheritance(MaterialSurfaceInheritance inheritance) => inheritance switch {
 
@@ -580,7 +792,7 @@ public sealed class Material : IDisposable {
     /// <summary>
     /// Material JSON内のAsset PathをGameAssets.pack内で使うPath表記へ正規化する。
     /// </summary>
-    /// <param name = "path">対象AssetのPath</param>
+    /// <param name="path">対象AssetのPath</param>
     /// <returns>Pack内で使う正規化済みのAsset Path</returns>
     private static string AssetPathUtility(string path) => Assets.AssetPath.Normalize(path);
 

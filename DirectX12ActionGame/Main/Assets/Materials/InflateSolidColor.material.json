@@ -1,0 +1,13 @@
+{
+  "shader": {
+    "custom": "Shaders/SolidColorPixelShader.cso",
+    "vertex": {
+      "static": "Shaders/InflateVertexShader.cso"
+    }
+  },
+  "textures": {},
+  "parameters": {
+    "DiffuseColor": [1.0, 0.0, 0.0, 1.0],
+    "CustomFloat0": 0.1
+  }
+}

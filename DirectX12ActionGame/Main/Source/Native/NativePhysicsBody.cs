@@ -28,7 +28,7 @@ internal unsafe sealed class NativePhysicsBody : IDisposable {
     /// <summary>
     /// NativePhysicsBodyを初期化する。
     /// </summary>
-    /// <param name = "handle">対象Native ResourceのHandle</param>
+    /// <param name="handle">対象Native ResourceのHandle</param>
     internal NativePhysicsBody(void* handle) {
 
         _handle = handle != null ? handle : throw new ArgumentException("PhysicsBodyのハンドルにはnullを指定できません。", nameof(handle));
@@ -41,9 +41,9 @@ internal unsafe sealed class NativePhysicsBody : IDisposable {
     internal void* DangerousHandle => Handle;
 
     /// <summary>
-    /// Transformを設定する。
+    /// 物体の位置と向きを直接設定する。
     /// </summary>
-    /// <param name = "transform">対象Objectへ適用するTransform</param>
+    /// <param name="transform">対象Objectへ適用するTransform</param>
     internal void SetTransform(Transform transform) {
 
         CoreTransformData nativeTransform = NativeModel.ToCoreTransformData(transform);
@@ -84,7 +84,7 @@ internal unsafe sealed class NativePhysicsBody : IDisposable {
     /// <summary>
     /// Kinematic Targetを設定する。
     /// </summary>
-    /// <param name = "transform">対象Objectへ適用するTransform</param>
+    /// <param name="transform">対象Objectへ適用するTransform</param>
     internal void SetKinematicTarget(Transform transform) {
 
         CoreTransformData nativeTransform = NativeModel.ToCoreTransformData(transform);
@@ -94,7 +94,7 @@ internal unsafe sealed class NativePhysicsBody : IDisposable {
     /// <summary>
     /// Dynamicを初期状態または指定状態へ戻す。
     /// </summary>
-    /// <param name = "transform">対象Objectへ適用するTransform</param>
+    /// <param name="transform">対象Objectへ適用するTransform</param>
     internal void ResetDynamic(Transform transform) {
 
         CoreTransformData nativeTransform = NativeModel.ToCoreTransformData(transform);
@@ -104,7 +104,7 @@ internal unsafe sealed class NativePhysicsBody : IDisposable {
     /// <summary>
     /// Linear Velocityを設定する。
     /// </summary>
-    /// <param name = "velocity">PhysicsまたはAudioへ適用する速度</param>
+    /// <param name="velocity">PhysicsまたはAudioへ適用する速度</param>
     internal void SetLinearVelocity(Vector3 velocity) {
 
         if (!float.IsFinite(velocity.X) || !float.IsFinite(velocity.Y) || !float.IsFinite(velocity.Z)) {
@@ -119,7 +119,7 @@ internal unsafe sealed class NativePhysicsBody : IDisposable {
     /// <summary>
     /// Linear Velocityを取得する。
     /// </summary>
-    /// <returns>現在状態から求めたベクトル値を返す。</returns>
+    /// <returns>今の速度（m/秒）</returns>
     internal Vector3 GetLinearVelocity() {
 
         float x = 0.0f;
@@ -132,7 +132,7 @@ internal unsafe sealed class NativePhysicsBody : IDisposable {
     /// <summary>
     /// Impulseを追加する。
     /// </summary>
-    /// <param name = "impulse">Dynamic Bodyへ加えるImpulse</param>
+    /// <param name="impulse">Dynamic Bodyへ加えるImpulse</param>
     internal void AddImpulse(Vector3 impulse) {
 
         if (!float.IsFinite(impulse.X) || !float.IsFinite(impulse.Y) || !float.IsFinite(impulse.Z)) {
@@ -147,7 +147,7 @@ internal unsafe sealed class NativePhysicsBody : IDisposable {
     /// <summary>
     /// Transform Toを指定された出力先へ複製する。
     /// </summary>
-    /// <param name = "transform">対象Objectへ適用するTransform</param>
+    /// <param name="transform">対象Objectへ適用するTransform</param>
     internal void CopyTransformTo(Transform transform) {
 
         ArgumentValidation.NotNull(transform);
@@ -167,7 +167,7 @@ internal unsafe sealed class NativePhysicsBody : IDisposable {
     /// <summary>
     /// Trigger Overlappingかどうかを確認する。
     /// </summary>
-    /// <param name = "other">重なりを判定する相手Physics Body</param>
+    /// <param name="other">重なりを判定する相手Physics Body</param>
     /// <returns>条件を満たす場合はtrueを返す。</returns>
     internal bool IsTriggerOverlapping(NativePhysicsBody other) {
 
@@ -179,12 +179,12 @@ internal unsafe sealed class NativePhysicsBody : IDisposable {
     }
 
     /// <summary>
-    /// Handleを保持する。
+    /// Coreが返したHandleを保持する。破棄後はnull。
     /// </summary>
     private void* _handle;
 
     /// <summary>
-    /// Handleを取得する。
+    /// 破棄していないかを確かめてHandleを取得する。
     /// </summary>
     private void* Handle {
 

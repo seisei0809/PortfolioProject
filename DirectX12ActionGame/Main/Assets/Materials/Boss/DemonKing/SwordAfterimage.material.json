@@ -1,0 +1,6 @@
+{
+  "shader": { "custom": "Shaders/AfterimagePixelShader.cso" },
+  "textures": {},
+  "parameters": {},
+  "blendMode": "Transparent"
+}

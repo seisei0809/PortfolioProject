@@ -1,0 +1,12 @@
+{
+  "shader": {
+    "custom": "Shaders/AwakenOutlinePixelShader.cso"
+  },
+  "textures": {},
+  "renderSettings": {
+    "blendMode": "Transparent"
+  },
+  "parameters": {
+    "DiffuseColor": [1.0, 1.0, 0.0, 1.0]
+  }
+}

@@ -4,15 +4,15 @@ using Seisei3DActionGame.Rendering;
 namespace Seisei3DActionGame.Framework;
 
 /// <summary>
-/// Scene JSONからGameObject・Component・PostProcessの構成を読み込む。
+/// Scene JSONからGameObject・Componentの構成を読み込む。
 /// </summary>
 public static class SceneLoader {
 
     /// <summary>
     /// 対象を読み込む。
     /// </summary>
-    /// <param name = "json">解析対象JSON</param>
-    /// <param name = "registry">Scene JSONのComponent型を解決するComponentRegistry</param>
+    /// <param name="json">解析対象JSON</param>
+    /// <param name="registry">Scene JSONのComponent型を解決するComponentRegistry</param>
     public static Scene Load(string json, ComponentRegistry? registry = null) {
 
         // 入力を検証して、必要なAsset準備処理を開始する。
@@ -87,21 +87,6 @@ public static class SceneLoader {
         foreach (TextRenderer text in scene.GetComponents<TextRenderer>()) {
 
             _ = text.Layout;
-
-        }
-
-        if (root.TryGet("postProcess", out DataNode postProcess) && postProcess.Kind == DataKind.Array) {
-
-            foreach (DataNode effectJson in postProcess.Items) {
-
-                PostProcessEffect? effect = effectJson.As<PostProcessEffect>();
-                if (effect is not null) {
-
-                    scene.PostProcess.Add(effect);
-
-                }
-
-            }
 
         }
 

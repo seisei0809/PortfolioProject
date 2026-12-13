@@ -8,7 +8,7 @@ namespace Seisei3DActionGame.Framework;
 public sealed class GameObject {
 
     /// <summary>
-    /// Componentsを保持する。
+    /// 付けたComponentを、付けた順に保持する。
     /// </summary>
     private readonly List<Component> _components = new();
     /// <summary>
@@ -65,11 +65,11 @@ public sealed class GameObject {
     /// </summary>
     public IReadOnlyList<GameObject> Children => _children;
     /// <summary>
-    /// Transformを取得する。
+    /// 位置・回転・拡大率を取得する。
     /// </summary>
     public Transform Transform { get; }
     /// <summary>
-    /// Componentsを取得する。
+    /// 付けたComponentの一覧を取得する。
     /// </summary>
     public IReadOnlyList<Component> Components => _components;
     /// <summary>
@@ -80,7 +80,7 @@ public sealed class GameObject {
     /// <summary>
     /// 検証済みBuilderの値を、このGameObjectへ固定する。
     /// </summary>
-    /// <param name = "builder">必須項目を確認した構築設定</param>
+    /// <param name="builder">必須項目を確認した構築設定</param>
     private GameObject(string name, Builder builder) {
 
         Transform? transform = builder.Transform;
@@ -107,7 +107,7 @@ public sealed class GameObject {
     /// Componentを生成して設定Callbackを完了してからGameObjectへ追加する。
     /// 開始済みSceneでもStartより先に必須Propertyを設定できる。
     /// </summary>
-    /// <param name = "configure">Attach / Awake / Startより前に一度だけ実行する設定処理</param>
+    /// <param name="configure">Attach / Awake / Startより前に一度だけ実行する設定処理</param>
     /// <returns>追加されたComponent</returns>
     public T AddComponent<T>(Action<T> configure)
         where T : Component, new() {
@@ -122,7 +122,7 @@ public sealed class GameObject {
     /// <summary>
     /// あらかじめProperty設定済みのComponent Instanceを追加する。
     /// </summary>
-    /// <param name = "component">まだ他のGameObjectへAttachされていないComponent</param>
+    /// <param name="component">まだ他のGameObjectへAttachされていないComponent</param>
     /// <returns>追加された同じComponent Instance</returns>
     public T AddComponent<T>(T component)
         where T : Component {
@@ -134,7 +134,7 @@ public sealed class GameObject {
     /// <summary>
     /// Componentを追加する。
     /// </summary>
-    /// <param name = "component">操作対象Component</param>
+    /// <param name="component">操作対象Component</param>
     public void AddComponent(Component component) {
 
         ArgumentValidation.NotNull(component);
@@ -157,7 +157,7 @@ public sealed class GameObject {
     /// <summary>
     /// Componentを削除する。
     /// </summary>
-    /// <param name = "component">操作対象Component</param>
+    /// <param name="component">操作対象Component</param>
     /// <returns>条件を満たす場合はtrueを返す。</returns>
     public bool RemoveComponent(Component component) {
 
@@ -184,7 +184,7 @@ public sealed class GameObject {
 
     }
     /// <summary>
-    /// Componentを取得する。
+    /// 指定した型のComponentのうち、最初に付けた物を取得する。
     /// </summary>
     public T? GetComponent<T>()
         where T : Component {
@@ -203,7 +203,7 @@ public sealed class GameObject {
 
     }
     /// <summary>
-    /// Componentsを取得する。
+    /// 指定した型のComponentを全て取得する。
     /// </summary>
     public IEnumerable<T> GetComponents<T>()
         where T : Component {
@@ -271,7 +271,7 @@ public sealed class GameObject {
     /// <summary>
     /// GameObjectを指定Sceneへ所属させ、開始済みComponentの実効Active状態を同期する。
     /// </summary>
-    /// <param name = "scene">操作対象Scene</param>
+    /// <param name="scene">操作対象Scene</param>
     internal void AttachToScene(Scene scene) {
 
         if (Scene is not null && !ReferenceEquals(Scene, scene)) {
@@ -337,7 +337,7 @@ public sealed class GameObject {
     public sealed class Builder {
 
         /// <summary>
-        /// Scene ObjectまたはMaterial Parameterの識別名を保持する。
+        /// GameObjectの名前を保持する。
         /// </summary>
         private string? _name;
 
@@ -351,9 +351,9 @@ public sealed class GameObject {
         internal string? Id { get; private set; } = null;
 
         /// <summary>
-        /// Scene ObjectまたはMaterial Parameterの識別名を指定する。
+        /// GameObjectの名前を指定する。
         /// </summary>
-        /// <param name = "value">Scene ObjectまたはMaterial Parameterの識別名</param>
+        /// <param name="value">Scene ObjectまたはMaterial Parameterの識別名</param>
         /// <returns>このBuilder</returns>
         public Builder WithName(string value) {
 
@@ -364,7 +364,7 @@ public sealed class GameObject {
         /// <summary>
         /// 位置・回転・Scaleを持つScene Transformを指定する。
         /// </summary>
-        /// <param name = "value">位置・回転・Scaleを持つScene Transform</param>
+        /// <param name="value">位置・回転・Scaleを持つScene Transform</param>
         /// <returns>このBuilder</returns>
         public Builder WithTransform(Transform? value) {
 
@@ -375,7 +375,7 @@ public sealed class GameObject {
         /// <summary>
         /// 登録対象を識別するIDを指定する。
         /// </summary>
-        /// <param name = "value">登録対象を識別するID</param>
+        /// <param name="value">登録対象を識別するID</param>
         /// <returns>このBuilder</returns>
         public Builder WithId(string? value) {
 

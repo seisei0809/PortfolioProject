@@ -18,7 +18,7 @@ internal interface IInputControl {
     /// <summary>
     /// Controlの現在値とFrame変化を読み取る。
     /// </summary>
-    /// <param name = "reader">Device状態の読取元</param>
+    /// <param name="reader">Device状態の読取元</param>
     /// <returns>読み取ったControl状態を返す。</returns>
     InputControlSample Read(IInputDeviceReader reader);
 
@@ -27,11 +27,11 @@ internal interface IInputControl {
 /// <summary>
 /// 1つのDevice Controlから読み取った値とButton変化をまとめる。
 /// </summary>
-/// <param name = "Scalar">1D値</param>
-/// <param name = "Vector">2D値</param>
-/// <param name = "Down">現在押下中の場合はtrue</param>
-/// <param name = "Pressed">このFrameで押された場合はtrue</param>
-/// <param name = "Released">このFrameで離された場合はtrue</param>
+/// <param name="Scalar">1D値</param>
+/// <param name="Vector">2D値</param>
+/// <param name="Down">現在押下中の場合はtrue</param>
+/// <param name="Pressed">このFrameで押された場合はtrue</param>
+/// <param name="Released">このFrameで離された場合はtrue</param>
 internal readonly record struct InputControlSample(float Scalar, Vector2 Vector, bool Down, bool Pressed, bool Released);
 
 /// <summary>

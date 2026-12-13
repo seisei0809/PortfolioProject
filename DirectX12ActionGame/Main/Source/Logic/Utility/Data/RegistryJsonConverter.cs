@@ -25,9 +25,9 @@ internal sealed class RegistryJsonConverter<T> : JsonConverter<T> where T : clas
     /// <summary>
     /// 種類IDから派生型を解決するConverterを作る。
     /// </summary>
-    /// <param name = "resolveSettingsType">種類IDから派生設定の型を返す関数</param>
-    /// <param name = "label">エラー表示に使う設定の名前</param>
-    /// <param name = "disallowUnmappedMembers">未知のJSON項目を拒否するか</param>
+    /// <param name="resolveSettingsType">種類IDから派生設定の型を返す関数</param>
+    /// <param name="label">エラー表示に使う設定の名前</param>
+    /// <param name="disallowUnmappedMembers">未知のJSON項目を拒否するか</param>
     public RegistryJsonConverter(Func<string, Type> resolveSettingsType, string label, bool disallowUnmappedMembers) {
 
         _resolveSettingsType = resolveSettingsType;
@@ -38,9 +38,9 @@ internal sealed class RegistryJsonConverter<T> : JsonConverter<T> where T : clas
     /// <summary>
     /// 種類IDで派生型を選び、その型としてJSONを読む。
     /// </summary>
-    /// <param name = "reader">JSONの読み取り位置を持つReader</param>
-    /// <param name = "typeToConvert">変換先の設定型</param>
-    /// <param name = "options">JSON Serializerの変換規則</param>
+    /// <param name="reader">JSONの読み取り位置を持つReader</param>
+    /// <param name="typeToConvert">変換先の設定型</param>
+    /// <param name="options">JSON Serializerの変換規則</param>
     /// <returns>型付き設定</returns>
     public override T Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options) {
 
@@ -54,9 +54,9 @@ internal sealed class RegistryJsonConverter<T> : JsonConverter<T> where T : clas
     /// <summary>
     /// 実際の派生設定の型として値を書き出す。
     /// </summary>
-    /// <param name = "writer">JSONを書き出すWriter</param>
-    /// <param name = "value">書き出す設定</param>
-    /// <param name = "options">JSON Serializerの変換規則</param>
+    /// <param name="writer">JSONを書き出すWriter</param>
+    /// <param name="value">書き出す設定</param>
+    /// <param name="options">JSON Serializerの変換規則</param>
     public override void Write(Utf8JsonWriter writer, T value,
         JsonSerializerOptions options) => JsonSerializer.Serialize(writer, value, value.GetType(), options);
 

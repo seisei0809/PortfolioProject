@@ -1,4 +1,4 @@
-using System.Numerics;
+﻿using System.Numerics;
 using Seisei3DActionGame.Data;
 using Seisei3DActionGame.Native;
 
@@ -31,14 +31,14 @@ public enum GamepadButton : uint {
 /// <summary>
 /// Gameplay側へ公開する1台分のGamepad Snapshot。
 /// </summary>
-/// <param name = "Connected">Gamepadが接続されている場合はtrue</param>
-/// <param name = "Buttons">現在押されているButton</param>
-/// <param name = "PressedButtons">このFrameで押されたButton</param>
-/// <param name = "ReleasedButtons">このFrameで離されたButton</param>
-/// <param name = "LeftStick">Left Stick値</param>
-/// <param name = "RightStick">Right Stick値</param>
-/// <param name = "LeftTrigger">Left Trigger値</param>
-/// <param name = "RightTrigger">Right Trigger値</param>
+/// <param name="Connected">Gamepadが接続されている場合はtrue</param>
+/// <param name="Buttons">現在押されているButton</param>
+/// <param name="PressedButtons">このFrameで押されたButton</param>
+/// <param name="ReleasedButtons">このFrameで離されたButton</param>
+/// <param name="LeftStick">Left Stick値</param>
+/// <param name="RightStick">Right Stick値</param>
+/// <param name="LeftTrigger">Left Trigger値</param>
+/// <param name="RightTrigger">Right Trigger値</param>
 public readonly record struct GamepadState(bool Connected, GamepadButton Buttons, GamepadButton PressedButtons,
     GamepadButton ReleasedButtons, Vector2 LeftStick, Vector2 RightStick, float LeftTrigger, float RightTrigger);
 /// <summary>
@@ -47,7 +47,7 @@ public readonly record struct GamepadState(bool Connected, GamepadButton Buttons
 public sealed class Input : IInputDeviceReader {
 
     /// <summary>
-    /// Coreを保持する。
+    /// Keyboard・Mouse・Gamepadの状態を読むCoreRuntimeを保持する。
     /// </summary>
     private readonly CoreRuntime _core;
     /// <summary>
@@ -62,6 +62,10 @@ public sealed class Input : IInputDeviceReader {
     /// 切断中に案内がKeyboardへ変わらないよう、最後に取得した機種情報を保持する。
     /// </summary>
     private GamepadDeviceInfo? _selectedInfo;
+    /// <summary>
+    /// メニューなど、使用端末の選択に関係なく全機器から読むMap用の読取元を保持する。
+    /// </summary>
+    private readonly AllGamepadsReader _allGamepads;
 
     /// <summary>
     /// Mouse Deltaを取得する。
@@ -141,7 +145,7 @@ public sealed class Input : IInputDeviceReader {
     /// <summary>
     /// ゲーム入力枠0に割り当てた選択機器の状態を取得する。
     /// </summary>
-    /// <param name = "gamepadIndex">0始まりのGamepad Slot</param>
+    /// <param name="gamepadIndex">0始まりのGamepad Slot</param>
     /// <returns>Gamepadの現在状態を返す。</returns>
     public GamepadState GetGamepadState(int gamepadIndex) {
 
@@ -160,9 +164,9 @@ public sealed class Input : IInputDeviceReader {
     /// <summary>
     /// 選択中のGamepadだけを指定の強さで振動させる。強さ0で止まる。
     /// </summary>
-    /// <param name = "lowFrequency">低周波モーターの強さ（0から1）</param>
-    /// <param name = "highFrequency">高周波モーターの強さ（0から1）</param>
-    /// <param name = "seconds">振動の持続時間（秒、0より大きい有限値）</param>
+    /// <param name="lowFrequency">低周波モーターの強さ（0から1）</param>
+    /// <param name="highFrequency">高周波モーターの強さ（0から1）</param>
+    /// <param name="seconds">振動の持続時間（秒、0より大きい有限値）</param>
     public void SetGamepadRumble(float lowFrequency, float highFrequency, float seconds) {
 
         ValidateRumbleIntensity(lowFrequency, nameof(lowFrequency));
@@ -181,7 +185,7 @@ public sealed class Input : IInputDeviceReader {
     /// <summary>
     /// 名前からAction Mapを取得する。
     /// </summary>
-    /// <param name = "name">Action Map名</param>
+    /// <param name="name">Action Map名</param>
     /// <returns>一致したAction Mapを返す。</returns>
     public InputActionMap GetActionMap(string name) {
 
@@ -193,11 +197,12 @@ public sealed class Input : IInputDeviceReader {
     /// <summary>
     /// Inputを初期化し、Action Map定義を解析する。
     /// </summary>
-    /// <param name = "core">Coreの実行基盤</param>
-    /// <param name = "actionMapJson">Action Map定義JSON</param>
+    /// <param name="core">Coreの実行基盤</param>
+    /// <param name="actionMapJson">Action Map定義JSON</param>
     internal Input(CoreRuntime core, string actionMapJson) {
 
         _core = core ?? throw new ArgumentNullException(nameof(core), "参照にはnullを指定できません。");
+        _allGamepads = new AllGamepadsReader(this);
         _actionMaps = LoadActionMaps(actionMapJson);
 
     }
@@ -209,32 +214,32 @@ public sealed class Input : IInputDeviceReader {
     /// <summary>
     /// Virtual-Key Codeが押されているかを確認する。
     /// </summary>
-    /// <param name = "virtualKey">Win32の仮想キーコード</param>
+    /// <param name="virtualKey">Win32の仮想キーコード</param>
     /// <returns>押されている場合はtrueを返す。</returns>
     bool IInputDeviceReader.IsKeyDown(int virtualKey) => _core.IsKeyDown(virtualKey);
     /// <summary>
     /// Virtual-Key CodeがこのFrameで押されたかを確認する。
     /// </summary>
-    /// <param name = "virtualKey">Win32の仮想キーコード</param>
+    /// <param name="virtualKey">Win32の仮想キーコード</param>
     /// <returns>このFrameで押された場合はtrueを返す。</returns>
     bool IInputDeviceReader.IsKeyPressed(int virtualKey) => _core.IsKeyPressed(virtualKey);
     /// <summary>
     /// Virtual-Key CodeがこのFrameで離されたかを確認する。
     /// </summary>
-    /// <param name = "virtualKey">Win32の仮想キーコード</param>
+    /// <param name="virtualKey">Win32の仮想キーコード</param>
     /// <returns>このFrameで離された場合はtrueを返す。</returns>
     bool IInputDeviceReader.IsKeyReleased(int virtualKey) => _core.IsKeyReleased(virtualKey);
     /// <summary>
     /// ゲーム入力枠0に割り当てた選択機器の状態を取得する。
     /// </summary>
-    /// <param name = "gamepadIndex">0始まりのGamepad Slot</param>
+    /// <param name="gamepadIndex">0始まりのGamepad Slot</param>
     /// <returns>Gamepadの現在状態を返す。</returns>
     GamepadState IInputDeviceReader.GetGamepadState(int gamepadIndex) => GetGamepadState(gamepadIndex);
     /// <summary>
     /// 振動の強さが0から1までの有限値か検証する。
     /// </summary>
-    /// <param name = "value">検証する強さ</param>
-    /// <param name = "paramName">引数名</param>
+    /// <param name="value">検証する強さ</param>
+    /// <param name="paramName">引数名</param>
     private static void ValidateRumbleIntensity(float value, string paramName) {
 
         if (!float.IsFinite(value) || value < 0.0f || value > 1.0f) {
@@ -247,7 +252,7 @@ public sealed class Input : IInputDeviceReader {
     /// <summary>
     /// JSONからAction Map一覧を読み込む。
     /// </summary>
-    /// <param name = "json">Action Map定義JSON</param>
+    /// <param name="json">Action Map定義JSON</param>
     /// <returns>名前で検索できるAction Map一覧を返す。</returns>
     private Dictionary<string, InputActionMap> LoadActionMaps(string json) {
 
@@ -259,7 +264,9 @@ public sealed class Input : IInputDeviceReader {
         Dictionary<string, InputActionMap> actionMaps = new(StringComparer.OrdinalIgnoreCase);
         foreach (InputActionMapDefinition definition in asset.ActionMaps) {
 
-            InputActionMap actionMap = new(this, definition);
+            // 使用端末に従うMap（戦闘・カメラ）は選択機器だけ、メニューなどは接続中の全Gamepadとキーボードから読む。
+            IInputDeviceReader reader = definition.FollowsSelectedDevice ? this : _allGamepads;
+            InputActionMap actionMap = new(reader, definition);
             if (!actionMaps.TryAdd(actionMap.Name, actionMap)) {
 
                 throw new InvalidDataException($"入力アクションマップの名前が重複しています: {actionMap.Name}");
@@ -269,6 +276,75 @@ public sealed class Input : IInputDeviceReader {
         }
 
         return actionMaps;
+
+    }
+    /// <summary>
+    /// 接続中の全Gamepadのボタンを合わせ、スティックとトリガーは一番大きく倒したものを返す。
+    /// </summary>
+    /// <returns>全Gamepadをまとめた状態を返す。</returns>
+    private GamepadState ReadAllGamepads() {
+
+        bool connected = false;
+        GamepadButton buttons = GamepadButton.None, pressed = GamepadButton.None, released = GamepadButton.None;
+        Vector2 left = Vector2.Zero, right = Vector2.Zero;
+        float leftTrigger = 0.0f, rightTrigger = 0.0f;
+        for (int slot = 0; slot < 4; slot++) {
+
+            NativeGamepadState state = _core.GetGamepadState(slot);
+            if (!state.Connected) {
+
+                continue;
+
+            }
+            connected = true;
+            buttons |= (GamepadButton)state.Buttons;
+            pressed |= (GamepadButton)state.PressedButtons;
+            released |= (GamepadButton)state.ReleasedButtons;
+            left = state.LeftStick.LengthSquared() > left.LengthSquared() ? state.LeftStick : left;
+            right = state.RightStick.LengthSquared() > right.LengthSquared() ? state.RightStick : right;
+            leftTrigger = MathF.Max(leftTrigger, state.LeftTrigger);
+            rightTrigger = MathF.Max(rightTrigger, state.RightTrigger);
+
+        }
+        return new GamepadState(connected, buttons, pressed, released, left, right, leftTrigger, rightTrigger);
+
+    }
+
+    /// <summary>
+    /// キーボードとマウスはそのまま、Gamepadは接続中の全台から読む読取元。
+    /// </summary>
+    /// <param name="input">元の入力</param>
+    private sealed class AllGamepadsReader(Input input) : IInputDeviceReader {
+
+        /// <summary>
+        /// Mouse移動量を取得する。
+        /// </summary>
+        /// <returns>Mouse移動量を返す。</returns>
+        public Vector2 GetMouseDelta() => input._core.GetMouseDelta();
+        /// <summary>
+        /// キーが押されているかを返す。
+        /// </summary>
+        /// <param name="virtualKey">Win32の仮想キーコード</param>
+        /// <returns>押されていればtrue</returns>
+        public bool IsKeyDown(int virtualKey) => input._core.IsKeyDown(virtualKey);
+        /// <summary>
+        /// キーがこのFrameで押されたかを返す。
+        /// </summary>
+        /// <param name="virtualKey">Win32の仮想キーコード</param>
+        /// <returns>押されたらtrue</returns>
+        public bool IsKeyPressed(int virtualKey) => input._core.IsKeyPressed(virtualKey);
+        /// <summary>
+        /// キーがこのFrameで離されたかを返す。
+        /// </summary>
+        /// <param name="virtualKey">Win32の仮想キーコード</param>
+        /// <returns>離されたらtrue</returns>
+        public bool IsKeyReleased(int virtualKey) => input._core.IsKeyReleased(virtualKey);
+        /// <summary>
+        /// 入力枠0には接続中の全Gamepadをまとめた状態を返す。
+        /// </summary>
+        /// <param name="gamepadIndex">0始まりのGamepad Slot</param>
+        /// <returns>まとめた状態を返す。</returns>
+        public GamepadState GetGamepadState(int gamepadIndex) => gamepadIndex == 0 ? input.ReadAllGamepads() : default;
 
     }
 
@@ -348,6 +424,10 @@ public static class KeyCode {
     /// </summary>
     public const int F3 = 0x72;
     /// <summary>
+    /// F4 KeyのVirtual-Key Codeを保持する。
+    /// </summary>
+    public const int F4 = 0x73;
+    /// <summary>
     /// F11 KeyのVirtual-Key Codeを保持する。
     /// </summary>
     public const int F11 = 0x7A;
@@ -400,7 +480,7 @@ internal sealed class InputActionDefinition {
     /// </summary>
     public string Name { get; set; } = string.Empty;
     /// <summary>
-    /// Action Value Typeを取得または設定する。
+    /// 値の種類（ボタン・1軸・2軸）を取得または設定する。
     /// </summary>
     public InputActionValueType Type { get; set; }
     /// <summary>

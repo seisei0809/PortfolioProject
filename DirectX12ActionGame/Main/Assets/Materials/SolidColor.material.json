@@ -1,0 +1,9 @@
+{
+  "shader": {
+    "custom": "Shaders/SolidColorPixelShader.cso"
+  },
+  "textures": {},
+  "parameters": {
+    "DiffuseColor": [1.0, 1.0, 1.0, 1.0]
+  }
+}

@@ -8,7 +8,7 @@ namespace Seisei3DActionGame.Native;
 internal unsafe sealed class NativeEffekseerInstance : IDisposable {
 
     /// <summary>
-    /// Handleを保持する。
+    /// Coreが返したHandleを保持する。破棄後はnull。
     /// </summary>
     private void* _handle;
 
@@ -27,7 +27,7 @@ internal unsafe sealed class NativeEffekseerInstance : IDisposable {
 
     }
     /// <summary>
-    /// Handleを取得する。
+    /// 破棄していないかを確かめてHandleを取得する。
     /// </summary>
     private void* Handle {
 
@@ -43,7 +43,7 @@ internal unsafe sealed class NativeEffekseerInstance : IDisposable {
     /// <summary>
     /// NativeEffekseerInstanceを初期化する。
     /// </summary>
-    /// <param name = "handle">対象Native ResourceのHandle</param>
+    /// <param name="handle">対象Native ResourceのHandle</param>
     internal NativeEffekseerInstance(void* handle) {
 
         _handle = handle != null ? handle : throw new ArgumentException("Effekseerの再生ハンドルにはnullを指定できません。", nameof(handle));
@@ -69,25 +69,25 @@ internal unsafe sealed class NativeEffekseerInstance : IDisposable {
     /// <summary>
     /// 位置を設定する。
     /// </summary>
-    /// <param name = "position">World空間の位置</param>
+    /// <param name="position">World空間の位置</param>
     internal void SetPosition(Vector3 position) => CoreException.ThrowIfFailed(NativeMethods.EffekseerInstance_SetPosition(Handle,
         position.X, position.Y, position.Z));
     /// <summary>
     /// Euler角を設定する。
     /// </summary>
-    /// <param name = "rotationDegrees">X・Y・Z軸のEuler角、度</param>
+    /// <param name="rotationDegrees">X・Y・Z軸のEuler角、度</param>
     internal void SetRotation(Vector3 rotationDegrees) => CoreException.ThrowIfFailed(NativeMethods.EffekseerInstance_SetRotation(Handle,
         rotationDegrees.X, rotationDegrees.Y, rotationDegrees.Z));
     /// <summary>
     /// 拡大率を設定する。
     /// </summary>
-    /// <param name = "scale">X・Y・Zの拡大率（0より大きい値）</param>
+    /// <param name="scale">X・Y・Zの拡大率（0より大きい値）</param>
     internal void SetScale(Vector3 scale) => CoreException.ThrowIfFailed(NativeMethods.EffekseerInstance_SetScale(Handle,
         scale.X, scale.Y, scale.Z));
     /// <summary>
     /// このInstanceだけの再生速度を設定する。
     /// </summary>
-    /// <param name = "speed">再生速度（0で停止、1で通常）</param>
+    /// <param name="speed">再生速度（0で停止、1で通常）</param>
     internal void SetSpeed(float speed) => CoreException.ThrowIfFailed(NativeMethods.EffekseerInstance_SetSpeed(Handle, speed));
     /// <summary>
     /// 即座に停止する。

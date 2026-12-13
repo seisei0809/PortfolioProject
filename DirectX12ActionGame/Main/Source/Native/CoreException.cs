@@ -9,14 +9,14 @@ namespace Seisei3DActionGame.Native;
 public sealed class CoreException : Exception {
 
     /// <summary>
-    /// Resultを取得する。
+    /// C APIが返した結果のコードを取得する。
     /// </summary>
     internal CoreResult Result { get; }
     /// <summary>
     /// CoreExceptionを初期化する。
     /// </summary>
-    /// <param name = "result">API呼出しの成功・失敗結果</param>
-    /// <param name = "message">Coreから取得したUTF-8 Error Message</param>
+    /// <param name="result">API呼出しの成功・失敗結果</param>
+    /// <param name="message">Coreから取得したUTF-8 Error Message</param>
     internal CoreException(CoreResult result, string message) : base($"{message}（Coreの結果: {result}）") {
 
         Result = result;
@@ -25,7 +25,7 @@ public sealed class CoreException : Exception {
     /// <summary>
     /// Failedの場合に例外を送出する。
     /// </summary>
-    /// <param name = "result">API呼出しの成功・失敗結果</param>
+    /// <param name="result">API呼出しの成功・失敗結果</param>
     internal static void ThrowIfFailed(CoreResult result) {
 
         if (result == CoreResult.CoreResult_Success) {
@@ -41,7 +41,7 @@ public sealed class CoreException : Exception {
     /// <summary>
     /// Last Errorを読み取る。
     /// </summary>
-    /// <returns>読み取ったDataを返す。</returns>
+    /// <returns>Coreが記録した最後のエラーの文</returns>
     private static unsafe string ReadLastError() {
 
         uint requiredSize = NativeMethods.Core_GetLastError(null, 0);

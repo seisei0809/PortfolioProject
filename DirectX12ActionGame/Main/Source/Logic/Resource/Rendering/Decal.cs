@@ -14,16 +14,6 @@ public enum DecalShape {
 }
 
 /// <summary>
-/// 通常Scene内か、画面効果後に投影するかを定義する。
-/// </summary>
-public enum DecalRenderLayer {
-
-    Scene,
-    AfterPostProcess
-
-}
-
-/// <summary>
 /// 共有Materialと投影箱、画像の切り出し方を持つ表示を管理する。
 /// </summary>
 public sealed class Decal : IDisposable {
@@ -50,9 +40,14 @@ public sealed class Decal : IDisposable {
     /// </summary>
     public bool Visible { get; set; } = true;
     /// <summary>
-    /// 投影する描画段階を取得または設定する。
+    /// 属するレイヤー（ビットの組）を取得または設定する。描画パイプラインのDrawDecalsは指定のレイヤーのデカールを投影する。
     /// </summary>
-    public DecalRenderLayer RenderLayer { get; set; }
+    public LayerMask Layers { get; set; } = 1u;
+    /// <summary>
+    /// 人物を除いた面の深度（レイヤーの深度のSlot1）で投影先を選ぶかを取得または設定する。
+    /// 場面を描き終えた後に投影するデカールが、人物の上に乗らないようにする時に使う。
+    /// </summary>
+    public bool UseLayerDepth { get; set; }
     /// <summary>
     /// MaterialのAlphaへ掛ける0〜1の不透明度を取得または設定する。
     /// </summary>
@@ -117,7 +112,7 @@ public sealed class Decal : IDisposable {
         SettingsValidation.Require(Enum.IsDefined(Shape), "decal.shape", "定義済みの形状を指定してください。");
         SettingsValidation.Number(SectorAngleDegrees, "decal.sectorAngleDegrees", 0.0f, 360.0f);
         SettingsValidation.Finite(SectorDirectionDegrees, "decal.sectorDirectionDegrees");
-        SettingsValidation.Require(Enum.IsDefined(RenderLayer), "decal.renderLayer", "定義済みの描画レイヤーを指定してください。");
+        SettingsValidation.Require(Layers.Bits != 0, "decal.layers", "レイヤーを1つ以上指定してください。");
 
     }
 

@@ -39,8 +39,8 @@ internal sealed class InputBinding {
     /// <summary>
     /// Bindingを解析し、Action Value Typeとの組み合わせを検証する。
     /// </summary>
-    /// <param name = "definition">Binding定義</param>
-    /// <param name = "actionType">Bindingを所有するAction Value Type</param>
+    /// <param name="definition">Binding定義</param>
+    /// <param name="actionType">Bindingを所有するAction Value Type</param>
     internal InputBinding(InputBindingDefinition definition, InputActionValueType actionType) {
 
         ArgumentValidation.NotNull(definition);
@@ -98,19 +98,19 @@ internal sealed class InputBinding {
     /// <summary>
     /// Controlの現在値とFrame変化を読み取る。
     /// </summary>
-    /// <param name = "reader">Device状態の読取元</param>
+    /// <param name="reader">Device状態の読取元</param>
     /// <returns>読み取ったControl状態を返す。</returns>
     internal InputControlSample ReadSample(IInputDeviceReader reader) => _control.Read(reader);
     /// <summary>
     /// Axis1D Actionへこの寄与を加算する値を返す。
     /// </summary>
-    /// <param name = "reader">Device状態の読取元</param>
+    /// <param name="reader">Device状態の読取元</param>
     /// <returns>符号と倍率を掛けた寄与を返す。</returns>
     internal float ReadAxis1D(IInputDeviceReader reader) => ReadSample(reader).Scalar * _axisDirection * _scale;
     /// <summary>
     /// Axis2D Actionへこの寄与を加算する値を返す。Composite Partがある場合は方向へ変換する。
     /// </summary>
-    /// <param name = "reader">Device状態の読取元</param>
+    /// <param name="reader">Device状態の読取元</param>
     /// <returns>倍率を掛けた寄与を返す。</returns>
     internal Vector2 ReadAxis2D(IInputDeviceReader reader) {
 
@@ -120,9 +120,9 @@ internal sealed class InputBinding {
     }
 
     /// <summary>
-    /// Axis2D Composite Part名を方向Vectorへ変換する。
+    /// 2軸の部位名（up・down・left・right）を方向へ変える。
     /// </summary>
-    /// <param name = "part">Composite Part名</param>
+    /// <param name="part">Composite Part名</param>
     /// <returns>対応する方向Vectorを返す。</returns>
     private static Vector2 ResolveVectorPart(string part) => part.ToLowerInvariant() switch {
 
@@ -134,9 +134,9 @@ internal sealed class InputBinding {
 
     };
     /// <summary>
-    /// Axis1D Composite Part名を符号へ変換する。
+    /// 1軸の部位名（negative・positive）を符号へ変える。
     /// </summary>
-    /// <param name = "part">Composite Part名</param>
+    /// <param name="part">Composite Part名</param>
     /// <returns>対応する符号を返す。</returns>
     private static float ResolveAxisDirection(string part) => part.ToLowerInvariant() switch {
 

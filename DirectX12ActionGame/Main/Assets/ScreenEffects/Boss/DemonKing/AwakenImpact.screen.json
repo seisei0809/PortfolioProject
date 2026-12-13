@@ -1,0 +1,8 @@
+{
+  "material": "Materials/Boss/DemonKing/AwakenImpactScreen.material.json",
+  "duration": 0.5,
+  "tracks": {
+    "CustomFloat0": [[0,0],[0.5,1]],
+    "CustomFloat1": [[0,1],[0.42,1],[0.5,0]]
+  }
+}
