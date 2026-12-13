@@ -46,7 +46,7 @@ extern IMGUI_IMPL_API LRESULT ImGui_ImplWin32_WndProcHandler(HWND hwnd, UINT mes
 /// 使用するResourceと初期状態を構築する。
 /// </summary>
 /// <param name="hwnd">描画対象Win32 WindowのHWND</param>
-/// <param name="device">Resource生成または出力に使用するDevice</param>
+/// <param name="device">Resourceを作るDevice</param>
 /// <param name="commandQueue">GPU CommandをSubmitするDirect Command Queue</param>
 /// <param name="frameBufferCount">frameBufferの要素数</param>
 /// <param name="renderTargetFormat">Render TargetのDXGI_FORMAT</param>
@@ -69,6 +69,17 @@ void DebugUi::Initialize(HWND hwnd, ID3D12Device *device, ID3D12CommandQueue *co
 	ImGui::CreateContext();
 	ImGuiIO &io = ImGui::GetIO();
 	io.IniFilename = nullptr;
+    wchar_t windowsDirectory[MAX_PATH]{};
+    if (GetWindowsDirectoryW(windowsDirectory, MAX_PATH) > 0) {
+
+        const auto fontPath = std::filesystem::path(windowsDirectory) / L"Fonts" / L"meiryo.ttc";
+        if (std::filesystem::exists(fontPath)) {
+
+            io.Fonts->AddFontFromFileTTF(fontPath.string().c_str(), 16.0f, nullptr, io.Fonts->GetGlyphRangesJapanese());
+
+        }
+
+    }
 
 	ImGui::StyleColorsDark();
 	ImGuiStyle &style = ImGui::GetStyle();
@@ -115,16 +126,19 @@ void DebugUi::BeginFrame() {
 
 	}
 
+	// 前のFrameを描かずに終えた（パイプラインにDebug UIのパスが無い等）場合は、組み立てだけ閉じてから始める。
+	CloseFrame();
 	ImGui_ImplDX12_NewFrame();
 	ImGui_ImplWin32_NewFrame();
 	ImGui::NewFrame();
+	m_frameOpen = true;
 
 }
 
 /// <summary>
 /// Performance Debug UIの表示内容を構築する。表示の値は指定の間隔でだけ入れ替え、Frame Timeの履歴へ足す。
 /// </summary>
-/// <param name="frameData">frameへ適用するData</param>
+/// <param name="frameData">パネルへ表示するこのFrameの計測値</param>
 /// <param name="controls">Dear ImGuiへ表示・更新するDebug Control集合</param>
 void DebugUi::Build(const DebugUiFrameData &frameData, DebugUiControls &controls) {
 
@@ -290,6 +304,14 @@ void DebugUi::BuildRenderingSection(DebugUiControls &controls) {
 
 	if (ImGui::CollapsingHeader("Rendering", ImGuiTreeNodeFlags_DefaultOpen)) {
 
+		// CoreSceneViewと同じ順番に並べる。
+		constexpr const char *SceneViews[] = {"Lit", "Base Color", "Normal", "Depth", "Shadow", "Shadow Cascades"};
+		int sceneView = static_cast<int>(controls.sceneView);
+		if (ImGui::Combo("View", &sceneView, SceneViews, static_cast<int>(std::size(SceneViews)))) {
+
+			controls.sceneView = static_cast<CoreSceneView>(sceneView);
+
+		}
 		ImGui::Checkbox("VSync", &controls.vsyncEnabled);
 		ImGui::Checkbox("GPU Instancing", &controls.gpuInstancingEnabled);
 		ImGui::Checkbox("Bloom", &controls.bloomEnabled);
@@ -313,6 +335,12 @@ void DebugUi::Render(ID3D12GraphicsCommandList *commandList) {
 
 	}
 
+	if (!m_frameOpen) {
+
+		return;
+
+	}
+	m_frameOpen = false;
 	ImGui::Render();
 	if (ImGui::GetDrawData()->CmdLists.Size == 0) {
 
@@ -323,6 +351,21 @@ void DebugUi::Render(ID3D12GraphicsCommandList *commandList) {
 	ID3D12DescriptorHeap *descriptorHeaps[] = {m_srvHeap.Get()};
 	commandList->SetDescriptorHeaps(1, descriptorHeaps);
 	ImGui_ImplDX12_RenderDrawData(ImGui::GetDrawData(), commandList);
+
+}
+
+/// <summary>
+/// 組み立てたまま描かなかったFrameを、描かずに閉じる。Frameが開いていなければ何もしない。
+/// </summary>
+void DebugUi::CloseFrame() {
+
+	if (!m_initialized || !m_frameOpen) {
+
+		return;
+
+	}
+	ImGui::EndFrame();
+	m_frameOpen = false;
 
 }
 

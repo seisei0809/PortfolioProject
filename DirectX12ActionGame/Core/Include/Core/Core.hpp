@@ -87,7 +87,7 @@ public:
 	/// <returns>現在のFrames Per Secondを返す。</returns>
 	CORE_API double GetFps() const;
 	/// <summary>
-	/// Cameraを設定する。
+	/// 描画と音の聞く位置に使うCameraを設定する。
 	/// </summary>
 	/// <param name="camera">描画とAudio Listenerへ反映するCamera Data</param>
 	CORE_API void SetCamera(const CoreCameraData& camera);
@@ -116,7 +116,7 @@ private:
 	/// <param name="implementation">PImplが所有する内部実装</param>
 	explicit Core(std::unique_ptr<Implementation> implementation);
 
-	// Implementationを保持する。
+	// C APIのHandleと状態を隠して持つ実装。
 	std::unique_ptr<Implementation> m_implementation;
 
 	friend class CoreBuilder;
@@ -182,19 +182,19 @@ public:
 	/// <returns>設定後の同じCoreBuilderを返す。</returns>
 	CORE_API CoreBuilder& SetWindowMode(CoreWindowMode windowMode);
 	/// <summary>
-	/// VSyncを設定する。
+	/// 垂直同期を待って表示するかを設定する。
 	/// </summary>
 	/// <param name="enabled">有効にする場合はtrue</param>
 	/// <returns>設定後の同じCoreBuilderを返す。</returns>
 	CORE_API CoreBuilder& SetVSync(bool enabled);
 	/// <summary>
-	/// Back Buffer Countを設定する。
+	/// Back Bufferの枚数を設定する。
 	/// </summary>
 	/// <param name="backBufferCount">backBufferの要素数</param>
 	/// <returns>設定後の同じCoreBuilderを返す。</returns>
 	CORE_API CoreBuilder& SetBackBufferCount(std::uint32_t backBufferCount);
 	/// <summary>
-	/// Shadow Map Sizeを設定する。
+	/// 影のTextureの解像度を設定する。
 	/// </summary>
 	/// <param name="shadowMapSize">shadowMapのSize</param>
 	/// <returns>設定後の同じCoreBuilderを返す。</returns>
@@ -213,13 +213,19 @@ public:
 		float gravityZ,
 		float fixedDeltaSeconds);
 	/// <summary>
+	/// 音声の全体設定を設定する。
+	/// </summary>
+	/// <param name="dopplerFactor">音源・聞く位置の速さで音の高さを変える強さ。0で無効、1で現実と同じ強さ</param>
+	/// <returns>設定後の同じCoreBuilderを返す。</returns>
+	CORE_API CoreBuilder& SetAudioSettings(float dopplerFactor);
+	/// <summary>
 	/// Render Settingsを設定する。
 	/// </summary>
 	/// <param name="renderSettings">描画へ反映する設定Data</param>
 	/// <returns>設定後の同じCoreBuilderを返す。</returns>
 	CORE_API CoreBuilder& SetRenderSettings(const CoreRenderSettingsData& renderSettings);
 	/// <summary>
-	/// Asset Pack Pathを設定する。
+	/// 読み込むPackのPathを設定する。
 	/// </summary>
 	/// <param name="assetPackPathUtf8">UTF-8で渡すassetPackのLogical Path</param>
 	/// <returns>設定後の同じCoreBuilderを返す。</returns>
@@ -233,7 +239,7 @@ public:
 private:
 	class Implementation;
 
-	// Implementationを保持する。
+	// C APIのHandleと設定を隠して持つ実装。
 	std::unique_ptr<Implementation> m_implementation;
 
 };

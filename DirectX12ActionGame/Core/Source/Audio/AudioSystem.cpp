@@ -7,7 +7,7 @@
 namespace {
 
 /// <summary>
-/// DefaultRenderEndpointInfoで受け渡すDataをまとめる構造体。
+/// OSの既定の音声出力先の識別子と表示名。
 /// </summary>
 struct DefaultRenderEndpointInfo {
 
@@ -19,7 +19,7 @@ struct DefaultRenderEndpointInfo {
 };
 
 /// <summary>
-/// PreparedAudioDataで受け渡すDataをまとめる構造体。
+/// 音のFileを16bitの標本へ復号した結果。
 /// </summary>
 struct PreparedAudioData {
 
@@ -109,7 +109,7 @@ PreparedAudioData DecodeAudioData(const std::filesystem::path &filePath, AudioCh
 /// <summary>
 /// UTF-16 Wide StringをUTF-8文字列へ変換する。
 /// </summary>
-/// <param name="text">設定または変換する文字列</param>
+/// <param name="text">変換するUTF-16の文字列</param>
 /// <returns>文字列変換結果を返す。</returns>
 std::string WideStringToUtf8(std::wstring_view text) {
 
@@ -181,7 +181,7 @@ DefaultRenderEndpointInfo GetDefaultRenderEndpointInfo() {
 }
 
 /// <summary>
-/// Open Al Errorをクリアする。
+/// OpenALに残ったエラーを読み捨てる。
 /// </summary>
 /// <returns>条件を満たす場合はtrueを返す。</returns>
 bool ClearOpenAlError() {
@@ -197,10 +197,10 @@ bool ClearOpenAlError() {
 }
 
 /// <summary>
-/// To Open Al Coordinatesを変換する。
+/// DirectXの座標（左手系）を、OpenALの座標（右手系）へ変える。
 /// </summary>
 /// <param name="directXCoordinates">DirectX左手座標系として解釈する場合はtrue</param>
-/// <returns>現在状態から求めたベクトル値を返す。</returns>
+/// <returns>OpenALの座標系（右手系）の値</returns>
 DirectX::XMFLOAT3 ConvertToOpenAlCoordinates(const DirectX::XMFLOAT3 &directXCoordinates) {
 
 	return {directXCoordinates.x, directXCoordinates.y, -directXCoordinates.z};
@@ -250,10 +250,22 @@ ALenum GetOpenAlFormat(ma_uint32 channelCount) {
 }
 
 /// <summary>
+/// 音源の音量を設定し、基準より大きい音量もOpenALの上限に反映する。
+/// </summary>
+/// <param name="sourceId">音源の実行時ID</param>
+/// <param name="gain">設定する音量</param>
+void ApplySourceGain(ALuint sourceId, float gain) {
+
+	alSourcef(sourceId, AL_MAX_GAIN, std::max(gain, 1.0f));
+	alSourcef(sourceId, AL_GAIN, std::max(gain, 0.0f));
+
+}
+
+/// <summary>
 /// 音源へ音量・高さ・位置・距離の減衰・繰り返しを設定する。
 /// </summary>
 /// <param name="sourceId">音源の実行時ID</param>
-/// <param name="settings">ApplySourceSettingsへ適用する設定Data</param>
+/// <param name="settings">音量・ループなどの再生設定</param>
 /// <param name="openAlLooping">OpenAL SourceへLoop設定を反映する場合はtrue</param>
 void ApplySourceSettings(ALuint sourceId, const AudioSourceSettings &settings, bool openAlLooping) {
 
@@ -263,7 +275,7 @@ void ApplySourceSettings(ALuint sourceId, const AudioSourceSettings &settings, b
 	    ConvertToOpenAlCoordinates(settings.spatial ? settings.velocity : DirectX::XMFLOAT3{});
 
 	alSourcei(sourceId, AL_LOOPING, openAlLooping ? AL_TRUE : AL_FALSE);
-	alSourcef(sourceId, AL_GAIN, std::max(settings.gain, 0.0f));
+	ApplySourceGain(sourceId, settings.gain);
 	alSourcef(sourceId, AL_PITCH, std::max(settings.pitch, 0.01f));
 	alSourcei(sourceId, AL_SOURCE_RELATIVE, settings.spatial ? AL_FALSE : AL_TRUE);
 	alSource3f(sourceId, AL_POSITION, openAlPosition.x, openAlPosition.y, openAlPosition.z);
@@ -276,7 +288,7 @@ void ApplySourceSettings(ALuint sourceId, const AudioSourceSettings &settings, b
 }
 
 /// <summary>
-/// Device Name Listを文字列またはJSON値から解析する。
+/// OpenALが返すNULL区切りの機器名の並びを、一覧へ分ける。
 /// </summary>
 /// <param name="deviceNames">列挙したAudio Output Device名一覧</param>
 /// <returns>解析したDevice Name Listを返す。</returns>
@@ -306,12 +318,12 @@ std::vector<std::string> ParseDeviceNameList(const ALCchar *deviceNames) {
 } // namespace
 
 /// <summary>
-/// AudioSystemで受け渡すDataをまとめる構造体。
+/// OpenALの機器・Context・Buffer・音源を持つ、AudioSystemの内部の状態。
 /// </summary>
 struct AudioSystem::Implementation {
 
 	/// <summary>
-	/// SourceRecordで受け渡すDataをまとめる構造体。
+	/// OpenALの音源1つと、鳴らしているBuffer。
 	/// </summary>
 	struct SourceRecord {
 
@@ -385,7 +397,7 @@ struct AudioSystem::Implementation {
 	/// <summary>
 	/// OpenAL Sourceを停止・削除し、Handleを無効化する。
 	/// </summary>
-	/// <param name="source">変換または再生元となるSource Resource</param>
+	/// <param name="source">破棄する音源</param>
 	void DeleteSource(SourceRecord &source) {
 
 		alSourceStop(source.sourceId);
@@ -404,15 +416,19 @@ struct AudioSystem::Implementation {
 			throw std::runtime_error("alcOpenDeviceに失敗しました。");
 
 		}
+		// 全ステージの再生枠と個別の環境音を準備できるよう、モノラルとステレオの音源数を指定する。
+		constexpr ALCint monoSources = 512;
+		constexpr ALCint stereoSources = 32;
 		if (alcIsExtensionPresent(device, "ALC_SOFT_HRTF") == ALC_TRUE) {
 
-			const ALCint contextAttributes[] = {ALC_HRTF_SOFT, ALC_TRUE, 0};
+			const ALCint contextAttributes[] = {ALC_HRTF_SOFT, ALC_TRUE, ALC_MONO_SOURCES, monoSources, ALC_STEREO_SOURCES, stereoSources, 0};
 			context = alcCreateContext(device, contextAttributes);
 
 		}
 		if (context == nullptr) {
 
-			context = alcCreateContext(device, nullptr);
+			const ALCint contextAttributes[] = {ALC_MONO_SOURCES, monoSources, ALC_STEREO_SOURCES, stereoSources, 0};
+			context = alcCreateContext(device, contextAttributes);
 
 		}
 		if (context == nullptr) {
@@ -523,7 +539,8 @@ AudioSystem::~AudioSystem() {
 /// <summary>
 /// OSの既定の出力先で音声を初期化し、距離減衰とDopplerの全体設定を行う。初期化済みなら何もしない。
 /// </summary>
-void AudioSystem::Initialize() {
+/// <param name="dopplerFactor">音源・聞く位置の速さで音の高さを変える強さ。0で無効</param>
+void AudioSystem::Initialize(float dopplerFactor) {
 
 	if (m_implementation->initialized) {
 
@@ -537,7 +554,7 @@ void AudioSystem::Initialize() {
 
 		ClearOpenAlError();
 		alDistanceModel(AL_INVERSE_DISTANCE_CLAMPED);
-		alDopplerFactor(1.0f);
+		alDopplerFactor(dopplerFactor);
 		alSpeedOfSound(343.0f);
 		ThrowIfOpenAlError("OpenAL global setup");
 
@@ -743,7 +760,7 @@ void AudioSystem::PrepareBuffer(const std::filesystem::path &filePath, AudioChan
 /// </summary>
 /// <param name="filePath">対象FileのPath</param>
 /// <param name="channelMode">Audio Channelの変換方法</param>
-/// <returns>読み込んだBufferを返す。</returns>
+/// <returns>作った音のBufferのHandle</returns>
 AudioBufferHandle AudioSystem::LoadBuffer(const std::filesystem::path &filePath, AudioChannelMode channelMode) {
 
 	if (!m_implementation->initialized) {
@@ -840,8 +857,8 @@ void AudioSystem::DestroyBuffer(AudioBufferHandle bufferHandle) {
 /// Bufferを鳴らす音源を作る。
 /// </summary>
 /// <param name="bufferHandle">対象Audio BufferのHandle</param>
-/// <param name="settings">CreateSourceへ適用する設定Data</param>
-/// <returns>生成したSourceを返す。</returns>
+/// <param name="settings">音量・ループなどの再生設定</param>
+/// <returns>作った音源のHandle</returns>
 AudioSourceHandle AudioSystem::CreateSource(AudioBufferHandle bufferHandle, const AudioSourceSettings &settings) {
 
 	const ALuint bufferId = m_implementation->GetBufferId(bufferHandle);
@@ -987,6 +1004,27 @@ AudioPlaybackState AudioSystem::GetPlaybackState(AudioSourceHandle sourceHandle)
 }
 
 /// <summary>
+/// 再生中の素材の先頭からの秒数を取得する。
+/// </summary>
+/// <param name="sourceHandle">対象の音源</param>
+/// <returns>素材内の秒数</returns>
+float AudioSystem::GetPlaybackSeconds(AudioSourceHandle sourceHandle) const {
+
+	ClearOpenAlError();
+	const Implementation::SourceRecord &source = m_implementation->GetSource(sourceHandle);
+	ALfloat seconds = 0.0f;
+	alGetSourcef(source.sourceId, AL_SEC_OFFSET, &seconds);
+	if (ClearOpenAlError()) {
+
+		m_implementation->RequestDefaultDeviceRecovery();
+		return 0.0f;
+
+	}
+	return seconds;
+
+}
+
+/// <summary>
 /// 終わったら最初から繰り返すかを設定する。
 /// </summary>
 /// <param name="sourceHandle">対象Audio SourceのHandle</param>
@@ -1013,7 +1051,7 @@ void AudioSystem::SetGain(AudioSourceHandle sourceHandle, float gain) {
 
 	ClearOpenAlError();
 	const ALuint sourceId = m_implementation->GetSource(sourceHandle).sourceId;
-	alSourcef(sourceId, AL_GAIN, std::max(gain, 0.0f));
+	ApplySourceGain(sourceId, gain);
 	if (ClearOpenAlError()) {
 
 		m_implementation->RequestDefaultDeviceRecovery();
@@ -1063,7 +1101,7 @@ void AudioSystem::SetSourcePosition(AudioSourceHandle sourceHandle, const Direct
 /// 3Dの音の移動速度を設定する。
 /// </summary>
 /// <param name="sourceHandle">対象Audio SourceのHandle</param>
-/// <param name="velocity">PhysicsまたはAudioへ適用する速度</param>
+/// <param name="velocity">音源の速度（m/秒）</param>
 void AudioSystem::SetSourceVelocity(AudioSourceHandle sourceHandle, const DirectX::XMFLOAT3 &velocity) {
 
 	ClearOpenAlError();
@@ -1082,9 +1120,9 @@ void AudioSystem::SetSourceVelocity(AudioSourceHandle sourceHandle, const Direct
 /// 聞く位置・向き・速度を設定する。
 /// </summary>
 /// <param name="position">対象のPosition</param>
-/// <param name="forward">CameraまたはListenerの前方向Vector</param>
-/// <param name="up">CameraまたはListenerの上方向Vector</param>
-/// <param name="velocity">PhysicsまたはAudioへ適用する速度</param>
+/// <param name="forward">聞く向き（前方向）</param>
+/// <param name="up">聞く向きの上方向</param>
+/// <param name="velocity">聞く位置の速度（m/秒）</param>
 void AudioSystem::SetListener(const DirectX::XMFLOAT3 &position, const DirectX::XMFLOAT3 &forward,
                               const DirectX::XMFLOAT3 &up, const DirectX::XMFLOAT3 &velocity) {
 

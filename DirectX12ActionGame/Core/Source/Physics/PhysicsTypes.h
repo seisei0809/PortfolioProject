@@ -74,7 +74,7 @@ struct PhysicsTriangleMeshData {
 };
 
 /// <summary>
-/// PhysicsSettingsで受け渡すDataをまとめる構造体。
+/// 剛体の作り方。種類・形・大きさ・質量・摩擦・衝突のレイヤーを持つ。
 /// </summary>
 struct PhysicsSettings {
 
@@ -126,7 +126,7 @@ struct PhysicsSettings {
 };
 
 /// <summary>
-/// SwayBoneSettingsで受け渡すDataをまとめる構造体。
+/// 揺れ物の列の中の、揺らす骨1本の設定。
 /// </summary>
 struct SwayBoneSettings {
 
@@ -138,7 +138,7 @@ struct SwayBoneSettings {
 };
 
 /// <summary>
-/// SwayChainSettingsで受け渡すDataをまとめる構造体。
+/// 髪や布など、骨の列を揺らす設定。根元の骨・揺らす骨・形・Jointの強さを持つ。
 /// </summary>
 struct SwayChainSettings {
 
@@ -190,7 +190,7 @@ struct SwayChainSettings {
 };
 
 /// <summary>
-/// SwayColliderSettingsで受け渡すDataをまとめる構造体。
+/// 揺れ物が体へめり込まないよう、骨に付ける当たり判定の設定。
 /// </summary>
 struct SwayColliderSettings {
 
@@ -212,7 +212,7 @@ struct SwayColliderSettings {
 };
 
 /// <summary>
-/// SwayColliderRuntimeで受け渡すDataをまとめる構造体。
+/// 骨に付けた当たり判定1つの、実行中の剛体と姿勢。
 /// </summary>
 struct SwayColliderRuntime {
 
@@ -228,7 +228,7 @@ struct SwayColliderRuntime {
 };
 
 /// <summary>
-/// SwayBoneRuntimeで受け渡すDataをまとめる構造体。
+/// 揺らす骨1本の、実行中の剛体・Jointと姿勢。
 /// </summary>
 struct SwayBoneRuntime {
 
@@ -248,7 +248,7 @@ struct SwayBoneRuntime {
 };
 
 /// <summary>
-/// SwayChainRuntimeで受け渡すDataをまとめる構造体。
+/// 揺れ物の列1つの、実行中の根元の剛体と骨の一覧。
 /// </summary>
 struct SwayChainRuntime {
 
@@ -282,7 +282,7 @@ struct PhysicsDebugLine {
 };
 
 /// <summary>
-/// PhysicsDebugShapeで受け渡すDataをまとめる構造体。
+/// Debug表示で描く物理の形1つ。
 /// </summary>
 struct PhysicsDebugShape {
 

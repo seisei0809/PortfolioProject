@@ -103,14 +103,14 @@ public:
 	/// <summary>
 	/// 使用するResourceと初期状態を構築する。
 	/// </summary>
-	/// <param name="gravity">Worldへ適用するGravity Vector</param>
+	/// <param name="gravity">重力加速度（m/秒²）</param>
 	void Initialize(const DirectX::XMFLOAT3 &gravity);
 	/// <summary>
 	/// 設定から物体を作って物理世界へ加え、実行時IDを返す。
 	/// </summary>
-	/// <param name="transform">対象Objectへ適用するTransform</param>
-	/// <param name="settings">AddBodyへ適用する設定Data</param>
-	/// <returns>対象Resourceの現在Transformを返す。</returns>
+	/// <param name="transform">物体を置く位置・向き・大きさ</param>
+	/// <param name="settings">物体の種類・形・質量などの設定</param>
+	/// <returns>追加した物体のHandle</returns>
 	BodyHandle AddBody(Transform &transform, const PhysicsSettings &settings);
 	/// <summary>
 	/// 物体を物理世界から外して捨てる。
@@ -151,14 +151,14 @@ public:
 	/// 物体の移動と回転の減衰を設定する。
 	/// </summary>
 	/// <param name="handle">操作対象ResourceのHandle</param>
-	/// <param name="linearDamping">Linear Velocityへ適用する減衰係数</param>
-	/// <param name="angularDamping">Angular Velocityへ適用する減衰係数</param>
+	/// <param name="linearDamping">移動の速さの減衰係数</param>
+	/// <param name="angularDamping">回転の速さの減衰係数</param>
 	void SetBodyDamping(BodyHandle handle, float linearDamping, float angularDamping);
 	/// <summary>
 	/// 物体の位置と向きを直接動かす。
 	/// </summary>
 	/// <param name="handle">操作対象ResourceのHandle</param>
-	/// <param name="transform">対象Objectへ適用するTransform</param>
+	/// <param name="transform">新しい位置と向き</param>
 	void SetBodyTransform(BodyHandle handle, const Transform &transform);
 	/// <summary>
 	/// 親Root座標系の変化をBodyへ剛体変換として適用し、相対PoseとVelocityを維持する。
@@ -171,7 +171,7 @@ public:
 	/// Gameが動かす物体の、次の更新での目標の姿勢を設定する。
 	/// </summary>
 	/// <param name="handle">操作対象ResourceのHandle</param>
-	/// <param name="targetTransform">KinematicまたはSway Bodyへ適用する目標Transform</param>
+	/// <param name="targetTransform">次のStepで向かう位置と向き</param>
 	void SetKinematicTarget(BodyHandle handle, const Transform &targetTransform);
 	/// <summary>
 	/// Dynamic Bodyを初期状態へ戻す。
@@ -183,19 +183,19 @@ public:
 	/// 物体の速度を設定する。
 	/// </summary>
 	/// <param name="handle">操作対象ResourceのHandle</param>
-	/// <param name="velocity">PhysicsまたはAudioへ適用する速度</param>
+	/// <param name="velocity">設定する速度（m/秒）</param>
 	void SetLinearVelocity(BodyHandle handle, const DirectX::XMFLOAT3 &velocity);
 	/// <summary>
 	/// 物体の速度を返す。
 	/// </summary>
 	/// <param name="handle">操作対象ResourceのHandle</param>
-	/// <returns>現在状態から求めたベクトル値を返す。</returns>
+	/// <returns>今の速度（m/秒）</returns>
 	DirectX::XMFLOAT3 GetLinearVelocity(BodyHandle handle) const;
 	/// <summary>
 	/// 物体の回転の速さを設定する。
 	/// </summary>
 	/// <param name="handle">操作対象ResourceのHandle</param>
-	/// <param name="velocity">Dynamic Bodyへ適用する角速度</param>
+	/// <param name="velocity">設定する角速度（ラジアン/秒）</param>
 	void SetAngularVelocity(BodyHandle handle, const DirectX::XMFLOAT3 &velocity);
 	/// <summary>
 	/// 物体の回転の速さを返す。
@@ -308,7 +308,7 @@ private:
 	/// <returns>検査可能ならtrue</returns>
 	bool CanQueryTrigger(BodyHandle triggerHandle, BodyHandle otherHandle) const;
 	/// <summary>
-	/// Bodyで受け渡すDataをまとめる構造体。
+	/// 物理世界の剛体1つ。PhysXのActorと、補間に使う前後の姿勢を持つ。
 	/// </summary>
 	struct Body {
 
@@ -335,30 +335,30 @@ private:
 	/// <summary>
 	/// 位置と回転を、PhysXの姿勢へ変換する。
 	/// </summary>
-	/// <param name="transform">対象Objectへ適用するTransform</param>
-	/// <returns>対象Resourceの現在Transformを返す。</returns>
+	/// <param name="transform">PhysXの姿勢へ変える位置と向き</param>
+	/// <returns>PhysXの姿勢</returns>
 	physx::PxTransform CreatePhysicsTransform(const Transform &transform) const;
 	/// <summary>
 	/// 形の大きさに物体の拡大率を掛けた大きさを返す。
 	/// </summary>
-	/// <param name="transform">対象Objectへ適用するTransform</param>
-	/// <param name="settings">CalculateScaledShapeSizeへ適用する設定Data</param>
-	/// <returns>対象Resourceの現在Transformを返す。</returns>
+	/// <param name="transform">大きさを掛けるTransform</param>
+	/// <param name="settings">形の種類と大きさを持つ物体の設定</param>
+	/// <returns>大きさを掛けた形の寸法</returns>
 	DirectX::XMFLOAT3 CalculateScaledShapeSize(const Transform &transform, const PhysicsSettings &settings) const;
 	/// <summary>
 	/// 設定に合う形（箱・球・Capsule・Mesh）を作る。
 	/// </summary>
-	/// <param name="transform">対象Objectへ適用するTransform</param>
-	/// <param name="settings">CreateShapeへ適用する設定Data</param>
+	/// <param name="transform">大きさを掛けるTransform</param>
+	/// <param name="settings">形の種類と大きさを持つ物体の設定</param>
 	/// <param name="actor">操作対象PhysX Actor</param>
-	/// <returns>対象Resourceの現在Transformを返す。</returns>
+	/// <returns>作ったPhysXの形</returns>
 	physx::PxShape *CreateShape(const Transform &transform, const PhysicsSettings &settings,
 	                            physx::PxRigidActor &actor);
 	/// <summary>
 	/// 形へ衝突の層・重なりだけの判定・先読みの衝突判定を設定する。
 	/// </summary>
 	/// <param name="actor">操作対象PhysX Actor</param>
-	/// <param name="settings">ApplyBodyCollisionSettingsへ適用する設定Data</param>
+	/// <param name="settings">衝突のレイヤー・摩擦などを持つ物体の設定</param>
 	void ApplyBodyCollisionSettings(physx::PxRigidActor &actor, const PhysicsSettings &settings);
 	/// <summary>
 	/// 重力の倍率が1でない物体へ、通常の重力との差だけ力を加える。

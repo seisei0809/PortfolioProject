@@ -101,11 +101,11 @@ HICON CreatePackedIcon(const std::string &logicalPath, int width, int height) {
 /// <summary>
 /// Windowを作る。最初の描画が済むまで表示しない。
 /// </summary>
-/// <param name="settings">CreateMainWindowへ適用する設定Data</param>
+/// <param name="settings">Windowの題名・大きさ・表示方法</param>
 /// <param name="className">このWindowSystemが所有するClass名</param>
 /// <param name="largeIcon">Window ClassとWindowが参照する大きいIcon</param>
 /// <param name="smallIcon">Window ClassとWindowが参照する小さいIcon</param>
-/// <returns>生成したMain Windowを返す。</returns>
+/// <returns>作ったWindowのHandle</returns>
 HWND CreateMainWindow(const CoreBuildSettings &settings, const std::wstring &className, HICON largeIcon,
                       HICON smallIcon) {
 
@@ -153,7 +153,7 @@ WindowSystem::~WindowSystem() {
 /// <summary>
 /// 使用するResourceと初期状態を構築する。
 /// </summary>
-/// <param name="settings">Initializeへ適用する設定Data</param>
+/// <param name="settings">Windowの題名・大きさ・表示方法</param>
 void WindowSystem::Initialize(const CoreBuildSettings &settings) {
 
 	if (m_window != nullptr) {

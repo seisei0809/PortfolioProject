@@ -25,7 +25,7 @@ public:
 
 	}
 	/// <summary>
-	/// Scoped Com Initializationを破棄する。
+	/// このThreadで初期化したCOMを終了する。
 	/// </summary>
 	~ScopedComInitialization() {
 
@@ -51,7 +51,7 @@ public:
 	/// <summary>
 	/// 画像のバイト列からWICの読み込み元を作る。
 	/// </summary>
-	/// <param name="path">対象ResourceのPath</param>
+	/// <param name="path">画像のPath</param>
 	WicImageSource(const std::filesystem::path &path) {
 
 		CoreUtilities::CheckHResult(
@@ -111,8 +111,8 @@ private:
 /// <summary>
 /// 画像を復号し、RGBA 8bitの画素へ変換して返す。
 /// </summary>
-/// <param name="path">対象ResourceのPath</param>
-/// <returns>読み込んだImageを返す。</returns>
+/// <param name="path">画像のPath</param>
+/// <returns>読み込んだ画素と大きさ</returns>
 ImageData ImageLoader::LoadImage(const std::filesystem::path &path) {
 
 	const ImageFileInfo imageInfo = ReadImageFileInfo(path);
@@ -135,9 +135,9 @@ ImageData ImageLoader::LoadImage(const std::filesystem::path &path) {
 }
 
 /// <summary>
-/// Image File Infoを読み取る。
+/// 画像を復号せずに、ヘッダーから幅と高さを読む。
 /// </summary>
-/// <param name="path">対象ResourceのPath</param>
+/// <param name="path">画像のPath</param>
 /// <returns>読み取ったImage File Infoを返す。</returns>
 ImageFileInfo ImageLoader::ReadImageFileInfo(const std::filesystem::path &path) {
 
@@ -158,7 +158,7 @@ ImageFileInfo ImageLoader::ReadImageFileInfo(const std::filesystem::path &path) 
 /// <summary>
 /// WICで画像をDecodeし、RGBA8のCPU Pixel Dataへ変換する。
 /// </summary>
-/// <param name="path">対象ResourceのPath</param>
+/// <param name="path">画像のPath</param>
 /// <param name="imageInfo">Decode済みImageの幅・高さ・Pixel Format情報</param>
 /// <param name="destinationRowPitch">出力先Textureの1行あたりByte数</param>
 /// <param name="destinationSize">書込先領域のByte Size</param>

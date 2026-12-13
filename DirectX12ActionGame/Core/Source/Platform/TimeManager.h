@@ -1,7 +1,7 @@
 ﻿#pragma once
 
 /// <summary>
-/// TimeManagerが担当するResource一覧とLifecycleを一元管理する。
+/// 前のFrameからの経過時間を測る。
 /// </summary>
 class TimeManager {
 public:

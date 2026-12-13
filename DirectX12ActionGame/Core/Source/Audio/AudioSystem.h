@@ -31,7 +31,7 @@ enum class AudioPlaybackState {
 };
 
 /// <summary>
-/// AudioSourceSettingsで受け渡すDataをまとめる構造体。
+/// 音源を作る時の位置・速度・音量・高さ・距離の減衰・繰り返し。
 /// </summary>
 struct AudioSourceSettings {
 
@@ -81,7 +81,8 @@ public:
 	/// <summary>
 	/// 使用するResourceと初期状態を構築する。
 	/// </summary>
-	void Initialize();
+	/// <param name="dopplerFactor">音源・聞く位置の速さで音の高さを変える強さ。0で無効</param>
+	void Initialize(float dopplerFactor);
 	/// <summary>
 	/// 所有するResourceを終了処理して解放する。
 	/// </summary>
@@ -123,10 +124,8 @@ public:
 	/// <returns>選択中の指定名</returns>
 	std::string GetRequestedOutputDeviceName() const;
 
-	// 音声ファイルをPCMへデコードしてCPU Cacheへ保持する。
-	// OpenAL Bufferは作らないため、AssetManagerのWorker Threadから呼べる。
 	/// <summary>
-	/// Bufferを事前準備する。
+	/// 音声ファイルをPCMへ復号して保持する。OpenALのBufferは作らないのでWorker Threadから呼べる。
 	/// </summary>
 	/// <param name="filePath">対象FileのPath</param>
 	/// <param name="channelMode">Audio Channelの変換方法</param>
@@ -137,7 +136,7 @@ public:
 	/// </summary>
 	/// <param name="filePath">対象FileのPath</param>
 	/// <param name="channelMode">Audio Channelの変換方法</param>
-	/// <returns>読み込んだBufferを返す。</returns>
+	/// <returns>作った音のBufferのHandle</returns>
 	AudioBufferHandle LoadBuffer(const std::filesystem::path &filePath,
 	                             AudioChannelMode channelMode = AudioChannelMode::Preserve);
 	/// <summary>
@@ -149,8 +148,8 @@ public:
 	/// Bufferを鳴らす音源を作る。
 	/// </summary>
 	/// <param name="bufferHandle">対象Audio BufferのHandle</param>
-	/// <param name="settings">CreateSourceへ適用する設定Data</param>
-	/// <returns>生成したSourceを返す。</returns>
+	/// <param name="settings">音量・ループなどの再生設定</param>
+	/// <returns>作った音源のHandle</returns>
 	AudioSourceHandle CreateSource(AudioBufferHandle bufferHandle, const AudioSourceSettings &settings = {});
 	/// <summary>
 	/// Sourceを破棄する。
@@ -185,6 +184,12 @@ public:
 	/// <returns>取得したPlaybackStateを返す。</returns>
 	AudioPlaybackState GetPlaybackState(AudioSourceHandle sourceHandle) const;
 	/// <summary>
+	/// 再生中の素材の先頭からの秒数を取得する。
+	/// </summary>
+	/// <param name="sourceHandle">対象の音源</param>
+	/// <returns>素材内の秒数</returns>
+	float GetPlaybackSeconds(AudioSourceHandle sourceHandle) const;
+	/// <summary>
 	/// 終わったら最初から繰り返すかを設定する。
 	/// </summary>
 	/// <param name="sourceHandle">対象Audio SourceのHandle</param>
@@ -212,15 +217,15 @@ public:
 	/// 3Dの音の移動速度を設定する。
 	/// </summary>
 	/// <param name="sourceHandle">対象Audio SourceのHandle</param>
-	/// <param name="velocity">PhysicsまたはAudioへ適用する速度</param>
+	/// <param name="velocity">音源の速度（m/秒）</param>
 	void SetSourceVelocity(AudioSourceHandle sourceHandle, const DirectX::XMFLOAT3 &velocity);
 	/// <summary>
 	/// 聞く位置・向き・速度を設定する。
 	/// </summary>
 	/// <param name="position">対象のPosition</param>
-	/// <param name="forward">CameraまたはListenerの前方向Vector</param>
-	/// <param name="up">CameraまたはListenerの上方向Vector</param>
-	/// <param name="velocity">PhysicsまたはAudioへ適用する速度</param>
+	/// <param name="forward">聞く向き（前方向）</param>
+	/// <param name="up">聞く向きの上方向</param>
+	/// <param name="velocity">聞く位置の速度（m/秒）</param>
 	void SetListener(const DirectX::XMFLOAT3 &position, const DirectX::XMFLOAT3 &forward, const DirectX::XMFLOAT3 &up,
 	                 const DirectX::XMFLOAT3 &velocity);
 

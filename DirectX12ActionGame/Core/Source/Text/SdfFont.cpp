@@ -18,7 +18,7 @@ constexpr UINT AtlasBorder = 1;
 /// </summary>
 /// <param name="leftCodePoint">Kerning Pair左側のUnicodeのコードポイント</param>
 /// <param name="rightCodePoint">Kerning Pair右側のUnicodeのコードポイント</param>
-/// <returns>生成したKerning Keyを返す。</returns>
+/// <returns>2文字の組を表すキー</returns>
 std::uint64_t MakeKerningKey(std::uint32_t leftCodePoint, std::uint32_t rightCodePoint) {
 
 	return (static_cast<std::uint64_t>(leftCodePoint) << 32) | static_cast<std::uint64_t>(rightCodePoint);
@@ -255,7 +255,7 @@ float SdfFont::GetKerning(std::uint32_t leftCodePoint, std::uint32_t rightCodePo
 /// <summary>
 /// Byte列からUTF-8文字列を読み取り、読取Cursorを次の位置へ進める。
 /// </summary>
-/// <param name="text">設定または変換する文字列</param>
+/// <param name="text">変換するUTF-8の文字列</param>
 /// <returns>DecodeしたUtf8 Stringを返す。</returns>
 std::u32string DecodeUtf8String(const std::string &text) {
 
@@ -272,7 +272,7 @@ std::u32string DecodeUtf8String(const std::string &text) {
 /// <param name="atlasWidth">SDF Font Atlasの幅（pixel）</param>
 /// <param name="atlasHeight">SDF Font Atlasの高さ（pixel）</param>
 /// <param name="glyphPadding">SDF Glyph間のPadding（pixel）</param>
-/// <returns>生成したSdf Fontを返す。</returns>
+/// <returns>読み込んだFont</returns>
 SdfFont CreateSdfFont(const std::filesystem::path &fontPath, float sourcePixelHeight,
                       const std::string &registeredCharacters, UINT atlasWidth, UINT atlasHeight, UINT glyphPadding) {
 

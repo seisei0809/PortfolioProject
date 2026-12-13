@@ -5,10 +5,8 @@
 #include "ModelTypes.h"
 #include "SdfFont.h"
 
-// Worker Threadで先行できるCPU Assetだけを保持する。
-// D3D12/OpenAL/PhysX ResourceはこのCacheへ持ち込まない。
 /// <summary>
-/// PreparedAssetCacheとして再利用可能な準備済みResourceを保持する。
+/// Worker Threadで先に復号したModel・画像・音・Fontを保持する。GPU・OpenAL・PhysXのResourceは持たない。
 /// </summary>
 class PreparedAssetCache final {
 public:
@@ -42,6 +40,11 @@ public:
 	/// <returns>検索したImageを返す。</returns>
 	std::shared_ptr<const ImageData> FindImage(const std::filesystem::path &texturePath) const;
 	/// <summary>
+	/// GPUへ送り終えたImageのCPU側の画素を捨て、以後の準備依頼でも作り直さない。
+	/// </summary>
+	/// <param name="texturePath">Texture AssetのPath</param>
+	void ReleaseImage(const std::filesystem::path &texturePath);
+	/// <summary>
 	/// 準備済みのFontを返す。無ければnullptr。
 	/// </summary>
 	/// <param name="fontData">Font生成に使用する設定Data</param>
@@ -67,6 +70,8 @@ private:
 	std::unordered_map<std::string, std::shared_ptr<const MeshData>> m_models;
 	// TextureのPathごとの、復号済みの画像。
 	std::unordered_map<std::wstring, std::shared_ptr<const ImageData>> m_images;
+	// GPUへ送り終えて画素を捨てたImageのPathを保持する。同じ画像を準備し直してメモリへ残さないため。
+	std::unordered_set<std::wstring> m_releasedImages;
 	// Fontの識別名ごとの、作成済みのSDFのFont。
 	std::unordered_map<std::string, std::shared_ptr<const SdfFont>> m_fonts;
 

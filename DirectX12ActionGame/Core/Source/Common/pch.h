@@ -33,6 +33,8 @@
 #include <geometry/PxConvexCoreGeometry.h>
 #include <Stb/stb_truetype.h>
 #include <wincodec.h>
+#include <DbgHelp.h>
+#include <Psapi.h>
 #include <wrl/client.h>
 #include <SDL3/SDL_gamepad.h>
 #include <SDL3/SDL_hints.h>
@@ -52,6 +54,8 @@
 #include <chrono>
 #include <cctype>
 #include <cmath>
+#include <csignal>
+#include <cstdarg>
 #include <cstddef>
 #include <cstdint>
 #include <cstring>

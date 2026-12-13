@@ -59,7 +59,7 @@ void PreparedAssetCache::PrepareTexture(const std::filesystem::path &texturePath
 	{
 
 		std::scoped_lock lock(m_mutex);
-		if (m_images.contains(cacheKey)) {
+		if (m_images.contains(cacheKey) || m_releasedImages.contains(cacheKey)) {
 
 			return;
 
@@ -129,6 +129,18 @@ std::shared_ptr<const ImageData> PreparedAssetCache::FindImage(const std::filesy
 
 }
 
+/// <summary>
+/// GPUへ送り終えたImageのCPU側の画素を捨てる。TextureはPathごとにRendererが保持するので、以後は使わない。
+/// </summary>
+/// <param name="texturePath">Texture AssetのPath</param>
+void PreparedAssetCache::ReleaseImage(const std::filesystem::path &texturePath) {
+
+	const std::wstring cacheKey = texturePath.lexically_normal().wstring();
+	std::scoped_lock lock(m_mutex);
+	m_images.erase(cacheKey);
+	m_releasedImages.insert(cacheKey);
+
+}
 /// <summary>
 /// 準備済みのFontを返す。無ければnullptr。
 /// </summary>

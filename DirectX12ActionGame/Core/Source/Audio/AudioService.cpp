@@ -17,7 +17,8 @@ AudioService::~AudioService() {
 /// 音声機器を開き、出力先の一覧と最初のListenerを設定する。
 /// </summary>
 /// <param name="initialCamera">最初のAudio Listenerに使うCamera Data</param>
-void AudioService::Initialize(const CoreCameraData &initialCamera) {
+/// <param name="dopplerFactor">音源・聞く位置の速さで音の高さを変える強さ</param>
+void AudioService::Initialize(const CoreCameraData &initialCamera, float dopplerFactor) {
 
 	if (m_initialized) {
 
@@ -30,7 +31,7 @@ void AudioService::Initialize(const CoreCameraData &initialCamera) {
 
 		const auto audioStartTime = std::chrono::steady_clock::now();
 		m_audioThreadId = GetCurrentThreadId();
-		m_audioSystem.Initialize();
+		m_audioSystem.Initialize(dopplerFactor);
 		RefreshAudioOutputDevices();
 		m_audioDeviceInitializationTimeMilliseconds =
 		    std::chrono::duration<float, std::milli>(std::chrono::steady_clock::now() - audioStartTime).count();
@@ -192,7 +193,7 @@ void AudioService::PrepareAudioAsset(const std::filesystem::path &audioPath, boo
 /// </summary>
 /// <param name="audioPath">Audio AssetのPath</param>
 /// <param name="sourceData">Audio Sourceへ適用する再生Data</param>
-/// <returns>生成したAudio Sourceを返す。</returns>
+/// <returns>作った音源のID</returns>
 std::uint64_t AudioService::CreateAudioSource(const std::filesystem::path &audioPath,
                                                   const CoreAudioSourceData &sourceData) {
 
@@ -259,6 +260,17 @@ void AudioService::StopAudioSource(std::uint64_t audioSourceId) {
 }
 
 /// <summary>
+/// 音源の素材内の再生位置を取得する。
+/// </summary>
+/// <param name="audioSourceId">音源の実行時ID</param>
+/// <returns>素材内の秒数</returns>
+float AudioService::GetAudioSourcePlaybackSeconds(std::uint64_t audioSourceId) {
+
+	return m_audioSystem.GetPlaybackSeconds(FindAudioSource(audioSourceId).sourceHandle);
+
+}
+
+/// <summary>
 /// Audio Sourceを破棄する。
 /// </summary>
 /// <param name="audioSourceId">音源の実行時ID</param>
@@ -287,7 +299,7 @@ AudioService::RuntimeAudioSource &AudioService::FindAudioSource(std::uint64_t au
 /// C APIの音源の指定を、内部の設定へ変換する。
 /// </summary>
 /// <param name="sourceData">Audio Sourceへ適用する再生Data</param>
-/// <returns>生成したAudio Source Settingsを返す。</returns>
+/// <returns>Coreの再生設定</returns>
 AudioSourceSettings AudioService::CreateAudioSourceSettings(const CoreAudioSourceData &sourceData) const {
 
 	AudioSourceSettings settings;
@@ -304,7 +316,7 @@ AudioSourceSettings AudioService::CreateAudioSourceSettings(const CoreAudioSourc
 }
 
 /// <summary>
-/// Audio Output Devicesを現在状態から再計算して同期する。
+/// 音声出力先の一覧と、既定・今の出力先を読み直す。選んでいる出力先が一覧に無ければ番号を0（既定）にする。
 /// </summary>
 void AudioService::RefreshAudioOutputDevices() {
 

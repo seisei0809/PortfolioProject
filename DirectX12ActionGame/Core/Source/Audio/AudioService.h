@@ -5,7 +5,7 @@
 #include "AudioSystem.h"
 
 /// <summary>
-/// AudioDebugStateで受け渡すDataをまとめる構造体。
+/// Debug表示へ渡す音声出力の一覧と、選んでいる出力先。
 /// </summary>
 struct AudioDebugState {
 
@@ -48,7 +48,8 @@ public:
 	/// 音声機器を開き、出力先の一覧と最初のListenerを設定する。
 	/// </summary>
 	/// <param name="initialCamera">最初のAudio Listenerに使うCamera Data</param>
-	void Initialize(const CoreCameraData &initialCamera);
+	/// <param name="dopplerFactor">音源・聞く位置の速さで音の高さを変える強さ</param>
+	void Initialize(const CoreCameraData &initialCamera, float dopplerFactor);
 	/// <summary>
 	/// 音源を破棄して音声機器を閉じる。
 	/// </summary>
@@ -100,7 +101,7 @@ public:
 	/// </summary>
 	/// <param name="audioPath">Audio AssetのPath</param>
 	/// <param name="sourceData">Audio Sourceへ適用する再生Data</param>
-	/// <returns>生成したAudio Sourceを返す。</returns>
+	/// <returns>作った音源のID</returns>
 	std::uint64_t CreateAudioSource(const std::filesystem::path &audioPath, const CoreAudioSourceData &sourceData);
 	/// <summary>
 	/// 音源の音量・高さ・位置・繰り返しを変える。
@@ -124,6 +125,12 @@ public:
 	/// <param name="audioSourceId">音源の実行時ID</param>
 	void StopAudioSource(std::uint64_t audioSourceId);
 	/// <summary>
+	/// 音源の素材内の再生位置を取得する。
+	/// </summary>
+	/// <param name="audioSourceId">音源の実行時ID</param>
+	/// <returns>素材内の秒数</returns>
+	float GetAudioSourcePlaybackSeconds(std::uint64_t audioSourceId);
+	/// <summary>
 	/// Audio Sourceを破棄する。
 	/// </summary>
 	/// <param name="audioSourceId">音源の実行時ID</param>
@@ -131,7 +138,7 @@ public:
 
 private:
 	/// <summary>
-	/// RuntimeAudioSourceで受け渡すDataをまとめる構造体。
+	/// C APIへ渡した音源1つ。音のBufferと再生する音源のHandleを持つ。
 	/// </summary>
 	struct RuntimeAudioSource {
 
@@ -157,10 +164,10 @@ private:
 	/// C APIの音源の指定を、内部の設定へ変換する。
 	/// </summary>
 	/// <param name="sourceData">Audio Sourceへ適用する再生Data</param>
-	/// <returns>生成したAudio Source Settingsを返す。</returns>
+	/// <returns>Coreの再生設定</returns>
 	AudioSourceSettings CreateAudioSourceSettings(const CoreAudioSourceData &sourceData) const;
 	/// <summary>
-	/// Audio Output Devicesを現在状態から再計算して同期する。
+	/// 音声出力先の一覧と、既定・今の出力先を読み直す。選んでいる出力先が一覧に無ければ番号を0（既定）にする。
 	/// </summary>
 	void RefreshAudioOutputDevices();
 	/// <summary>

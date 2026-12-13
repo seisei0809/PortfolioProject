@@ -2,7 +2,7 @@
 #define DECAL_PROJECTION_HLSLI
 
 Texture2D<float> depthTexture : register(t1);
-Texture2D<float> receiverDepthTexture : register(t2);
+Texture2D<float> layerDepthTexture : register(t2);
 
 cbuffer DecalConstants : register(b4) {
 
@@ -13,7 +13,7 @@ cbuffer DecalConstants : register(b4) {
     float4 decalColor;
     float normalThreshold;
     uint shape;
-    uint useReceiverDepth;
+    uint useLayerDepth;
     float decalOpacity;
     float4 sector;
 
@@ -41,10 +41,10 @@ DecalSurface ProjectDecal(float4 position, float2 texcoord) {
     clip(0.5 - abs(surface.local));
     clip(0.999999 - depth);
     clip(dot(surface.normal, normalize(projectorY.xyz)) - normalThreshold);
-    if (useReceiverDepth != 0) {
+    if (useLayerDepth != 0) {
 
-        // 受信面の後に描かれた対象外の不透明面は、保存した深度より手前になる。
-        clip(depth - receiverDepthTexture.Load(pixel));
+        // レイヤーの深度を写した後に描かれたレイヤーの外の不透明面は、写した深度より手前になる。
+        clip(depth - layerDepthTexture.Load(pixel));
 
     }
     return surface;

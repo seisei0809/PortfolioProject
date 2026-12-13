@@ -8,7 +8,7 @@ namespace JsonHelpers {
 /// <summary>
 /// Lower String形式へ値を変換する。
 /// </summary>
-/// <param name="text">設定または変換する文字列</param>
+/// <param name="text">小文字にする文字列</param>
 /// <returns>ASCII英字を小文字化した文字列を返す。</returns>
 std::string ToLowerString(std::string text) {
 

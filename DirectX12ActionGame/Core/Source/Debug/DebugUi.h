@@ -1,7 +1,8 @@
 ﻿#pragma once
+#include <Core/CoreAPI.h>
 
 /// <summary>
-/// StartupTimingで受け渡すDataをまとめる構造体。
+/// 起動の1段階にかかった時間。
 /// </summary>
 struct StartupTiming {
 
@@ -13,7 +14,7 @@ struct StartupTiming {
 };
 
 /// <summary>
-/// DebugUiFrameDataで受け渡すDataをまとめる構造体。
+/// Debug表示へ渡す、このFrameのFPS・Frame時間・起動時間。
 /// </summary>
 struct DebugUiFrameData {
 
@@ -35,7 +36,7 @@ struct DebugUiFrameData {
 };
 
 /// <summary>
-/// DebugUiControlsで受け渡すDataをまとめる構造体。
+/// Debug表示で切り替える描画の設定（垂直同期・Instancing・Bloomなど）。
 /// </summary>
 struct DebugUiControls {
 
@@ -51,6 +52,8 @@ struct DebugUiControls {
 	bool particleTrailEnabled = true;
 	// 物理の形とRaycastを線で描くか。
 	bool physicsDebugDrawEnabled = true;
+	// 場面の表示を保持する。
+	CoreSceneView sceneView = CoreSceneView_Lit;
 	// 髪などの揺れ物を動かすか。
 	bool swayEnabled = true;
 
@@ -65,7 +68,7 @@ public:
 	/// 使用するResourceと初期状態を構築する。
 	/// </summary>
 	/// <param name="hwnd">描画対象Win32 WindowのHWND</param>
-	/// <param name="device">Resource生成または出力に使用するDevice</param>
+	/// <param name="device">Resourceを作るDevice</param>
 	/// <param name="commandQueue">GPU CommandをSubmitするDirect Command Queue</param>
 	/// <param name="frameBufferCount">frameBufferの要素数</param>
 	/// <param name="renderTargetFormat">Render TargetのDXGI_FORMAT</param>
@@ -78,7 +81,7 @@ public:
 	/// <summary>
 	/// Performance Debug UIの表示内容を構築する。
 	/// </summary>
-	/// <param name="frameData">frameへ適用するData</param>
+	/// <param name="frameData">パネルへ表示するこのFrameの計測値</param>
 	/// <param name="controls">Dear ImGuiへ表示・更新するDebug Control集合</param>
 	void Build(const DebugUiFrameData &frameData, DebugUiControls &controls);
 	/// <summary>
@@ -86,6 +89,10 @@ public:
 	/// </summary>
 	/// <param name="commandList">Commandを記録するID3D12GraphicsCommandList</param>
 	void Render(ID3D12GraphicsCommandList *commandList);
+	/// <summary>
+	/// 組み立てたまま描かなかったFrameを、描かずに閉じる。Frameが開いていなければ何もしない。
+	/// </summary>
+	void CloseFrame();
 	/// <summary>
 	/// 所有するResourceを終了処理して解放する。
 	/// </summary>
@@ -172,6 +179,8 @@ private:
 	float m_refreshElapsedSeconds = 0.5f;
 	// 初期化が済んでいるか。
 	bool m_initialized = false;
+	// 組み立てを始めて、まだ描いていないFrameがあるか。
+	bool m_frameOpen = false;
 	// 表示しているか。
 	bool m_visible = false;
 	// 表示に使う1Frame分の値をすでに受け取ったか。

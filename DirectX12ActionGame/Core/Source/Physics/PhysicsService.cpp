@@ -17,7 +17,7 @@ PhysicsService::~PhysicsService() {
 /// <summary>
 /// 物理世界を作る。
 /// </summary>
-/// <param name="gravity">Worldへ適用するGravity Vector</param>
+/// <param name="gravity">重力加速度（m/秒²）</param>
 void PhysicsService::Initialize(const DirectX::XMFLOAT3 &gravity) {
 
 	if (m_initialized) {
@@ -75,9 +75,9 @@ const PhysicsSystem &PhysicsService::Physics() const {
 /// <summary>
 /// C APIの指定から物体を作り、実行時IDを返す。
 /// </summary>
-/// <param name="transform">対象Objectへ適用するTransform</param>
+/// <param name="transform">物体を置く位置・向き・大きさ</param>
 /// <param name="bodyData">Physics Bodyへ適用する設定Data</param>
-/// <returns>生成したPhysics Bodyを返す。</returns>
+/// <returns>作った物体のID</returns>
 std::uint64_t PhysicsService::CreatePhysicsBody(const Transform &transform, const CorePhysicsBodyData &bodyData) {
 
 	auto body = std::make_unique<RuntimePhysicsBody>();
@@ -97,7 +97,7 @@ std::uint64_t PhysicsService::CreatePhysicsBody(const Transform &transform, cons
 /// 物体の位置と向きを直接動かす。
 /// </summary>
 /// <param name="bodyId">対象Physics BodyのRuntime ID</param>
-/// <param name="transform">対象Objectへ適用するTransform</param>
+/// <param name="transform">新しい位置と向き</param>
 void PhysicsService::SetPhysicsBodyTransform(std::uint64_t bodyId, const Transform &transform) {
 
 	RuntimePhysicsBody &body = FindPhysicsBody(bodyId);
@@ -183,7 +183,7 @@ void PhysicsService::SetPhysicsBodyEnabled(std::uint64_t bodyId, bool enabled) {
 /// Gameが動かす物体の、次の更新での目標の姿勢を設定する。
 /// </summary>
 /// <param name="bodyId">対象Physics BodyのRuntime ID</param>
-/// <param name="transform">対象Objectへ適用するTransform</param>
+/// <param name="transform">次のStepで向かう位置と向き</param>
 void PhysicsService::SetPhysicsBodyKinematicTarget(std::uint64_t bodyId, const Transform &transform) {
 
 	RuntimePhysicsBody &body = FindPhysicsBody(bodyId);
@@ -196,7 +196,7 @@ void PhysicsService::SetPhysicsBodyKinematicTarget(std::uint64_t bodyId, const T
 /// Dynamic Physics Bodyを初期状態へ戻す。
 /// </summary>
 /// <param name="bodyId">対象Physics BodyのRuntime ID</param>
-/// <param name="transform">対象Objectへ適用するTransform</param>
+/// <param name="transform">戻す位置と向き</param>
 void PhysicsService::ResetDynamicPhysicsBody(std::uint64_t bodyId, const Transform &transform) {
 
 	RuntimePhysicsBody &body = FindPhysicsBody(bodyId);
@@ -209,7 +209,7 @@ void PhysicsService::ResetDynamicPhysicsBody(std::uint64_t bodyId, const Transfo
 /// 物体の速度を設定する。
 /// </summary>
 /// <param name="bodyId">対象Physics BodyのRuntime ID</param>
-/// <param name="velocity">PhysicsまたはAudioへ適用する速度</param>
+/// <param name="velocity">設定する速度（m/秒）</param>
 void PhysicsService::SetPhysicsBodyLinearVelocity(std::uint64_t bodyId, const DirectX::XMFLOAT3 &velocity) {
 
 	RuntimePhysicsBody &body = FindPhysicsBody(bodyId);
@@ -299,7 +299,7 @@ bool PhysicsService::SweepPhysicsBody(std::uint64_t triggerBodyId, std::uint64_t
 }
 
 /// <summary>
-/// Physics Body Trigger Overlappingかどうかを確認する。
+/// Triggerが相手の物体と重なっているかを調べる。
 /// </summary>
 /// <param name="triggerBodyId">重なりだけを調べる判定の物体の実行時ID</param>
 /// <param name="otherBodyId">重なりを調べる相手の物体の実行時ID</param>

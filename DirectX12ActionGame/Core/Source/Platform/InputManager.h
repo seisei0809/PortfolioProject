@@ -3,7 +3,7 @@
 #include <Core/CoreAPI.h>
 
 /// <summary>
-/// InputManagerが担当するResource一覧とLifecycleを一元管理する。
+/// Keyboard・Mouse・Gamepadの状態を毎Frame読み、前のFrameとの差で押した瞬間を判定する。
 /// </summary>
 class InputManager {
 public:
@@ -69,7 +69,7 @@ public:
 	/// <summary>
 	/// 前のFrameからのMouseの移動量を返す。
 	/// </summary>
-	/// <returns>現在状態から求めたベクトル値を返す。</returns>
+	/// <returns>前のFrameからのマウスの移動量</returns>
 	static DirectX::XMFLOAT2 GetMouseDelta();
 	/// <summary>
 	/// Client領域を基準にしたマウス位置を取得する。

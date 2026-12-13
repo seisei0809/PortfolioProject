@@ -30,7 +30,7 @@ public:
 	/// <summary>
 	/// 物理世界を作る。
 	/// </summary>
-	/// <param name="gravity">Worldへ適用するGravity Vector</param>
+	/// <param name="gravity">重力加速度（m/秒²）</param>
 	void Initialize(const DirectX::XMFLOAT3 &gravity);
 	/// <summary>
 	/// Physics Bodyの一覧を消し、物理世界を終了する。
@@ -55,15 +55,15 @@ public:
 	/// <summary>
 	/// C APIの指定から物体を作り、実行時IDを返す。
 	/// </summary>
-	/// <param name="transform">対象Objectへ適用するTransform</param>
+	/// <param name="transform">物体を置く位置・向き・大きさ</param>
 	/// <param name="bodyData">Physics Bodyへ適用する設定Data</param>
-	/// <returns>生成したPhysics Bodyを返す。</returns>
+	/// <returns>作った物体のID</returns>
 	std::uint64_t CreatePhysicsBody(const Transform &transform, const CorePhysicsBodyData &bodyData);
 	/// <summary>
 	/// 物体の位置と向きを直接動かす。
 	/// </summary>
 	/// <param name="bodyId">対象Physics BodyのRuntime ID</param>
-	/// <param name="transform">対象Objectへ適用するTransform</param>
+	/// <param name="transform">新しい位置と向き</param>
 	void SetPhysicsBodyTransform(std::uint64_t bodyId, const Transform &transform);
 	/// <summary>
 	/// 物体の形・大きさ・衝突の設定を変える。
@@ -81,19 +81,19 @@ public:
 	/// Gameが動かす物体の、次の更新での目標の姿勢を設定する。
 	/// </summary>
 	/// <param name="bodyId">対象Physics BodyのRuntime ID</param>
-	/// <param name="transform">対象Objectへ適用するTransform</param>
+	/// <param name="transform">次のStepで向かう位置と向き</param>
 	void SetPhysicsBodyKinematicTarget(std::uint64_t bodyId, const Transform &transform);
 	/// <summary>
 	/// Dynamic Physics Bodyを初期状態へ戻す。
 	/// </summary>
 	/// <param name="bodyId">対象Physics BodyのRuntime ID</param>
-	/// <param name="transform">対象Objectへ適用するTransform</param>
+	/// <param name="transform">戻す位置と向き</param>
 	void ResetDynamicPhysicsBody(std::uint64_t bodyId, const Transform &transform);
 	/// <summary>
 	/// 物体の速度を設定する。
 	/// </summary>
 	/// <param name="bodyId">対象Physics BodyのRuntime ID</param>
-	/// <param name="velocity">PhysicsまたはAudioへ適用する速度</param>
+	/// <param name="velocity">設定する速度（m/秒）</param>
 	void SetPhysicsBodyLinearVelocity(std::uint64_t bodyId, const DirectX::XMFLOAT3 &velocity);
 	/// <summary>
 	/// 物体の速度を返す。
@@ -130,7 +130,7 @@ public:
 	[[nodiscard]] bool SweepPhysicsBody(std::uint64_t triggerBodyId, std::uint64_t otherBodyId,
 	                      const DirectX::XMFLOAT3 &previousPosition, float &fraction) const;
 	/// <summary>
-	/// Physics Body Trigger Overlappingかどうかを確認する。
+	/// Triggerが相手の物体と重なっているかを調べる。
 	/// </summary>
 	/// <param name="triggerBodyId">重なりだけを調べる判定の物体の実行時ID</param>
 	/// <param name="otherBodyId">重なりを調べる相手の物体の実行時ID</param>
@@ -159,7 +159,7 @@ public:
 
 private:
 	/// <summary>
-	/// RuntimePhysicsBodyで受け渡すDataをまとめる構造体。
+	/// C APIへ渡した物理の物体1つ。設定と、物理世界の剛体のHandleを持つ。
 	/// </summary>
 	struct RuntimePhysicsBody {
 
@@ -197,7 +197,7 @@ private:
 	/// C APIの物体の指定を、内部の設定へ変換する。
 	/// </summary>
 	/// <param name="bodyData">Physics Bodyへ適用する設定Data</param>
-	/// <returns>生成したPhysics Settingsを返す。</returns>
+	/// <returns>Coreの物体の設定</returns>
 	PhysicsSettings CreatePhysicsSettings(const CorePhysicsBodyData &bodyData);
 	/// <summary>
 	/// MeshCollider用にModel設定JSONの三角形を読み込む。同じPathは一度だけ読み込む。

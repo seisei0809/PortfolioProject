@@ -2,11 +2,14 @@
 
 #include <Core/CoreAPI.h>
 
-// Effekseerの再生管理とDirectX12描画を担当する。
-// Effect FileとTextureは必ずAssetStore（GameAssets.pack）から読み、Raw Fileは開かない。
-// ParticleEffectManagerとは別系統で、Effekseer Handleをそのまま再生Instance IDとして公開する。
+struct ImageData;
+
+// 復号済みの画像からGPUのTextureを作る処理。Effekseerの画像をRendererの転送で作り、余分な複製を持たせない。
+using EffekseerTextureFactory = std::function<Microsoft::WRL::ComPtr<ID3D12Resource>(const ImageData &)>;
+
 /// <summary>
-/// Effekseer ManagerとEffekseerRendererDX12を所有し、Effect Assetの読込・再生・描画を行う。
+/// Effekseer ManagerとEffekseerRendererDX12を所有し、Effect Assetの読込・再生・描画を行う。Effectと画像はGameAssets.packから読む。
+/// 自前のParticleとは別系統で、EffekseerのHandleをそのまま再生Instance IDとして返す。
 /// </summary>
 class EffekseerSystem final {
 public:
@@ -35,8 +38,11 @@ public:
 	/// <param name="frameBufferCount">同時に飛ぶFrame数（Swap Chainのバッファ数）</param>
 	/// <param name="colorFormat">描画先HDR Scene Colorの形式</param>
 	/// <param name="depthFormat">Depth Testに使うDepth Bufferの形式</param>
+	/// <param name="createTexture">Effectの画像からGPUのTextureを作る処理</param>
+	/// <param name="maximumInstanceCount">同時に再生できるInstance数</param>
 	void Initialize(ID3D12Device *device, ID3D12CommandQueue *commandQueue, std::uint32_t frameBufferCount,
-	                DXGI_FORMAT colorFormat, DXGI_FORMAT depthFormat);
+	                DXGI_FORMAT colorFormat, DXGI_FORMAT depthFormat, EffekseerTextureFactory createTexture,
+	                std::uint32_t maximumInstanceCount);
 	/// <summary>
 	/// 再生中のEffectとLoad済みAssetをすべて解放する。GPUが使い終わった後に呼ぶ。
 	/// </summary>

@@ -30,7 +30,7 @@ public:
 	/// <summary>
 	/// 使用するResourceと初期状態を構築する。
 	/// </summary>
-	/// <param name="settings">Initializeへ適用する設定Data</param>
+	/// <param name="settings">Windowの題名・大きさ・表示方法</param>
 	void Initialize(const CoreBuildSettings &settings);
 	/// <summary>
 	/// 所有するResourceを終了処理して解放する。

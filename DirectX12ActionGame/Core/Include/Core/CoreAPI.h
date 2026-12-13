@@ -66,6 +66,8 @@ typedef void* CoreParticleEffectHandle;
 typedef void* CoreEffekseerEffectHandle;
 // Effekseerで再生したInstanceの操作用HandleをC ABI越しに識別する型。
 typedef void* CoreEffekseerInstanceHandle;
+// ゲーム側が作る描画先（RenderTexture）のOpaque Handle。
+typedef void* CoreRenderTextureHandle;
 
 /// <summary>
 /// Nativeで評価中のClip内時刻と全長秒を返す。
@@ -81,11 +83,11 @@ typedef struct CoreAnimationClock {
 
 typedef struct CoreTransformData {
 
-	// Positionを保持する。
+	// World座標の位置（m）。
 	float position[3];
-	// Rotationを保持する。
+	// X・Y・Z軸の回転（ラジアン）。
 	float rotation[3];
-	// Scaleを保持する。
+	// 各軸の拡大率。
 	float scale[3];
 
 } CoreTransformData;
@@ -97,19 +99,228 @@ typedef enum CoreMaterialUsage {
 
 	CoreMaterialUsage_Model = 0,
 	CoreMaterialUsage_Fullscreen = 1,
-	CoreMaterialUsage_Decal = 2
+	CoreMaterialUsage_Decal = 2,
+	CoreMaterialUsage_ModelScreen = 3
 
 } CoreMaterialUsage;
 
 /// <summary>
-/// ModelとDecalを通常Sceneまたは画面効果後へ分類する。
+/// ゲーム側の描画先（RenderTexture）の色の形式。
 /// </summary>
-typedef enum CoreRenderLayer {
+typedef enum CoreRenderTextureFormat {
 
-	CoreRenderLayer_Scene = 0,
-	CoreRenderLayer_AfterPostProcess = 1
+	// 8bitの色（画面と同じ形式）
+	CoreRenderTextureFormat_RGBA8 = 0,
+	// 16bit浮動小数の色（場面と同じHDRの形式）
+	CoreRenderTextureFormat_RGBA16F = 1,
+	// 32bit浮動小数の色
+	CoreRenderTextureFormat_RGBA32F = 2,
+	// 16bit浮動小数の2成分
+	CoreRenderTextureFormat_RG16F = 3,
+	// 16bit浮動小数の1成分
+	CoreRenderTextureFormat_R16F = 4,
+	// 32bit浮動小数の1成分
+	CoreRenderTextureFormat_R32F = 5,
+	// 8bitの1成分
+	CoreRenderTextureFormat_R8 = 6
 
-} CoreRenderLayer;
+} CoreRenderTextureFormat;
+
+/// <summary>
+/// ゲーム側の描画先が持つ深度の形式。
+/// </summary>
+typedef enum CoreDepthFormat {
+
+	// 深度を持たない
+	CoreDepthFormat_None = 0,
+	// 32bit浮動小数の深度と8bitのステンシル（場面と同じ形式）
+	CoreDepthFormat_Depth32Stencil8 = 1
+
+} CoreDepthFormat;
+
+/// <summary>
+/// ゲーム側の描画先を作る設定。
+/// </summary>
+typedef struct CoreRenderTextureDesc {
+
+	// 横幅のPixel。0なら画面の横幅にscreenScaleを掛けた大きさにし、画面の大きさが変わると作り直す
+	uint32_t width;
+	// 縦幅のPixel。widthと一緒に0にする
+	uint32_t height;
+	// width・heightが0の時に画面の大きさへ掛ける倍率（0より大きく4以下）
+	float screenScale;
+	// 色の形式
+	CoreRenderTextureFormat colorFormat;
+	// 深度の形式
+	CoreDepthFormat depthFormat;
+
+} CoreRenderTextureDesc;
+
+/// <summary>
+/// ステンシルの比較の方法。
+/// </summary>
+typedef enum CoreCompareFunction {
+
+	CoreCompareFunction_Never = 1,
+	CoreCompareFunction_Less = 2,
+	CoreCompareFunction_Equal = 3,
+	CoreCompareFunction_LessEqual = 4,
+	CoreCompareFunction_Greater = 5,
+	CoreCompareFunction_NotEqual = 6,
+	CoreCompareFunction_GreaterEqual = 7,
+	CoreCompareFunction_Always = 8
+
+} CoreCompareFunction;
+
+/// <summary>
+/// ステンシルの値の書き換え方。
+/// </summary>
+typedef enum CoreStencilOperation {
+
+	CoreStencilOperation_Keep = 1,
+	CoreStencilOperation_Zero = 2,
+	CoreStencilOperation_Replace = 3,
+	CoreStencilOperation_IncrementClamp = 4,
+	CoreStencilOperation_DecrementClamp = 5,
+	CoreStencilOperation_Invert = 6,
+	CoreStencilOperation_IncrementWrap = 7,
+	CoreStencilOperation_DecrementWrap = 8
+
+} CoreStencilOperation;
+
+/// <summary>
+/// Materialのステンシルの設定。表裏で同じ設定を使う。
+/// </summary>
+typedef struct CoreStencilData {
+
+	// ステンシルを使うなら1
+	int32_t enabled;
+	// 比べる・書く値（0〜255）
+	uint32_t reference;
+	// 比べる時に掛けるビット（0〜255）
+	uint32_t readMask;
+	// 書く時に掛けるビット（0〜255）
+	uint32_t writeMask;
+	// 比較の方法
+	CoreCompareFunction compare;
+	// 比較と深度テストに通った時
+	CoreStencilOperation pass;
+	// 比較に落ちた時
+	CoreStencilOperation fail;
+	// 比較に通り、深度テストに落ちた時
+	CoreStencilOperation depthFail;
+
+} CoreStencilData;
+
+/// <summary>
+/// 頂点の種類。Materialの頂点シェーダーは種類ごとに指定する。
+/// </summary>
+typedef enum CoreVertexKind {
+
+	// 骨もInstancingも使わない
+	CoreVertexKind_Static = 0,
+	// 骨で変形する
+	CoreVertexKind_Skinned = 1,
+	// Instancingでまとめて描く
+	CoreVertexKind_Instanced = 2,
+	// 骨で変形し、Instancingでまとめて描く
+	CoreVertexKind_SkinnedInstanced = 3
+
+} CoreVertexKind;
+
+/// <summary>
+/// Modelを普通に描くか、照明の計算に使った値を色にして描くか。Debug / EditorのCoreだけで値が色になる。
+/// </summary>
+typedef enum CoreSceneView {
+
+	CoreSceneView_Lit = 0,
+	CoreSceneView_BaseColor = 1,
+	CoreSceneView_Normal = 2,
+	CoreSceneView_Depth = 3,
+	CoreSceneView_Shadow = 4,
+	CoreSceneView_ShadowCascade = 5
+
+} CoreSceneView;
+
+/// <summary>
+/// 描画パイプラインを組み立てるパスの種類。ゲーム側がこの部品を並べた順に、Coreが1Frameを描く。
+/// 場面のパスはBeginScene〜EndScene、画面のパスはBeginScreen〜EndScreenの間に置く。
+/// </summary>
+typedef enum CoreRenderPassType {
+
+	// 平行光の影（カスケード）を、argumentのレイヤー（ビットの組）の物で描く。BeginSceneより前に置く。
+	CoreRenderPass_Shadows = 0,
+	// HDRの場面の描画先と深度を消して描画先にする。
+	CoreRenderPass_BeginScene = 1,
+	// 空（Skybox）を描く。
+	CoreRenderPass_Sky = 2,
+	// argumentのレイヤーに属し、まだ描いていない不透明のModelを描く。レイヤーで分けたパスは深度を写す段になる。
+	// flagsのbit0が1なら段にせず、どの段にも入らない残りのうちargumentのレイヤーの物を描く。
+	CoreRenderPass_OpaqueModels = 3,
+	// ここまでの不透明面の深度を、argument番目のレイヤーの深度へ写す。MaterialはSlot0をt7、Slot1をt8で読む。
+	CoreRenderPass_CaptureLayerDepth = 4,
+	// argumentのレイヤーのデカールを、区間の既定の描画先（場面の色、画面ならBack Buffer）へ投影する。
+	CoreRenderPass_Decals = 5,
+	// 不透明面へ距離の霧を重ねる。
+	CoreRenderPass_Fog = 6,
+	// argumentのレイヤーの半透明・加算のModelを奥から順に描く。
+	CoreRenderPass_TransparentModels = 7,
+	// Effekseerのエフェクトを描く。
+	CoreRenderPass_Effekseer = 8,
+	// Coreの粒子を描く。
+	CoreRenderPass_Particles = 9,
+	// 場面の描画を終え、場面の色を読める状態にする。
+	CoreRenderPass_EndScene = 10,
+	// 場面の明るい所を抜き出してぼかす。合成はComposeSceneで行う。
+	CoreRenderPass_Bloom = 11,
+	// Back Bufferを消して描画先にする。
+	CoreRenderPass_BeginScreen = 12,
+	// 場面の色にBloomを重ねて、targets[0]（nullならBack Buffer）へ描く。
+	CoreRenderPass_ComposeScene = 13,
+	// 物理の当たり判定の線を描く。
+	CoreRenderPass_PhysicsDebug = 14,
+	// SpriteとTextを描く。
+	CoreRenderPass_Sprites = 15,
+	// Debug UI（ImGui）を描く。
+	CoreRenderPass_DebugUi = 16,
+	// 画面の描画を終え、表示できる状態にする。
+	CoreRenderPass_EndScreen = 17,
+	// 汎用の命令の描画先をtargets（最大4枚の色）とdepthTarget（nullならtargets[0]の深度）へ切り替える。
+	// targetsが全てnullなら区間の既定（場面の色と深度、画面ならBack Bufferと場面の深度）。
+	// flagsのbit0で色を、bit1で深度を、bit2でステンシルを消し、bit8〜15がステンシルを消す値。次に標準のパスが来ると既定へ戻る。
+	CoreRenderPass_SetRenderTarget = 18,
+	// materialの全画面Shaderを描画先へ掛ける。t0でsource（nullなら場面の色）、t1で場面の深度、space1で任意名のTextureを読める。
+	// targets[0]がnullなら今の描画先。場面の色へ掛ける時は、場面の色を読み替える形になる。
+	CoreRenderPass_Blit = 19,
+	// argumentのレイヤーのModelを今の描画先へ描く。flagsのbit0で不透明、bit1で半透明・加算、bit2でInstancingの配置も描く。
+	// cameraが0なら場面のCamera、1以上ならCore_SetRenderCamerasの番号のCamera。materialを渡すとそのShaderと値で描く（Textureは元のまま）。
+	CoreRenderPass_DrawRenderers = 20
+
+} CoreRenderPassType;
+
+/// <summary>
+/// 描画パイプラインの1つのパス。
+/// </summary>
+typedef struct CoreRenderPassData {
+
+	// パスの種類
+	CoreRenderPassType type;
+	// 種類ごとの引数（レイヤーのビット・深度のSlot）。使わない種類は0
+	uint32_t argument;
+	// 種類ごとの指定のビット。使わない種類は0
+	uint32_t flags;
+	// DrawRenderersで使うCameraの番号。0なら場面のCamera
+	uint32_t camera;
+	// BlitとDrawRenderersで使うMaterial。使わない種類はnull
+	MaterialHandle material;
+	// Blitが読む描画先。nullなら場面の色
+	CoreRenderTextureHandle source;
+	// SetRenderTarget・Blit・ComposeSceneの描画先。nullなら既定
+	CoreRenderTextureHandle targets[4];
+	// SetRenderTargetの深度の描画先。nullならtargets[0]の深度
+	CoreRenderTextureHandle depthTarget;
+
+} CoreRenderPassData;
 
 /// <summary>
 /// 投影画像全体または角度による切り出しを選ぶ種類を定義する。
@@ -140,18 +351,20 @@ typedef struct CoreDecalData {
 	float sectorAngleDegrees;
 	// ローカル+Zから時計回りの中心方向角を保持する。
 	float sectorDirectionDegrees;
-	// Sceneの投影または画面効果後の投影を保持する。
-	CoreRenderLayer renderLayer;
+	// 属するレイヤー（ビットの組）を保持する。Decalsのパスが、このレイヤーのデカールを投影する。
+	uint32_t layers;
+	// 最後の段のレイヤーの深度（人物などを除いた面）へ投影するなら1、場面の深度へ投影するなら0。
+	int32_t useLayerDepth;
 
 } CoreDecalData;
 
 typedef struct CoreCameraData {
 
-	// Positionを保持する。
+	// CameraのWorldの位置。
 	float position[3];
-	// Forwardを保持する。
+	// Cameraの前方向。
 	float forward[3];
-	// Upを保持する。
+	// Cameraの上方向。
 	float up[3];
 	// Fov YDegreesを保持する。
 	float fovYDegrees;
@@ -213,7 +426,7 @@ typedef struct CoreModelCreateData {
 	const char* configAssetPathUtf8;
 	// Instance Name Utf8を保持する。
 	const char* instanceNameUtf8;
-	// Transformを保持する。
+	// Modelを置く位置・向き・大きさ。
 	CoreTransformData transform;
 	// Initial Animation Utf8を保持する。
 	const char* initialAnimationUtf8;
@@ -256,15 +469,15 @@ typedef struct CoreGamepadInfo {
 
 typedef struct CoreSpriteData {
 
-	// Positionを保持する。
+	// 画面の左上を原点にした位置（pixel）。
 	float position[2];
-	// Sizeを保持する。
+	// 描く大きさ（pixel）。
 	float size[2];
-	// Colorを保持する。
+	// 画像に掛ける色（RGBA）。
 	float color[4];
-	// Layerを保持する。
+	// 描く順番。大きいほど手前に描く。
 	float layer;
-	// Visibleを保持する。
+	// 0以外なら描く。
 	int32_t visible;
 	// 扇形の切り取りを有効にするかを保持する。0なら全体を表示する。1のみ有効。
 	int32_t radialFillEnabled;
@@ -306,28 +519,28 @@ typedef struct CoreFontCreateData {
 
 typedef struct CoreTextData {
 
-	// Positionを保持する。
+	// 画面の左上を原点にした位置（pixel）。
 	float position[2];
-	// Colorを保持する。
+	// 文字の色（RGBA）。
 	float color[4];
 	// Font Sizeを保持する。
 	float fontSize;
-	// Layerを保持する。
+	// 描く順番。大きいほど手前に描く。
 	float layer;
-	// Alignmentを保持する。
+	// positionを文字列の左・中央・右のどこに合わせるか。
 	CoreTextHorizontalAlignment alignment;
-	// Visibleを保持する。
+	// 0以外なら描く。
 	int32_t visible;
 
 } CoreTextData;
 
 typedef struct CoreAudioSourceData {
 
-	// Positionを保持する。
+	// 音源のWorldの位置（m）。
 	float position[3];
-	// Gainを保持する。
+	// 音量の倍率。
 	float gain;
-	// Pitchを保持する。
+	// 再生の速さと音の高さの倍率。
 	float pitch;
 	// Reference Distanceを保持する。
 	float referenceDistance;
@@ -335,9 +548,9 @@ typedef struct CoreAudioSourceData {
 	float maximumDistance;
 	// Rolloff Factorを保持する。
 	float rolloffFactor;
-	// Spatialを保持する。
+	// 0以外なら位置から聞こえ方を変える3Dの音にする。
 	int32_t spatial;
-	// Loopを保持する。
+	// 0以外なら終わったら最初から繰り返す。
 	int32_t loop;
 	// Play On Startを保持する。
 	int32_t playOnStart;
@@ -354,17 +567,17 @@ typedef enum CoreLightType {
 
 typedef struct CoreLightData {
 
-	// Typeを保持する。
+	// 光源の種類。
 	CoreLightType type;
-	// Positionを保持する。
+	// Point LightとSpot LightのWorldの位置（m）。
 	float position[3];
-	// Directionを保持する。
+	// 平行光とSpot Lightが照らす向き。
 	float direction[3];
-	// Colorを保持する。
+	// 光の色（RGBA）。
 	float color[4];
 	// Ambient Colorを保持する。
 	float ambientColor[4];
-	// Rangeを保持する。
+	// Point LightとSpot Lightの光が届く距離（m）。
 	float range;
 	// Inner Cone Angle Degreesを保持する。
 	float innerConeAngleDegrees;
@@ -408,7 +621,7 @@ typedef struct CorePhysicsBodyData {
 	CorePhysicsShapeType shapeType;
 	// Boxは全寸法、Capsule / CylinderはXZ直径とY円柱高、Sphereは最小成分を直径、TriangleMeshは各軸の倍率として保持する。
 	float size[3];
-	// Densityを保持する。
+	// 質量の計算に使う密度。Dynamicの時だけ使う。
 	float density;
 	// Gravity Scaleを保持する。
 	float gravityScale;
@@ -420,7 +633,7 @@ typedef struct CorePhysicsBodyData {
 	float staticFriction;
 	// Dynamic Frictionを保持する。
 	float dynamicFriction;
-	// Restitutionを保持する。
+	// 跳ね返りの強さ（0〜1）。
 	float restitution;
 	// Is Triggerかどうかを保持する。
 	int32_t isTrigger;
@@ -542,7 +755,7 @@ typedef struct CorePhysicsPenetration {
 
 typedef struct CoreParticleEffectData {
 
-	// Positionを保持する。
+	// 再生するWorldの位置。
 	float position[3];
 
 } CoreParticleEffectData;
@@ -588,6 +801,38 @@ typedef enum CoreBlendMode {
 	CoreBlendMode_Additive = 2
 
 } CoreBlendMode;
+
+/// <summary>
+/// Modelのパス（番号0が本体、1以降は同じ姿勢のまま重ねて描くパス）の設定。
+/// </summary>
+typedef struct CoreModelPassData {
+
+	// 描くなら1。番号0（本体）はModelの有効・無効に従い、この値は使わない。
+	int32_t enabled;
+	// このパスが属するレイヤー（ビットの組）。0ならModelのレイヤー。
+	uint32_t layers;
+	// 深度を書くなら1。0なら不透明のMaterialでも半透明の経路（深度を書かず奥から順）で描く。
+	int32_t writesDepth;
+	// 不透明の段の後に描く順番。0が通常。0以外は全ての不透明面の後に小さい順に描き、半透明でも霧より前に描く。
+	int32_t drawOrder;
+	// 全Slotへ使うMaterial。nullならSlotごとの既定のMaterial。
+	MaterialHandle material;
+	// 色とAlphaを上書きするなら1。
+	int32_t tintEnabled;
+	// RGB倍率とAlpha倍率。
+	float tint[4];
+	// 色を上書きする時の合成方法。
+	CoreBlendMode tintBlendMode;
+	// World位置のずれ。
+	float offset[3];
+	// 基準点を中心にした拡大率。
+	float scale;
+	// 拡大の基準点（World位置）。
+	float anchor[3];
+	// 画面処理で体の周りに広げる幅（画面のPixel、0〜8）。0なら通常の描画、0より大きければ体だけの深度（t1）を作り、その周りの画面へMaterialのShaderを掛ける。
+	float screenMarginPixels;
+
+} CoreModelPassData;
 
 /// <summary>
 /// 演出Materialが元Slotの質感をどこまで引き継ぐかを表す。
@@ -676,36 +921,59 @@ CORE_API uint32_t CORE_CALL Core_GetApiVersion(void);
 /// <param name="coreHandle">操作対象Core</param>
 /// <param name="gamepadIndex">0から3の物理Slot</param>
 /// <param name="outInfo">未接続時も初期化して返す機器情報</param>
-/// <returns>処理結果</returns>
+/// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
 CORE_API CoreResult CORE_CALL Core_InputGetGamepadInfo(CoreHandle coreHandle, int32_t gamepadIndex, CoreGamepadInfo* outInfo);
 /// <summary>
 /// 使用する機器を識別子で指定し、未接続の間も選択を保持する。
 /// </summary>
 /// <param name="coreHandle">操作対象Core</param>
 /// <param name="identityUtf8">UTF-8識別子。空文字ならKeyboard/Mouse</param>
-/// <returns>処理結果</returns>
+/// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
 CORE_API CoreResult CORE_CALL Core_InputSelectGamepad(CoreHandle coreHandle, const char* identityUtf8);
 /// <summary>
 /// 選択中の同一機器が接続されているSlotを取得する。
 /// </summary>
 /// <param name="coreHandle">操作対象Core</param>
 /// <param name="outIndex">接続時は物理Slot、それ以外は-1</param>
-/// <returns>処理結果</returns>
+/// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
 CORE_API CoreResult CORE_CALL Core_InputGetSelectedGamepadIndex(CoreHandle coreHandle, int32_t* outIndex);
 /// <summary>
 /// 実行中の垂直同期を切り替える。
 /// </summary>
 /// <param name="coreHandle">操作対象Core</param>
 /// <param name="enabled">0か1</param>
-/// <returns>処理結果</returns>
+/// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
 CORE_API CoreResult CORE_CALL Core_SetVSync(CoreHandle coreHandle, int32_t enabled);
+/// <summary>
+/// 描画パイプラインのパスの並びを設定する。次のCore_EndFrameから、この順にパスを実行して1Frameを描く。
+/// 並びは設定時に検証し、場面・画面の区切りの外にあるパスや、2つ以上ある区切りは拒否する。
+/// </summary>
+/// <param name="coreHandle">操作対象Core</param>
+/// <param name="passes">パスの並び</param>
+/// <param name="count">パスの数</param>
+/// <returns>引数・Handle・Main Thread・並びの検証の結果</returns>
+CORE_API CoreResult CORE_CALL Core_SetRenderPasses(CoreHandle coreHandle, const CoreRenderPassData* passes, uint32_t count);
 /// <summary>
 /// 実行中の垂直同期の設定を取得する。
 /// </summary>
 /// <param name="coreHandle">操作対象Core</param>
 /// <param name="outEnabled">有効なら1</param>
-/// <returns>処理結果</returns>
+/// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
 CORE_API CoreResult CORE_CALL Core_GetVSync(CoreHandle coreHandle, int32_t* outEnabled);
+/// <summary>
+/// 場面の表示（通常・素材の色・法線・深度・影・影の段）を切り替える。
+/// </summary>
+/// <param name="coreHandle">操作対象Core</param>
+/// <param name="view">表示</param>
+/// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
+CORE_API CoreResult CORE_CALL Core_SetSceneView(CoreHandle coreHandle, CoreSceneView view);
+/// <summary>
+/// 今の場面の表示を取得する。
+/// </summary>
+/// <param name="coreHandle">操作対象Core</param>
+/// <param name="outView">表示</param>
+/// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
+CORE_API CoreResult CORE_CALL Core_GetSceneView(CoreHandle coreHandle, CoreSceneView* outView);
 
 
 /// <summary>
@@ -732,7 +1000,7 @@ CORE_API uint32_t CORE_CALL Core_GetLastError(
 CORE_API CoreResult CORE_CALL CoreBuilder_Create(
 	CoreBuilderHandle* outBuilderHandle);
 /// <summary>
-/// Core BuilderのWindow Titleを設定する。
+/// Windowの題名を設定する。
 /// </summary>
 /// <param name="builderHandle">設定対象CoreBuilderのOpaque Handle</param>
 /// <param name="titleUtf8">UTF-8で渡すWindow Title</param>
@@ -750,7 +1018,7 @@ CORE_API CoreResult CORE_CALL CoreBuilder_SetWindowIcon(
 	CoreBuilderHandle builderHandle,
 	const char* logicalPathUtf8);
 /// <summary>
-/// Core BuilderのWindow Sizeを設定する。
+/// Windowの描画領域の大きさを設定する。
 /// </summary>
 /// <param name="builderHandle">設定対象CoreBuilderのOpaque Handle</param>
 /// <param name="width">対象の横幅</param>
@@ -761,7 +1029,7 @@ CORE_API CoreResult CORE_CALL CoreBuilder_SetWindowSize(
 	uint32_t width,
 	uint32_t height);
 /// <summary>
-/// Core BuilderのWindow Modeを設定する。
+/// 通常のWindowかFullscreenかを設定する。
 /// </summary>
 /// <param name="builderHandle">設定対象CoreBuilderのOpaque Handle</param>
 /// <param name="windowMode">切り替えるWindowed / Fullscreen Mode</param>
@@ -779,7 +1047,7 @@ CORE_API CoreResult CORE_CALL CoreBuilder_SetVSync(
 	CoreBuilderHandle builderHandle,
 	int32_t enabled);
 /// <summary>
-/// Core BuilderのBack Buffer Countを設定する。
+/// Back Bufferの枚数を設定する。
 /// </summary>
 /// <param name="builderHandle">設定対象CoreBuilderのOpaque Handle</param>
 /// <param name="backBufferCount">backBufferの要素数</param>
@@ -788,7 +1056,7 @@ CORE_API CoreResult CORE_CALL CoreBuilder_SetBackBufferCount(
 	CoreBuilderHandle builderHandle,
 	uint32_t backBufferCount);
 /// <summary>
-/// Core BuilderのShadow Map Sizeを設定する。
+/// 影のTextureの解像度を設定する。
 /// </summary>
 /// <param name="builderHandle">設定対象CoreBuilderのOpaque Handle</param>
 /// <param name="shadowMapSize">shadowMapのSize</param>
@@ -797,7 +1065,35 @@ CORE_API CoreResult CORE_CALL CoreBuilder_SetShadowMapSize(
 	CoreBuilderHandle builderHandle,
 	uint32_t shadowMapSize);
 /// <summary>
-/// Core BuilderのPhysics Settingsを設定する。
+/// 描画の容量（読み込めるTextureの数と、1Frameに描けるSpriteと文字の数）を設定する。
+/// ゲームの規模に合わせて、Engineを作り直さずに上限を変えられる。
+/// </summary>
+/// <param name="builderHandle">設定対象CoreBuilderのOpaque Handle</param>
+/// <param name="textureCapacity">読み込めるTextureの数（16〜65536）</param>
+/// <param name="spriteCapacity">1Frameに描けるSpriteと文字の数（16〜1048576）</param>
+/// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
+CORE_API CoreResult CORE_CALL CoreBuilder_SetRenderCapacity(
+	CoreBuilderHandle builderHandle,
+	uint32_t textureCapacity,
+	uint32_t spriteCapacity);
+/// <summary>
+/// 効果の容量（自前の粒子とEffekseer）を設定する。
+/// ゲームの規模に合わせて、Engineを作り直さずに上限を変えられる。
+/// </summary>
+/// <param name="builderHandle">設定対象CoreBuilderのOpaque Handle</param>
+/// <param name="particleInstanceCapacity">同時に再生できる粒子の効果の数（1〜65536）</param>
+/// <param name="particlesPerInstance">1つの粒子の効果が持てる粒の数（1〜65536）</param>
+/// <param name="particleDrawCapacity">1Frameに描ける粒の数（16〜65536）</param>
+/// <param name="effekseerInstanceCapacity">同時に再生できるEffekseerのInstance数（16〜100000）</param>
+/// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
+CORE_API CoreResult CORE_CALL CoreBuilder_SetEffectCapacity(
+	CoreBuilderHandle builderHandle,
+	uint32_t particleInstanceCapacity,
+	uint32_t particlesPerInstance,
+	uint32_t particleDrawCapacity,
+	uint32_t effekseerInstanceCapacity);
+/// <summary>
+/// 重力と物理の固定の更新間隔を設定する。
 /// </summary>
 /// <param name="builderHandle">設定対象CoreBuilderのOpaque Handle</param>
 /// <param name="gravityX">World GravityのX成分</param>
@@ -812,7 +1108,16 @@ CORE_API CoreResult CORE_CALL CoreBuilder_SetPhysicsSettings(
 	float gravityZ,
 	float fixedDeltaSeconds);
 /// <summary>
-/// Core BuilderのRender Settingsを設定する。
+/// Core Builderの音声の全体設定を設定する。
+/// </summary>
+/// <param name="builderHandle">設定対象CoreBuilderのOpaque Handle</param>
+/// <param name="dopplerFactor">音源・聞く位置の速さで音の高さを変える強さ。0で無効、1で現実と同じ強さ</param>
+/// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
+CORE_API CoreResult CORE_CALL CoreBuilder_SetAudioSettings(
+	CoreBuilderHandle builderHandle,
+	float dopplerFactor);
+/// <summary>
+/// Bloomなどの描画設定の初期値を設定する。
 /// </summary>
 /// <param name="builderHandle">設定対象CoreBuilderのOpaque Handle</param>
 /// <param name="renderSettings">描画へ反映する設定Data</param>
@@ -821,7 +1126,7 @@ CORE_API CoreResult CORE_CALL CoreBuilder_SetRenderSettings(
 	CoreBuilderHandle builderHandle,
 	const CoreRenderSettingsData* renderSettings);
 /// <summary>
-/// Core BuilderのAsset Pack Pathを設定する。
+/// 読み込むPackのPathを設定する。
 /// </summary>
 /// <param name="builderHandle">設定対象CoreBuilderのOpaque Handle</param>
 /// <param name="assetPackPathUtf8">UTF-8で渡すassetPackのLogical Path</param>
@@ -830,7 +1135,7 @@ CORE_API CoreResult CORE_CALL CoreBuilder_SetAssetPackPath(
 	CoreBuilderHandle builderHandle,
 	const char* assetPackPathUtf8);
 /// <summary>
-/// Core Builderの現在設定からCore Runtimeを構築する。
+/// 設定した内容からCoreを作る。
 /// </summary>
 /// <param name="builderHandle">設定対象CoreBuilderのOpaque Handle</param>
 /// <param name="requestedApiVersion">Main側が要求するC ABI Version</param>
@@ -1143,7 +1448,7 @@ CORE_API CoreResult CORE_CALL Core_InputSetGamepadRumble(
 /// Modelの対象を生成する。
 /// </summary>
 /// <param name="coreHandle">操作対象CoreのOpaque Handle</param>
-/// <param name="createData">createへ適用するData</param>
+/// <param name="createData">作るModelの設定</param>
 /// <param name="outModelHandle">ModelHandleの取得結果を書き込む出力先</param>
 /// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
 CORE_API CoreResult CORE_CALL Model_Create(
@@ -1154,7 +1459,7 @@ CORE_API CoreResult CORE_CALL Model_Create(
 /// ModelのTransformを設定する。
 /// </summary>
 /// <param name="modelHandle">操作対象ModelのOpaque Handle</param>
-/// <param name="transform">対象Objectへ適用するTransform</param>
+/// <param name="transform">新しい位置・向き・大きさ</param>
 /// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
 CORE_API CoreResult CORE_CALL Model_SetTransform(
 	ModelHandle modelHandle,
@@ -1204,7 +1509,7 @@ CORE_API CoreResult CORE_CALL Model_SetAnimation(
 /// </summary>
 /// <param name="modelHandle">操作対象ModelのOpaque Handle</param>
 /// <param name="loop">Loop再生する場合はtrue</param>
-/// <param name="speed">再生または移動に使用するSpeed</param>
+/// <param name="speed">再生の速さの倍率</param>
 /// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
 CORE_API CoreResult CORE_CALL Model_SetAnimationPlayback(
 	ModelHandle modelHandle,
@@ -1293,44 +1598,36 @@ CORE_API CoreResult CORE_CALL Model_SetAnimationCrossfade(
 /// <returns>成功または引数・Handle・Thread違反の結果</returns>
 CORE_API CoreResult CORE_CALL Model_CopyPoseFrom(ModelHandle destinationHandle, ModelHandle sourceHandle);
 /// <summary>
-/// 共有Materialを変更せずModel Instanceの色・Alpha・合成を上書きする。
+/// 非Instanced Modelのパスを設定する。番号0が本体、1〜16は同じ姿勢のまま別のMaterial・描画層・順番・位置のずれで重ねて描くパス。
+/// 輪郭・強調・遮られた人物のシルエットなどを、写しのModelを作らずに描ける。点け消し・順番・位置のずれは毎Frame変えてよい。
 /// </summary>
 /// <param name="modelHandle">対象Model</param>
-/// <param name="r">有限で0以上の赤倍率</param>
-/// <param name="g">有限で0以上の緑倍率</param>
-/// <param name="b">有限で0以上の青倍率</param>
-/// <param name="a">0〜1のAlpha倍率</param>
-/// <param name="blendMode">Opaque・Transparent・Additive</param>
-/// <returns>成功または引数・Handle・Thread違反の結果</returns>
-CORE_API CoreResult CORE_CALL Model_SetTintOverride(ModelHandle modelHandle, float r, float g, float b, float a, CoreBlendMode blendMode);
-/// <summary>
-/// Modelの描画層を変更する。画面効果後は深度を読むだけで影を描かない。
-/// </summary>
-/// <param name="modelHandle">非Instancedの対象Model</param>
-/// <param name="renderLayer">SceneまたはAfterPostProcess</param>
+/// <param name="passIndex">パスの番号（0〜16）</param>
+/// <param name="pass">パスの設定</param>
 /// <returns>引数・Handle・Main Thread検証の結果</returns>
-CORE_API CoreResult CORE_CALL Model_SetRenderLayer(ModelHandle modelHandle, CoreRenderLayer renderLayer);
+CORE_API CoreResult CORE_CALL Model_SetPass(ModelHandle modelHandle, uint32_t passIndex, const CoreModelPassData* pass);
 /// <summary>
-/// Modelの不透明面にデカールを重ねるかを設定する。
+/// 非Instanced Modelのパスで描かない元Slotを設定する。
+/// </summary>
+/// <param name="modelHandle">対象Model</param>
+/// <param name="passIndex">パスの番号（0〜16）</param>
+/// <param name="slotsJsonUtf8">描かないSlot名のUTF-8 JSON配列。空配列で解除</param>
+/// <returns>成功または検証Error</returns>
+CORE_API CoreResult CORE_CALL Model_SetPassHiddenSourceSlots(ModelHandle modelHandle, uint32_t passIndex, const char* slotsJsonUtf8);
+/// <summary>
+/// Modelの属するレイヤー（ビットの組）を設定する。深度を写すレイヤーに入るModelはレイヤーの深度に含まれ、デカールを受ける。
 /// </summary>
 /// <param name="modelHandle">通常・骨変形・Instanced共通の対象Model</param>
-/// <param name="receivesDecals">受ける場合1、除外する場合0</param>
-/// <returns>引数・Handle・Main Thread検証の結果</returns>
-CORE_API CoreResult CORE_CALL Model_SetReceivesDecals(ModelHandle modelHandle, int32_t receivesDecals);
+/// <param name="layers">属するレイヤー（ビットの組）。既定は1</param>
+/// <returns>Handle・Main Thread検証の結果</returns>
+CORE_API CoreResult CORE_CALL Model_SetLayers(ModelHandle modelHandle, uint32_t layers);
 /// <summary>
-/// 非Instanced Modelの全Slotを共有Materialで上書きする。nullで解除する。
+/// Modelが平行光源の影を落とすかを設定する。屋内を覆う屋根などを影から外す時に使う。
 /// </summary>
-/// <param name="modelHandle">対象Model</param>
-/// <param name="materialHandle">同じCoreのMaterialまたはnull</param>
+/// <param name="modelHandle">通常・骨変形・Instanced共通の対象Model</param>
+/// <param name="castsShadows">落とす場合1、落とさない場合0</param>
 /// <returns>引数・Handle・Main Thread検証の結果</returns>
-CORE_API CoreResult CORE_CALL Model_SetMaterialForAllSlots(ModelHandle modelHandle, MaterialHandle materialHandle);
-/// <summary>
-/// 指定した元Slotをこの非Instanced Modelだけ非表示にする。
-/// </summary>
-/// <param name="modelHandle">対象Model</param>
-/// <param name="slotsJsonUtf8">非表示にするSlot名のUTF-8 JSON配列。空配列で解除</param>
-/// <returns>成功または検証Error</returns>
-CORE_API CoreResult CORE_CALL Model_SetHiddenSourceSlots(ModelHandle modelHandle, const char* slotsJsonUtf8);
+CORE_API CoreResult CORE_CALL Model_SetCastsShadows(ModelHandle modelHandle, int32_t castsShadows);
 /// <summary>
 /// 独立して合成するMorphの名前とWeight。
 /// </summary>
@@ -1365,7 +1662,7 @@ CORE_API CoreResult CORE_CALL Model_GetMorphNames(ModelHandle modelHandle, char*
 /// </summary>
 /// <param name="modelHandle">操作対象ModelのOpaque Handle</param>
 /// <param name="targetNameUtf8">UTF-8で渡すMorph Target名</param>
-/// <param name="weight">Morph Targetへ適用するWeight</param>
+/// <param name="weight">Morphの重み</param>
 /// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
 CORE_API CoreResult CORE_CALL Model_SetMorph(
 	ModelHandle modelHandle,
@@ -1424,7 +1721,7 @@ CORE_API CoreResult CORE_CALL Material_SetCustomShadowShader(
 /// </summary>
 /// <param name="materialHandle">操作対象MaterialのOpaque Handle</param>
 /// <param name="parameterNameUtf8">UTF-8で渡すMaterial Parameter名</param>
-/// <param name="value">Material float Parameterへ設定する値</param>
+/// <param name="value">設定する値</param>
 /// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
 CORE_API CoreResult CORE_CALL Material_SetFloat(
 	MaterialHandle materialHandle,
@@ -1459,6 +1756,35 @@ CORE_API CoreResult CORE_CALL Material_SetTexture(
 	const char* textureNameUtf8,
 	const char* textureAssetPathUtf8);
 /// <summary>
+/// MaterialのTexture枠へ、ゲーム側の描画先（RenderTexture）を割り当てる。
+/// base / shadow / specular / emission / normal以外の名前は任意名の枠（最大8、register(t0〜t7, space1)、登録順）になる。
+/// </summary>
+/// <param name="materialHandle">操作対象MaterialのOpaque Handle</param>
+/// <param name="textureNameUtf8">UTF-8で渡すTexture枠の名前</param>
+/// <param name="renderTextureHandle">読む描画先</param>
+/// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
+CORE_API CoreResult CORE_CALL Material_SetRenderTexture(
+	MaterialHandle materialHandle,
+	const char* textureNameUtf8,
+	CoreRenderTextureHandle renderTextureHandle);
+/// <summary>
+/// ゲーム側の描画先（RenderTexture）を作る。大きさが0なら画面の大きさに倍率を掛け、画面の大きさが変わると作り直す。
+/// </summary>
+/// <param name="coreHandle">操作対象CoreのOpaque Handle</param>
+/// <param name="desc">大きさと形式</param>
+/// <param name="outRenderTextureHandle">作った描画先のHandleの出力先</param>
+/// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
+CORE_API CoreResult CORE_CALL RenderTexture_Create(
+	CoreHandle coreHandle,
+	const CoreRenderTextureDesc* desc,
+	CoreRenderTextureHandle* outRenderTextureHandle);
+/// <summary>
+/// ゲーム側の描画先を破棄する。
+/// </summary>
+/// <param name="renderTextureHandle">破棄する描画先</param>
+CORE_API void CORE_CALL RenderTexture_Destroy(
+	CoreRenderTextureHandle renderTextureHandle);
+/// <summary>
 /// MaterialのVisibleを設定する。
 /// </summary>
 /// <param name="materialHandle">操作対象MaterialのOpaque Handle</param>
@@ -1486,6 +1812,22 @@ CORE_API CoreResult CORE_CALL Material_SetBlendMode(
 CORE_API CoreResult CORE_CALL Material_SetSurfaceInheritance(MaterialHandle materialHandle, CoreSurfaceInheritance inheritance);
 
 /// <summary>
+/// 深度テストをするかを設定する。独自PixelShaderのMaterialだけに効き、0なら手前の物に隠れた所にも描いて深度を書かない。
+/// </summary>
+/// <param name="materialHandle">対象Material</param>
+/// <param name="enabled">深度テストをするなら1、しないなら0</param>
+/// <returns>成功または検証Error</returns>
+CORE_API CoreResult CORE_CALL Material_SetDepthTest(MaterialHandle materialHandle, int32_t enabled);
+
+/// <summary>
+/// Materialが読むレイヤーの深度（段の番号のビットの組、段0がt7）を設定する。読むMaterialで描くModelがあるFrameはその段の深度を写す。
+/// </summary>
+/// <param name="materialHandle">対象Material</param>
+/// <param name="stages">読む段の番号のビットの組。0なら読まない</param>
+/// <returns>成功または検証Error</returns>
+CORE_API CoreResult CORE_CALL Material_SetLayerDepthReads(MaterialHandle materialHandle, uint32_t stages);
+
+/// <summary>
 /// 元Slotの合成と名前で演出の対象を選別する。
 /// </summary>
 /// <param name="materialHandle">対象Material</param>
@@ -1507,20 +1849,32 @@ CORE_API CoreResult CORE_CALL Material_Prepare(MaterialHandle materialHandle, in
 /// <param name="materialHandle">対象Material</param>
 CORE_API void CORE_CALL Material_Destroy(MaterialHandle materialHandle);
 /// <summary>
-/// C ABIから現在のPostProcess Material Stackを空にする。
+/// Materialのステンシルの比較と書き込みを設定する。ModelとBlitで描く時に効く（デカールは使わない）。
 /// </summary>
-/// <param name="coreHandle">操作対象CoreのOpaque Handle</param>
-/// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
-CORE_API CoreResult CORE_CALL Core_PostProcessClear(CoreHandle coreHandle);
+/// <param name="materialHandle">対象Material</param>
+/// <param name="stencil">ステンシルの設定。enabledが0なら使わない</param>
+/// <returns>成功または検証Error</returns>
+CORE_API CoreResult CORE_CALL Material_SetStencil(MaterialHandle materialHandle, const CoreStencilData* stencil);
 /// <summary>
-/// C ABIからFullscreen MaterialをPostProcess Stack末尾へ追加する。
+/// Materialの頂点シェーダーを、頂点の種類ごとに差し替える。指定の無い種類の頂点をこのMaterialで描くと検証Errorになる。
+/// </summary>
+/// <param name="materialHandle">対象Material</param>
+/// <param name="kind">頂点の種類</param>
+/// <param name="shaderAssetPathUtf8">Pack内の頂点シェーダー（.cso）のPath。空文字で標準へ戻す</param>
+/// <returns>成功または検証Error</returns>
+CORE_API CoreResult CORE_CALL Material_SetVertexShader(MaterialHandle materialHandle, CoreVertexKind kind,
+                                                       const char* shaderAssetPathUtf8);
+/// <summary>
+/// DrawRenderersで場面以外のCameraから描くためのCameraの一覧を、毎Frame設定する。番号1が先頭。
 /// </summary>
 /// <param name="coreHandle">操作対象CoreのOpaque Handle</param>
-/// <param name="materialHandle">操作対象MaterialのOpaque Handle</param>
+/// <param name="cameras">Cameraの一覧</param>
+/// <param name="count">Cameraの数（0〜8）</param>
 /// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
-CORE_API CoreResult CORE_CALL Core_PostProcessAdd(
+CORE_API CoreResult CORE_CALL Core_SetRenderCameras(
 	CoreHandle coreHandle,
-	MaterialHandle materialHandle);
+	const CoreCameraData* cameras,
+	uint32_t count);
 /// <summary>
 /// Spriteの対象を生成する。
 /// </summary>
@@ -1543,6 +1897,27 @@ CORE_API CoreResult CORE_CALL Sprite_Create(
 CORE_API CoreResult CORE_CALL Sprite_SetData(
 	SpriteHandle spriteHandle,
 	const CoreSpriteData* spriteData);
+/// <summary>
+/// Spriteを描くピクセルシェーダーを差し替える。空文字なら標準のシェーダーへ戻す。
+/// シェーダーはb1へfloat4を8個、t0へ画像を受け取り、頂点の値は標準のSpritePixelShaderと同じ形で受け取る。
+/// </summary>
+/// <param name="spriteHandle">操作対象SpriteのOpaque Handle</param>
+/// <param name="shaderAssetPathUtf8">UTF-8で渡すPixel Shader（.cso）のLogical Path</param>
+/// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
+CORE_API CoreResult CORE_CALL Sprite_SetShader(
+	SpriteHandle spriteHandle,
+	const char* shaderAssetPathUtf8);
+/// <summary>
+/// Spriteの差し替えたピクセルシェーダーへ渡す値を設定する。
+/// </summary>
+/// <param name="spriteHandle">操作対象SpriteのOpaque Handle</param>
+/// <param name="values">float4を並べた値（vectorCount × 4個）</param>
+/// <param name="vectorCount">float4の数。1から8まで</param>
+/// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
+CORE_API CoreResult CORE_CALL Sprite_SetShaderParameters(
+	SpriteHandle spriteHandle,
+	const float* values,
+	uint32_t vectorCount);
 /// <summary>
 /// Spriteの対象を破棄する。
 /// </summary>
@@ -1634,6 +2009,13 @@ CORE_API CoreResult CORE_CALL AudioSource_Pause(CoreAudioSourceHandle sourceHand
 /// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
 CORE_API CoreResult CORE_CALL AudioSource_Stop(CoreAudioSourceHandle sourceHandle);
 /// <summary>
+/// 音源の素材内の再生位置を取得する。
+/// </summary>
+/// <param name="sourceHandle">対象の音源</param>
+/// <param name="outSeconds">素材内の秒数の出力先</param>
+/// <returns>成功または入力・ハンドルの検証結果</returns>
+CORE_API CoreResult CORE_CALL AudioSource_GetPlaybackSeconds(CoreAudioSourceHandle sourceHandle, float *outSeconds);
+/// <summary>
 /// Audio SourceのDataを設定する。
 /// </summary>
 /// <param name="sourceHandle">対象Audio SourceのHandle</param>
@@ -1685,7 +2067,7 @@ CORE_API void CORE_CALL Light_Destroy(CoreLightHandle lightHandle);
 /// Physics Bodyの対象を生成する。
 /// </summary>
 /// <param name="coreHandle">操作対象CoreのOpaque Handle</param>
-/// <param name="transform">対象Objectへ適用するTransform</param>
+/// <param name="transform">物体を置く位置・向き・大きさ</param>
 /// <param name="bodyData">Physics Bodyへ適用する設定Data</param>
 /// <param name="outBodyHandle">生成したPhysics Body Handleを書き込む出力先</param>
 /// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
@@ -1698,7 +2080,7 @@ CORE_API CoreResult CORE_CALL PhysicsBody_Create(
 /// Physics BodyのTransformを設定する。
 /// </summary>
 /// <param name="bodyHandle">操作対象Physics BodyのOpaque Handle</param>
-/// <param name="transform">対象Objectへ適用するTransform</param>
+/// <param name="transform">新しい位置と向き</param>
 /// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
 CORE_API CoreResult CORE_CALL PhysicsBody_SetTransform(
 	CorePhysicsBodyHandle bodyHandle,
@@ -1725,7 +2107,7 @@ CORE_API CoreResult CORE_CALL PhysicsBody_SetEnabled(
 /// Physics BodyのKinematic Targetを設定する。
 /// </summary>
 /// <param name="bodyHandle">操作対象Physics BodyのOpaque Handle</param>
-/// <param name="transform">対象Objectへ適用するTransform</param>
+/// <param name="transform">次のStepで向かう位置と向き</param>
 /// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
 CORE_API CoreResult CORE_CALL PhysicsBody_SetKinematicTarget(
 	CorePhysicsBodyHandle bodyHandle,
@@ -1734,7 +2116,7 @@ CORE_API CoreResult CORE_CALL PhysicsBody_SetKinematicTarget(
 /// Physics BodyのDynamicを初期状態へ戻す。
 /// </summary>
 /// <param name="bodyHandle">操作対象Physics BodyのOpaque Handle</param>
-/// <param name="transform">対象Objectへ適用するTransform</param>
+/// <param name="transform">戻す位置と向き</param>
 /// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
 CORE_API CoreResult CORE_CALL PhysicsBody_ResetDynamic(
 	CorePhysicsBodyHandle bodyHandle,
@@ -1788,7 +2170,7 @@ CORE_API CoreResult CORE_CALL PhysicsBody_GetTransform(
 	CorePhysicsBodyHandle bodyHandle,
 	CoreTransformData* outTransform);
 /// <summary>
-/// Physics BodyのTrigger Overlappingかどうかを確認する。
+/// Triggerが相手の物体と重なっているかを調べる。
 /// </summary>
 /// <param name="triggerHandle">操作対象triggerのOpaque Handle</param>
 /// <param name="otherHandle">操作対象otherのOpaque Handle</param>
@@ -1805,7 +2187,7 @@ CORE_API CoreResult CORE_CALL PhysicsBody_IsTriggerOverlapping(
 /// <param name="x">X全寸法</param>
 /// <param name="y">Y全寸法</param>
 /// <param name="z">Z全寸法</param>
-/// <returns>処理結果</returns>
+/// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
 CORE_API CoreResult CORE_CALL PhysicsBody_SetSize(CorePhysicsBodyHandle bodyHandle, float x, float y, float z);
 /// <summary>
 /// Triggerを以前の中心から現在位置まで掃引する。向きは現在の向きで固定する。
@@ -1817,7 +2199,7 @@ CORE_API CoreResult CORE_CALL PhysicsBody_SetSize(CorePhysicsBodyHandle bodyHand
 /// <param name="z">以前の中心Z</param>
 /// <param name="outFraction">最初の接触割合</param>
 /// <param name="outHit">接触時は1</param>
-/// <returns>処理結果</returns>
+/// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
 CORE_API CoreResult CORE_CALL PhysicsBody_Sweep(CorePhysicsBodyHandle triggerHandle, CorePhysicsBodyHandle otherHandle,
 	float x, float y, float z, float* outFraction, int32_t* outHit);
 /// <summary>
@@ -1854,7 +2236,7 @@ CORE_API void CORE_CALL PhysicsBody_Destroy(CorePhysicsBodyHandle bodyHandle);
 /// </summary>
 /// <param name="coreHandle">操作対象CoreのOpaque Handle</param>
 /// <param name="effectAssetPathUtf8">UTF-8で渡すParticle Effect JSONのLogical Asset Path</param>
-/// <param name="effectData">effectへ適用するData</param>
+/// <param name="effectData">再生する位置</param>
 /// <param name="outEffectHandle">生成したParticle Effect Handleを書き込む出力先</param>
 /// <returns>成功時はCoreResult_Success、失敗時は対応するCoreResultを返す。</returns>
 CORE_API CoreResult CORE_CALL ParticleEffect_Play(
@@ -2086,6 +2468,90 @@ CORE_API CoreResult CORE_CALL Core_AudioGetCurrentOutputDevice(CoreHandle coreHa
 /// <param name="deviceNameUtf8">列挙されたUTF-8名。空ならシステム既定</param>
 /// <returns>成功時はSuccess、未接続名はInvalidArgument、切替失敗は対応するエラー</returns>
 CORE_API CoreResult CORE_CALL Core_AudioSetOutputDevice(CoreHandle coreHandle, const char* deviceNameUtf8);
+
+
+
+/// <summary>
+/// 調整パネルへ渡す一項目。kindは文字0、ボタン1、数値2、切替3、選択4を表す。
+/// </summary>
+typedef struct CoreToolUiItem {
+    // 項目の種類。
+    uint32_t kind;
+    // 操作を受け付ける場合は1。
+    uint32_t enabled;
+    // 表示名。呼出し中だけ参照するUTF-8文字列。
+    const char* labelUtf8;
+    // 選択肢。NULで区切り、末尾は二重NULにする。
+    const char* choicesUtf8;
+    // 数値、切替、選択番号の入出力。
+    double value;
+    // 数値入力で増減する量。
+    double step;
+    // 操作された場合は1を書き込む。
+    uint32_t changed;
+    // 将来用。0を指定する。
+    uint32_t reserved;
+} CoreToolUiItem;
+
+/// <summary>
+/// Core.Update後からEndFrameまでの間に、汎用ImGuiパネルを一つ構築する。
+/// </summary>
+/// <param name="coreHandle">描画するCore</param>
+/// <param name="titleUtf8">パネル名</param>
+/// <param name="items">表示と入力を共有する項目の配列</param>
+/// <param name="count">項目数。上限512</param>
+/// <param name="outCapturesInput">マウスまたはキー入力をUIが使用中なら1</param>
+/// <returns>成功または失敗の理由</returns>
+CORE_API CoreResult CORE_CALL Core_DrawToolPanel(CoreHandle coreHandle, const char* titleUtf8,
+    CoreToolUiItem* items, uint32_t count, int32_t* outCapturesInput);
+
+// 時間軸に置く区間または一点。同じ時刻の始点・終点はキーフレームになる。
+typedef struct CoreToolTimelineKey {
+    // キーを表示するトラックの番号。
+    uint32_t row;
+    // キーまたは区間の開始時刻（秒）。
+    float start;
+    // 区間の終了時刻（秒）。
+    float end;
+    // 帯やツールチップに表示する文字列。
+    const char* labelUtf8;
+} CoreToolTimelineKey;
+
+// 汎用のスクラブ・キー選択・移動・端の調整に使う入出力。
+typedef struct CoreToolTimelineView {
+    // 台本または行動の長さ（秒）。
+    float duration;
+    // 赤い再生カーソルで指す時刻（秒）。
+    float time;
+    // 左端に表示する時刻（秒）。
+    float viewStart;
+    // 画面内に表示する時間の長さ（秒）。
+    float viewLength;
+    // 吸着させる間隔（秒）。0で吸着なし。
+    float snapSeconds;
+    // 選択中のキーの番号。未選択なら-1。
+    int32_t selected;
+    // 今回受け付けた操作。0は操作なし。
+    int32_t action;
+    // 操作の対象になったキー。スクラブの場合は-1。
+    int32_t key;
+    // 操作が指す変更後の時刻（秒）。
+    float value;
+} CoreToolTimelineView;
+
+/// <summary>
+/// 同じImGui Frameに時間軸を描画し、マウスで行った操作を一つ返す。
+/// </summary>
+/// <param name="coreHandle">描画するCore</param>
+/// <param name="idUtf8">開いている文書の識別子</param>
+/// <param name="rowLabels">表示する行の名前</param>
+/// <param name="rowCount">行の数</param>
+/// <param name="keys">行に表示するキー</param>
+/// <param name="keyCount">キーの数</param>
+/// <param name="view">時間軸の表示状態と今回の操作</param>
+/// <returns>描画結果</returns>
+CORE_API CoreResult CORE_CALL Core_DrawToolTimeline(CoreHandle coreHandle, const char* idUtf8, const char* const* rowLabels,
+    uint32_t rowCount, const CoreToolTimelineKey* keys, uint32_t keyCount, CoreToolTimelineView* view);
 
 #ifdef __cplusplus
 }

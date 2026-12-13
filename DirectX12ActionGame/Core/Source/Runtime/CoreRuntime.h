@@ -18,6 +18,26 @@
 /// </summary>
 class CoreRuntime final {
 public:
+    /// <summary>
+    /// 追加パネルが入力を使っているかを、既存の入力制御へ渡す。
+    /// </summary>
+    /// <param name="capture">入力をUIが使用しているか</param>
+    void SetToolUiCapture(bool capture) {
+
+        m_toolUiCapturesInput = capture;
+
+    }
+
+    /// <summary>
+    /// ImGuiの項目を追加できる描画Frame内かを返す。
+    /// </summary>
+    /// <returns>UpdateからEndFrameまでの間ならtrue</returns>
+    bool IsToolUiFrameOpen() const {
+
+        return m_toolUiFrameOpen;
+
+    }
+
 	/// <summary>
 	/// 起動設定を受け取る。初期化はInitializeで行う。
 	/// </summary>
@@ -157,6 +177,12 @@ public:
 	ParticleEffectManager &Particles();
 
 private:
+    // 追加の調整パネルがマウスまたはキーの入力を使用しているか。
+    bool m_toolUiCapturesInput = false;
+
+    // Updateで始めたImGuiへ項目を追加できる間か。
+    bool m_toolUiFrameOpen = false;
+
 	/// <summary>
 	/// 初期化前に操作されたら例外にする。
 	/// </summary>

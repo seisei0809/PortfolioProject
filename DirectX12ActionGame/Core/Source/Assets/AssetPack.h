@@ -17,7 +17,7 @@ public:
 };
 
 /// <summary>
-/// AssetViewで受け渡すDataをまとめる構造体。
+/// Pack内の1つのAssetの中身を、コピーせずに先頭とバイト数で指す。
 /// </summary>
 struct AssetView {
 
@@ -36,7 +36,7 @@ public:
 	/// <summary>
 	/// 対象を読み込む。
 	/// </summary>
-	/// <param name="path">対象ResourceのPath</param>
+	/// <param name="path">PackのFileの場所</param>
 	void Load(const std::filesystem::path &path);
 	/// <summary>
 	/// 正規化したLogical Pathが読み込み済みAssetPackに存在するか判定する。
@@ -64,7 +64,7 @@ public:
 	/// <returns>下位フォルダを含む正規化Path一覧</returns>
 	std::vector<std::string> ListFiles(std::string_view directory) const;
 	/// <summary>
-	/// Logical Pathを比較・検索に使える表記へ正規化する。
+	/// Logical Pathの区切りを/へそろえて小文字にし、Pack内の検索に使うキーにする。
 	/// </summary>
 	/// <param name="logicalPath">AssetPack内で参照する正規化対象Logical Path</param>
 	/// <returns>正規化したLogical Pathを返す。</returns>
@@ -72,7 +72,7 @@ public:
 
 private:
 	/// <summary>
-	/// Entryで受け渡すDataをまとめる構造体。
+	/// Packの目次の1件。AssetがPack内のどこに何バイトあるかを持つ。
 	/// </summary>
 	struct Entry {
 
@@ -84,7 +84,7 @@ private:
 	};
 
 	/// <summary>
-	/// PackのFileの全体をm_dataへ読む。
+	/// PackのFileを読み取り専用でメモリへ割り当て、m_dataから参照できるようにする。
 	/// </summary>
 	/// <param name="path">PackのFileのPath</param>
 	void ReadPackFile(const std::filesystem::path &path);
@@ -97,8 +97,10 @@ private:
 	/// </summary>
 	void ReadLegacyEntries();
 
-	// Packの全体を保持する。各項目はこの中の位置と大きさで参照する。
-	std::vector<std::uint8_t> m_data;
+	// Packの割り当てを保持する。最後の参照が消えた時に割り当てを外す。
+	std::shared_ptr<const std::uint8_t> m_view;
+	// Packの全体を参照する。各項目はこの中の位置と大きさで参照する。中身はファイルにあり、OSが必要な分だけ読み込む。
+	std::span<const std::uint8_t> m_data;
 	// 論理パスから、Pack内の位置と大きさを引く表。
 	std::unordered_map<std::string, Entry> m_entries;
 

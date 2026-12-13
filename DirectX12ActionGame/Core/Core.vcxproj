@@ -53,7 +53,7 @@
       <PrecompiledHeader>Use</PrecompiledHeader>
       <PrecompiledHeaderFile>pch.h</PrecompiledHeaderFile>
       <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
-      <AdditionalIncludeDirectories>$(ProjectDir)Source\Common;$(ProjectDir)Source\Runtime;$(ProjectDir)Source\Assets;$(ProjectDir)Source\Rendering;$(ProjectDir)Source\Audio;$(ProjectDir)Source\Physics;$(ProjectDir)Source\Particles;$(ProjectDir)Source\Effects;$(ProjectDir)Source\Platform;$(ProjectDir)Source\Debug;$(ProjectDir)Source\Text;$(ProjectDir)Include;$(ProjectDir)ThirdParty;$(ProjectDir)ThirdParty\Assimp\include;$(ProjectDir)ThirdParty\PhysX\include;$(ProjectDir)ThirdParty\OpenALSoft\include;$(ProjectDir)ThirdParty\SDL3\include;$(ProjectDir)ThirdParty\Effekseer\include\Effekseer;$(ProjectDir)ThirdParty\Effekseer\include\EffekseerRendererCommon;$(ProjectDir)ThirdParty\Effekseer\include\EffekseerRendererLLGI;$(ProjectDir)ThirdParty\Effekseer\include\EffekseerRendererDX12;$(ProjectDir)ThirdParty\Effekseer\include\3rdParty\LLGI\src;$(ProjectDir)ThirdParty\ImGui;$(ProjectDir)ThirdParty\ImGui\backends;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(ProjectDir)Source\Common;$(ProjectDir)Source\Runtime;$(ProjectDir)Source\Runtime\Exports;$(ProjectDir)Source\Assets;$(ProjectDir)Source\Rendering\Debug;$(ProjectDir)Source\Rendering\Decals;$(ProjectDir)Source\Rendering\Device;$(ProjectDir)Source\Rendering\Lighting;$(ProjectDir)Source\Rendering\Materials;$(ProjectDir)Source\Rendering\Models;$(ProjectDir)Source\Rendering\Particles;$(ProjectDir)Source\Rendering\Passes;$(ProjectDir)Source\Rendering\Pipeline;$(ProjectDir)Source\Rendering\Renderer;$(ProjectDir)Source\Rendering\Shadows;$(ProjectDir)Source\Rendering\Textures;$(ProjectDir)Source\Rendering\UI;$(ProjectDir)Source\Audio;$(ProjectDir)Source\Physics;$(ProjectDir)Source\Particles;$(ProjectDir)Source\Effects;$(ProjectDir)Source\Platform;$(ProjectDir)Source\Debug;$(ProjectDir)Source\Text;$(ProjectDir)Include;$(ProjectDir)ThirdParty;$(ProjectDir)ThirdParty\Assimp\include;$(ProjectDir)ThirdParty\PhysX\include;$(ProjectDir)ThirdParty\OpenALSoft\include;$(ProjectDir)ThirdParty\SDL3\include;$(ProjectDir)ThirdParty\Effekseer\include\Effekseer;$(ProjectDir)ThirdParty\Effekseer\include\EffekseerRendererCommon;$(ProjectDir)ThirdParty\Effekseer\include\EffekseerRendererLLGI;$(ProjectDir)ThirdParty\Effekseer\include\EffekseerRendererDX12;$(ProjectDir)ThirdParty\Effekseer\include\3rdParty\LLGI\src;$(ProjectDir)ThirdParty\ImGui;$(ProjectDir)ThirdParty\ImGui\backends;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <PreprocessorDefinitions>CORE_EXPORTS;WIN32;_WINDOWS;AL_LIBTYPE_STATIC;PX_PHYSX_STATIC_LIB;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
     <Link>
@@ -61,7 +61,7 @@
       <GenerateDebugInformation>true</GenerateDebugInformation>
       <ProgramDatabaseFile>$(IntDir)Core.pdb</ProgramDatabaseFile>
       <ImportLibrary>$(IntDir)Core.lib</ImportLibrary>
-      <AdditionalDependencies>d3d12.lib;dxgi.lib;avrt.lib;OpenAL32.lib;SDL3-static.lib;winmm.lib;imm32.lib;version.lib;setupapi.lib;dinput8.lib;gdi32.lib;advapi32.lib;oleaut32.lib;uuid.lib;PhysXExtensions_static_64.lib;PhysXCooking_static_64.lib;PhysXPvdSDK_static_64.lib;PhysX_static_64.lib;PhysXCommon_static_64.lib;PhysXFoundation_static_64.lib;EffekseerRendererDX12.lib;EffekseerRendererLLGI.lib;EffekseerRendererCommon.lib;Effekseer.lib;LLGI.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies>d3d12.lib;dbghelp.lib;dxgi.lib;avrt.lib;OpenAL32.lib;SDL3-static.lib;winmm.lib;imm32.lib;version.lib;setupapi.lib;dinput8.lib;gdi32.lib;advapi32.lib;oleaut32.lib;uuid.lib;PhysXExtensions_static_64.lib;PhysXCooking_static_64.lib;PhysXPvdSDK_static_64.lib;PhysX_static_64.lib;PhysXCommon_static_64.lib;PhysXFoundation_static_64.lib;EffekseerRendererDX12.lib;EffekseerRendererLLGI.lib;EffekseerRendererCommon.lib;Effekseer.lib;LLGI.lib;%(AdditionalDependencies)</AdditionalDependencies>
       <AdditionalLibraryDirectories>$(ProjectDir)ThirdParty\PhysX\lib-static\$(Configuration);$(ProjectDir)ThirdParty\OpenALSoft\lib-static\$(Configuration);$(ProjectDir)ThirdParty\Assimp\lib-static\$(Configuration);$(ProjectDir)ThirdParty\SDL3\lib-static\$(Configuration);$(ProjectDir)ThirdParty\Effekseer\lib-static\$(Configuration);%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
     </Link>
   </ItemDefinitionGroup>
@@ -104,21 +104,63 @@ dotnet ClangSharpPInvokeGenerator %40CoreBindings.clangsharp</Command>
   <ItemGroup>
     <ClCompile Include="Source\Assets\AssetPack.cpp" />
     <ClCompile Include="Source\Audio\AudioSystem.cpp" />
-    <ClCompile Include="Source\Runtime\AssetExports.cpp" />
-    <ClCompile Include="Source\Runtime\AudioExports.cpp" />
-    <ClCompile Include="Source\Runtime\CoreExports.cpp" />
-    <ClCompile Include="Source\Runtime\EffekseerExports.cpp" />
-    <ClCompile Include="Source\Runtime\ExportSupport.cpp" />
-    <ClCompile Include="Source\Runtime\InputExports.cpp" />
-    <ClCompile Include="Source\Runtime\LightExports.cpp" />
-    <ClCompile Include="Source\Runtime\MaterialExports.cpp" />
-    <ClCompile Include="Source\Runtime\ModelExports.cpp" />
-    <ClCompile Include="Source\Runtime\ParticleExports.cpp" />
-    <ClCompile Include="Source\Runtime\PhysicsExports.cpp" />
-    <ClCompile Include="Source\Runtime\SpriteTextExports.cpp" />
+    <ClCompile Include="Source\Rendering\Debug\PhysicsDebugLineBuilder.cpp" />
+    <ClCompile Include="Source\Rendering\Decals\DecalRenderer.cpp" />
+    <ClCompile Include="Source\Rendering\Device\GpuFence.cpp" />
+    <ClCompile Include="Source\Rendering\Device\GraphicsDevice.cpp" />
+    <ClCompile Include="Source\Rendering\Device\RendererTargets.cpp" />
+    <ClCompile Include="Source\Rendering\Device\ResourceUploader.cpp" />
+    <ClCompile Include="Source\Rendering\Lighting\EnvironmentRenderer.cpp" />
+    <ClCompile Include="Source\Rendering\Lighting\SceneLightManager.cpp" />
+    <ClCompile Include="Source\Rendering\Materials\MaterialConstantArena.cpp" />
+    <ClCompile Include="Source\Rendering\Materials\PipelineStateManager.cpp" />
+    <ClCompile Include="Source\Rendering\Materials\PipelineStateBuiltins.cpp" />
+    <ClCompile Include="Source\Rendering\Materials\PipelineStateCustom.cpp" />
+    <ClCompile Include="Source\Rendering\Materials\RendererMaterials.cpp" />
+    <ClCompile Include="Source\Rendering\Materials\RendererPipelineStates.cpp" />
+    <ClCompile Include="Source\Rendering\Models\InstanceVisibility.cpp" />
+    <ClCompile Include="Source\Rendering\Models\ModelAnimation.cpp" />
+    <ClCompile Include="Source\Rendering\Models\ModelPhysics.cpp" />
+    <ClCompile Include="Source\Rendering\Models\RendererMeshBuffers.cpp" />
+    <ClCompile Include="Source\Rendering\Models\RendererModels.cpp" />
+    <ClCompile Include="Source\Rendering\Particles\ParticleVertexBuilder.cpp" />
+    <ClCompile Include="Source\Rendering\Passes\ModelPasses.cpp" />
+    <ClCompile Include="Source\Rendering\Passes\ScenePasses.cpp" />
+    <ClCompile Include="Source\Rendering\Passes\ScreenPasses.cpp" />
+    <ClCompile Include="Source\Rendering\Passes\ShadowPass.cpp" />
+    <ClCompile Include="Source\Rendering\Pipeline\RenderPassSequence.cpp" />
+    <ClCompile Include="Source\Rendering\Pipeline\RenderPipelineExecution.cpp" />
+    <ClCompile Include="Source\Rendering\Pipeline\GenericRenderPasses.cpp" />
+    <ClCompile Include="Source\Rendering\Renderer\RendererFrame.cpp" />
+    <ClCompile Include="Source\Rendering\Renderer\RendererFrameData.cpp" />
+    <ClCompile Include="Source\Rendering\Renderer\RendererLifecycle.cpp" />
+    <ClCompile Include="Source\Rendering\Renderer\RendererSceneState.cpp" />
+    <ClCompile Include="Source\Rendering\Shadows\CascadedShadowMap.cpp" />
+    <ClCompile Include="Source\Rendering\Shadows\DirectionalShadowProjection.cpp" />
+    <ClCompile Include="Source\Rendering\Textures\RendererTextures.cpp" />
+    <ClCompile Include="Source\Rendering\Textures\TextureSlots.cpp" />
+    <ClCompile Include="Source\Rendering\UI\RendererSprites.cpp" />
+    <ClCompile Include="Source\Rendering\UI\SpriteRenderer.cpp" />
+    <ClCompile Include="Source\Rendering\UI\TextResourceStore.cpp" />
+    <ClCompile Include="Source\Runtime\Exports\AssetExports.cpp" />
+    <ClCompile Include="Source\Runtime\Exports\AudioExports.cpp" />
+    <ClCompile Include="Source\Runtime\Exports\CoreExports.cpp" />
+    <ClCompile Include="Source\Runtime\Exports\CoreBuilderExports.cpp" />
+    <ClCompile Include="Source\Runtime\Exports\RenderExports.cpp" />
+    <ClCompile Include="Source\Runtime\Exports\EffekseerExports.cpp" />
+    <ClCompile Include="Source\Runtime\Exports\ExportSupport.cpp" />
+    <ClCompile Include="Source\Runtime\Exports\InputExports.cpp" />
+    <ClCompile Include="Source\Runtime\Exports\ToolUiExports.cpp" />
+    <ClCompile Include="Source\Runtime\Exports\LightExports.cpp" />
+    <ClCompile Include="Source\Runtime\Exports\MaterialExports.cpp" />
+    <ClCompile Include="Source\Runtime\Exports\RenderTextureExports.cpp" />
+    <ClCompile Include="Source\Runtime\Exports\ModelExports.cpp" />
+    <ClCompile Include="Source\Runtime\Exports\ParticleExports.cpp" />
+    <ClCompile Include="Source\Runtime\Exports\PhysicsExports.cpp" />
+    <ClCompile Include="Source\Runtime\Exports\SpriteTextExports.cpp" />
     <ClCompile Include="Source\Runtime\CoreRuntime.cpp" />
     <ClCompile Include="Source\Common\CoreUtilities.cpp" />
-    <ClCompile Include="Source\Runtime\CoreWrapper.cpp" />
+    <ClCompile Include="Source\Runtime\Exports\CoreWrapper.cpp" />
     <ClCompile Include="Source\Debug\DebugUi.cpp" />
     <ClCompile Include="Source\Assets\FileLoader.cpp" />
     <ClCompile Include="Source\Debug\FpsCounter.cpp" />
@@ -126,35 +168,26 @@ dotnet ClangSharpPInvokeGenerator %40CoreBindings.clangsharp</Command>
     <ClCompile Include="Source\Platform\InputManager.cpp" />
     <ClCompile Include="Source\Assets\JsonHelpers.cpp" />
     <ClCompile Include="Source\Assets\ModelLoader.cpp" />
+    <ClCompile Include="Source\Assets\ModelSettingsReader.cpp" />
+    <ClCompile Include="Source\Assets\ModelMaterialOverrides.cpp" />
+    <ClCompile Include="Source\Assets\ModelPrimitives.cpp" />
+    <ClCompile Include="Source\Assets\ModelFileImport.cpp" />
     <ClCompile Include="Source\Assets\PreparedAssetCache.cpp" />
     <ClCompile Include="Source\Audio\AudioService.cpp" />
     <ClCompile Include="Source\Physics\PhysicsService.cpp" />
     <ClCompile Include="Source\Effects\EffekseerSystem.cpp" />
     <ClCompile Include="Source\Particles\ParticleEffectSystem.cpp" />
+    <ClCompile Include="Source\Particles\ParticleEffectDefinitions.cpp" />
+    <ClCompile Include="Source\Particles\ParticleEffectSimulation.cpp" />
     <ClCompile Include="Source\Physics\PhysicsSystem.cpp" />
+    <ClCompile Include="Source\Physics\PhysicsBodies.cpp" />
+    <ClCompile Include="Source\Physics\PhysicsShapes.cpp" />
+    <ClCompile Include="Source\Physics\PhysicsQueries.cpp" />
     <ClCompile Include="Source\Physics\PhysicsPenetrationQuery.cpp" />
-    <ClCompile Include="Source\Rendering\PipelineStateManager.cpp" />
-    <ClCompile Include="Source\Rendering\Renderer.cpp" />
-    <ClCompile Include="Source\Rendering\GpuFence.cpp" />
-    <ClCompile Include="Source\Rendering\PhysicsDebugLineBuilder.cpp" />
-    <ClCompile Include="Source\Rendering\GraphicsDevice.cpp" />
-    <ClCompile Include="Source\Rendering\TextureSlots.cpp" />
-    <ClCompile Include="Source\Rendering\ResourceUploader.cpp" />
-    <ClCompile Include="Source\Rendering\ParticleVertexBuilder.cpp" />
-    <ClCompile Include="Source\Rendering\TextResourceStore.cpp" />
-    <ClCompile Include="Source\Rendering\ModelPhysics.cpp" />
-    <ClCompile Include="Source\Rendering\ModelAnimation.cpp" />
-    <ClCompile Include="Source\Rendering\EnvironmentRenderer.cpp" />
-    <ClCompile Include="Source\Rendering\InstanceVisibility.cpp" />
-    <ClCompile Include="Source\Rendering\DirectionalShadowProjection.cpp" />
-    <ClCompile Include="Source\Rendering\CascadedShadowMap.cpp" />
-    <ClCompile Include="Source\Rendering\DecalRenderer.cpp" />
-    <ClCompile Include="Source\Rendering\MaterialConstantArena.cpp" />
     <ClCompile Include="Source\Platform\WindowSystem.cpp" />
-    <ClCompile Include="Source\Rendering\SceneLightManager.cpp" />
     <ClCompile Include="Source\Text\SdfFont.cpp" />
-    <ClCompile Include="Source\Rendering\SpriteRenderer.cpp" />
     <ClCompile Include="Source\Platform\TimeManager.cpp" />
+    <ClCompile Include="Source\Platform\CrashReporter.cpp" />
     <ClCompile Include="Source\Common\pch.cpp">
       <PrecompiledHeader>Create</PrecompiledHeader>
     </ClCompile>
@@ -192,6 +225,8 @@ dotnet ClangSharpPInvokeGenerator %40CoreBindings.clangsharp</Command>
     <ClInclude Include="Shaders\ShadowCascadeSelection.hlsli" />
     <ClInclude Include="Shaders\ModelShaderCommon.hlsli" />
     <ClInclude Include="Shaders\PhongLighting.hlsli" />
+    <ClInclude Include="Shaders\ModelScreenPass.hlsli" />
+    <ClInclude Include="Shaders\SceneView.hlsli" />
   </ItemGroup>
   <ItemGroup>
     <FxCompile Include="Shaders\BloomBlurPixelShader.hlsl">
@@ -282,6 +317,7 @@ dotnet ClangSharpPInvokeGenerator %40CoreBindings.clangsharp</Command>
       <ShaderType>Pixel</ShaderType>
       <EntryPointName>PSMain</EntryPointName>
       <ShaderModel>5.0</ShaderModel>
+      <PreprocessorDefinitions Condition="'$(Configuration)'=='Debug'">SCENE_VIEW</PreprocessorDefinitions>
       <ObjectFileOutput>$(IntDir)Shaders\PhongPixelShader.cso</ObjectFileOutput>
     </FxCompile>
     <FxCompile Include="Shaders\ShadowVertexShader.hlsl">

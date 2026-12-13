@@ -3,7 +3,7 @@
 // 位置・回転・拡大縮小の変換の型。
 
 /// <summary>
-/// Transformで受け渡すDataをまとめる構造体。
+/// 位置・回転・拡大率。回転はEuler角かQuaternionのどちらかで持つ。
 /// </summary>
 struct Transform {
 

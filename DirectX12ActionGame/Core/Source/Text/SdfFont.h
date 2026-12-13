@@ -3,7 +3,7 @@
 #include "MaterialTypes.h"
 
 /// <summary>
-/// SdfGlyphで受け渡すDataをまとめる構造体。
+/// Atlasの中の1文字の位置と、描く時の大きさ・送り幅。
 /// </summary>
 struct SdfGlyph {
 
@@ -31,7 +31,7 @@ struct SdfGlyph {
 };
 
 /// <summary>
-/// SdfFontで受け渡すDataをまとめる構造体。
+/// 文字の形をSDFで詰めたAtlasと、文字ごとの字形・詰めの量。
 /// </summary>
 struct SdfFont {
 
@@ -66,7 +66,7 @@ struct SdfFont {
 /// <summary>
 /// Byte列からUTF-8文字列を読み取り、読取Cursorを次の位置へ進める。
 /// </summary>
-/// <param name="text">設定または変換する文字列</param>
+/// <param name="text">変換するUTF-8の文字列</param>
 /// <returns>DecodeしたUtf8 Stringを返す。</returns>
 std::u32string DecodeUtf8String(const std::string &text);
 /// <summary>
@@ -78,6 +78,6 @@ std::u32string DecodeUtf8String(const std::string &text);
 /// <param name="atlasWidth">SDF Font Atlasの幅（pixel）</param>
 /// <param name="atlasHeight">SDF Font Atlasの高さ（pixel）</param>
 /// <param name="glyphPadding">SDF Glyph間のPadding（pixel）</param>
-/// <returns>生成したSdf Fontを返す。</returns>
+/// <returns>読み込んだFont</returns>
 SdfFont CreateSdfFont(const std::filesystem::path &fontPath, float sourcePixelHeight,
                       const std::string &registeredCharacters, UINT atlasWidth, UINT atlasHeight, UINT glyphPadding);

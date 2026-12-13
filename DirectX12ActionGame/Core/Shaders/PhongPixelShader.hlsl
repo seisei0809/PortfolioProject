@@ -1,4 +1,5 @@
 #include "PhongLighting.hlsli"
+#include "SceneView.hlsli"
 
 float4 PSMain(PSInput input) : SV_TARGET{
 
@@ -7,6 +8,10 @@ float4 PSMain(PSInput input) : SV_TARGET{
 	clip(baseSample.a * diffuseColor.a - alphaCutoff);
 
 	PhongSurface surface = SamplePhongSurface(input, baseSample.rgb);
-	return float4(ShadePhong(surface), baseSample.a * diffuseColor.a);
+	float3 color = ShadePhong(surface);
+#ifdef SCENE_VIEW
+	color = ApplySceneView(surface, color);
+#endif
+	return float4(color, baseSample.a * diffuseColor.a);
 
 }

@@ -2,6 +2,7 @@
 #include "EffekseerSystem.h"
 
 #include "AssetPack.h"
+#include "ImageLoader.h"
 
 namespace {
 
@@ -9,8 +10,6 @@ namespace {
 constexpr float EffekseerFramesPerSecond = 60.0f;
 // 1回のUpdateで進める最大秒数を保持する。長いFrame落ちでEffectが飛ばないようにする。
 constexpr float MaximumUpdateSeconds = 0.1f;
-// 同時に存在できるEffekseer Instanceの上限を保持する。
-constexpr int MaximumInstanceCount = 4000;
 // 1回の描画で扱うSprite数の上限を保持する。
 constexpr int MaximumSpriteCount = 8000;
 
@@ -145,8 +144,98 @@ public:
 
 };
 
-// 縮小版（Mipmap）はEffekseer内部の描画Pass開始時にしか生成されず、外部Command Listへ描くこのエンジンでは
-// 構成によって未生成・粗い段の選択が起き、地面の大きな板がぼやけて多角形に見える。常に元の解像度だけを使う。
+/// <summary>
+/// Effectの画像をRendererの転送でGPUへ送り、そのTextureをEffekseerへ渡す。標準のLoaderは画像ごとに転送用のBufferとCPU側の複製を持ち続けるため使わない。
+/// 縮小版（Mipmap）は作らない。外部のCommand Listへ描くと粗い段が選ばれて大きな板がぼやけるため。読めない画像は内側の標準Loaderへ任せる。
+/// </summary>
+class UploadedTextureLoader final : public Effekseer::TextureLoader {
+public:
+	/// <summary>
+	/// 内側のLoader・GPUのDevice・Textureを作る処理を受け取って構築する。
+	/// </summary>
+	/// <param name="inner">読めない画像を任せる標準のLoader</param>
+	/// <param name="graphicsDevice">Effekseerの描画Device</param>
+	/// <param name="createTexture">復号済みの画像からGPUのTextureを作る処理</param>
+	UploadedTextureLoader(Effekseer::TextureLoaderRef inner, Effekseer::Backend::GraphicsDeviceRef graphicsDevice,
+	                      EffekseerTextureFactory createTexture)
+	    : m_inner(std::move(inner)), m_graphicsDevice(std::move(graphicsDevice)), m_createTexture(std::move(createTexture)) {
+
+	}
+	/// <summary>
+	/// Pack内の画像を復号してGPUへ送り、Effekseerの画像として返す。
+	/// </summary>
+	/// <param name="path">UTF-16のPath</param>
+	/// <param name="textureType">Textureの種類</param>
+	/// <returns>読み込んだTexture。失敗時はnullptr</returns>
+	Effekseer::TextureRef Load(const char16_t *path, Effekseer::TextureType textureType) override {
+
+		const std::filesystem::path logicalPath = ToLogicalPath(path);
+		if (!AssetStore::Contains(logicalPath)) {
+
+			return m_inner != nullptr ? m_inner->Load(path, textureType) : nullptr;
+
+		}
+
+		// 画素は転送後に捨て、GPUのTextureだけを残す。
+		Microsoft::WRL::ComPtr<ID3D12Resource> resource = m_createTexture(ImageLoader::LoadImage(logicalPath));
+		Effekseer::Backend::TextureRef backend = EffekseerRendererDX12::CreateTexture(m_graphicsDevice, resource.Get());
+		if (backend == nullptr) {
+
+			return nullptr;
+
+		}
+		auto texture = Effekseer::MakeRefPtr<Effekseer::Texture>();
+		texture->SetBackend(backend);
+		m_resources.emplace(texture.Get(), std::move(resource));
+		return texture;
+
+	}
+	/// <summary>
+	/// Memory上のDataは標準のLoaderでMipmapなしに読み込む。
+	/// </summary>
+	/// <param name="data">画像Data</param>
+	/// <param name="size">DataのByte数</param>
+	/// <param name="textureType">Textureの種類</param>
+	/// <param name="isMipMapEnabled">無視され、常にfalseとして扱う</param>
+	/// <returns>読み込んだTexture</returns>
+	Effekseer::TextureRef Load(const void *data, int32_t size, Effekseer::TextureType textureType,
+	                           bool isMipMapEnabled) override {
+
+		(void)isMipMapEnabled;
+		return m_inner != nullptr ? m_inner->Load(data, size, textureType, false) : nullptr;
+
+	}
+	/// <summary>
+	/// 自分で作ったTextureは保持を外し、それ以外は標準のLoaderへ任せる。
+	/// </summary>
+	/// <param name="data">破棄するTexture</param>
+	void Unload(Effekseer::TextureRef data) override {
+
+		if (data != nullptr && m_resources.erase(data.Get()) > 0) {
+
+			return;
+
+		}
+		if (m_inner != nullptr) {
+
+			m_inner->Unload(std::move(data));
+
+		}
+
+	}
+
+private:
+	// 読めない画像を任せる標準のLoaderを保持する。
+	Effekseer::TextureLoaderRef m_inner;
+	// Effekseerの描画Deviceを保持する。
+	Effekseer::Backend::GraphicsDeviceRef m_graphicsDevice;
+	// 復号済みの画像からGPUのTextureを作る処理を保持する。
+	EffekseerTextureFactory m_createTexture;
+	// 自分で作ったTextureのGPU Resourceを、Effekseerの画像ごとに保持する。
+	std::unordered_map<const Effekseer::Texture *, Microsoft::WRL::ComPtr<ID3D12Resource>> m_resources;
+
+};
+
 /// <summary>
 /// 内側のTexture Loaderを包み、Mipmapを常に無効にして読み込むLoaderを表す。
 /// </summary>
@@ -278,16 +367,15 @@ public:
 };
 
 /// <summary>
-/// エンジンのEuler角（度）を、EffekseerのManager::SetRotationへ渡すラジアン値へ変換する。
-/// ManagerはLH（SetCoordinateSystem(LH)）で使うため、Effekseer Editorで+Z方向に作ったEffectはZが反転してWorldの-Zへ向く。
-/// エンジンのYaw 0（+Z向き）で+Zへ向くよう、Yawへ180度を足す。Effectの+Zが攻撃の前方、+Yが上になる。
+/// エンジンのEuler角（度）を、EffekseerのSetRotationへ渡すラジアンへ変換する。LHのManagerでは+Zに作ったEffectが-Zを向くため、Yawへ180度を足す。
+/// その回転でEffect自身のX軸とZ軸も逆を向くので、XとZの角度は符号を反転して渡す。
 /// </summary>
-/// <param name="degrees">エンジンのX・Y・Z軸の角度（度）。Yは+Zを0度として+X側へ回るYaw</param>
+/// <param name="degrees">エンジンのX・Y・Z軸の角度（度）。Yは+Zを0度として+X側へ回るYaw、Xは正で下を向く</param>
 /// <returns>X・Y・Z軸の角度（ラジアン）</returns>
 Effekseer::Vector3D ToEffekseerRotation(const DirectX::XMFLOAT3 &degrees) {
 
-	return Effekseer::Vector3D(DirectX::XMConvertToRadians(degrees.x), DirectX::XMConvertToRadians(degrees.y + 180.0f),
-	                           DirectX::XMConvertToRadians(degrees.z));
+	return Effekseer::Vector3D(DirectX::XMConvertToRadians(-degrees.x), DirectX::XMConvertToRadians(degrees.y + 180.0f),
+	                           DirectX::XMConvertToRadians(-degrees.z));
 
 }
 
@@ -347,7 +435,7 @@ struct EffekseerFrameResources {
 };
 
 /// <summary>
-/// EffekseerSystemで受け渡すDataをまとめる構造体。
+/// EffekseerのManager・Frameごとの描画Resource・読み込んだEffectを持つ、内部の状態。
 /// </summary>
 struct EffekseerSystem::Implementation {
 
@@ -393,16 +481,17 @@ EffekseerSystem::~EffekseerSystem() {
 /// <param name="colorFormat">描画先HDR Scene Colorの形式</param>
 /// <param name="depthFormat">Depth Testに使うDepth Bufferの形式</param>
 void EffekseerSystem::Initialize(ID3D12Device *device, ID3D12CommandQueue *commandQueue, std::uint32_t frameBufferCount,
-                                 DXGI_FORMAT colorFormat, DXGI_FORMAT depthFormat) {
+                                 DXGI_FORMAT colorFormat, DXGI_FORMAT depthFormat, EffekseerTextureFactory createTexture,
+                                 std::uint32_t maximumInstanceCount) {
 
 	if (m_implementation->manager != nullptr) {
 
 		throw std::runtime_error("EffekseerSystemはすでに初期化されています。");
 
 	}
-	if (device == nullptr || commandQueue == nullptr || frameBufferCount == 0) {
+	if (device == nullptr || commandQueue == nullptr || frameBufferCount == 0 || !createTexture) {
 
-		throw std::invalid_argument("EffekseerSystemにはデバイス、コマンドキュー、フレーム数が必要です。");
+		throw std::invalid_argument("EffekseerSystemにはデバイス、コマンドキュー、フレーム数、Textureを作る処理が必要です。");
 
 	}
 
@@ -443,7 +532,7 @@ void EffekseerSystem::Initialize(ID3D12Device *device, ID3D12CommandQueue *comma
 	}
 
 	// エンジンは左手系なので、Effectを読み込む前に座標系を合わせる。
-	Effekseer::ManagerRef manager = Effekseer::Manager::Create(MaximumInstanceCount);
+	Effekseer::ManagerRef manager = Effekseer::Manager::Create(static_cast<int>(maximumInstanceCount));
 	manager->SetCoordinateSystem(Effekseer::CoordinateSystem::LH);
 	frames.front().Bind(manager);
 	const EffekseerRenderer::RendererRef &renderer = frames.front().renderer;
@@ -451,8 +540,9 @@ void EffekseerSystem::Initialize(ID3D12Device *device, ID3D12CommandQueue *comma
 	// 参照するFileはすべてGameAssets.pack内にある。Loaderには同じFile Interfaceを渡す。
 	auto fileInterface = Effekseer::MakeRefPtr<PackFileInterface>();
 	manager->GetSetting()->SetEffectLoader(Effekseer::MakeRefPtr<PackEffectLoader>());
-	manager->SetTextureLoader(
-	    Effekseer::MakeRefPtr<NoMipTextureLoader>(renderer->CreateTextureLoader(fileInterface), fileInterface));
+	Effekseer::TextureLoaderRef standardLoader =
+	    Effekseer::MakeRefPtr<NoMipTextureLoader>(renderer->CreateTextureLoader(fileInterface), fileInterface);
+	manager->SetTextureLoader(Effekseer::MakeRefPtr<UploadedTextureLoader>(standardLoader, graphicsDevice, std::move(createTexture)));
 	manager->SetModelLoader(renderer->CreateModelLoader(fileInterface));
 	manager->SetMaterialLoader(renderer->CreateMaterialLoader(fileInterface));
 	manager->SetCurveLoader(Effekseer::MakeRefPtr<Effekseer::CurveLoader>(fileInterface));

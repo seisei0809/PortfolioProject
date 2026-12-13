@@ -299,7 +299,7 @@ void InputManager::HandleRawInput(LPARAM lparam) {
 /// <summary>
 /// 前のFrameからのMouseの移動量を返す。
 /// </summary>
-/// <returns>現在状態から求めたベクトル値を返す。</returns>
+/// <returns>前のFrameからのマウスの移動量</returns>
 DirectX::XMFLOAT2 InputManager::GetMouseDelta() {
 
 	return s_mouseDelta;

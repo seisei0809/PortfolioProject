@@ -1,11 +1,5 @@
 ﻿#pragma once
 
-// 同時に再生できるParticle Effect Instance最大数。
-constexpr UINT ParticleEffectMaxInstances = 128;
-// 1Effect Instanceが保持できるParticle最大数。
-constexpr UINT ParticleEffectMaxParticlesPerInstance = 128;
-// 1Frameで描画するParticle最大数。全Instanceの合計で、超えた分は描画しない。
-constexpr UINT ParticleEffectMaxDrawParticles = 4096;
 // 1Particleへ保持するTrail履歴Sample数。
 constexpr UINT ParticleEffectTrailSampleCount = 18;
 // Trail履歴を追加する時間間隔。
@@ -62,7 +56,7 @@ enum class ParticleEaseType {
 };
 
 /// <summary>
-/// ParticleMotionParamsで受け渡すDataをまとめる構造体。
+/// 1つのStateでの粒の動き方の値（基準の位置・向き・半径・速さなど）。
 /// </summary>
 struct ParticleMotionParams {
 
@@ -94,7 +88,7 @@ struct ParticleMotionParams {
 };
 
 /// <summary>
-/// ParticleStateTransitionで受け渡すDataをまとめる構造体。
+/// Flagが立った時に移るStateの指定。
 /// </summary>
 struct ParticleStateTransition {
 
@@ -108,7 +102,7 @@ struct ParticleStateTransition {
 };
 
 /// <summary>
-/// ParticleEffectStateで受け渡すDataをまとめる構造体。
+/// エフェクトの1つの段階。粒の動き方・長さ・次の段階を持つ。
 /// </summary>
 struct ParticleEffectState {
 
@@ -134,7 +128,7 @@ struct ParticleEffectState {
 };
 
 /// <summary>
-/// ParticleEmitterSettingsで受け渡すDataをまとめる構造体。
+/// 粒の数と出し方（一度に出すか、一定の間隔で出すか）。
 /// </summary>
 struct ParticleEmitterSettings {
 
@@ -154,7 +148,7 @@ struct ParticleEmitterSettings {
 };
 
 /// <summary>
-/// ParticleRenderSettingsで受け渡すDataをまとめる構造体。
+/// 粒の色・Texture・大きさ・合成方法と、尾の描き方。
 /// </summary>
 struct ParticleRenderSettings {
 
@@ -184,7 +178,7 @@ struct ParticleRenderSettings {
 };
 
 /// <summary>
-/// ParticleEffectDefinitionで受け渡すDataをまとめる構造体。
+/// JSONから読んだ1つのエフェクトの定義。出し方・描き方・Stateの一覧を持つ。
 /// </summary>
 struct ParticleEffectDefinition {
 
@@ -204,7 +198,7 @@ struct ParticleEffectDefinition {
 };
 
 /// <summary>
-/// ParticleUnitで受け渡すDataをまとめる構造体。
+/// 再生中の粒1つの位置と経過時間。
 /// </summary>
 struct ParticleUnit {
 
@@ -230,7 +224,7 @@ struct ParticleUnit {
 };
 
 /// <summary>
-/// ParticleEffectInstanceで受け渡すDataをまとめる構造体。
+/// 再生中のエフェクト1つ。今のState・位置・倍率・粒の一覧を持つ。
 /// </summary>
 struct ParticleEffectInstance {
 
@@ -270,7 +264,7 @@ struct ParticleEffectInstance {
 };
 
 /// <summary>
-/// ParticleDrawDataで受け渡すDataをまとめる構造体。
+/// このFrameに描く粒1つの位置・色・大きさ・Texture。
 /// </summary>
 struct ParticleDrawData {
 
@@ -306,7 +300,7 @@ struct ParticleDrawData {
 };
 
 /// <summary>
-/// ParticleEffectManagerが担当するResource一覧とLifecycleを一元管理する。
+/// 自前のParticleの定義を読み込み、再生中のエフェクトを進めて描く粒の一覧を作る。
 /// </summary>
 class ParticleEffectManager {
 public:
@@ -314,7 +308,7 @@ public:
 	/// 粒の定義のJSONを読み、状態ごとの設定へ変換する。
 	/// </summary>
 	/// <param name="effectAssetPath">Particle Effect AssetのPath</param>
-	/// <returns>読み込んだDefinition Assetを返す。</returns>
+	/// <returns>登録したエフェクトの名前</returns>
 	std::string LoadDefinitionAsset(const std::filesystem::path &effectAssetPath);
 	/// <summary>
 	/// 対象を再生する。
@@ -382,6 +376,12 @@ public:
 	/// </summary>
 	/// <returns>取得したDraw Particlesを返す。</returns>
 	const std::vector<ParticleDrawData> &GetDrawParticles() const;
+	/// <summary>
+	/// 同時に再生できる効果の数と、1つの効果が持てる粒の数を設定する。効果を読み込む前に呼ぶ。
+	/// </summary>
+	/// <param name="maximumInstances">同時に再生できる効果の数</param>
+	/// <param name="maximumParticlesPerInstance">1つの効果が持てる粒の数</param>
+	void Configure(UINT maximumInstances, UINT maximumParticlesPerInstance);
 
 private:
 	/// <summary>
@@ -399,75 +399,75 @@ private:
 	/// <summary>
 	/// Motion Typeを文字列またはJSON値から解析する。
 	/// </summary>
-	/// <param name="text">設定または変換する文字列</param>
+	/// <param name="text">JSONに書かれた名前</param>
 	/// <returns>解析したMotion Typeを返す。</returns>
 	ParticleMotionType ParseMotionType(const std::string &text) const;
 	/// <summary>
 	/// Ease Typeを文字列またはJSON値から解析する。
 	/// </summary>
-	/// <param name="text">設定または変換する文字列</param>
+	/// <param name="text">JSONに書かれた名前</param>
 	/// <returns>解析したEase Typeを返す。</returns>
 	ParticleEaseType ParseEaseType(const std::string &text) const;
 	/// <summary>
-	/// State Linksを設定値や登録情報から解決する。
+	/// 各Stateの遷移先とnextを、名前からStateの番号へ置き換える。
 	/// </summary>
 	/// <param name="definition">再生Instanceが参照するParticle Effect定義</param>
 	void ResolveStateLinks(ParticleEffectDefinition &definition) const;
 	/// <summary>
 	/// Stateへ遷移し、必要なRuntime状態を設定する。
 	/// </summary>
-	/// <param name="instance">更新または描画対象のRuntime Instance</param>
+	/// <param name="instance">対象の再生中のエフェクト</param>
 	/// <param name="stateIndex">定義の中の状態の番号</param>
 	void EnterState(ParticleEffectInstance &instance, int stateIndex);
 	/// <summary>
 	/// Effect定義からParticleの初期位置、速度、寿命、色などを生成する。
 	/// </summary>
-	/// <param name="instance">更新または描画対象のRuntime Instance</param>
+	/// <param name="instance">対象の再生中のエフェクト</param>
 	/// <param name="particle">更新対象Particle Instance</param>
 	void SpawnParticle(ParticleEffectInstance &instance, ParticleUnit &particle) const;
 	/// <summary>
 	/// 発生の間隔に従って、新しい粒を出す。
 	/// </summary>
-	/// <param name="instance">更新または描画対象のRuntime Instance</param>
+	/// <param name="instance">対象の再生中のエフェクト</param>
 	/// <param name="deltaSeconds">前Frameからの経過秒数</param>
 	void UpdateSpawn(ParticleEffectInstance &instance, float deltaSeconds) const;
 	/// <summary>
 	/// 1つの再生の状態を進め、時間か合図で次の状態へ移す。
 	/// </summary>
-	/// <param name="instance">更新または描画対象のRuntime Instance</param>
+	/// <param name="instance">対象の再生中のエフェクト</param>
 	/// <param name="deltaSeconds">前Frameからの経過秒数</param>
 	void UpdateInstance(ParticleEffectInstance &instance, float deltaSeconds);
 	/// <summary>
 	/// 1つの再生の粒を動かし、寿命の尽きた粒を消す。
 	/// </summary>
-	/// <param name="instance">更新または描画対象のRuntime Instance</param>
+	/// <param name="instance">対象の再生中のエフェクト</param>
 	/// <param name="deltaSeconds">前Frameからの経過秒数</param>
 	void UpdateInstanceParticles(ParticleEffectInstance &instance, float deltaSeconds);
 	/// <summary>
 	/// 粒の尾に、今の位置を記録する。
 	/// </summary>
-	/// <param name="instance">更新または描画対象のRuntime Instance</param>
+	/// <param name="instance">対象の再生中のエフェクト</param>
 	void UpdateTrail(ParticleEffectInstance &instance);
 	/// <summary>
 	/// 1つの再生の粒を、描く一覧へ加える。
 	/// </summary>
-	/// <param name="instance">更新または描画対象のRuntime Instance</param>
+	/// <param name="instance">対象の再生中のエフェクト</param>
 	void AppendDrawParticles(const ParticleEffectInstance &instance);
 	/// <summary>
 	/// ParticleのSpawn状態と経過時間から現在World Positionを計算する。
 	/// </summary>
-	/// <param name="instance">更新または描画対象のRuntime Instance</param>
+	/// <param name="instance">対象の再生中のエフェクト</param>
 	/// <param name="particle">更新対象Particle Instance</param>
-	/// <param name="state">現在または遷移先のRuntime State</param>
-	/// <returns>現在状態から求めたベクトル値を返す。</returns>
+	/// <param name="state">粒が今いるState</param>
+	/// <returns>粒のWorld位置</returns>
 	DirectX::XMFLOAT3 EvaluateParticlePosition(const ParticleEffectInstance &instance, const ParticleUnit &particle,
 	                                           const ParticleEffectState &state) const;
 	/// <summary>
 	/// 0〜1の正規化進行率へ指定Ease Curveを適用する。
 	/// </summary>
 	/// <param name="easeType">Particle補間に使用するEase種別</param>
-	/// <param name="t">補間またはEase計算に使う0〜1の正規化時間</param>
-	/// <returns>EvaluateEaseで補間・評価した値を返す。</returns>
+	/// <param name="t">0〜1の進み</param>
+	/// <returns>進みに曲線を掛けた0〜1の値</returns>
 	float EvaluateEase(ParticleEaseType easeType, float t) const;
 
 	// Runtime中に別Effectを追加Loadしても、再生中Instanceが持つDefinition Pointerを無効化しない。
@@ -482,5 +482,9 @@ private:
 	std::vector<ParticleDrawData> m_drawParticles;
 	// 次に再生する効果へ渡すHandle。
 	int m_nextHandle = 1;
+	// 同時に再生できる効果の数。超えた再生は行わない。
+	UINT m_maximumInstances = 128;
+	// 1つの効果が持てる粒の数。定義のcountはこの数までに収める。
+	UINT m_maximumParticlesPerInstance = 128;
 
 };

@@ -27,7 +27,7 @@ cbuffer SceneConstantBuffer : register(b0) {
 	float4 lightDirection;
 	float4 lightColor;
 	float4 ambientLight;
-	// x: 未使用、y: 局所光源数、z: Normal Mapの全体強度、w: 影の濃さ
+	// x: 縁を描くパスの縁の太さ（画面のPixel）、y: 局所光源数、z: Normal Mapの全体強度、w: 影の濃さ
 	float4 lightParams;
 	GpuSceneLight sceneLights[SceneLightCount];
 

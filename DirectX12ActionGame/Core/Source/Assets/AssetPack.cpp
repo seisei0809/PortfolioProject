@@ -15,12 +15,12 @@ constexpr std::wstring_view LegacyPathSeparator = L"__S3DSEP__";
 /// <summary>
 /// Valueを読み取る。
 /// </summary>
-/// <param name="bytes">AssetPack全体または読取対象のByte列</param>
+/// <param name="bytes">読み取るPackのByte列</param>
 /// <param name="cursor">AssetPack Byte列内の現在読取Offset</param>
 /// <param name="fieldName">対象を識別するfield名</param>
 /// <returns>読み取ったValueを返す。</returns>
 template <typename ValueType>
-ValueType ReadValue(const std::vector<std::uint8_t> &bytes, std::size_t &cursor, const char *fieldName) {
+ValueType ReadValue(std::span<const std::uint8_t> bytes, std::size_t &cursor, const char *fieldName) {
 
 	if (cursor > bytes.size() || bytes.size() - cursor < sizeof(ValueType)) {
 
@@ -82,32 +82,49 @@ void AssetPack::Load(const std::filesystem::path &path) {
 }
 
 /// <summary>
-/// PackのFileの全体をm_dataへ読む。開けない・空・途中で読めない場合は例外にする。
+/// PackのFileを読み取り専用でメモリへ割り当てる。全体を読み込まず、触れた所だけOSが読み、不要になれば捨てられる。
+/// 開けない・空・割り当てられない場合は例外にする。
 /// </summary>
 /// <param name="path">PackのFileのPath</param>
 void AssetPack::ReadPackFile(const std::filesystem::path &path) {
 
-	std::ifstream file(path, std::ios::binary | std::ios::ate);
-	if (!file) {
+	const HANDLE file = CreateFileW(path.c_str(), GENERIC_READ, FILE_SHARE_READ, nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
+	if (file == INVALID_HANDLE_VALUE) {
 
 		throw std::runtime_error("アセットパックを開けませんでした: " + CoreUtilities::PathToUtf8(path));
 
 	}
 
-	const std::streamsize fileSize = file.tellg();
-	if (fileSize <= 0) {
+	// 割り当てを作ればFileとMappingのHandleは閉じてよい。割り当てた範囲が残っている間は中身を参照できる。
+	LARGE_INTEGER fileSize{};
+	const BOOL sized = GetFileSizeEx(file, &fileSize);
+	const HANDLE mapping = sized && fileSize.QuadPart > 0 ? CreateFileMappingW(file, nullptr, PAGE_READONLY, 0, 0, nullptr) : nullptr;
+	CloseHandle(file);
+	if (!sized || fileSize.QuadPart <= 0) {
 
 		throw std::runtime_error("アセットパックが空です: " + CoreUtilities::PathToUtf8(path));
 
 	}
+	if (mapping == nullptr) {
 
-	m_data.resize(static_cast<std::size_t>(fileSize));
-	file.seekg(0, std::ios::beg);
-	if (!file.read(reinterpret_cast<char *>(m_data.data()), fileSize)) {
-
-		throw std::runtime_error("アセットパックの読み取りに失敗しました: " + CoreUtilities::PathToUtf8(path));
+		throw std::runtime_error("アセットパックをメモリへ割り当てられませんでした: " + CoreUtilities::PathToUtf8(path));
 
 	}
+
+	const void *view = MapViewOfFile(mapping, FILE_MAP_READ, 0, 0, 0);
+	CloseHandle(mapping);
+	if (view == nullptr) {
+
+		throw std::runtime_error("アセットパックをメモリへ割り当てられませんでした: " + CoreUtilities::PathToUtf8(path));
+
+	}
+
+	m_view = std::shared_ptr<const std::uint8_t>(static_cast<const std::uint8_t *>(view), [](const std::uint8_t *pointer) {
+
+		UnmapViewOfFile(pointer);
+
+	});
+	m_data = std::span<const std::uint8_t>(m_view.get(), static_cast<std::size_t>(fileSize.QuadPart));
 
 }
 
@@ -295,7 +312,7 @@ std::vector<std::string> AssetPack::ListFiles(std::string_view directory) const 
 }
 
 /// <summary>
-/// Logical Pathを比較・検索に使える表記へ正規化する。
+/// Logical Pathの区切りを/へそろえて小文字にし、Pack内の検索に使うキーにする。
 /// </summary>
 /// <param name="logicalPath">AssetPack内で参照する正規化対象Logical Path</param>
 /// <returns>正規化したLogical Pathを返す。</returns>

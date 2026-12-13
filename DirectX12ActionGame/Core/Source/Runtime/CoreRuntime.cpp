@@ -2,6 +2,7 @@
 
 #include "CoreRuntime.h"
 #include "CoreUtilities.h"
+#include "CrashReporter.h"
 #include "EffekseerSystem.h"
 #include "SceneTypes.h"
 #include "InputManager.h"
@@ -73,6 +74,8 @@ void CoreRuntime::Initialize() {
 
 	}
 
+	// ネイティブ側の致命的なエラーを.NETより先に受け取り、exeの隣へ記録してダイアログを出す。
+	CrashReporter::Install(CoreUtilities::Utf8ToWideString(m_settings.windowTitle));
 	m_assetPack.Load(CoreUtilities::PathFromUtf8(m_settings.assetPackPath));
 	AssetStore::Attach(m_assetPack);
 	m_camera = CreateDefaultCamera();
@@ -92,7 +95,8 @@ void CoreRuntime::Initialize() {
 
 		// 描画は物理世界（揺れ物のBody）と粒子の描画Dataを借りるので、先に用意する。
 		m_physics.Initialize({m_settings.gravity[0], m_settings.gravity[1], m_settings.gravity[2]});
-		m_audio.Initialize(m_camera);
+		m_audio.Initialize(m_camera, m_settings.dopplerFactor);
+		m_particles.Configure(m_settings.particleInstanceCapacity, m_settings.particlesPerInstance);
 		m_rendering.Configure(m_settings);
 		m_rendering.BindDependencies(m_preparedAssets, m_physics.Physics(), m_particles);
 		m_rendering.Initialize(m_window, m_audio.GetAudioDebugState().initializationTimeMilliseconds);
@@ -176,6 +180,7 @@ void CoreRuntime::Update(float deltaSeconds) {
 	const int selectedAudioDeviceIndex = m_rendering.UpdateDebugUi(frameDeltaSeconds, m_fpsCounter.Fps(),
 	                                                               InputManager::IsKeyPressed(VK_F1), renderingAudioState);
 	m_audio.SetSelectedAudioOutputDeviceIndex(selectedAudioDeviceIndex);
+    m_toolUiFrameOpen = true;
 
 }
 
@@ -202,6 +207,8 @@ void CoreRuntime::BeginFrame() {
 /// 描画のFrameを終え、最初のPresentの後にWindowを表示する。
 /// </summary>
 void CoreRuntime::EndFrame() {
+
+    m_toolUiFrameOpen = false;
 
 	RequireInitialized();
 	if (!m_frameStarted) {
@@ -311,7 +318,7 @@ bool CoreRuntime::IsCursorLocked() const {
 /// <returns>表示中ならtrue</returns>
 bool CoreRuntime::IsDebugUiVisible() const {
 
-	return m_initialized && m_rendering.IsDebugUiVisible();
+	return m_initialized && (m_toolUiCapturesInput || m_rendering.IsDebugUiVisible());
 
 }
 

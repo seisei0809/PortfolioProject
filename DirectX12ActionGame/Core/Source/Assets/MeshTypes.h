@@ -31,7 +31,7 @@ enum class DefaultModelType {
 };
 
 /// <summary>
-/// Vertexで受け渡すDataをまとめる構造体。
+/// Modelの1頂点。位置・色・法線・接線・UVと、Skinningの骨の番号と重みを持つ。
 /// </summary>
 struct Vertex {
 
@@ -53,7 +53,7 @@ struct Vertex {
 };
 
 /// <summary>
-/// SubMeshで受け渡すDataをまとめる構造体。
+/// 1つのMaterialで描くIndexの範囲。
 /// </summary>
 struct SubMesh {
 
@@ -77,7 +77,7 @@ struct SubMesh {
 };
 
 /// <summary>
-/// MorphVertexDeltaで受け渡すDataをまとめる構造体。
+/// Morph Targetが1頂点を動かす量（位置と法線の差）。
 /// </summary>
 struct MorphVertexDelta {
 
@@ -89,7 +89,7 @@ struct MorphVertexDelta {
 };
 
 /// <summary>
-/// MorphTargetで受け渡すDataをまとめる構造体。
+/// 名前で選ぶ1つのMorph Target（表情など）と、頂点ごとの差の一覧。
 /// </summary>
 struct MorphTarget {
 
@@ -101,7 +101,7 @@ struct MorphTarget {
 };
 
 /// <summary>
-/// MorphTargetSetで受け渡すDataをまとめる構造体。
+/// 1つのMeshが持つMorph Targetの一覧と、そのMeshの頂点の範囲。
 /// </summary>
 struct MorphTargetSet {
 
@@ -115,7 +115,7 @@ struct MorphTargetSet {
 };
 
 /// <summary>
-/// BoneInfoで受け渡すDataをまとめる構造体。
+/// Skinningの骨1本。親子関係と、頂点を骨の空間へ移す逆Bind行列を持つ。
 /// </summary>
 struct BoneInfo {
 
@@ -131,7 +131,7 @@ struct BoneInfo {
 };
 
 /// <summary>
-/// SkeletonNodeで受け渡すDataをまとめる構造体。
+/// Skeletonの1 Node。親の番号と、親から見たBind Poseの変換を持つ。
 /// </summary>
 struct SkeletonNode {
 
@@ -145,7 +145,7 @@ struct SkeletonNode {
 };
 
 /// <summary>
-/// AnimationVectorKeyで受け渡すDataをまとめる構造体。
+/// Animationの位置か拡大率の1つのキー。
 /// </summary>
 struct AnimationVectorKey {
 
@@ -157,7 +157,7 @@ struct AnimationVectorKey {
 };
 
 /// <summary>
-/// AnimationQuaternionKeyで受け渡すDataをまとめる構造体。
+/// Animationの回転の1つのキー。
 /// </summary>
 struct AnimationQuaternionKey {
 
@@ -169,7 +169,7 @@ struct AnimationQuaternionKey {
 };
 
 /// <summary>
-/// AnimationNodeChannelで受け渡すDataをまとめる構造体。
+/// 1つのNodeを動かす位置・回転・拡大率のキーの列。
 /// </summary>
 struct AnimationNodeChannel {
 
@@ -185,7 +185,7 @@ struct AnimationNodeChannel {
 };
 
 /// <summary>
-/// AnimationClipで受け渡すDataをまとめる構造体。
+/// 名前の付いた1つのAnimation。長さとNodeごとの動きを持つ。
 /// </summary>
 struct AnimationClip {
 
@@ -201,7 +201,89 @@ struct AnimationClip {
 };
 
 /// <summary>
-/// MeshDataで受け渡すDataをまとめる構造体。
+/// 読み込んだClip一覧を、同じModelの全Instanceで共有する読み取り専用の一覧。代入しても中身は複製しない。
+/// 範囲forと標準のアルゴリズムで使えるよう、begin・end・size・emptyは標準の容器と同じ名前にする。
+/// </summary>
+class AnimationClipList final {
+public:
+	/// <summary>
+	/// 空の一覧を作る。
+	/// </summary>
+	AnimationClipList() = default;
+	/// <summary>
+	/// 読み込んだClipを受け取り、共有できる一覧にする。
+	/// </summary>
+	/// <param name="clips">読み込んだClip</param>
+	explicit AnimationClipList(std::vector<AnimationClip> &&clips)
+	    : m_clips(std::make_shared<const std::vector<AnimationClip>>(std::move(clips))) {
+
+	}
+	/// <summary>
+	/// Clipの数を返す。
+	/// </summary>
+	/// <returns>Clipの数</returns>
+	std::size_t size() const noexcept {
+
+		return Clips().size();
+
+	}
+	/// <summary>
+	/// Clipが無いかを返す。
+	/// </summary>
+	/// <returns>無ければtrue</returns>
+	bool empty() const noexcept {
+
+		return Clips().empty();
+
+	}
+	/// <summary>
+	/// 番号のClipを返す。
+	/// </summary>
+	/// <param name="index">0始まりの番号</param>
+	/// <returns>Clip</returns>
+	const AnimationClip &operator[](std::size_t index) const {
+
+		return Clips()[index];
+
+	}
+	/// <summary>
+	/// 先頭を返す。
+	/// </summary>
+	/// <returns>先頭の位置</returns>
+	std::vector<AnimationClip>::const_iterator begin() const noexcept {
+
+		return Clips().begin();
+
+	}
+	/// <summary>
+	/// 末尾の次を返す。
+	/// </summary>
+	/// <returns>末尾の次の位置</returns>
+	std::vector<AnimationClip>::const_iterator end() const noexcept {
+
+		return Clips().end();
+
+	}
+
+private:
+	/// <summary>
+	/// 中身を返す。空の一覧なら共通の空の容器を返す。
+	/// </summary>
+	/// <returns>Clipの容器</returns>
+	const std::vector<AnimationClip> &Clips() const noexcept {
+
+		static const std::vector<AnimationClip> Empty;
+		return m_clips ? *m_clips : Empty;
+
+	}
+
+	// 全Instanceで共有するClipの容器を保持する。
+	std::shared_ptr<const std::vector<AnimationClip>> m_clips;
+
+};
+
+/// <summary>
+/// 読み込んだModel全体。頂点・Index・Material・骨・Animation・Morphをまとめて持つ。
 /// </summary>
 struct MeshData {
 

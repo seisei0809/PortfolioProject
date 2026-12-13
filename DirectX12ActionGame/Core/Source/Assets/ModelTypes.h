@@ -8,7 +8,7 @@
 #include "SceneTypes.h"
 
 /// <summary>
-/// ModelLoadSettingsで受け渡すDataをまとめる構造体。
+/// 1つのModelの読み込み方。FileのPath、Materialの上書き、揺れ物、物理、配置を持つ。
 /// </summary>
 struct ModelLoadSettings {
 
@@ -51,34 +51,64 @@ struct ModelLoadSettings {
 
 };
 
-/// <summary>
-/// 固定表示PoseとInstance固有の色・Alpha・合成状態をまとめる。
-/// </summary>
-struct ModelVisualState {
+// 1つのModelで使えるパスの数（番号0の本体＋重ねて描くパス）。
+constexpr std::uint32_t MaxModelPasses = 17;
 
-	// 不透明面へ投影デカールを重ねるかを保持する。
-	bool receivesDecals = true;
-	// 取得したSkinning Poseを固定表示するかを保持する。
-	bool poseFrozen = false;
-	// AnimationとSwayを反映済みの固定Bone行列を保持する。
-	SkinningConstantBuffer frozenPose{};
-	// このInstanceだけの色とAlphaを上書きするかを保持する。
-	bool tintEnabled = false;
-	// Sceneまたは画面効果後の描画層を保持する。
-	CoreRenderLayer renderLayer = CoreRenderLayer_Scene;
+/// <summary>
+/// 同じModelを1回描く「パス」の設定。番号0が本体で、1以降は同じ姿勢のまま別のMaterial・描画層・順番・位置のずれで重ねて描く。
+/// 写しのModelを作らずに、同じ姿勢のModelを別のMaterialで重ねて描くためのパス。
+/// </summary>
+struct ModelPassState {
+
+	// 描くかを保持する。番号0（本体）はModelの有効・無効に従い、この値は使わない。
+	bool enabled = false;
+	// このパスが属するレイヤー（ビットの組）を保持する。0ならModelのレイヤー。
+	std::uint32_t layers = 0;
+	// 深度を書くかを保持する。falseなら不透明のMaterialでも半透明の経路（深度を書かず奥から順）で描く。
+	bool writesDepth = true;
+	// 不透明の段の後に描く順番を保持する。0が通常。0以外は全ての不透明面（順番0）の後に小さい順に描き、半透明でも霧より前に描く。
+	std::int32_t drawOrder = 0;
 	// 全Slotに適用するMaterial IDを保持する。0ならSlotごとの既定値を使う。
 	std::uint64_t allSlotsMaterialId = 0;
-	// このInstanceで描かない元Slotの小文字名を保持する。
+	// このパスで描かない元Slotの小文字名を保持する。
 	std::unordered_set<std::string> hiddenSourceSlots;
+	// このパスだけの色とAlphaを上書きするかを保持する。
+	bool tintEnabled = false;
 	// RGB倍率と不透明度倍率を保持する。
 	DirectX::XMFLOAT4 tint = {1.0f, 1.0f, 1.0f, 1.0f};
-	// Instanceだけの合成方法を保持する。
+	// 色を上書きする時の合成方法を保持する。
 	BlendMode blendMode = BlendMode::Opaque;
+	// World位置のずれを保持する。
+	DirectX::XMFLOAT3 offset = {0.0f, 0.0f, 0.0f};
+	// 基準点（anchor）を中心にした拡大率を保持する。
+	float scale = 1.0f;
+	// 拡大の基準点（World位置）を保持する。
+	DirectX::XMFLOAT3 anchor = {0.0f, 0.0f, 0.0f};
+	// 画面処理で体の周りに広げる幅（画面のPixel）を保持する。0なら通常の描画、0より大きければ体だけの深度を作り、その周りの画面へMaterialを掛ける。
+	float screenMarginPixels = 0.0f;
 
 };
 
 /// <summary>
-/// ModelInstanceで受け渡すDataをまとめる構造体。
+/// 固定表示Poseと、描くパス（本体と重ねて描くパス）の設定をまとめる。
+/// </summary>
+struct ModelVisualState {
+
+	// 属するレイヤー（ビットの組）を保持する。レイヤーの深度に含めるか（デカールを受けるか、隠れた所のシルエットの背景になるか）を決める。
+	std::uint32_t layers = 1;
+	// 平行光源の影を落とすかを保持する（本体のパスだけ）。
+	bool castsShadows = true;
+	// 取得したSkinning Poseを固定表示するかを保持する。
+	bool poseFrozen = false;
+	// AnimationとSwayを反映済みの固定Bone行列を保持する。
+	SkinningConstantBuffer frozenPose{};
+	// 描くパスの設定を保持する。番号0が本体（常にある）。
+	std::vector<ModelPassState> passes = std::vector<ModelPassState>(1);
+
+};
+
+/// <summary>
+/// 描画する1つのModelの個体。姿勢・Animationの再生状態・Morph・揺れ物の剛体を持つ。
 /// </summary>
 struct ModelInstance {
 
@@ -86,6 +116,8 @@ struct ModelInstance {
 	std::uint64_t runtimeId = 0;
 	// Pose固定とInstance固有の色・合成状態を保持する。
 	ModelVisualState visual;
+	// 画面処理を掛ける範囲（Pixel）を保持する。体の骨から毎Frame求め、処理する画素を体の周りだけにする。
+	D3D12_RECT screenPassArea{};
 	// falseの間はRuntime状態を保持したまま描画対象から除外する。
 	bool enabled = true;
 	// Debug表示などに使う名前。
@@ -117,7 +149,7 @@ struct ModelInstance {
 	// Skeleton Nodeの木。
 	std::vector<SkeletonNode> skeletonNodes;
 	// 再生できるAnimation。
-	std::vector<AnimationClip> animationClips;
+	AnimationClipList animationClips;
 	// Animationの再生状態。
 	AnimationPlaybackState animationPlayback;
 	// 使えるMorph Targetの名前。
