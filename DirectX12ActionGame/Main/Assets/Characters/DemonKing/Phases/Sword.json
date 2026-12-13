@@ -1,0 +1,35 @@
+{
+  "id": "sword",
+  "speedScale": 0.7,
+  "walkSpeed": 2.4,
+  "recoverySeconds": 0.45,
+  "leapFollowUp": "",
+  "leapChainChance": 0,
+  "idleClip": "SwordIdle",
+  "walkClip": "SwordWalk",
+  "breakLoopClip": "SwordIdle",
+  "hitReact": "Timelines/Boss/DemonKing/SwordHitReact.json",
+  "breakDown": "Timelines/Boss/DemonKing/SwordBreakDown.json",
+  "getUp": "Timelines/Boss/DemonKing/SwordGetUp.json",
+  "table": {
+    "near": {
+      "swordCombo": 5,
+      "stompUpper": 4,
+      "lungeSlash": 1,
+      "plantMagic": 1
+    },
+    "mid": {
+      "lungeSlash": 3,
+      "risingWave": 2,
+      "swordCombo": 2,
+      "plantMagic": 1,
+      "stompUpper": 1
+    },
+    "far": {
+      "risingWave": 5,
+      "lungeSlash": 3,
+      "plantMagic": 1,
+      "swordCombo": 1
+    }
+  }
+}

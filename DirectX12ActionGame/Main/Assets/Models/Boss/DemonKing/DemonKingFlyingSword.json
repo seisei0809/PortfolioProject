@@ -1,0 +1,64 @@
+{
+  "path": "Models/Boss/DemonKing/demon_king_flying_sword.fbx",
+  "sourceUnitScale": 0.01,
+  "preserveOrigin": true,
+  "materials": {
+    "HolySword_leather": {
+      "diffuseColor": [
+        1.2,
+        1.2,
+        1.2,
+        1
+      ],
+      "specularColor": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "shininess": 48.0,
+      "specularStrength": 0.8,
+      "textures": {
+        "base": "Textures/demon_king_sword_leather_color.jpg"
+      }
+    },
+    "HolySword_swordmetal1": {
+      "diffuseColor": [
+        1.2,
+        1.2,
+        1.2,
+        1
+      ],
+      "specularColor": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "shininess": 48.0,
+      "specularStrength": 0.8,
+      "textures": {
+        "base": "Textures/demon_king_sword_swordmetal1_color.jpg"
+      }
+    },
+    "HolySword_swordmetal2": {
+      "diffuseColor": [
+        1.2,
+        1.2,
+        1.2,
+        1
+      ],
+      "specularColor": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "shininess": 48.0,
+      "specularStrength": 0.8,
+      "textures": {
+        "base": "Textures/demon_king_sword_swordmetal2_color.jpg"
+      }
+    }
+  }
+}

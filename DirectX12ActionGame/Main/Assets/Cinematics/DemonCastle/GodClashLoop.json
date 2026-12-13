@@ -1,0 +1,139 @@
+{
+  "duration": 9.0,
+  "animationCrossfade": 0.2,
+  "animationsFollowTimeWarp": true,
+  "shots": [
+    {
+      "start": 0.0,
+      "end": 3.0,
+      "eyeFrom": {
+        "anchor": "frame",
+        "offset": [
+          -13.0,
+          3.5,
+          7.0
+        ]
+      },
+      "eyeTo": {
+        "anchor": "frame",
+        "offset": [
+          -12.0,
+          3.8,
+          8.0
+        ]
+      },
+      "lookFrom": {
+        "anchor": "frame",
+        "offset": [
+          0.0,
+          5.0,
+          7.0
+        ]
+      },
+      "lookTo": {
+        "anchor": "frame",
+        "offset": [
+          0.0,
+          5.0,
+          7.0
+        ]
+      },
+      "fieldOfViewFrom": 52.0,
+      "fieldOfViewTo": 50.0,
+      "ease": "Smooth"
+    },
+    {
+      "start": 3.0,
+      "end": 6.0,
+      "eyeFrom": {
+        "anchor": "frame",
+        "offset": [
+          -1.8,
+          1.6,
+          17.5
+        ]
+      },
+      "eyeTo": {
+        "anchor": "frame",
+        "offset": [
+          -1.4,
+          1.5,
+          16.8
+        ]
+      },
+      "lookFrom": {
+        "anchor": "frame",
+        "offset": [
+          0.0,
+          4.0,
+          4.0
+        ]
+      },
+      "lookTo": {
+        "anchor": "frame",
+        "offset": [
+          0.0,
+          4.0,
+          4.0
+        ]
+      },
+      "fieldOfViewFrom": 46.0,
+      "fieldOfViewTo": 42.0,
+      "ease": "Smooth"
+    },
+    {
+      "start": 6.0,
+      "end": 9.0,
+      "eyeFrom": {
+        "anchor": "boss",
+        "offset": [
+          3.5,
+          10.5,
+          9.0
+        ]
+      },
+      "eyeTo": {
+        "anchor": "boss",
+        "offset": [
+          3.0,
+          10.8,
+          8.0
+        ]
+      },
+      "lookFrom": {
+        "anchor": "boss",
+        "offset": [
+          0.0,
+          11.5,
+          0.0
+        ]
+      },
+      "lookTo": {
+        "anchor": "boss",
+        "offset": [
+          0.0,
+          11.5,
+          0.0
+        ]
+      },
+      "fieldOfViewFrom": 36.0,
+      "fieldOfViewTo": 32.0,
+      "ease": "Smooth"
+    }
+  ],
+  "playerAnimations": [
+    {
+      "time": 0.0,
+      "clip": "Idle",
+      "loop": true,
+      "speed": 1.0,
+      "startTime": 0.0
+    }
+  ],
+  "timeWarp": [
+    {
+      "time": 0.0,
+      "speed": 0.7
+    }
+  ]
+}

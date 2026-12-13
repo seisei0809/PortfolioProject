@@ -1,0 +1,10 @@
+{
+  "roar": "",
+  "hitReact": "Timelines/Boss/DemonKing/SwordHitReact.json",
+  "breakDown": "Timelines/Boss/DemonKing/SwordBreakDown.json",
+  "getUp": "Timelines/Boss/DemonKing/SwordGetUp.json",
+  "clashStart": "",
+  "clashWin": "",
+  "clashLose": "",
+  "death": "Timelines/Boss/DemonKing/Death.json"
+}

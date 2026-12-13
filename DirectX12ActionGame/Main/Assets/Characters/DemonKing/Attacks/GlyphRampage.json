@@ -1,0 +1,11 @@
+{
+  "id": "glyphRampage",
+  "type": "timeline",
+  "timeline": "Timelines/Boss/DemonKing/GlyphRampage.json",
+  "timelineSpeedScale": 1.7,
+  "startRange": 30.0,
+  "maxStartAngle": 180,
+  "recoveryScale": 1.0,
+  "showAreaIndicators": true,
+  "cooldownSeconds": 16.0
+}

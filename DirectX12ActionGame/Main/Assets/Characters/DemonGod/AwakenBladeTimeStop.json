@@ -1,0 +1,7 @@
+{
+  "holdSeconds": 2.5,
+  "recoverSeconds": 2.0,
+  "sound": "awaken_blade_swing",
+  "audioBackgroundGain": 0.06,
+  "audioFadeInSeconds": 0.55
+}

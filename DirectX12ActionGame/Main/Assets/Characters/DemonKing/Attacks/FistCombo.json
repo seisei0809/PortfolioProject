@@ -1,0 +1,9 @@
+{
+  "id": "fistCombo",
+  "type": "timeline",
+  "timeline": "Timelines/Boss/DemonKing/FistCombo.json",
+  "startRange": 9.0,
+  "maxStartAngle": 50,
+  "recoveryScale": 1.0,
+  "showAreaIndicators": false
+}

@@ -1,0 +1,299 @@
+{
+  "name": "DemonGodPillars",
+  "animation": "HeavenPillars",
+  "duration": 3.3333,
+  "windows": [
+    {
+      "type": "superArmor",
+      "start": 0.0,
+      "end": 2.3333
+    }
+  ],
+  "events": [
+    {
+      "type": "strike",
+      "time": 1.8333,
+      "shape": "circle",
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "duration": 0.3,
+      "damageKey": "pillar",
+      "knockback": 6,
+      "hitStop": 0.1,
+      "maxHeight": 30.0,
+      "telegraphSeconds": 1.3,
+      "showAreaByDefault": true,
+      "areaIndicatorId": "pillar",
+      "depthBelow": 2.5,
+      "atTarget": true,
+      "radius": 3.8,
+      "startEffect": "Effekseer/Boss/DemonKing/gd_pillar.efkefc",
+      "startSound": "demon_king_dark_pillar"
+    },
+    {
+      "type": "strike",
+      "time": 1.9533,
+      "shape": "circle",
+      "offset": [
+        4.5,
+        0,
+        3.0
+      ],
+      "duration": 0.3,
+      "damageKey": "pillar",
+      "knockback": 6,
+      "hitStop": 0.1,
+      "maxHeight": 30.0,
+      "telegraphSeconds": 1.3,
+      "showAreaByDefault": true,
+      "areaIndicatorId": "pillar",
+      "depthBelow": 2.5,
+      "atTarget": true,
+      "radius": 3.8,
+      "startEffect": "Effekseer/Boss/DemonKing/gd_pillar.efkefc",
+      "startSound": "demon_king_dark_pillar"
+    },
+    {
+      "type": "strike",
+      "time": 2.0733,
+      "shape": "circle",
+      "offset": [
+        -4.5,
+        0,
+        3.0
+      ],
+      "duration": 0.3,
+      "damageKey": "pillar",
+      "knockback": 6,
+      "hitStop": 0.1,
+      "maxHeight": 30.0,
+      "telegraphSeconds": 1.3,
+      "showAreaByDefault": true,
+      "areaIndicatorId": "pillar",
+      "depthBelow": 2.5,
+      "atTarget": true,
+      "radius": 3.8,
+      "startEffect": "Effekseer/Boss/DemonKing/gd_pillar.efkefc",
+      "startSound": "demon_king_dark_pillar"
+    },
+    {
+      "type": "strike",
+      "time": 2.1933,
+      "shape": "circle",
+      "offset": [
+        5.0,
+        0,
+        -4.0
+      ],
+      "duration": 0.3,
+      "damageKey": "pillar",
+      "knockback": 6,
+      "hitStop": 0.1,
+      "maxHeight": 30.0,
+      "telegraphSeconds": 1.3,
+      "showAreaByDefault": true,
+      "areaIndicatorId": "pillar",
+      "depthBelow": 2.5,
+      "atTarget": true,
+      "radius": 3.8,
+      "startEffect": "Effekseer/Boss/DemonKing/gd_pillar.efkefc",
+      "startSound": "demon_king_dark_pillar"
+    },
+    {
+      "type": "strike",
+      "time": 2.3133,
+      "shape": "circle",
+      "offset": [
+        -5.0,
+        0,
+        -4.0
+      ],
+      "duration": 0.3,
+      "damageKey": "pillar",
+      "knockback": 6,
+      "hitStop": 0.1,
+      "maxHeight": 30.0,
+      "telegraphSeconds": 1.3,
+      "showAreaByDefault": true,
+      "areaIndicatorId": "pillar",
+      "depthBelow": 2.5,
+      "atTarget": true,
+      "radius": 3.8,
+      "startEffect": "Effekseer/Boss/DemonKing/gd_pillar.efkefc",
+      "startSound": "demon_king_dark_pillar"
+    },
+    {
+      "type": "strike",
+      "time": 2.4333,
+      "shape": "circle",
+      "offset": [
+        0,
+        0,
+        7.0
+      ],
+      "duration": 0.3,
+      "damageKey": "pillar",
+      "knockback": 6,
+      "hitStop": 0.1,
+      "maxHeight": 30.0,
+      "telegraphSeconds": 1.3,
+      "showAreaByDefault": true,
+      "areaIndicatorId": "pillar",
+      "depthBelow": 2.5,
+      "atTarget": true,
+      "radius": 3.8,
+      "startEffect": "Effekseer/Boss/DemonKing/gd_pillar.efkefc",
+      "startSound": "demon_king_dark_pillar"
+    },
+    {
+      "type": "strike",
+      "time": 2.5533,
+      "shape": "circle",
+      "offset": [
+        8.5,
+        0,
+        0.5
+      ],
+      "duration": 0.3,
+      "damageKey": "pillar",
+      "knockback": 6,
+      "hitStop": 0.1,
+      "maxHeight": 30.0,
+      "telegraphSeconds": 1.3,
+      "showAreaByDefault": true,
+      "areaIndicatorId": "pillar",
+      "depthBelow": 2.5,
+      "atTarget": true,
+      "radius": 3.8,
+      "startEffect": "Effekseer/Boss/DemonKing/gd_pillar.efkefc",
+      "startSound": "demon_king_dark_pillar"
+    },
+    {
+      "type": "strike",
+      "time": 2.6733,
+      "shape": "circle",
+      "offset": [
+        -8.5,
+        0,
+        0.5
+      ],
+      "duration": 0.3,
+      "damageKey": "pillar",
+      "knockback": 6,
+      "hitStop": 0.1,
+      "maxHeight": 30.0,
+      "telegraphSeconds": 1.3,
+      "showAreaByDefault": true,
+      "areaIndicatorId": "pillar",
+      "depthBelow": 2.5,
+      "atTarget": true,
+      "radius": 3.8,
+      "startEffect": "Effekseer/Boss/DemonKing/gd_pillar.efkefc",
+      "startSound": "demon_king_dark_pillar"
+    },
+    {
+      "type": "strike",
+      "time": 2.7933,
+      "shape": "circle",
+      "offset": [
+        0,
+        0,
+        -8.0
+      ],
+      "duration": 0.3,
+      "damageKey": "pillar",
+      "knockback": 6,
+      "hitStop": 0.1,
+      "maxHeight": 30.0,
+      "telegraphSeconds": 1.3,
+      "showAreaByDefault": true,
+      "areaIndicatorId": "pillar",
+      "depthBelow": 2.5,
+      "atTarget": true,
+      "radius": 3.8,
+      "startEffect": "Effekseer/Boss/DemonKing/gd_pillar.efkefc",
+      "startSound": "demon_king_dark_pillar"
+    },
+    {
+      "type": "strike",
+      "time": 2.9133,
+      "shape": "circle",
+      "offset": [
+        6.5,
+        0,
+        7.5
+      ],
+      "duration": 0.3,
+      "damageKey": "pillar",
+      "knockback": 6,
+      "hitStop": 0.1,
+      "maxHeight": 30.0,
+      "telegraphSeconds": 1.3,
+      "showAreaByDefault": true,
+      "areaIndicatorId": "pillar",
+      "depthBelow": 2.5,
+      "atTarget": true,
+      "radius": 3.8,
+      "startEffect": "Effekseer/Boss/DemonKing/gd_pillar.efkefc",
+      "startSound": "demon_king_dark_pillar"
+    },
+    {
+      "type": "strike",
+      "time": 3.0333,
+      "shape": "circle",
+      "offset": [
+        -6.5,
+        0,
+        7.5
+      ],
+      "duration": 0.3,
+      "damageKey": "pillar",
+      "knockback": 6,
+      "hitStop": 0.1,
+      "maxHeight": 30.0,
+      "telegraphSeconds": 1.3,
+      "showAreaByDefault": true,
+      "areaIndicatorId": "pillar",
+      "depthBelow": 2.5,
+      "atTarget": true,
+      "radius": 3.8,
+      "startEffect": "Effekseer/Boss/DemonKing/gd_pillar.efkefc",
+      "startSound": "demon_king_dark_pillar"
+    },
+    {
+      "type": "strike",
+      "time": 3.1533,
+      "shape": "circle",
+      "offset": [
+        0,
+        0,
+        3.5
+      ],
+      "duration": 0.3,
+      "damageKey": "pillar",
+      "knockback": 6,
+      "hitStop": 0.1,
+      "maxHeight": 30.0,
+      "telegraphSeconds": 1.3,
+      "showAreaByDefault": true,
+      "areaIndicatorId": "pillar",
+      "depthBelow": 2.5,
+      "atTarget": true,
+      "radius": 3.8,
+      "startEffect": "Effekseer/Boss/DemonKing/gd_pillar.efkefc",
+      "startSound": "demon_king_dark_pillar"
+    },
+    {
+      "type": "camera",
+      "time": 1.8333,
+      "duration": 0.8,
+      "shake": 0.25,
+      "rumble": 0.5
+    }
+  ],
+  "thenAnimation": "Idle",
+  "thenAnimationTime": 3.2833
+}

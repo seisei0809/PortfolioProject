@@ -1,0 +1,10 @@
+{
+  "id": "darkOrb",
+  "type": "timeline",
+  "timeline": "Timelines/Boss/DemonKing/DarkOrbCast.json",
+  "startRange": 40.0,
+  "maxStartAngle": 60,
+  "recoveryScale": 1.0,
+  "showAreaIndicators": true,
+  "cooldownSeconds": 6.0
+}

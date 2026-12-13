@@ -1,0 +1,1320 @@
+{
+  "duration": 6.274,
+  "animationCrossfade": 0.2,
+  "animationsFollowTimeWarp": true,
+  "hidePlayerFairies": true,
+  "dragon": [
+    {
+      "time": 0.0,
+      "anchor": "frame",
+      "position": [
+        0,
+        0,
+        8.0
+      ],
+      "yaw": 0.0,
+      "pitch": 0.0,
+      "roll": 0.0,
+      "cut": true
+    },
+    {
+      "time": 3.807,
+      "anchor": "frame",
+      "position": [
+        0,
+        0,
+        8.0
+      ],
+      "yaw": 0.0,
+      "pitch": 0.0,
+      "roll": 0.0
+    },
+    {
+      "time": 4.507,
+      "anchor": "frame",
+      "position": [
+        0,
+        0,
+        3.5
+      ],
+      "yaw": 0.0,
+      "pitch": 0.0,
+      "roll": 0.0
+    },
+    {
+      "time": 6.274,
+      "anchor": "frame",
+      "position": [
+        0,
+        0,
+        3.5
+      ],
+      "yaw": 0.0,
+      "pitch": 0.0,
+      "roll": 0.0
+    }
+  ],
+  "player": [
+    {
+      "time": 0.0,
+      "anchor": "frame",
+      "position": [
+        -0.6,
+        0,
+        20.0
+      ],
+      "yaw": 180.0,
+      "pitch": 0.0,
+      "roll": 0.0,
+      "cut": true
+    },
+    {
+      "time": 0.02,
+      "anchor": "frame",
+      "position": [
+        -0.6,
+        0,
+        20.0
+      ],
+      "yaw": 180.0,
+      "pitch": 0.0,
+      "roll": 0.0
+    },
+    {
+      "time": 0.83,
+      "anchor": "frame",
+      "position": [
+        -0.6,
+        0,
+        14.4
+      ],
+      "yaw": 180.0,
+      "pitch": 0.0,
+      "roll": 0.0
+    },
+    {
+      "time": 0.93,
+      "anchor": "frame",
+      "position": [
+        -0.6,
+        0,
+        14.4
+      ],
+      "yaw": 180.0,
+      "pitch": 0.0,
+      "roll": 0.0
+    },
+    {
+      "time": 1.18,
+      "anchor": "frame",
+      "position": [
+        -0.6,
+        0,
+        10.9
+      ],
+      "yaw": 180.0,
+      "pitch": 0.0,
+      "roll": 0.0
+    },
+    {
+      "time": 1.21,
+      "anchor": "frame",
+      "position": [
+        -0.6,
+        0,
+        10.9
+      ],
+      "yaw": 180.0,
+      "pitch": 0.0,
+      "roll": 0.0
+    },
+    {
+      "time": 1.23,
+      "anchor": "frame",
+      "position": [
+        -0.6,
+        0,
+        10.9
+      ],
+      "yaw": 90.0,
+      "pitch": 0.0,
+      "roll": 0.0
+    },
+    {
+      "time": 1.33,
+      "anchor": "frame",
+      "position": [
+        -0.6,
+        0,
+        10.9
+      ],
+      "yaw": 90.0,
+      "pitch": 0.0,
+      "roll": 0.0
+    },
+    {
+      "time": 1.58,
+      "anchor": "frame",
+      "position": [
+        2.9,
+        0,
+        10.9
+      ],
+      "yaw": 90.0,
+      "pitch": 0.0,
+      "roll": 0.0
+    },
+    {
+      "time": 1.59,
+      "anchor": "frame",
+      "position": [
+        2.9,
+        0,
+        10.9
+      ],
+      "yaw": -135.0,
+      "pitch": 0.0,
+      "roll": 0.0
+    },
+    {
+      "time": 1.664,
+      "anchor": "frame",
+      "position": [
+        2.9,
+        0,
+        10.9
+      ],
+      "yaw": -135.0,
+      "pitch": 0.0,
+      "roll": 0.0
+    },
+    {
+      "time": 1.812,
+      "anchor": "frame",
+      "position": [
+        2.546,
+        0,
+        10.546
+      ],
+      "yaw": -135.0,
+      "pitch": 0.0,
+      "roll": 0.0
+    },
+    {
+      "time": 2.035,
+      "anchor": "frame",
+      "position": [
+        3.784,
+        1.0,
+        11.784
+      ],
+      "yaw": -135.0,
+      "pitch": 0.0,
+      "roll": 0.0
+    },
+    {
+      "time": 2.26,
+      "anchor": "frame",
+      "position": [
+        5.021,
+        0,
+        13.021
+      ],
+      "yaw": -135.0,
+      "pitch": 0.0,
+      "roll": 0.0
+    },
+    {
+      "time": 2.59,
+      "anchor": "frame",
+      "position": [
+        5.021,
+        0,
+        13.021
+      ],
+      "yaw": -99.3,
+      "pitch": 0.0,
+      "roll": 0.0
+    },
+    {
+      "time": 3.03,
+      "anchor": "frame",
+      "position": [
+        0.0,
+        0.0,
+        12.2
+      ],
+      "yaw": -99.3,
+      "pitch": 0.0,
+      "roll": 0.0
+    },
+    {
+      "time": 3.07,
+      "anchor": "frame",
+      "position": [
+        0.0,
+        0.0,
+        12.2
+      ],
+      "yaw": 180.0,
+      "pitch": 0.0,
+      "roll": 0.0
+    },
+    {
+      "time": 3.172,
+      "anchor": "frame",
+      "position": [
+        0.0,
+        0.0,
+        11.2
+      ],
+      "yaw": 180.0,
+      "pitch": 0.0,
+      "roll": 0.0
+    },
+    {
+      "time": 6.274,
+      "anchor": "frame",
+      "position": [
+        0.0,
+        0.0,
+        11.2
+      ],
+      "yaw": 180.0,
+      "pitch": 0.0,
+      "roll": 0.0
+    }
+  ],
+  "shots": [
+    {
+      "start": 0.0,
+      "end": 0.83,
+      "eyeFrom": {
+        "anchor": "player",
+        "offset": [
+          -2.6,
+          0.9,
+          -2.6
+        ]
+      },
+      "eyeTo": {
+        "anchor": "player",
+        "offset": [
+          -2.3,
+          1.0,
+          -2.2
+        ]
+      },
+      "lookFrom": {
+        "anchor": "player",
+        "offset": [
+          0.3,
+          1.5,
+          5.0
+        ]
+      },
+      "lookTo": {
+        "anchor": "player",
+        "offset": [
+          0.2,
+          2.2,
+          5.0
+        ]
+      },
+      "fieldOfViewFrom": 60.0,
+      "fieldOfViewTo": 54.0,
+      "ease": "Linear"
+    },
+    {
+      "start": 0.83,
+      "end": 1.23,
+      "eyeFrom": {
+        "anchor": "player",
+        "offset": [
+          1.0,
+          0.3,
+          -1.6
+        ]
+      },
+      "eyeTo": {
+        "anchor": "player",
+        "offset": [
+          0.8,
+          0.3,
+          -1.3
+        ]
+      },
+      "lookFrom": {
+        "anchor": "boss",
+        "offset": [
+          0.0,
+          2.8,
+          1.8
+        ]
+      },
+      "lookTo": {
+        "anchor": "boss",
+        "offset": [
+          0.0,
+          2.8,
+          1.8
+        ]
+      },
+      "fieldOfViewFrom": 72.0,
+      "fieldOfViewTo": 74.0,
+      "ease": "Linear",
+      "shakeAmplitude": 0.2,
+      "shakeDelay": 0.0,
+      "shakeSeconds": 0.5,
+      "shakeFrequency": 18.0
+    },
+    {
+      "start": 1.23,
+      "end": 1.59,
+      "eyeFrom": {
+        "anchor": "boss",
+        "offset": [
+          3.4,
+          8.4,
+          -2.0
+        ]
+      },
+      "eyeTo": {
+        "anchor": "boss",
+        "offset": [
+          3.8,
+          8.0,
+          -1.0
+        ]
+      },
+      "lookFrom": {
+        "anchor": "player",
+        "offset": [
+          0.0,
+          0.8,
+          0.0
+        ]
+      },
+      "lookTo": {
+        "anchor": "player",
+        "offset": [
+          0.0,
+          0.8,
+          0.0
+        ]
+      },
+      "fieldOfViewFrom": 50.0,
+      "fieldOfViewTo": 46.0,
+      "ease": "Smooth"
+    },
+    {
+      "start": 1.59,
+      "end": 1.81,
+      "eyeFrom": {
+        "anchor": "frame",
+        "offset": [
+          5.0,
+          1.3,
+          14.2
+        ]
+      },
+      "eyeTo": {
+        "anchor": "frame",
+        "offset": [
+          4.7,
+          1.3,
+          13.8
+        ]
+      },
+      "lookFrom": {
+        "anchor": "boss",
+        "offset": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "bone": "CC_Base_Head"
+      },
+      "lookTo": {
+        "anchor": "boss",
+        "offset": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "bone": "CC_Base_Head"
+      },
+      "fieldOfViewFrom": 56.0,
+      "fieldOfViewTo": 52.0,
+      "ease": "Linear"
+    },
+    {
+      "start": 1.81,
+      "end": 2.59,
+      "eyeFrom": {
+        "anchor": "frame",
+        "offset": [
+          9.6,
+          0.9,
+          13.6
+        ]
+      },
+      "eyeTo": {
+        "anchor": "frame",
+        "offset": [
+          9.2,
+          0.8,
+          14.0
+        ]
+      },
+      "lookFrom": {
+        "anchor": "frame",
+        "offset": [
+          2.2,
+          2.4,
+          11.6
+        ]
+      },
+      "lookTo": {
+        "anchor": "frame",
+        "offset": [
+          2.2,
+          2.4,
+          11.6
+        ]
+      },
+      "fieldOfViewFrom": 56.0,
+      "fieldOfViewTo": 52.0,
+      "ease": "Smooth",
+      "shakeAmplitude": 0.4,
+      "shakeDelay": 0.12,
+      "shakeSeconds": 0.35,
+      "shakeFrequency": 18.0
+    },
+    {
+      "start": 2.59,
+      "end": 3.07,
+      "eyeFrom": {
+        "anchor": "frame",
+        "offset": [
+          8.4,
+          1.0,
+          17.6
+        ]
+      },
+      "eyeTo": {
+        "anchor": "frame",
+        "offset": [
+          7.6,
+          1.0,
+          17.2
+        ]
+      },
+      "lookFrom": {
+        "anchor": "frame",
+        "offset": [
+          2.6,
+          1.6,
+          11.4
+        ]
+      },
+      "lookTo": {
+        "anchor": "frame",
+        "offset": [
+          1.6,
+          1.6,
+          11.0
+        ]
+      },
+      "fieldOfViewFrom": 62.0,
+      "fieldOfViewTo": 58.0,
+      "ease": "Linear",
+      "shakeAmplitude": 0.35,
+      "shakeDelay": 0.3833000000000002,
+      "shakeSeconds": 0.4,
+      "shakeFrequency": 18.0
+    },
+    {
+      "start": 3.07,
+      "end": 3.807,
+      "eyeFrom": {
+        "anchor": "frame",
+        "offset": [
+          -4.4,
+          0.9,
+          13.6
+        ]
+      },
+      "eyeTo": {
+        "anchor": "frame",
+        "offset": [
+          -4.0,
+          0.9,
+          13.0
+        ]
+      },
+      "lookFrom": {
+        "anchor": "frame",
+        "offset": [
+          0.0,
+          2.8,
+          9.2
+        ]
+      },
+      "lookTo": {
+        "anchor": "frame",
+        "offset": [
+          0.0,
+          2.8,
+          9.2
+        ]
+      },
+      "fieldOfViewFrom": 58.0,
+      "fieldOfViewTo": 54.0,
+      "ease": "Linear"
+    },
+    {
+      "start": 3.807,
+      "end": 4.157,
+      "eyeFrom": {
+        "anchor": "frame",
+        "offset": [
+          3.8,
+          0.3,
+          16.0
+        ]
+      },
+      "eyeTo": {
+        "anchor": "frame",
+        "offset": [
+          4.6,
+          0.4,
+          17.0
+        ]
+      },
+      "lookFrom": {
+        "anchor": "bossAim",
+        "offset": [
+          0.0,
+          0.5,
+          0.0
+        ]
+      },
+      "lookTo": {
+        "anchor": "bossAim",
+        "offset": [
+          0.0,
+          0.2,
+          0.0
+        ]
+      },
+      "fieldOfViewFrom": 36.0,
+      "fieldOfViewTo": 54.0,
+      "ease": "EaseOut",
+      "shakeAmplitude": 0.4,
+      "shakeDelay": 0.0,
+      "shakeSeconds": 0.5,
+      "shakeFrequency": 18.0
+    },
+    {
+      "start": 4.157,
+      "end": 4.9906999999999995,
+      "eyeFrom": {
+        "anchor": "frame",
+        "offset": [
+          7.4,
+          2.0,
+          1.2
+        ]
+      },
+      "eyeTo": {
+        "anchor": "frame",
+        "offset": [
+          7.0,
+          1.6,
+          1.6
+        ]
+      },
+      "lookFrom": {
+        "anchor": "frame",
+        "offset": [
+          0.0,
+          2.0,
+          4.6
+        ]
+      },
+      "lookTo": {
+        "anchor": "frame",
+        "offset": [
+          0.0,
+          0.6,
+          1.0
+        ]
+      },
+      "fieldOfViewFrom": 50.0,
+      "fieldOfViewTo": 46.0,
+      "ease": "Smooth",
+      "shakeAmplitude": 0.45,
+      "shakeDelay": 0.4836999999999999,
+      "shakeSeconds": 0.6,
+      "shakeFrequency": 18.0
+    },
+    {
+      "start": 4.9906999999999995,
+      "end": 6.274,
+      "eyeFrom": {
+        "anchor": "frame",
+        "offset": [
+          0.0,
+          7.0,
+          12.0
+        ]
+      },
+      "eyeTo": {
+        "anchor": "frame",
+        "offset": [
+          0.0,
+          17.0,
+          9.0
+        ]
+      },
+      "lookFrom": {
+        "anchor": "frame",
+        "offset": [
+          0.0,
+          0.0,
+          4.0
+        ]
+      },
+      "lookTo": {
+        "anchor": "frame",
+        "offset": [
+          0.0,
+          0.0,
+          3.6
+        ]
+      },
+      "fieldOfViewFrom": 52.0,
+      "fieldOfViewTo": 48.0,
+      "ease": "Smooth",
+      "eyePath": [
+        {
+          "anchor": "frame",
+          "offset": [
+            0.0,
+            12.0,
+            11.5
+          ]
+        }
+      ]
+    }
+  ],
+  "dragonAnimations": [
+    {
+      "time": 0.0,
+      "clip": "FistCombo",
+      "loop": false,
+      "speed": 1.0,
+      "startTime": 0.0
+    },
+    {
+      "time": 2.18,
+      "clip": "DarkOrbCast",
+      "loop": false,
+      "speed": 1.0,
+      "startTime": 0.6
+    },
+    {
+      "time": 3.774,
+      "clip": "DefeatFall",
+      "loop": false,
+      "speed": 1.0,
+      "startTime": 0.0
+    }
+  ],
+  "playerAnimations": [
+    {
+      "time": 0.0,
+      "clip": "Idle",
+      "loop": true,
+      "speed": 1.0,
+      "startTime": 0.0
+    },
+    {
+      "time": 0.02,
+      "clip": "Sprint",
+      "loop": true,
+      "speed": 1.064,
+      "startTime": 0.0
+    },
+    {
+      "time": 0.83,
+      "clip": "Dodge",
+      "loop": false,
+      "speed": 1.0,
+      "startTime": 0.0
+    },
+    {
+      "time": 1.23,
+      "clip": "Dodge",
+      "loop": false,
+      "speed": 1.0,
+      "startTime": 0.0
+    },
+    {
+      "time": 1.59,
+      "clip": "ComboAttack1-2",
+      "loop": false,
+      "speed": 1.0,
+      "startTime": 0.0
+    },
+    {
+      "time": 1.81,
+      "clip": "JustDodgeFlip",
+      "loop": false,
+      "speed": 1.0,
+      "startTime": 0.0
+    },
+    {
+      "time": 2.59,
+      "clip": "Sprint",
+      "loop": true,
+      "speed": 1.779,
+      "startTime": 0.0
+    },
+    {
+      "time": 3.07,
+      "clip": "ComboAttack1-3",
+      "loop": false,
+      "speed": 1.0,
+      "startTime": 0.75
+    },
+    {
+      "time": 5.2406999999999995,
+      "clip": "Idle",
+      "loop": true,
+      "speed": 1.0,
+      "startTime": 0.0
+    }
+  ],
+  "effects": [
+    {
+      "time": 0.93,
+      "effect": "Effekseer/Boss/DemonKing/dk_fist_burst.efkefc",
+      "anchor": "dragon",
+      "offset": [
+        -0.5,
+        2.2,
+        2.7
+      ],
+      "scale": 0.7,
+      "follow": false,
+      "stop": 0.0
+    },
+    {
+      "time": 1.43,
+      "effect": "Effekseer/Boss/DemonKing/dk_fist_burst.efkefc",
+      "anchor": "dragon",
+      "offset": [
+        0.6,
+        2.2,
+        2.7
+      ],
+      "scale": 0.7,
+      "follow": false,
+      "stop": 0.0
+    },
+    {
+      "time": 2.18,
+      "effect": "Effekseer/Boss/DemonKing/dk_hand_charge.efkefc",
+      "anchor": "dragonBone",
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "scale": 1.0,
+      "follow": true,
+      "stop": 3.68,
+      "bone": "CC_Base_R_Hand"
+    },
+    {
+      "time": 2.18,
+      "effect": "Effekseer/Boss/DemonKing/dk_hand_charge.efkefc",
+      "anchor": "dragonBone",
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "scale": 1.0,
+      "follow": true,
+      "stop": 3.1467,
+      "bone": "CC_Base_L_Hand"
+    },
+    {
+      "time": 4.6407,
+      "effect": "Effekseer/Boss/DemonKing/dk_smash_impact.efkefc",
+      "anchor": "frame",
+      "offset": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": 0.8,
+      "follow": false,
+      "stop": 0.0
+    }
+  ],
+  "screenCues": [
+    {
+      "time": 3.807,
+      "effect": "ScreenEffects/Boss/Orc/PhaseBreakFlash.screen.json"
+    }
+  ],
+  "timeWarp": [
+    {
+      "time": 0.0,
+      "speed": 1.092
+    },
+    {
+      "time": 0.88,
+      "speed": 1.092
+    },
+    {
+      "time": 0.91,
+      "speed": 0.21
+    },
+    {
+      "time": 1.08,
+      "speed": 0.21
+    },
+    {
+      "time": 1.14,
+      "speed": 1.092
+    },
+    {
+      "time": 1.38,
+      "speed": 1.092
+    },
+    {
+      "time": 1.41,
+      "speed": 0.21
+    },
+    {
+      "time": 1.52,
+      "speed": 0.21
+    },
+    {
+      "time": 1.58,
+      "speed": 1.134
+    },
+    {
+      "time": 1.87,
+      "speed": 1.134
+    },
+    {
+      "time": 1.9,
+      "speed": 0.175
+    },
+    {
+      "time": 2.03,
+      "speed": 0.175
+    },
+    {
+      "time": 2.09,
+      "speed": 1.05
+    },
+    {
+      "time": 2.9433000000000002,
+      "speed": 1.05
+    },
+    {
+      "time": 2.9733,
+      "speed": 0.315
+    },
+    {
+      "time": 3.0733,
+      "speed": 0.315
+    },
+    {
+      "time": 3.1133,
+      "speed": 1.05
+    },
+    {
+      "time": 3.797,
+      "speed": 0.966
+    },
+    {
+      "time": 3.807,
+      "speed": 0.14
+    },
+    {
+      "time": 4.057,
+      "speed": 0.14
+    },
+    {
+      "time": 4.207,
+      "speed": 0.875
+    }
+  ],
+  "playerExpressions": [
+    {
+      "time": 0.0,
+      "expression": "fierce"
+    },
+    {
+      "time": 0.83,
+      "expression": "roar"
+    },
+    {
+      "time": 3.07,
+      "expression": "roar"
+    },
+    {
+      "time": 5.2406999999999995,
+      "expression": "joy"
+    }
+  ],
+  "volleys": [
+    {
+      "time": 0.12,
+      "effect": "Effects/Cinematic/Flight{Element}.json",
+      "fromAnchor": "playerBone",
+      "fromBone": "CH_Hand_R",
+      "fromOffset": [
+        0,
+        0,
+        0
+      ],
+      "toAnchor": "dragonBone",
+      "toBone": "CC_Base_Head",
+      "toOffset": [
+        0,
+        0,
+        0
+      ],
+      "count": 10,
+      "interval": 0.018,
+      "travelSeconds": 0.3,
+      "curve": 1.6,
+      "scale": 1.2,
+      "impactEffect": "Effects/Cinematic/FunnelHit{Element}.json",
+      "impactScale": 1.0,
+      "impactSound": "damage"
+    },
+    {
+      "time": 0.85,
+      "effect": "Effects/Cinematic/Flight{Element}.json",
+      "fromAnchor": "playerBone",
+      "fromBone": "CH_Hand_R",
+      "fromOffset": [
+        0,
+        0,
+        0
+      ],
+      "toAnchor": "dragon",
+      "toBone": "",
+      "toOffset": [
+        -0.5,
+        2.2,
+        2.7
+      ],
+      "count": 16,
+      "interval": 0.008,
+      "travelSeconds": 0.14,
+      "curve": 0.8,
+      "scale": 1.2,
+      "impactEffect": "Effects/Cinematic/FunnelHit{Element}.json",
+      "impactScale": 1.2,
+      "impactSound": "damage"
+    },
+    {
+      "time": 1.03,
+      "effect": "Effects/Cinematic/Flight{Element}.json",
+      "fromAnchor": "playerBone",
+      "fromBone": "CH_Hand_R",
+      "fromOffset": [
+        0,
+        0,
+        0
+      ],
+      "toAnchor": "dragonBone",
+      "toBone": "CC_Base_Head",
+      "toOffset": [
+        0,
+        0,
+        0
+      ],
+      "count": 10,
+      "interval": 0.012,
+      "travelSeconds": 0.2,
+      "curve": 1.4,
+      "scale": 1.2,
+      "impactEffect": "Effects/Cinematic/FunnelHit{Element}.json",
+      "impactScale": 1.0,
+      "impactSound": "damage"
+    },
+    {
+      "time": 1.29,
+      "effect": "Effects/Cinematic/Flight{Element}.json",
+      "fromAnchor": "playerBone",
+      "fromBone": "CH_Hand_R",
+      "fromOffset": [
+        0,
+        0,
+        0
+      ],
+      "toAnchor": "dragon",
+      "toBone": "",
+      "toOffset": [
+        0.6,
+        2.2,
+        2.7
+      ],
+      "count": 14,
+      "interval": 0.008,
+      "travelSeconds": 0.12,
+      "curve": 0.8,
+      "scale": 1.2,
+      "impactEffect": "Effects/Cinematic/FunnelHit{Element}.json",
+      "impactScale": 1.2,
+      "impactSound": "damage"
+    },
+    {
+      "time": 1.92,
+      "effect": "Effects/Cinematic/Flight{Element}.json",
+      "fromAnchor": "playerBone",
+      "fromBone": "CH_Hand_L",
+      "fromOffset": [
+        0,
+        0,
+        0
+      ],
+      "toAnchor": "dragonBone",
+      "toBone": "CC_Base_Head",
+      "toOffset": [
+        0,
+        0,
+        0
+      ],
+      "count": 12,
+      "interval": 0.01,
+      "travelSeconds": 0.18,
+      "curve": 1.6,
+      "scale": 1.2,
+      "impactEffect": "Effects/Cinematic/FunnelHit{Element}.json",
+      "impactScale": 1.0,
+      "impactSound": "damage"
+    },
+    {
+      "time": 1.77,
+      "effect": "Effects/Cinematic/Flight{Element}.json",
+      "fromAnchor": "playerBone",
+      "fromBone": "CH_Hand_R",
+      "fromOffset": [
+        0,
+        0,
+        0
+      ],
+      "toAnchor": "dragonBone",
+      "toBone": "CC_Base_R_Hand",
+      "toOffset": [
+        0,
+        0,
+        0
+      ],
+      "count": 20,
+      "interval": 0.007,
+      "travelSeconds": 0.14,
+      "curve": 0.9,
+      "scale": 1.2,
+      "impactEffect": "Effects/Cinematic/FunnelHit{Element}.json",
+      "impactScale": 1.3,
+      "impactSound": "damage"
+    },
+    {
+      "time": 2.6133,
+      "effect": "Effekseer/Boss/DemonKing/dk_orb.efkefc",
+      "fromAnchor": "dragonBone",
+      "fromBone": "CC_Base_R_Hand",
+      "fromOffset": [
+        0,
+        0,
+        0
+      ],
+      "toAnchor": "frame",
+      "toBone": "",
+      "toOffset": [
+        5.021,
+        0,
+        13.021
+      ],
+      "count": 1,
+      "interval": 0.02,
+      "travelSeconds": 0.36,
+      "curve": 1.2,
+      "scale": 0.9,
+      "impactEffect": "Effekseer/Boss/DemonKing/dk_orb_impact.efkefc",
+      "impactScale": 0.8
+    },
+    {
+      "time": 3.0467,
+      "effect": "Effekseer/Boss/DemonKing/dk_orb.efkefc",
+      "fromAnchor": "dragonBone",
+      "fromBone": "CC_Base_L_Hand",
+      "fromOffset": [
+        0,
+        0,
+        0
+      ],
+      "toAnchor": "frame",
+      "toBone": "",
+      "toOffset": [
+        2.9,
+        0,
+        13.0
+      ],
+      "count": 1,
+      "interval": 0.02,
+      "travelSeconds": 0.36,
+      "curve": 1.2,
+      "scale": 0.9,
+      "impactEffect": "Effekseer/Boss/DemonKing/dk_orb_impact.efkefc",
+      "impactScale": 0.8
+    },
+    {
+      "time": 3.58,
+      "effect": "Effekseer/Boss/DemonKing/dk_orb.efkefc",
+      "fromAnchor": "dragonBone",
+      "fromBone": "CC_Base_R_Hand",
+      "fromOffset": [
+        0,
+        0,
+        0
+      ],
+      "toAnchor": "frame",
+      "toBone": "",
+      "toOffset": [
+        4.0,
+        0,
+        14.6
+      ],
+      "count": 1,
+      "interval": 0.02,
+      "travelSeconds": 0.36,
+      "curve": 1.2,
+      "scale": 0.9,
+      "impactEffect": "Effekseer/Boss/DemonKing/dk_orb_impact.efkefc",
+      "impactScale": 0.8
+    },
+    {
+      "time": 3.453,
+      "effect": "Effects/Cinematic/Flight{Element}.json",
+      "fromAnchor": "playerBone",
+      "fromBone": "CH_Hand_R",
+      "fromOffset": [
+        0,
+        0,
+        0
+      ],
+      "toAnchor": "dragonBone",
+      "toBone": "CC_Base_Head",
+      "toOffset": [
+        0,
+        -0.3,
+        0.3
+      ],
+      "count": 40,
+      "interval": 0.006,
+      "travelSeconds": 0.12,
+      "curve": 2.6,
+      "scale": 1.2,
+      "impactEffect": "Effects/Cinematic/FunnelHit{Element}.json",
+      "impactScale": 1.5,
+      "impactSound": "damage"
+    }
+  ],
+  "sounds": [
+    {
+      "time": 0.12,
+      "cue": "fairy_shot",
+      "anchor": "player"
+    },
+    {
+      "time": 0.83,
+      "cue": "player_dodge",
+      "anchor": "player"
+    },
+    {
+      "time": 0.83,
+      "cue": "demon_king_fist_swing",
+      "anchor": "dragonAim"
+    },
+    {
+      "time": 0.85,
+      "cue": "fairy_shot",
+      "anchor": "player"
+    },
+    {
+      "time": 1.03,
+      "cue": "fairy_shot",
+      "anchor": "player"
+    },
+    {
+      "time": 1.23,
+      "cue": "player_dodge",
+      "anchor": "player"
+    },
+    {
+      "time": 1.29,
+      "cue": "fairy_shot",
+      "anchor": "player"
+    },
+    {
+      "time": 1.33,
+      "cue": "demon_king_fist_swing",
+      "anchor": "dragonAim"
+    },
+    {
+      "time": 1.77,
+      "cue": "fairy_shot",
+      "anchor": "player"
+    },
+    {
+      "time": 1.81,
+      "cue": "player_dodge",
+      "anchor": "player"
+    },
+    {
+      "time": 1.9200000000000002,
+      "cue": "fairy_shot",
+      "anchor": "player"
+    },
+    {
+      "time": 2.18,
+      "cue": "demon_king_dark_charge",
+      "anchor": "dragonAim"
+    },
+    {
+      "time": 3.1467,
+      "cue": "demon_king_dark_shot",
+      "anchor": "dragonAim"
+    },
+    {
+      "time": 3.68,
+      "cue": "demon_king_dark_shot",
+      "anchor": "dragonAim"
+    },
+    {
+      "time": 3.79,
+      "cue": "heavy_release",
+      "anchor": "player"
+    },
+    {
+      "time": 4.9777,
+      "cue": "demon_king_fall",
+      "anchor": "dragon"
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "id": "darkPillar",
+  "type": "timeline",
+  "timeline": "Timelines/Boss/DemonKing/DarkPillarCast.json",
+  "startRange": 40.0,
+  "maxStartAngle": 180,
+  "recoveryScale": 1.0,
+  "showAreaIndicators": true,
+  "cooldownSeconds": 8.0
+}

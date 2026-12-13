@@ -1,0 +1,102 @@
+{
+  "path": "Models/Boss/DemonKing/demon_god.fbx",
+  "sourceUnitScale": 0.01,
+  "preserveOrigin": true,
+  "materials": {
+    "ArmArmor.001": {
+      "diffuseColor": [
+        1.15,
+        1.15,
+        1.15,
+        1
+      ],
+      "textures": {
+        "base": "Textures/demon_titan_arm_armor_color.png",
+        "normal": "Textures/demon_titan_arm_armor_normal.png",
+        "emission": "Textures/demon_titan_arm_armor_color.png"
+      },
+      "emissiveColor": [
+        0.04,
+        0.04,
+        0.04,
+        1.0
+      ]
+    },
+    "LegArmor.001": {
+      "diffuseColor": [
+        1.15,
+        1.15,
+        1.15,
+        1
+      ],
+      "textures": {
+        "base": "Textures/demon_titan_leg_armor_color.png",
+        "normal": "Textures/demon_titan_leg_armor_normal.png",
+        "emission": "Textures/demon_titan_leg_armor_color.png"
+      },
+      "emissiveColor": [
+        0.04,
+        0.04,
+        0.04,
+        1.0
+      ]
+    },
+    "ChestArmor.001": {
+      "diffuseColor": [
+        1.15,
+        1.15,
+        1.15,
+        1
+      ],
+      "textures": {
+        "base": "Textures/demon_titan_chest_armor_color.png",
+        "normal": "Textures/demon_titan_chest_armor_normal.png",
+        "emission": "Textures/demon_titan_chest_armor_color.png"
+      },
+      "emissiveColor": [
+        0.04,
+        0.04,
+        0.04,
+        1.0
+      ]
+    },
+    "HelmetnKnife.001": {
+      "diffuseColor": [
+        1.15,
+        1.15,
+        1.15,
+        1
+      ],
+      "textures": {
+        "base": "Textures/demon_titan_helmetn_knife_color.png",
+        "normal": "Textures/demon_titan_helmetn_knife_normal.png",
+        "emission": "Textures/demon_titan_helmetn_knife_color.png"
+      },
+      "emissiveColor": [
+        0.04,
+        0.04,
+        0.04,
+        1.0
+      ]
+    },
+    "Head.001": {
+      "diffuseColor": [
+        1.15,
+        1.15,
+        1.15,
+        1
+      ],
+      "textures": {
+        "base": "Textures/demon_titan_head_color.png",
+        "normal": "Textures/demon_titan_head_normal.png",
+        "emission": "Textures/demon_titan_head_color.png"
+      },
+      "emissiveColor": [
+        0.04,
+        0.04,
+        0.04,
+        1.0
+      ]
+    }
+  }
+}

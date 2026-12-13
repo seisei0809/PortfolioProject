@@ -1,0 +1,20 @@
+{
+  "swordSweep": 18,
+  "swordOverhead": 26,
+  "fistStrike": 16,
+  "turnSlash": 22,
+  "lunge": 24,
+  "stomp": 18,
+  "upper": 22,
+  "plant": 16,
+  "glyph": 16,
+  "fistHay": 18,
+  "fistSmash": 26,
+  "haymaker": 22,
+  "grab": 26,
+  "darkOrb": 12,
+  "darkPillar": 20,
+  "risingWave": 24,
+  "risingNear": 14,
+  "darkBarrage": 10
+}

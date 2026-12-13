@@ -1,0 +1,128 @@
+{
+  "name": "DemonKingRisingWave",
+  "animation": "StompUpper",
+  "animationStart": 0.85,
+  "duration": 2.82,
+  "windows": [
+    {
+      "type": "faceTarget",
+      "start": 0,
+      "end": 1.35,
+      "turnSpeed": 160
+    },
+    {
+      "type": "hold",
+      "start": 0.15,
+      "end": 1.35
+    },
+    {
+      "type": "superArmor",
+      "start": 0.0,
+      "end": 1.9
+    },
+    {
+      "type": "weaponTrail",
+      "start": 1.5,
+      "end": 1.75
+    }
+  ],
+  "events": [
+    {
+      "type": "effekseer",
+      "time": 0.1,
+      "effect": "Effekseer/Boss/DemonKing/dk_rising_charge.efkefc",
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "faceAttack": true,
+      "scale": 1.0,
+      "grounded": true,
+      "lifetime": 1.5
+    },
+    {
+      "type": "sound",
+      "time": 0.1,
+      "cue": "demon_king_dark_charge"
+    },
+    {
+      "type": "effekseer",
+      "time": 1.55,
+      "effect": "Effekseer/Boss/DemonKing/dk_stomp_impact.efkefc",
+      "offset": [
+        0,
+        0,
+        1.5
+      ],
+      "faceAttack": true,
+      "scale": 1.2,
+      "grounded": true
+    },
+    {
+      "type": "strike",
+      "time": 1.55,
+      "shape": "circle",
+      "offset": [
+        0,
+        0,
+        0.5
+      ],
+      "duration": 0.1,
+      "damageKey": "risingNear",
+      "knockback": 6,
+      "hitStop": 0.08,
+      "maxHeight": 5.0,
+      "depthBelow": 2.5,
+      "radius": 4.0,
+      "startSound": "demon_king_ground_hit"
+    },
+    {
+      "type": "projectile",
+      "time": 1.58,
+      "effect": "Effekseer/Boss/DemonKing/dk_rising_wave.efkefc",
+      "effectScale": 1.5,
+      "bone": "",
+      "offset": [
+        0,
+        4.0,
+        2.0
+      ],
+      "count": 1,
+      "interval": 0.0,
+      "sweepDegrees": 0.0,
+      "aim": "launch",
+      "launchDirection": [
+        0,
+        0,
+        1
+      ],
+      "speed": 42.0,
+      "gravity": 0,
+      "lifetime": 3.2,
+      "radius": 1.0,
+      "hitHeight": 9.6,
+      "terrain": true,
+      "splashRadius": 3.0,
+      "splashHeight": 10.0,
+      "splashDuration": 0,
+      "damageKey": "risingWave",
+      "knockback": 10.0,
+      "hitStop": 0.1,
+      "impactScale": 1.5,
+      "impactEvents": [],
+      "impactEffect": "Effekseer/Boss/DemonKing/dk_rising_wave_impact.efkefc",
+      "launchSound": "demon_king_sword_swing",
+      "impactSound": "demon_king_dark_hit"
+    },
+    {
+      "type": "camera",
+      "time": 1.58,
+      "duration": 0.4,
+      "shake": 0.25,
+      "fov": 4.0
+    }
+  ],
+  "thenAnimation": "SwordIdle",
+  "thenAnimationTime": 2.8
+}

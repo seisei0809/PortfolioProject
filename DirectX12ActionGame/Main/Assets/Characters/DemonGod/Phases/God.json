@@ -1,0 +1,40 @@
+{
+  "id": "god",
+  "speedScale": 0.7,
+  "walkSpeed": 0.0,
+  "recoverySeconds": 0.5,
+  "leapFollowUp": "",
+  "leapChainChance": 0,
+  "table": {
+    "near": {
+      "armSlam": 3,
+      "palmBeam": 1,
+      "latticeA": 2,
+      "latticeB": 2,
+      "latticeC": 2
+    },
+    "mid": {
+      "twinBeam": 2,
+      "fingerRays": 1.5,
+      "spear": 2,
+      "pillars": 2,
+      "latticeA": 0.5,
+      "latticeB": 0.5,
+      "latticeC": 0.5,
+      "homing": 1,
+      "haloBarrage": 1
+    },
+    "far": {
+      "spear": 3,
+      "pillars": 3,
+      "palmBeam": 2,
+      "fingerRays": 3,
+      "homing": 1,
+      "haloBarrage": 2,
+      "latticeA": 2,
+      "latticeB": 2,
+      "latticeC": 2,
+      "isleSnipe": 1
+    }
+  }
+}

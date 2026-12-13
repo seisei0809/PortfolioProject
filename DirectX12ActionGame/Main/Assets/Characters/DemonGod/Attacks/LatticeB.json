@@ -1,0 +1,12 @@
+{
+  "id": "latticeB",
+  "type": "timeline",
+  "timeline": "Timelines/Boss/DemonGod/LightLatticeB.json",
+  "timelineSpeedScale": 1.4,
+  "startRange": 60.0,
+  "maxStartAngle": 180,
+  "recoveryScale": 1.0,
+  "showAreaIndicators": true,
+  "targetFloorTolerance": 1.0,
+  "cooldownSeconds": 16.0
+}

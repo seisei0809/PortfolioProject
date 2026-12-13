@@ -1,0 +1,3111 @@
+{
+  "duration": 17.763,
+  "animationCrossfade": 0.2,
+  "animationsFollowTimeWarp": true,
+  "timeStops": [
+    {
+      "time": 8.3634,
+      "timing": {
+        "$ref": "Characters/DemonGod/AwakenBladeTimeStop.json"
+      },
+      "screenEffect": "ScreenEffects/Boss/DemonKing/BladeSlash.screen.json"
+    }
+  ],
+  "dragon": [
+    {
+      "time": 0.0,
+      "anchor": "frame",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "yaw": 0.0,
+      "pitch": 0.0,
+      "roll": 0.0,
+      "cut": true
+    },
+    {
+      "time": 0.7,
+      "anchor": "frame",
+      "position": [
+        0,
+        1.5,
+        -6.0
+      ],
+      "yaw": 0.0,
+      "pitch": 0.0,
+      "roll": 0.0
+    },
+    {
+      "time": 1.9,
+      "anchor": "frame",
+      "position": [
+        0,
+        1.5,
+        -6.0
+      ],
+      "yaw": 0.0,
+      "pitch": 0.0,
+      "roll": 0.0
+    },
+    {
+      "time": 1.96,
+      "anchor": "frame",
+      "position": [
+        20.5,
+        0.0,
+        -2.5
+      ],
+      "yaw": -38.7,
+      "pitch": 0.0,
+      "roll": 0.0,
+      "cut": true
+    },
+    {
+      "time": 2.36,
+      "anchor": "frame",
+      "position": [
+        20.5,
+        0.0,
+        -2.5
+      ],
+      "yaw": -38.7,
+      "pitch": 0.0,
+      "roll": 0.0
+    },
+    {
+      "time": 2.62,
+      "anchor": "frame",
+      "position": [
+        7.0,
+        0.0,
+        -9.5
+      ],
+      "yaw": 65.8,
+      "pitch": 0.0,
+      "roll": 0.0,
+      "cut": true
+    },
+    {
+      "time": 2.98,
+      "anchor": "frame",
+      "position": [
+        7.0,
+        0.0,
+        -9.5
+      ],
+      "yaw": 65.8,
+      "pitch": 0.0,
+      "roll": 0.0
+    },
+    {
+      "time": 3.3,
+      "anchor": "frame",
+      "position": [
+        0.0,
+        2.0,
+        -7.0
+      ],
+      "yaw": 0.0,
+      "pitch": 0.0,
+      "roll": 0.0,
+      "cut": true
+    },
+    {
+      "time": 8.3634,
+      "anchor": "frame",
+      "position": [
+        0.0,
+        2.0,
+        -7.0
+      ],
+      "yaw": 0.0,
+      "pitch": 0.0,
+      "roll": 0.0
+    },
+    {
+      "time": 13.3634,
+      "anchor": "frame",
+      "position": [
+        0.0,
+        2.0,
+        -7.0
+      ],
+      "yaw": 0.0,
+      "pitch": 0.0,
+      "roll": 0.0
+    },
+    {
+      "time": 16.9634,
+      "anchor": "frame",
+      "position": [
+        0,
+        9.0,
+        -7.0
+      ],
+      "yaw": 0.0,
+      "pitch": 0.0,
+      "roll": 0.0
+    },
+    {
+      "time": 17.763,
+      "anchor": "frame",
+      "position": [
+        0,
+        9.5,
+        -7.0
+      ],
+      "yaw": 0.0,
+      "pitch": 0.0,
+      "roll": 0.0
+    }
+  ],
+  "player": [
+    {
+      "time": 0.0,
+      "anchor": "frame",
+      "position": [
+        0.0,
+        0.0,
+        12.0
+      ],
+      "yaw": 180.0,
+      "pitch": 0.0,
+      "roll": 0.0,
+      "cut": true
+    },
+    {
+      "time": 0.07,
+      "anchor": "frame",
+      "position": [
+        0.0,
+        0.0,
+        12.0
+      ],
+      "yaw": 180.0,
+      "pitch": 0.0,
+      "roll": 0.0
+    },
+    {
+      "time": 0.14,
+      "anchor": "frame",
+      "position": [
+        0.0,
+        0.0,
+        12.0
+      ],
+      "yaw": 180.0,
+      "pitch": 0.0,
+      "roll": 0.0
+    },
+    {
+      "time": 0.21,
+      "anchor": "frame",
+      "position": [
+        0.0,
+        0.0,
+        12.0
+      ],
+      "yaw": 180.0,
+      "pitch": 0.0,
+      "roll": 0.0
+    },
+    {
+      "time": 0.28,
+      "anchor": "frame",
+      "position": [
+        0.0,
+        0.0,
+        12.0
+      ],
+      "yaw": 180.0,
+      "pitch": 0.0,
+      "roll": 0.0
+    },
+    {
+      "time": 0.35,
+      "anchor": "frame",
+      "position": [
+        0.0,
+        0.0,
+        12.0
+      ],
+      "yaw": 180.0,
+      "pitch": 0.0,
+      "roll": 0.0
+    },
+    {
+      "time": 0.42,
+      "anchor": "frame",
+      "position": [
+        0.0,
+        0.0,
+        12.0
+      ],
+      "yaw": 180.0,
+      "pitch": 0.0,
+      "roll": 0.0
+    },
+    {
+      "time": 0.49,
+      "anchor": "frame",
+      "position": [
+        0.0,
+        0.0,
+        12.0
+      ],
+      "yaw": 180.0,
+      "pitch": 0.0,
+      "roll": 0.0
+    },
+    {
+      "time": 0.56,
+      "anchor": "frame",
+      "position": [
+        0.0,
+        0.0,
+        12.0
+      ],
+      "yaw": 180.0,
+      "pitch": 0.0,
+      "roll": 0.0
+    },
+    {
+      "time": 0.63,
+      "anchor": "frame",
+      "position": [
+        0.0,
+        0.0,
+        12.0
+      ],
+      "yaw": 180.0,
+      "pitch": 0.0,
+      "roll": 0.0
+    },
+    {
+      "time": 0.7,
+      "anchor": "frame",
+      "position": [
+        0.0,
+        0.0,
+        12.0
+      ],
+      "yaw": 180.0,
+      "pitch": 0.0,
+      "roll": 0.0
+    },
+    {
+      "time": 0.77,
+      "anchor": "frame",
+      "position": [
+        0.0,
+        0.0,
+        12.0
+      ],
+      "yaw": 180.0,
+      "pitch": 0.0,
+      "roll": 0.0
+    },
+    {
+      "time": 0.84,
+      "anchor": "frame",
+      "position": [
+        0.0,
+        0.0,
+        12.0
+      ],
+      "yaw": 180.0,
+      "pitch": 0.0,
+      "roll": 0.0
+    },
+    {
+      "time": 0.91,
+      "anchor": "frame",
+      "position": [
+        0.0,
+        0.0,
+        12.0
+      ],
+      "yaw": 180.0,
+      "pitch": 0.0,
+      "roll": 0.0
+    },
+    {
+      "time": 0.98,
+      "anchor": "frame",
+      "position": [
+        0.0,
+        0.0,
+        12.0
+      ],
+      "yaw": 180.0,
+      "pitch": 0.0,
+      "roll": 0.0
+    },
+    {
+      "time": 1.05,
+      "anchor": "frame",
+      "position": [
+        0.0,
+        0.0,
+        12.0
+      ],
+      "yaw": 180.0,
+      "pitch": 0.0,
+      "roll": 0.0
+    },
+    {
+      "time": 1.12,
+      "anchor": "frame",
+      "position": [
+        0.0,
+        0.0,
+        12.0
+      ],
+      "yaw": 180.0,
+      "pitch": 0.0,
+      "roll": 0.0
+    },
+    {
+      "time": 1.19,
+      "anchor": "frame",
+      "position": [
+        0.0,
+        0.0,
+        12.0
+      ],
+      "yaw": 180.0,
+      "pitch": 0.0,
+      "roll": 0.0
+    },
+    {
+      "time": 1.26,
+      "anchor": "frame",
+      "position": [
+        0.0,
+        0.0,
+        12.0
+      ],
+      "yaw": 180.0,
+      "pitch": 0.0,
+      "roll": 0.0
+    },
+    {
+      "time": 1.33,
+      "anchor": "frame",
+      "position": [
+        0.0,
+        0.0,
+        12.0
+      ],
+      "yaw": 180.0,
+      "pitch": 0.0,
+      "roll": 0.0
+    },
+    {
+      "time": 1.4,
+      "anchor": "frame",
+      "position": [
+        0.0,
+        0.0,
+        12.0
+      ],
+      "yaw": 180.0,
+      "pitch": 0.0,
+      "roll": 0.0
+    },
+    {
+      "time": 1.47,
+      "anchor": "frame",
+      "position": [
+        0.0,
+        0.0,
+        12.0
+      ],
+      "yaw": 180.0,
+      "pitch": 0.0,
+      "roll": 0.0
+    },
+    {
+      "time": 1.54,
+      "anchor": "frame",
+      "position": [
+        0.0,
+        0.0,
+        12.0
+      ],
+      "yaw": 180.0,
+      "pitch": 0.0,
+      "roll": 0.0
+    },
+    {
+      "time": 1.61,
+      "anchor": "frame",
+      "position": [
+        0.0,
+        0.0,
+        12.0
+      ],
+      "yaw": 180.0,
+      "pitch": 0.0,
+      "roll": 0.0
+    },
+    {
+      "time": 1.68,
+      "anchor": "frame",
+      "position": [
+        0.0,
+        0.0,
+        12.0
+      ],
+      "yaw": 180.0,
+      "pitch": 0.0,
+      "roll": 0.0
+    },
+    {
+      "time": 1.7,
+      "anchor": "frame",
+      "position": [
+        0.0,
+        0.0,
+        12.0
+      ],
+      "yaw": 109.8,
+      "pitch": 0.0,
+      "roll": 0.0
+    },
+    {
+      "time": 1.758,
+      "anchor": "frame",
+      "position": [
+        2.083,
+        2.548,
+        11.25
+      ],
+      "yaw": 109.8,
+      "pitch": 0.0,
+      "roll": 0.0
+    },
+    {
+      "time": 1.817,
+      "anchor": "frame",
+      "position": [
+        4.167,
+        4.43,
+        10.5
+      ],
+      "yaw": 109.8,
+      "pitch": 0.0,
+      "roll": 0.0
+    },
+    {
+      "time": 1.875,
+      "anchor": "frame",
+      "position": [
+        6.25,
+        5.645,
+        9.75
+      ],
+      "yaw": 109.8,
+      "pitch": 0.0,
+      "roll": 0.0
+    },
+    {
+      "time": 1.933,
+      "anchor": "frame",
+      "position": [
+        8.333,
+        6.193,
+        9.0
+      ],
+      "yaw": 109.8,
+      "pitch": 0.0,
+      "roll": 0.0
+    },
+    {
+      "time": 1.992,
+      "anchor": "frame",
+      "position": [
+        10.417,
+        6.075,
+        8.25
+      ],
+      "yaw": 109.8,
+      "pitch": 0.0,
+      "roll": 0.0
+    },
+    {
+      "time": 2.05,
+      "anchor": "frame",
+      "position": [
+        12.5,
+        5.29,
+        7.5
+      ],
+      "yaw": 109.8,
+      "pitch": 0.0,
+      "roll": 0.0
+    },
+    {
+      "time": 2.125,
+      "anchor": "frame",
+      "position": [
+        12.5,
+        5.29,
+        7.5
+      ],
+      "yaw": 109.8,
+      "pitch": 0.0,
+      "roll": 0.0
+    },
+    {
+      "time": 2.2,
+      "anchor": "frame",
+      "position": [
+        12.5,
+        5.29,
+        7.5
+      ],
+      "yaw": 118.9,
+      "pitch": 0.0,
+      "roll": 0.0
+    },
+    {
+      "time": 2.22,
+      "anchor": "frame",
+      "position": [
+        12.5,
+        5.29,
+        7.5
+      ],
+      "yaw": 118.9,
+      "pitch": 0.0,
+      "roll": 0.0
+    },
+    {
+      "time": 2.267,
+      "anchor": "frame",
+      "position": [
+        14.917,
+        5.973,
+        6.167
+      ],
+      "yaw": 118.9,
+      "pitch": 0.0,
+      "roll": 0.0
+    },
+    {
+      "time": 2.313,
+      "anchor": "frame",
+      "position": [
+        17.333,
+        6.39,
+        4.833
+      ],
+      "yaw": 118.9,
+      "pitch": 0.0,
+      "roll": 0.0
+    },
+    {
+      "time": 2.36,
+      "anchor": "frame",
+      "position": [
+        19.75,
+        6.54,
+        3.5
+      ],
+      "yaw": 118.9,
+      "pitch": 0.0,
+      "roll": 0.0
+    },
+    {
+      "time": 2.407,
+      "anchor": "frame",
+      "position": [
+        22.167,
+        6.423,
+        2.167
+      ],
+      "yaw": 118.9,
+      "pitch": 0.0,
+      "roll": 0.0
+    },
+    {
+      "time": 2.453,
+      "anchor": "frame",
+      "position": [
+        24.583,
+        6.04,
+        0.833
+      ],
+      "yaw": 118.9,
+      "pitch": 0.0,
+      "roll": 0.0
+    },
+    {
+      "time": 2.5,
+      "anchor": "frame",
+      "position": [
+        27.0,
+        5.39,
+        -0.5
+      ],
+      "yaw": 118.9,
+      "pitch": 0.0,
+      "roll": 0.0
+    },
+    {
+      "time": 2.6,
+      "anchor": "frame",
+      "position": [
+        27.0,
+        5.39,
+        -0.5
+      ],
+      "yaw": 118.9,
+      "pitch": 0.0,
+      "roll": 0.0
+    },
+    {
+      "time": 2.7,
+      "anchor": "frame",
+      "position": [
+        27.0,
+        5.39,
+        -0.5
+      ],
+      "yaw": -99.8,
+      "pitch": 0.0,
+      "roll": 0.0
+    },
+    {
+      "time": 2.78,
+      "anchor": "frame",
+      "position": [
+        27.0,
+        5.39,
+        -0.5
+      ],
+      "yaw": -99.8,
+      "pitch": 0.0,
+      "roll": 0.0
+    },
+    {
+      "time": 2.8,
+      "anchor": "frame",
+      "position": [
+        27.0,
+        5.39,
+        -0.5
+      ],
+      "yaw": -99.8,
+      "pitch": 0.0,
+      "roll": 0.0
+    },
+    {
+      "time": 2.844,
+      "anchor": "frame",
+      "position": [
+        21.938,
+        6.527,
+        -1.375
+      ],
+      "yaw": -99.8,
+      "pitch": 0.0,
+      "roll": 0.0
+    },
+    {
+      "time": 2.887,
+      "anchor": "frame",
+      "position": [
+        16.875,
+        7.34,
+        -2.25
+      ],
+      "yaw": -99.8,
+      "pitch": 0.0,
+      "roll": 0.0
+    },
+    {
+      "time": 2.931,
+      "anchor": "frame",
+      "position": [
+        11.812,
+        7.827,
+        -3.125
+      ],
+      "yaw": -99.8,
+      "pitch": 0.0,
+      "roll": 0.0
+    },
+    {
+      "time": 2.975,
+      "anchor": "frame",
+      "position": [
+        6.75,
+        7.99,
+        -4.0
+      ],
+      "yaw": -99.8,
+      "pitch": 0.0,
+      "roll": 0.0
+    },
+    {
+      "time": 3.019,
+      "anchor": "frame",
+      "position": [
+        1.688,
+        7.827,
+        -4.875
+      ],
+      "yaw": -99.8,
+      "pitch": 0.0,
+      "roll": 0.0
+    },
+    {
+      "time": 3.062,
+      "anchor": "frame",
+      "position": [
+        -3.375,
+        7.34,
+        -5.75
+      ],
+      "yaw": -99.8,
+      "pitch": 0.0,
+      "roll": 0.0
+    },
+    {
+      "time": 3.106,
+      "anchor": "frame",
+      "position": [
+        -8.438,
+        6.527,
+        -6.625
+      ],
+      "yaw": -99.8,
+      "pitch": 0.0,
+      "roll": 0.0
+    },
+    {
+      "time": 3.15,
+      "anchor": "frame",
+      "position": [
+        -13.5,
+        5.39,
+        -7.5
+      ],
+      "yaw": -99.8,
+      "pitch": 0.0,
+      "roll": 0.0
+    },
+    {
+      "time": 3.25,
+      "anchor": "frame",
+      "position": [
+        -13.5,
+        5.39,
+        -7.5
+      ],
+      "yaw": -99.8,
+      "pitch": 0.0,
+      "roll": 0.0
+    },
+    {
+      "time": 3.35,
+      "anchor": "frame",
+      "position": [
+        -13.5,
+        5.39,
+        -7.5
+      ],
+      "yaw": 87.9,
+      "pitch": 0.0,
+      "roll": 0.0
+    },
+    {
+      "time": 3.45,
+      "anchor": "frame",
+      "position": [
+        -13.5,
+        5.39,
+        -7.5
+      ],
+      "yaw": 87.9,
+      "pitch": 0.0,
+      "roll": 0.0
+    },
+    {
+      "time": 3.504,
+      "anchor": "frame",
+      "position": [
+        -10.8,
+        6.752,
+        -6.4
+      ],
+      "yaw": 87.9,
+      "pitch": 0.0,
+      "roll": 0.0
+    },
+    {
+      "time": 3.558,
+      "anchor": "frame",
+      "position": [
+        -8.1,
+        7.794,
+        -5.3
+      ],
+      "yaw": 87.9,
+      "pitch": 0.0,
+      "roll": 0.0
+    },
+    {
+      "time": 3.612,
+      "anchor": "frame",
+      "position": [
+        -5.4,
+        8.516,
+        -4.2
+      ],
+      "yaw": 87.9,
+      "pitch": 0.0,
+      "roll": 0.0
+    },
+    {
+      "time": 3.666,
+      "anchor": "frame",
+      "position": [
+        -2.7,
+        8.918,
+        -3.1
+      ],
+      "yaw": 87.9,
+      "pitch": 0.0,
+      "roll": 0.0
+    },
+    {
+      "time": 3.72,
+      "anchor": "frame",
+      "position": [
+        0.0,
+        9.0,
+        -2.0
+      ],
+      "yaw": 87.9,
+      "pitch": 0.0,
+      "roll": 0.0
+    },
+    {
+      "time": 3.75,
+      "anchor": "frame",
+      "position": [
+        0.0,
+        7.4,
+        -2.8
+      ],
+      "yaw": 180.0,
+      "pitch": 0.0,
+      "roll": 0.0,
+      "cut": true
+    },
+    {
+      "time": 3.91,
+      "anchor": "frame",
+      "position": [
+        0.0,
+        7.4,
+        -2.8
+      ],
+      "yaw": 180.0,
+      "pitch": 0.0,
+      "roll": 0.0
+    },
+    {
+      "time": 3.92,
+      "anchor": "frame",
+      "position": [
+        3.378,
+        8.6,
+        -10.686
+      ],
+      "yaw": -42.5,
+      "pitch": 0.0,
+      "roll": 0.0,
+      "cut": true
+    },
+    {
+      "time": 4.08,
+      "anchor": "frame",
+      "position": [
+        3.378,
+        8.6,
+        -10.686
+      ],
+      "yaw": -42.5,
+      "pitch": 0.0,
+      "roll": 0.0
+    },
+    {
+      "time": 4.09,
+      "anchor": "frame",
+      "position": [
+        -5.778,
+        9.8,
+        -6.494
+      ],
+      "yaw": 95.0,
+      "pitch": 0.0,
+      "roll": 0.0,
+      "cut": true
+    },
+    {
+      "time": 4.25,
+      "anchor": "frame",
+      "position": [
+        -5.778,
+        9.8,
+        -6.494
+      ],
+      "yaw": 95.0,
+      "pitch": 0.0,
+      "roll": 0.0
+    },
+    {
+      "time": 4.26,
+      "anchor": "frame",
+      "position": [
+        3.332,
+        8.0,
+        -4.443
+      ],
+      "yaw": -127.5,
+      "pitch": 0.0,
+      "roll": 0.0,
+      "cut": true
+    },
+    {
+      "time": 4.42,
+      "anchor": "frame",
+      "position": [
+        3.332,
+        8.0,
+        -4.443
+      ],
+      "yaw": -127.5,
+      "pitch": 0.0,
+      "roll": 0.0
+    },
+    {
+      "time": 4.43,
+      "anchor": "frame",
+      "position": [
+        -0.868,
+        9.2,
+        -11.924
+      ],
+      "yaw": 10.0,
+      "pitch": 0.0,
+      "roll": 0.0,
+      "cut": true
+    },
+    {
+      "time": 4.59,
+      "anchor": "frame",
+      "position": [
+        -0.868,
+        9.2,
+        -11.924
+      ],
+      "yaw": 10.0,
+      "pitch": 0.0,
+      "roll": 0.0
+    },
+    {
+      "time": 4.6,
+      "anchor": "frame",
+      "position": [
+        -3.116,
+        7.4,
+        -2.108
+      ],
+      "yaw": 147.5,
+      "pitch": 0.0,
+      "roll": 0.0,
+      "cut": true
+    },
+    {
+      "time": 4.76,
+      "anchor": "frame",
+      "position": [
+        -3.116,
+        7.4,
+        -2.108
+      ],
+      "yaw": 147.5,
+      "pitch": 0.0,
+      "roll": 0.0
+    },
+    {
+      "time": 4.77,
+      "anchor": "frame",
+      "position": [
+        4.057,
+        8.6,
+        -8.087
+      ],
+      "yaw": -75.0,
+      "pitch": 0.0,
+      "roll": 0.0,
+      "cut": true
+    },
+    {
+      "time": 4.93,
+      "anchor": "frame",
+      "position": [
+        4.057,
+        8.6,
+        -8.087
+      ],
+      "yaw": -75.0,
+      "pitch": 0.0,
+      "roll": 0.0
+    },
+    {
+      "time": 4.94,
+      "anchor": "frame",
+      "position": [
+        -4.435,
+        9.8,
+        -9.309
+      ],
+      "yaw": 62.5,
+      "pitch": 0.0,
+      "roll": 0.0,
+      "cut": true
+    },
+    {
+      "time": 5.1,
+      "anchor": "frame",
+      "position": [
+        -4.435,
+        9.8,
+        -9.309
+      ],
+      "yaw": 62.5,
+      "pitch": 0.0,
+      "roll": 0.0
+    },
+    {
+      "time": 5.11,
+      "anchor": "frame",
+      "position": [
+        1.984,
+        8.0,
+        -1.55
+      ],
+      "yaw": -160.0,
+      "pitch": 0.0,
+      "roll": 0.0,
+      "cut": true
+    },
+    {
+      "time": 5.27,
+      "anchor": "frame",
+      "position": [
+        1.984,
+        8.0,
+        -1.55
+      ],
+      "yaw": -160.0,
+      "pitch": 0.0,
+      "roll": 0.0
+    },
+    {
+      "time": 5.28,
+      "anchor": "frame",
+      "position": [
+        1.607,
+        9.2,
+        -10.88
+      ],
+      "yaw": -22.5,
+      "pitch": 0.0,
+      "roll": 0.0,
+      "cut": true
+    },
+    {
+      "time": 5.44,
+      "anchor": "frame",
+      "position": [
+        1.607,
+        9.2,
+        -10.88
+      ],
+      "yaw": -22.5,
+      "pitch": 0.0,
+      "roll": 0.0
+    },
+    {
+      "time": 5.45,
+      "anchor": "frame",
+      "position": [
+        -4.532,
+        7.4,
+        -4.887
+      ],
+      "yaw": 115.0,
+      "pitch": 0.0,
+      "roll": 0.0,
+      "cut": true
+    },
+    {
+      "time": 5.61,
+      "anchor": "frame",
+      "position": [
+        -4.532,
+        7.4,
+        -4.887
+      ],
+      "yaw": 115.0,
+      "pitch": 0.0,
+      "roll": 0.0
+    },
+    {
+      "time": 5.62,
+      "anchor": "frame",
+      "position": [
+        5.532,
+        8.6,
+        -5.256
+      ],
+      "yaw": -107.5,
+      "pitch": 0.0,
+      "roll": 0.0,
+      "cut": true
+    },
+    {
+      "time": 5.78,
+      "anchor": "frame",
+      "position": [
+        5.532,
+        8.6,
+        -5.256
+      ],
+      "yaw": -107.5,
+      "pitch": 0.0,
+      "roll": 0.0
+    },
+    {
+      "time": 5.79,
+      "anchor": "frame",
+      "position": [
+        -2.1,
+        9.8,
+        -10.637
+      ],
+      "yaw": 30.0,
+      "pitch": 0.0,
+      "roll": 0.0,
+      "cut": true
+    },
+    {
+      "time": 5.95,
+      "anchor": "frame",
+      "position": [
+        -2.1,
+        9.8,
+        -10.637
+      ],
+      "yaw": 30.0,
+      "pitch": 0.0,
+      "roll": 0.0
+    },
+    {
+      "time": 5.96,
+      "anchor": "frame",
+      "position": [
+        -1.082,
+        8.0,
+        -2.119
+      ],
+      "yaw": 167.5,
+      "pitch": 0.0,
+      "roll": 0.0,
+      "cut": true
+    },
+    {
+      "time": 6.12,
+      "anchor": "frame",
+      "position": [
+        -1.082,
+        8.0,
+        -2.119
+      ],
+      "yaw": 167.5,
+      "pitch": 0.0,
+      "roll": 0.0
+    },
+    {
+      "time": 6.130000000000001,
+      "anchor": "frame",
+      "position": [
+        0.0,
+        11.0,
+        -4.0
+      ],
+      "yaw": 180.0,
+      "pitch": 0.0,
+      "roll": 0.0,
+      "cut": true
+    },
+    {
+      "time": 8.5634,
+      "anchor": "frame",
+      "position": [
+        0.0,
+        11.0,
+        -4.0
+      ],
+      "yaw": 180.0,
+      "pitch": 0.0,
+      "roll": 0.0
+    },
+    {
+      "time": 8.695,
+      "anchor": "frame",
+      "position": [
+        0.0,
+        10.828,
+        -4.0
+      ],
+      "yaw": 180.0,
+      "pitch": 0.0,
+      "roll": 0.0
+    },
+    {
+      "time": 8.826,
+      "anchor": "frame",
+      "position": [
+        0.0,
+        10.312,
+        -4.0
+      ],
+      "yaw": 180.0,
+      "pitch": 0.0,
+      "roll": 0.0
+    },
+    {
+      "time": 8.957,
+      "anchor": "frame",
+      "position": [
+        0.0,
+        9.453,
+        -4.0
+      ],
+      "yaw": 180.0,
+      "pitch": 0.0,
+      "roll": 0.0
+    },
+    {
+      "time": 9.088,
+      "anchor": "frame",
+      "position": [
+        0.0,
+        8.25,
+        -4.0
+      ],
+      "yaw": 180.0,
+      "pitch": 0.0,
+      "roll": 0.0
+    },
+    {
+      "time": 9.219,
+      "anchor": "frame",
+      "position": [
+        0.0,
+        6.703,
+        -4.0
+      ],
+      "yaw": 180.0,
+      "pitch": 0.0,
+      "roll": 0.0
+    },
+    {
+      "time": 9.35,
+      "anchor": "frame",
+      "position": [
+        0.0,
+        4.812,
+        -4.0
+      ],
+      "yaw": 180.0,
+      "pitch": 0.0,
+      "roll": 0.0
+    },
+    {
+      "time": 9.481,
+      "anchor": "frame",
+      "position": [
+        0.0,
+        2.578,
+        -4.0
+      ],
+      "yaw": 180.0,
+      "pitch": 0.0,
+      "roll": 0.0
+    },
+    {
+      "time": 9.612,
+      "anchor": "frame",
+      "position": [
+        0.0,
+        0.0,
+        -4.0
+      ],
+      "yaw": 180.0,
+      "pitch": 0.0,
+      "roll": 0.0
+    },
+    {
+      "time": 17.763,
+      "anchor": "frame",
+      "position": [
+        0.0,
+        0.0,
+        -4.0
+      ],
+      "yaw": 180.0,
+      "pitch": 0.0,
+      "roll": 0.0
+    }
+  ],
+  "shots": [
+    {
+      "start": 0.0,
+      "end": 1.0,
+      "eyeFrom": {
+        "anchor": "frame",
+        "offset": [
+          13.0,
+          4.0,
+          4.0
+        ]
+      },
+      "eyeTo": {
+        "anchor": "frame",
+        "offset": [
+          14.0,
+          4.5,
+          4.0
+        ]
+      },
+      "lookFrom": {
+        "anchor": "frame",
+        "offset": [
+          0.0,
+          6.5,
+          -2.0
+        ]
+      },
+      "lookTo": {
+        "anchor": "frame",
+        "offset": [
+          0.0,
+          7.0,
+          -4.0
+        ]
+      },
+      "fieldOfViewFrom": 56.0,
+      "fieldOfViewTo": 58.0,
+      "ease": "Smooth"
+    },
+    {
+      "start": 1.0,
+      "end": 1.7,
+      "eyeFrom": {
+        "anchor": "player",
+        "offset": [
+          2.2,
+          0.6,
+          0.8
+        ]
+      },
+      "eyeTo": {
+        "anchor": "player",
+        "offset": [
+          1.8,
+          0.55,
+          1.2
+        ]
+      },
+      "lookFrom": {
+        "anchor": "playerAim",
+        "offset": [
+          0.0,
+          0.3,
+          0.6
+        ]
+      },
+      "lookTo": {
+        "anchor": "playerAim",
+        "offset": [
+          0.0,
+          0.3,
+          0.6
+        ]
+      },
+      "fieldOfViewFrom": 40.0,
+      "fieldOfViewTo": 32.0,
+      "ease": "Smooth"
+    },
+    {
+      "start": 1.7,
+      "end": 2.2,
+      "eyeFrom": {
+        "anchor": "frame",
+        "offset": [
+          4.0,
+          0.9,
+          17.0
+        ]
+      },
+      "eyeTo": {
+        "anchor": "frame",
+        "offset": [
+          5.0,
+          1.2,
+          16.5
+        ]
+      },
+      "lookFrom": {
+        "anchor": "playerAim",
+        "offset": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "lookTo": {
+        "anchor": "playerAim",
+        "offset": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "fieldOfViewFrom": 62.0,
+      "fieldOfViewTo": 56.0,
+      "ease": "Linear"
+    },
+    {
+      "start": 2.2,
+      "end": 2.62,
+      "eyeFrom": {
+        "anchor": "frame",
+        "offset": [
+          25.984,
+          6.887,
+          2.801
+        ]
+      },
+      "eyeTo": {
+        "anchor": "frame",
+        "offset": [
+          26.384,
+          6.986999999999999,
+          3.101
+        ]
+      },
+      "lookFrom": {
+        "anchor": "playerAim",
+        "offset": [
+          0.0,
+          0.2,
+          0.0
+        ]
+      },
+      "lookTo": {
+        "anchor": "playerAim",
+        "offset": [
+          0.0,
+          0.2,
+          0.0
+        ]
+      },
+      "fieldOfViewFrom": 44.0,
+      "fieldOfViewTo": 52.0,
+      "ease": "Linear",
+      "shakeAmplitude": 0.35,
+      "shakeDelay": 0.16,
+      "shakeSeconds": 0.25,
+      "shakeFrequency": 18.0
+    },
+    {
+      "start": 2.62,
+      "end": 2.8,
+      "eyeFrom": {
+        "anchor": "player",
+        "offset": [
+          1.6,
+          1.4,
+          -3.4
+        ]
+      },
+      "eyeTo": {
+        "anchor": "player",
+        "offset": [
+          1.4,
+          1.3,
+          -2.8
+        ]
+      },
+      "lookFrom": {
+        "anchor": "boss",
+        "offset": [
+          0.0,
+          7.0,
+          0.0
+        ]
+      },
+      "lookTo": {
+        "anchor": "boss",
+        "offset": [
+          0.0,
+          7.0,
+          0.0
+        ]
+      },
+      "fieldOfViewFrom": 58.0,
+      "fieldOfViewTo": 52.0,
+      "ease": "Linear"
+    },
+    {
+      "start": 2.8,
+      "end": 3.3,
+      "eyeFrom": {
+        "anchor": "frame",
+        "offset": [
+          5.5,
+          2.4,
+          11.0
+        ]
+      },
+      "eyeTo": {
+        "anchor": "frame",
+        "offset": [
+          2.5,
+          2.2,
+          12.0
+        ]
+      },
+      "lookFrom": {
+        "anchor": "frame",
+        "offset": [
+          11.0,
+          6.6,
+          -4.0
+        ]
+      },
+      "lookTo": {
+        "anchor": "frame",
+        "offset": [
+          -6.0,
+          6.5,
+          -7.0
+        ]
+      },
+      "fieldOfViewFrom": 70.0,
+      "fieldOfViewTo": 70.0,
+      "ease": "Linear",
+      "shakeAmplitude": 0.4,
+      "shakeDelay": 0.18,
+      "shakeSeconds": 0.25,
+      "shakeFrequency": 18.0
+    },
+    {
+      "start": 3.3,
+      "end": 3.75,
+      "eyeFrom": {
+        "anchor": "player",
+        "offset": [
+          -1.5,
+          1.2,
+          -3.4
+        ]
+      },
+      "eyeTo": {
+        "anchor": "player",
+        "offset": [
+          -1.2,
+          1.1,
+          -2.6
+        ]
+      },
+      "lookFrom": {
+        "anchor": "boss",
+        "offset": [
+          0.0,
+          7.5,
+          0.0
+        ]
+      },
+      "lookTo": {
+        "anchor": "boss",
+        "offset": [
+          0.0,
+          7.5,
+          0.0
+        ]
+      },
+      "fieldOfViewFrom": 60.0,
+      "fieldOfViewTo": 66.0,
+      "ease": "EaseIn"
+    },
+    {
+      "start": 3.75,
+      "end": 4.77,
+      "eyeFrom": {
+        "anchor": "frame",
+        "offset": [
+          9.0,
+          3.0,
+          4.0
+        ]
+      },
+      "eyeTo": {
+        "anchor": "frame",
+        "offset": [
+          -1.0,
+          4.0,
+          8.0
+        ]
+      },
+      "lookFrom": {
+        "anchor": "frame",
+        "offset": [
+          0.0,
+          9.0,
+          -7.0
+        ]
+      },
+      "lookTo": {
+        "anchor": "frame",
+        "offset": [
+          0.0,
+          9.0,
+          -7.0
+        ]
+      },
+      "fieldOfViewFrom": 60.0,
+      "fieldOfViewTo": 64.0,
+      "ease": "Linear",
+      "eyePath": [
+        {
+          "anchor": "frame",
+          "offset": [
+            5.0,
+            3.5,
+            7.5
+          ]
+        }
+      ],
+      "shakeAmplitude": 0.15,
+      "shakeDelay": 0.0,
+      "shakeSeconds": 0.5,
+      "shakeFrequency": 18.0
+    },
+    {
+      "start": 4.77,
+      "end": 5.11,
+      "eyeFrom": {
+        "anchor": "frame",
+        "offset": [
+          6.148,
+          9.9,
+          -4.92
+        ]
+      },
+      "eyeTo": {
+        "anchor": "frame",
+        "offset": [
+          6.612,
+          10.0,
+          -4.734
+        ]
+      },
+      "lookFrom": {
+        "anchor": "frame",
+        "offset": [
+          2.898,
+          9.7,
+          -7.776
+        ]
+      },
+      "lookTo": {
+        "anchor": "frame",
+        "offset": [
+          2.898,
+          9.7,
+          -7.776
+        ]
+      },
+      "fieldOfViewFrom": 36.0,
+      "fieldOfViewTo": 42.0,
+      "ease": "EaseOut",
+      "shakeAmplitude": 0.2,
+      "shakeDelay": 0.06,
+      "shakeSeconds": 0.2,
+      "shakeFrequency": 18.0
+    },
+    {
+      "start": 5.11,
+      "end": 6.630000000000001,
+      "eyeFrom": {
+        "anchor": "frame",
+        "offset": [
+          -3.0,
+          6.0,
+          0.0
+        ]
+      },
+      "eyeTo": {
+        "anchor": "frame",
+        "offset": [
+          3.5,
+          6.5,
+          -1.0
+        ]
+      },
+      "lookFrom": {
+        "anchor": "frame",
+        "offset": [
+          0.0,
+          9.0,
+          -7.0
+        ]
+      },
+      "lookTo": {
+        "anchor": "frame",
+        "offset": [
+          0.0,
+          9.0,
+          -7.0
+        ]
+      },
+      "fieldOfViewFrom": 70.0,
+      "fieldOfViewTo": 76.0,
+      "ease": "Linear",
+      "shakeAmplitude": 0.25,
+      "shakeDelay": 0.0,
+      "shakeSeconds": 0.5,
+      "shakeFrequency": 18.0
+    },
+    {
+      "start": 6.130000000000001,
+      "end": 6.630000000000001,
+      "eyeFrom": {
+        "anchor": "frame",
+        "offset": [
+          2.4,
+          7.5,
+          1.5
+        ]
+      },
+      "eyeTo": {
+        "anchor": "frame",
+        "offset": [
+          2.0,
+          7.8,
+          0.7999999999999998
+        ]
+      },
+      "lookFrom": {
+        "anchor": "frame",
+        "offset": [
+          0.0,
+          11.6,
+          -5.0
+        ]
+      },
+      "lookTo": {
+        "anchor": "frame",
+        "offset": [
+          0.0,
+          11.6,
+          -5.0
+        ]
+      },
+      "fieldOfViewFrom": 50.0,
+      "fieldOfViewTo": 46.0,
+      "ease": "Smooth"
+    },
+    {
+      "start": 6.630000000000001,
+      "end": 8.3634,
+      "eyeFrom": {
+        "anchor": "frame",
+        "offset": [
+          1.5,
+          9.8,
+          17.0
+        ]
+      },
+      "eyeTo": {
+        "anchor": "frame",
+        "offset": [
+          1.2,
+          9.8,
+          14.0
+        ]
+      },
+      "lookFrom": {
+        "anchor": "frame",
+        "offset": [
+          0.0,
+          10.2,
+          -5.5
+        ]
+      },
+      "lookTo": {
+        "anchor": "frame",
+        "offset": [
+          0.0,
+          10.2,
+          -5.5
+        ]
+      },
+      "fieldOfViewFrom": 50.0,
+      "fieldOfViewTo": 48.0,
+      "ease": "Smooth"
+    },
+    {
+      "start": 8.3634,
+      "end": 9.4634,
+      "eyeFrom": {
+        "anchor": "bossAim",
+        "offset": [
+          7.5,
+          -2.5,
+          -6.0
+        ]
+      },
+      "eyeTo": {
+        "anchor": "bossAim",
+        "offset": [
+          10.0,
+          -3.0,
+          -8.5
+        ]
+      },
+      "lookFrom": {
+        "anchor": "playerAim",
+        "offset": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "lookTo": {
+        "anchor": "playerAim",
+        "offset": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "fieldOfViewFrom": 56.0,
+      "fieldOfViewTo": 68.0,
+      "ease": "EaseOut",
+      "shakeAmplitude": 0.6,
+      "shakeDelay": 0.08,
+      "shakeSeconds": 0.9,
+      "shakeFrequency": 18.0
+    },
+    {
+      "start": 9.4634,
+      "end": 10.3634,
+      "eyeFrom": {
+        "anchor": "bossAim",
+        "offset": [
+          6.0,
+          -2.0,
+          16.0
+        ]
+      },
+      "eyeTo": {
+        "anchor": "bossAim",
+        "offset": [
+          5.0,
+          -1.6,
+          14.0
+        ]
+      },
+      "lookFrom": {
+        "anchor": "bossAim",
+        "offset": [
+          0.0,
+          1.0,
+          0.0
+        ]
+      },
+      "lookTo": {
+        "anchor": "bossAim",
+        "offset": [
+          0.0,
+          1.0,
+          0.0
+        ]
+      },
+      "fieldOfViewFrom": 44.0,
+      "fieldOfViewTo": 40.0,
+      "ease": "Smooth"
+    },
+    {
+      "start": 10.3634,
+      "end": 13.3634,
+      "eyeFrom": {
+        "anchor": "player",
+        "offset": [
+          1.2,
+          1.0,
+          -3.6
+        ]
+      },
+      "eyeTo": {
+        "anchor": "player",
+        "offset": [
+          1.0,
+          1.0,
+          -3.0
+        ]
+      },
+      "lookFrom": {
+        "anchor": "bossAim",
+        "offset": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "lookTo": {
+        "anchor": "bossAim",
+        "offset": [
+          0.0,
+          0.6,
+          0.0
+        ]
+      },
+      "fieldOfViewFrom": 50.0,
+      "fieldOfViewTo": 44.0,
+      "ease": "Linear"
+    },
+    {
+      "start": 13.3634,
+      "end": 17.763,
+      "eyeFrom": {
+        "anchor": "frame",
+        "offset": [
+          -4.5,
+          4.5,
+          2.0
+        ]
+      },
+      "eyeTo": {
+        "anchor": "frame",
+        "offset": [
+          -5.5,
+          6.0,
+          1.0
+        ]
+      },
+      "lookFrom": {
+        "anchor": "bossAim",
+        "offset": [
+          0.0,
+          1.0,
+          0.0
+        ]
+      },
+      "lookTo": {
+        "anchor": "bossAim",
+        "offset": [
+          0.0,
+          4.0,
+          0.0
+        ]
+      },
+      "fieldOfViewFrom": 46.0,
+      "fieldOfViewTo": 52.0,
+      "ease": "Smooth"
+    }
+  ],
+  "dragonAnimations": [
+    {
+      "time": 0.0,
+      "clip": "QteRepelled",
+      "loop": false,
+      "speed": 1.0,
+      "startTime": 0.0
+    },
+    {
+      "time": 1.96,
+      "clip": "Idle",
+      "loop": true,
+      "speed": 1.0,
+      "startTime": 0.0
+    },
+    {
+      "time": 2.34,
+      "clip": "HitReact",
+      "loop": false,
+      "speed": 1.5,
+      "startTime": 0.0
+    },
+    {
+      "time": 2.62,
+      "clip": "Idle",
+      "loop": true,
+      "speed": 1.0,
+      "startTime": 0.0
+    },
+    {
+      "time": 2.96,
+      "clip": "HitReact",
+      "loop": false,
+      "speed": 1.5,
+      "startTime": 0.0
+    },
+    {
+      "time": 3.3,
+      "clip": "Idle",
+      "loop": true,
+      "speed": 1.0,
+      "startTime": 0.0
+    },
+    {
+      "time": 3.75,
+      "clip": "HitReact",
+      "loop": true,
+      "speed": 1.0,
+      "startTime": 0.0
+    },
+    {
+      "time": 6.130000000000001,
+      "clip": "Idle",
+      "loop": true,
+      "speed": 1.0,
+      "startTime": 0.0
+    },
+    {
+      "time": 8.3634,
+      "clip": "FinalBlowReact",
+      "loop": false,
+      "speed": 1.0,
+      "startTime": 0.0
+    },
+    {
+      "time": 10.3634,
+      "clip": "FinalReach",
+      "loop": false,
+      "speed": 1.0,
+      "startTime": 0.0
+    },
+    {
+      "time": 13.3634,
+      "clip": "FinalAscend",
+      "loop": false,
+      "speed": 1.0,
+      "startTime": 0.0
+    }
+  ],
+  "playerAnimations": [
+    {
+      "time": 0.0,
+      "clip": "OrbCharge",
+      "loop": false,
+      "speed": 1.0,
+      "startTime": 0.0
+    },
+    {
+      "time": 1.0,
+      "clip": "AwakenBladeStance",
+      "loop": false,
+      "speed": 1.0,
+      "startTime": 0.0
+    },
+    {
+      "time": 1.7,
+      "clip": "DoubleJump",
+      "loop": false,
+      "speed": 1.0,
+      "startTime": 0.0
+    },
+    {
+      "time": 2.05,
+      "clip": "AwakenBladeStance",
+      "loop": false,
+      "speed": 1.0,
+      "startTime": 0.2
+    },
+    {
+      "time": 2.22,
+      "clip": "AwakenBladeSlash",
+      "loop": false,
+      "speed": 1.8,
+      "startTime": 0.1667
+    },
+    {
+      "time": 2.55,
+      "clip": "AwakenBladeStance",
+      "loop": false,
+      "speed": 1.0,
+      "startTime": 0.2
+    },
+    {
+      "time": 2.8,
+      "clip": "AwakenBladeSlashBack",
+      "loop": false,
+      "speed": 1.6,
+      "startTime": 0.0
+    },
+    {
+      "time": 3.2,
+      "clip": "AwakenBladeStance",
+      "loop": false,
+      "speed": 1.0,
+      "startTime": 0.2
+    },
+    {
+      "time": 3.45,
+      "clip": "DoubleJump",
+      "loop": false,
+      "speed": 1.4,
+      "startTime": 0.0
+    },
+    {
+      "time": 3.75,
+      "clip": "AwakenBladeSlash",
+      "loop": false,
+      "speed": 2.4,
+      "startTime": 0.1333
+    },
+    {
+      "time": 3.92,
+      "clip": "AwakenBladeSlashBack",
+      "loop": false,
+      "speed": 2.4,
+      "startTime": 0.0
+    },
+    {
+      "time": 4.09,
+      "clip": "AwakenBladeSlash",
+      "loop": false,
+      "speed": 2.4,
+      "startTime": 0.1333
+    },
+    {
+      "time": 4.26,
+      "clip": "AwakenBladeSlashBack",
+      "loop": false,
+      "speed": 2.4,
+      "startTime": 0.0
+    },
+    {
+      "time": 4.43,
+      "clip": "AwakenBladeSlash",
+      "loop": false,
+      "speed": 2.4,
+      "startTime": 0.1333
+    },
+    {
+      "time": 4.6,
+      "clip": "AwakenBladeSlashBack",
+      "loop": false,
+      "speed": 2.4,
+      "startTime": 0.0
+    },
+    {
+      "time": 4.77,
+      "clip": "AwakenBladeSlash",
+      "loop": false,
+      "speed": 2.4,
+      "startTime": 0.1333
+    },
+    {
+      "time": 4.94,
+      "clip": "AwakenBladeSlashBack",
+      "loop": false,
+      "speed": 2.4,
+      "startTime": 0.0
+    },
+    {
+      "time": 5.11,
+      "clip": "AwakenBladeSlash",
+      "loop": false,
+      "speed": 2.4,
+      "startTime": 0.1333
+    },
+    {
+      "time": 5.28,
+      "clip": "AwakenBladeSlashBack",
+      "loop": false,
+      "speed": 2.4,
+      "startTime": 0.0
+    },
+    {
+      "time": 5.45,
+      "clip": "AwakenBladeSlash",
+      "loop": false,
+      "speed": 2.4,
+      "startTime": 0.1333
+    },
+    {
+      "time": 5.62,
+      "clip": "AwakenBladeSlashBack",
+      "loop": false,
+      "speed": 2.4,
+      "startTime": 0.0
+    },
+    {
+      "time": 5.79,
+      "clip": "AwakenBladeSlash",
+      "loop": false,
+      "speed": 2.4,
+      "startTime": 0.1333
+    },
+    {
+      "time": 5.96,
+      "clip": "AwakenBladeSlashBack",
+      "loop": false,
+      "speed": 2.4,
+      "startTime": 0.0
+    },
+    {
+      "time": 6.130000000000001,
+      "clip": "AwakenBladeStance",
+      "loop": false,
+      "speed": 1.0,
+      "startTime": 0.2667
+    },
+    {
+      "time": 6.630000000000001,
+      "clip": "AwakenBladeSlash",
+      "loop": false,
+      "speed": 0.1666,
+      "startTime": 0.0
+    },
+    {
+      "time": 8.03,
+      "clip": "AwakenBladeSlash",
+      "loop": false,
+      "speed": 1.0,
+      "startTime": 0.2333
+    },
+    {
+      "time": 8.7134,
+      "clip": "JumpFall",
+      "loop": true,
+      "speed": 1.0,
+      "startTime": 0.0
+    },
+    {
+      "time": 9.612,
+      "clip": "FinisherHeroLand",
+      "loop": false,
+      "speed": 1.0,
+      "startTime": 0.0
+    }
+  ],
+  "effects": [
+    {
+      "time": 1.0,
+      "effect": "Effects/Cinematic/GatherFairy{Element}.json",
+      "anchor": "player",
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "scale": 1.0,
+      "follow": false,
+      "stop": 0.0
+    },
+    {
+      "time": 1.9,
+      "effect": "Effekseer/Boss/DemonKing/gd_warp_vanish.efkefc",
+      "anchor": "frame",
+      "offset": [
+        0.0,
+        7.5,
+        -6.0
+      ],
+      "scale": 1.0,
+      "follow": false,
+      "stop": 0.0
+    },
+    {
+      "time": 1.96,
+      "effect": "Effekseer/Boss/DemonKing/gd_warp_appear.efkefc",
+      "anchor": "frame",
+      "offset": [
+        20.5,
+        6.0,
+        -2.5
+      ],
+      "scale": 1.0,
+      "follow": false,
+      "stop": 0.0
+    },
+    {
+      "time": 2.36,
+      "effect": "Effekseer/Boss/DemonKing/aw_blade_cut0.efkefc",
+      "anchor": "frame",
+      "offset": [
+        20.5,
+        7.0,
+        -1.0
+      ],
+      "scale": 1.5,
+      "follow": false,
+      "stop": 0.0
+    },
+    {
+      "time": 2.36,
+      "effect": "Effekseer/Boss/DemonKing/gd_finale_pierce.efkefc",
+      "anchor": "frame",
+      "offset": [
+        20.5,
+        7.0,
+        -2.5
+      ],
+      "scale": 0.6,
+      "follow": false,
+      "stop": 0.0
+    },
+    {
+      "time": 2.56,
+      "effect": "Effekseer/Boss/DemonKing/gd_warp_vanish.efkefc",
+      "anchor": "frame",
+      "offset": [
+        20.5,
+        6.0,
+        -2.5
+      ],
+      "scale": 1.0,
+      "follow": false,
+      "stop": 0.0
+    },
+    {
+      "time": 2.62,
+      "effect": "Effekseer/Boss/DemonKing/gd_warp_appear.efkefc",
+      "anchor": "frame",
+      "offset": [
+        7.0,
+        6.0,
+        -9.5
+      ],
+      "scale": 1.0,
+      "follow": false,
+      "stop": 0.0
+    },
+    {
+      "time": 2.98,
+      "effect": "Effekseer/Boss/DemonKing/aw_blade_cut1.efkefc",
+      "anchor": "frame",
+      "offset": [
+        7.0,
+        7.5,
+        -8.5
+      ],
+      "scale": 1.6,
+      "follow": false,
+      "stop": 0.0
+    },
+    {
+      "time": 2.98,
+      "effect": "Effekseer/Boss/DemonKing/gd_finale_pierce.efkefc",
+      "anchor": "frame",
+      "offset": [
+        7.0,
+        7.5,
+        -9.5
+      ],
+      "scale": 0.7,
+      "follow": false,
+      "stop": 0.0
+    },
+    {
+      "time": 3.24,
+      "effect": "Effekseer/Boss/DemonKing/gd_warp_vanish.efkefc",
+      "anchor": "frame",
+      "offset": [
+        7.0,
+        6.0,
+        -9.5
+      ],
+      "scale": 1.0,
+      "follow": false,
+      "stop": 0.0
+    },
+    {
+      "time": 3.3,
+      "effect": "Effekseer/Boss/DemonKing/gd_warp_appear.efkefc",
+      "anchor": "frame",
+      "offset": [
+        0.0,
+        8.0,
+        -7.0
+      ],
+      "scale": 1.0,
+      "follow": false,
+      "stop": 0.0
+    },
+    {
+      "time": 1.7,
+      "effect": "Effects/Cinematic/Flight{Element}.json",
+      "anchor": "player",
+      "offset": [
+        0.0,
+        0.8,
+        0.0
+      ],
+      "scale": 1.6,
+      "follow": true,
+      "stop": 3.75
+    },
+    {
+      "time": 3.81,
+      "effect": "Effekseer/Boss/DemonKing/aw_blade_cut0.efkefc",
+      "anchor": "frame",
+      "offset": [
+        0.0,
+        7.8,
+        -7.0
+      ],
+      "scale": 1.0,
+      "follow": false,
+      "stop": 0.0
+    },
+    {
+      "time": 3.98,
+      "effect": "Effekseer/Boss/DemonKing/aw_blade_cut1.efkefc",
+      "anchor": "frame",
+      "offset": [
+        0.0,
+        10.2,
+        -7.0
+      ],
+      "scale": 1.0,
+      "follow": false,
+      "stop": 0.0
+    },
+    {
+      "time": 4.1499999999999995,
+      "effect": "Effekseer/Boss/DemonKing/aw_blade_cut2.efkefc",
+      "anchor": "frame",
+      "offset": [
+        0.0,
+        9.0,
+        -7.0
+      ],
+      "scale": 1.0,
+      "follow": false,
+      "stop": 0.0
+    },
+    {
+      "time": 4.319999999999999,
+      "effect": "Effekseer/Boss/DemonKing/aw_blade_cut3.efkefc",
+      "anchor": "frame",
+      "offset": [
+        0.0,
+        7.8,
+        -7.0
+      ],
+      "scale": 1.0,
+      "follow": false,
+      "stop": 0.0
+    },
+    {
+      "time": 4.489999999999999,
+      "effect": "Effekseer/Boss/DemonKing/aw_blade_cut0.efkefc",
+      "anchor": "frame",
+      "offset": [
+        0.0,
+        10.2,
+        -7.0
+      ],
+      "scale": 1.0,
+      "follow": false,
+      "stop": 0.0
+    },
+    {
+      "time": 4.659999999999999,
+      "effect": "Effekseer/Boss/DemonKing/aw_blade_cut1.efkefc",
+      "anchor": "frame",
+      "offset": [
+        0.0,
+        9.0,
+        -7.0
+      ],
+      "scale": 1.0,
+      "follow": false,
+      "stop": 0.0
+    },
+    {
+      "time": 4.829999999999999,
+      "effect": "Effekseer/Boss/DemonKing/aw_blade_cut2.efkefc",
+      "anchor": "frame",
+      "offset": [
+        0.0,
+        7.8,
+        -7.0
+      ],
+      "scale": 1.0,
+      "follow": false,
+      "stop": 0.0
+    },
+    {
+      "time": 5.0,
+      "effect": "Effekseer/Boss/DemonKing/aw_blade_cut3.efkefc",
+      "anchor": "frame",
+      "offset": [
+        0.0,
+        10.2,
+        -7.0
+      ],
+      "scale": 1.0,
+      "follow": false,
+      "stop": 0.0
+    },
+    {
+      "time": 5.17,
+      "effect": "Effekseer/Boss/DemonKing/aw_blade_cut0.efkefc",
+      "anchor": "frame",
+      "offset": [
+        0.0,
+        9.0,
+        -7.0
+      ],
+      "scale": 1.0,
+      "follow": false,
+      "stop": 0.0
+    },
+    {
+      "time": 5.34,
+      "effect": "Effekseer/Boss/DemonKing/aw_blade_cut1.efkefc",
+      "anchor": "frame",
+      "offset": [
+        0.0,
+        7.8,
+        -7.0
+      ],
+      "scale": 1.0,
+      "follow": false,
+      "stop": 0.0
+    },
+    {
+      "time": 5.51,
+      "effect": "Effekseer/Boss/DemonKing/aw_blade_cut2.efkefc",
+      "anchor": "frame",
+      "offset": [
+        0.0,
+        10.2,
+        -7.0
+      ],
+      "scale": 1.0,
+      "follow": false,
+      "stop": 0.0
+    },
+    {
+      "time": 5.68,
+      "effect": "Effekseer/Boss/DemonKing/aw_blade_cut3.efkefc",
+      "anchor": "frame",
+      "offset": [
+        0.0,
+        9.0,
+        -7.0
+      ],
+      "scale": 1.0,
+      "follow": false,
+      "stop": 0.0
+    },
+    {
+      "time": 5.85,
+      "effect": "Effekseer/Boss/DemonKing/aw_blade_cut0.efkefc",
+      "anchor": "frame",
+      "offset": [
+        0.0,
+        7.8,
+        -7.0
+      ],
+      "scale": 1.0,
+      "follow": false,
+      "stop": 0.0
+    },
+    {
+      "time": 6.02,
+      "effect": "Effekseer/Boss/DemonKing/aw_blade_cut1.efkefc",
+      "anchor": "frame",
+      "offset": [
+        0.0,
+        10.2,
+        -7.0
+      ],
+      "scale": 1.0,
+      "follow": false,
+      "stop": 0.0
+    },
+    {
+      "time": 8.3634,
+      "effect": "Effekseer/Boss/DemonKing/gd_finale_pierce.efkefc",
+      "anchor": "dragonAim",
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "scale": 1.6,
+      "follow": false,
+      "stop": 0.0
+    },
+    {
+      "time": 8.663400000000001,
+      "effect": "Effekseer/Boss/DemonKing/aw_crack_light.efkefc",
+      "anchor": "dragonAim",
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "scale": 1.0,
+      "follow": true,
+      "stop": 13.6634
+    },
+    {
+      "time": 14.030100000000001,
+      "effect": "Effekseer/Boss/DemonKing/gd_ascend.efkefc",
+      "anchor": "dragonAim",
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "scale": 1.0,
+      "follow": true,
+      "stop": 16.9634
+    },
+    {
+      "time": 16.9634,
+      "effect": "Effekseer/Boss/DemonKing/gd_ascend_motes.efkefc",
+      "anchor": "dragonAim",
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "scale": 1.0,
+      "follow": false,
+      "stop": 0.0
+    },
+    {
+      "time": 13.9634,
+      "effect": "Effekseer/Boss/DemonKing/gd_halo_shatter.efkefc",
+      "anchor": "dragon",
+      "offset": [
+        0.0,
+        8.0,
+        0.0
+      ],
+      "scale": 1.0,
+      "follow": false,
+      "stop": 0.0
+    },
+    {
+      "time": 6.130000000000001,
+      "effect": "Effects/FairyPlatform.json",
+      "anchor": "player",
+      "offset": [
+        0.0,
+        -0.1,
+        0.0
+      ],
+      "scale": 1.0,
+      "follow": true,
+      "stop": 8.5634
+    },
+    {
+      "time": 8.4434,
+      "effect": "Effekseer/Boss/DemonKing/aw_slash_shockwave.efkefc",
+      "anchor": "dragonAim",
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "scale": 1.0,
+      "follow": false,
+      "stop": 0.0
+    },
+    {
+      "time": 8.663400000000001,
+      "effect": "Effekseer/Boss/DemonKing/aw_slash_shockwave.efkefc",
+      "anchor": "dragonAim",
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "scale": 0.6,
+      "follow": false,
+      "stop": 0.0
+    }
+  ],
+  "sounds": [
+    {
+      "time": 1.0,
+      "cue": "player_awaken_pose",
+      "anchor": "player"
+    },
+    {
+      "time": 1.7,
+      "cue": "player_double_jump",
+      "anchor": "player"
+    },
+    {
+      "time": 1.92,
+      "cue": "demon_god_vanish",
+      "anchor": "dragonAim"
+    },
+    {
+      "time": 2.3,
+      "cue": "awaken_blade_cut1",
+      "anchor": "dragonAim"
+    },
+    {
+      "time": 2.58,
+      "cue": "demon_god_vanish",
+      "anchor": "dragonAim"
+    },
+    {
+      "time": 2.8,
+      "cue": "player_double_jump",
+      "anchor": "player"
+    },
+    {
+      "time": 2.94,
+      "cue": "awaken_blade_cut2",
+      "anchor": "dragonAim"
+    },
+    {
+      "time": 3.26,
+      "cue": "demon_god_vanish",
+      "anchor": "dragonAim"
+    },
+    {
+      "time": 3.45,
+      "cue": "player_double_jump",
+      "anchor": "player"
+    },
+    {
+      "time": 3.81,
+      "cue": "awaken_blade_cut1",
+      "anchor": "dragonAim"
+    },
+    {
+      "time": 3.98,
+      "cue": "awaken_blade_cut2",
+      "anchor": "dragonAim"
+    },
+    {
+      "time": 4.15,
+      "cue": "awaken_blade_cut1",
+      "anchor": "dragonAim"
+    },
+    {
+      "time": 4.32,
+      "cue": "awaken_blade_cut2",
+      "anchor": "dragonAim"
+    },
+    {
+      "time": 4.49,
+      "cue": "awaken_blade_cut1",
+      "anchor": "dragonAim"
+    },
+    {
+      "time": 4.66,
+      "cue": "awaken_blade_cut2",
+      "anchor": "dragonAim"
+    },
+    {
+      "time": 4.83,
+      "cue": "awaken_blade_cut1",
+      "anchor": "dragonAim"
+    },
+    {
+      "time": 5.0,
+      "cue": "awaken_blade_cut2",
+      "anchor": "dragonAim"
+    },
+    {
+      "time": 5.17,
+      "cue": "awaken_blade_cut1",
+      "anchor": "dragonAim"
+    },
+    {
+      "time": 5.34,
+      "cue": "awaken_blade_cut2",
+      "anchor": "dragonAim"
+    },
+    {
+      "time": 5.51,
+      "cue": "awaken_blade_cut1",
+      "anchor": "dragonAim"
+    },
+    {
+      "time": 5.68,
+      "cue": "awaken_blade_cut2",
+      "anchor": "dragonAim"
+    },
+    {
+      "time": 5.85,
+      "cue": "awaken_blade_cut1",
+      "anchor": "dragonAim"
+    },
+    {
+      "time": 6.02,
+      "cue": "awaken_blade_cut2",
+      "anchor": "dragonAim"
+    },
+    {
+      "time": 2.36,
+      "cue": "damage",
+      "anchor": "dragonAim"
+    },
+    {
+      "time": 2.98,
+      "cue": "damage",
+      "anchor": "dragonAim"
+    },
+    {
+      "time": 3.81,
+      "cue": "damage",
+      "anchor": "dragonAim"
+    },
+    {
+      "time": 3.98,
+      "cue": "damage",
+      "anchor": "dragonAim"
+    },
+    {
+      "time": 4.15,
+      "cue": "damage",
+      "anchor": "dragonAim"
+    },
+    {
+      "time": 4.32,
+      "cue": "damage",
+      "anchor": "dragonAim"
+    },
+    {
+      "time": 4.49,
+      "cue": "damage",
+      "anchor": "dragonAim"
+    },
+    {
+      "time": 4.66,
+      "cue": "damage",
+      "anchor": "dragonAim"
+    },
+    {
+      "time": 4.83,
+      "cue": "damage",
+      "anchor": "dragonAim"
+    },
+    {
+      "time": 5.0,
+      "cue": "damage",
+      "anchor": "dragonAim"
+    },
+    {
+      "time": 5.17,
+      "cue": "damage",
+      "anchor": "dragonAim"
+    },
+    {
+      "time": 5.34,
+      "cue": "damage",
+      "anchor": "dragonAim"
+    },
+    {
+      "time": 5.51,
+      "cue": "damage",
+      "anchor": "dragonAim"
+    },
+    {
+      "time": 5.68,
+      "cue": "damage",
+      "anchor": "dragonAim"
+    },
+    {
+      "time": 5.85,
+      "cue": "damage",
+      "anchor": "dragonAim"
+    },
+    {
+      "time": 6.02,
+      "cue": "damage",
+      "anchor": "dragonAim"
+    },
+    {
+      "time": 6.130000000000001,
+      "cue": "player_awaken_pose",
+      "anchor": "player"
+    },
+    {
+      "time": 8.3634,
+      "cue": "awaken_blade_hit",
+      "anchor": "dragonAim",
+      "recoveryAccent": true
+    },
+    {
+      "time": 8.3634,
+      "cue": "damage",
+      "anchor": "dragonAim",
+      "recoveryAccent": true
+    },
+    {
+      "time": 13.9634,
+      "cue": "demon_god_halo_shatter",
+      "anchor": "dragonAim"
+    },
+    {
+      "time": 16.9634,
+      "cue": "demon_god_vanish",
+      "anchor": "dragonAim"
+    }
+  ],
+  "markers": [
+    {
+      "time": 1.0,
+      "name": "bladeOn"
+    },
+    {
+      "time": 6.580000000000001,
+      "name": "finalPrompt"
+    },
+    {
+      "time": 9.612,
+      "name": "bladeOff"
+    },
+    {
+      "time": 13.9634,
+      "name": "halo"
+    },
+    {
+      "time": 14.7634,
+      "name": "dissolve"
+    },
+    {
+      "time": 16.9634,
+      "name": "vanish"
+    }
+  ],
+  "screenCues": [
+    {
+      "time": 13.9634,
+      "effect": "ScreenEffects/Boss/Orc/PhaseBreakFlash.screen.json"
+    }
+  ],
+  "timeWarp": [
+    {
+      "time": 0.0,
+      "speed": 0.84
+    },
+    {
+      "time": 1.0,
+      "speed": 0.84
+    },
+    {
+      "time": 1.7,
+      "speed": 0.945
+    },
+    {
+      "time": 2.28,
+      "speed": 0.945
+    },
+    {
+      "time": 2.31,
+      "speed": 0.21
+    },
+    {
+      "time": 2.42,
+      "speed": 0.21
+    },
+    {
+      "time": 2.46,
+      "speed": 0.945
+    },
+    {
+      "time": 2.9,
+      "speed": 0.945
+    },
+    {
+      "time": 2.93,
+      "speed": 0.21
+    },
+    {
+      "time": 3.04,
+      "speed": 0.21
+    },
+    {
+      "time": 3.08,
+      "speed": 0.945
+    },
+    {
+      "time": 3.75,
+      "speed": 0.84
+    },
+    {
+      "time": 4.739999999999999,
+      "speed": 0.84
+    },
+    {
+      "time": 4.77,
+      "speed": 0.245
+    },
+    {
+      "time": 5.0600000000000005,
+      "speed": 0.245
+    },
+    {
+      "time": 5.11,
+      "speed": 0.805
+    },
+    {
+      "time": 6.610000000000001,
+      "speed": 0.805
+    },
+    {
+      "time": 6.630000000000001,
+      "speed": 0.7
+    }
+  ],
+  "playerExpressions": [
+    {
+      "time": 0.0,
+      "expression": "fierce"
+    },
+    {
+      "time": 1.0,
+      "expression": "fierce"
+    },
+    {
+      "time": 3.75,
+      "expression": "roar"
+    },
+    {
+      "time": 9.612,
+      "expression": ""
+    }
+  ]
+}

@@ -1,0 +1,142 @@
+{
+  "name": "DemonGodTwinBeam",
+  "animation": "TwinBeamCross",
+  "duration": 3.3333,
+  "windows": [
+    {
+      "type": "superArmor",
+      "start": 0.0,
+      "end": 2.6
+    }
+  ],
+  "events": [
+    {
+      "type": "effekseer",
+      "time": 0.6667,
+      "effect": "Effekseer/Boss/DemonKing/gd_hand_charge.efkefc",
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "faceAttack": true,
+      "scale": 1.0,
+      "bone": "DEF-hand.R",
+      "lifetime": 0.9333
+    },
+    {
+      "type": "effekseer",
+      "time": 0.6667,
+      "effect": "Effekseer/Boss/DemonKing/gd_hand_charge.efkefc",
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "faceAttack": true,
+      "scale": 1.0,
+      "bone": "DEF-hand.L",
+      "lifetime": 0.9333
+    },
+    {
+      "type": "projectile",
+      "time": 1.6,
+      "effect": "Effekseer/Boss/DemonKing/gd_beam_orb.efkefc",
+      "effectScale": 1.0,
+      "bone": "DEF-f_middle.R",
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "count": 24,
+      "interval": 0.04,
+      "sweepDegrees": 0.0,
+      "maxAimDegrees": 70.0,
+      "aim": "bone",
+      "speed": 55.0,
+      "gravity": 0,
+      "lifetime": 1.2,
+      "radius": 1.0,
+      "terrain": true,
+      "splashRadius": 1.6,
+      "splashHeight": 3.0,
+      "damageKey": "twinBeam",
+      "knockback": 2.0,
+      "hitStop": 0.05,
+      "impactScale": 1.0,
+      "impactEvents": [],
+      "shadowRadius": 1.6,
+      "shadowMaterial": "Materials/Decals/ProjectileShadow.material.json",
+      "impactEffect": "Effekseer/Boss/DemonKing/gd_beam_impact.efkefc",
+      "directionFromBone": "DEF-hand.R",
+      "directionToBone": "DEF-f_middle.R",
+      "impactSound": "demon_god_beam_hit"
+    },
+    {
+      "type": "projectile",
+      "time": 1.6,
+      "effect": "Effekseer/Boss/DemonKing/gd_beam_orb.efkefc",
+      "effectScale": 1.0,
+      "bone": "DEF-f_middle.L",
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "count": 24,
+      "interval": 0.04,
+      "sweepDegrees": 0.0,
+      "maxAimDegrees": 70.0,
+      "aim": "bone",
+      "speed": 55.0,
+      "gravity": 0,
+      "lifetime": 1.2,
+      "radius": 1.0,
+      "terrain": true,
+      "splashRadius": 1.6,
+      "splashHeight": 3.0,
+      "damageKey": "twinBeam",
+      "knockback": 2.0,
+      "hitStop": 0.05,
+      "impactScale": 1.0,
+      "impactEvents": [],
+      "shadowRadius": 1.6,
+      "shadowMaterial": "Materials/Decals/ProjectileShadow.material.json",
+      "impactEffect": "Effekseer/Boss/DemonKing/gd_beam_impact.efkefc",
+      "directionFromBone": "DEF-hand.L",
+      "directionToBone": "DEF-f_middle.L",
+      "impactSound": "demon_god_beam_hit"
+    },
+    {
+      "type": "camera",
+      "time": 1.6,
+      "duration": 1.0,
+      "shake": 0.12
+    },
+    {
+      "time": 1.6,
+      "type": "sound",
+      "cue": "demon_god_beam_loop",
+      "duration": 1.02
+    },
+    {
+      "time": 1.6,
+      "type": "sound",
+      "cue": "demon_god_beam_loop",
+      "duration": 1.02
+    },
+    {
+      "time": 1.6,
+      "type": "sound",
+      "cue": "demon_god_light_shot"
+    },
+    {
+      "time": 0.6667,
+      "type": "sound",
+      "cue": "demon_god_light_charge"
+    }
+  ],
+  "thenAnimation": "Idle",
+  "thenAnimationTime": 3.2833
+}

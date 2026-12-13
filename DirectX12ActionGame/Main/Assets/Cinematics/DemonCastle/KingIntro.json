@@ -1,0 +1,492 @@
+{
+  "duration": 9.283,
+  "animationCrossfade": 0.2,
+  "animationsFollowTimeWarp": true,
+  "hidePlayerFairies": true,
+  "continueClip": "SwordIdle",
+  "continueCrossfade": 0.2,
+  "dragon": [
+    {
+      "time": 0.0,
+      "anchor": "world",
+      "position": [
+        0.0,
+        1.9,
+        116.8
+      ],
+      "yaw": 180.0,
+      "pitch": 0.0,
+      "roll": 0.0,
+      "cut": true
+    },
+    {
+      "time": 4.6667,
+      "anchor": "world",
+      "position": [
+        0.0,
+        1.9,
+        116.8
+      ],
+      "yaw": 180.0,
+      "pitch": 0.0,
+      "roll": 0.0
+    },
+    {
+      "time": 4.8333,
+      "anchor": "world",
+      "position": [
+        0.0,
+        1.86,
+        116.3
+      ],
+      "yaw": 180.0,
+      "pitch": 0.0,
+      "roll": 0.0
+    },
+    {
+      "time": 5.0,
+      "anchor": "world",
+      "position": [
+        0.0,
+        1.83,
+        115.95
+      ],
+      "yaw": 180.0,
+      "pitch": 0.0,
+      "roll": 0.0
+    },
+    {
+      "time": 5.0667,
+      "anchor": "world",
+      "position": [
+        0.0,
+        1.83,
+        115.95
+      ],
+      "yaw": 180.0,
+      "pitch": 0.0,
+      "roll": 0.0
+    },
+    {
+      "time": 5.4334,
+      "anchor": "world",
+      "position": [
+        0.0,
+        1.83,
+        115.492
+      ],
+      "yaw": 180.0,
+      "pitch": 0.0,
+      "roll": 0.0
+    },
+    {
+      "time": 5.8,
+      "anchor": "world",
+      "position": [
+        0.0,
+        1.83,
+        115.033
+      ],
+      "yaw": 180.0,
+      "pitch": 0.0,
+      "roll": 0.0
+    },
+    {
+      "time": 9.283,
+      "anchor": "world",
+      "position": [
+        0.0,
+        1.83,
+        115.033
+      ],
+      "yaw": 180.0,
+      "pitch": 0.0,
+      "roll": 0.0
+    }
+  ],
+  "player": [
+    {
+      "time": 0.0,
+      "anchor": "player",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "yaw": 0.0,
+      "pitch": 0.0,
+      "roll": 0.0,
+      "cut": true
+    },
+    {
+      "time": 3.0,
+      "anchor": "player",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "yaw": 0.0,
+      "pitch": 0.0,
+      "roll": 0.0
+    },
+    {
+      "time": 3.001,
+      "anchor": "world",
+      "position": [
+        0.0,
+        0.0,
+        38.0
+      ],
+      "yaw": 0.0,
+      "pitch": 0.0,
+      "roll": 0.0,
+      "cut": true
+    },
+    {
+      "time": 9.283,
+      "anchor": "world",
+      "position": [
+        0.0,
+        0.0,
+        38.0
+      ],
+      "yaw": 0.0,
+      "pitch": 0.0,
+      "roll": 0.0
+    }
+  ],
+  "shots": [
+    {
+      "start": 0.0,
+      "end": 1.2,
+      "eyeFrom": {
+        "anchor": "world",
+        "offset": [
+          1.7,
+          0.9,
+          -11.0
+        ]
+      },
+      "eyeTo": {
+        "anchor": "world",
+        "offset": [
+          1.3,
+          0.95,
+          -10.0
+        ]
+      },
+      "lookFrom": {
+        "anchor": "world",
+        "offset": [
+          0.0,
+          4.0,
+          0.0
+        ]
+      },
+      "lookTo": {
+        "anchor": "world",
+        "offset": [
+          0.0,
+          4.0,
+          0.0
+        ]
+      },
+      "fieldOfViewFrom": 50.0,
+      "fieldOfViewTo": 46.0,
+      "ease": "Smooth",
+      "shakeAmplitude": 0.3,
+      "shakeDelay": 0.45,
+      "shakeSeconds": 0.55,
+      "shakeFrequency": 18.0
+    },
+    {
+      "start": 1.2,
+      "end": 3.0,
+      "eyeFrom": {
+        "anchor": "world",
+        "offset": [
+          0.8,
+          2.7,
+          -7.0
+        ]
+      },
+      "eyeTo": {
+        "anchor": "world",
+        "offset": [
+          0.4,
+          2.9,
+          40.0
+        ]
+      },
+      "lookFrom": {
+        "anchor": "world",
+        "offset": [
+          0.0,
+          4.4,
+          115.9
+        ]
+      },
+      "lookTo": {
+        "anchor": "world",
+        "offset": [
+          0.0,
+          4.4,
+          115.9
+        ]
+      },
+      "fieldOfViewFrom": 40.0,
+      "fieldOfViewTo": 12.0,
+      "ease": "EaseIn"
+    },
+    {
+      "start": 3.0,
+      "end": 4.5,
+      "eyeFrom": {
+        "anchor": "boss",
+        "offset": [
+          0.7,
+          3.3,
+          2.5
+        ]
+      },
+      "eyeTo": {
+        "anchor": "boss",
+        "offset": [
+          0.45,
+          3.45,
+          1.9
+        ]
+      },
+      "lookFrom": {
+        "anchor": "boss",
+        "offset": [
+          0.0,
+          3.85,
+          0.2
+        ]
+      },
+      "lookTo": {
+        "anchor": "boss",
+        "offset": [
+          0.0,
+          3.85,
+          0.2
+        ]
+      },
+      "fieldOfViewFrom": 28.0,
+      "fieldOfViewTo": 24.0,
+      "ease": "Smooth"
+    },
+    {
+      "start": 4.5,
+      "end": 5.0667,
+      "eyeFrom": {
+        "anchor": "world",
+        "offset": [
+          1.9,
+          2.0,
+          111.1
+        ]
+      },
+      "eyeTo": {
+        "anchor": "world",
+        "offset": [
+          1.5,
+          1.95,
+          111.8
+        ]
+      },
+      "lookFrom": {
+        "anchor": "boss",
+        "offset": [
+          0.0,
+          3.4,
+          0.0
+        ]
+      },
+      "lookTo": {
+        "anchor": "boss",
+        "offset": [
+          0.0,
+          4.8,
+          0.0
+        ]
+      },
+      "fieldOfViewFrom": 54.0,
+      "fieldOfViewTo": 44.0,
+      "ease": "Smooth",
+      "shakeAmplitude": 0.12,
+      "shakeDelay": 0.4667,
+      "shakeSeconds": 0.3,
+      "shakeFrequency": 18.0
+    },
+    {
+      "start": 5.0667,
+      "end": 7.4666999999999994,
+      "eyeFrom": {
+        "anchor": "world",
+        "offset": [
+          3.4,
+          4.0,
+          111.8
+        ]
+      },
+      "eyeTo": {
+        "anchor": "world",
+        "offset": [
+          2.9,
+          4.3,
+          112.3
+        ]
+      },
+      "lookFrom": {
+        "anchor": "world",
+        "offset": [
+          0.0,
+          4.9,
+          114.2
+        ]
+      },
+      "lookTo": {
+        "anchor": "world",
+        "offset": [
+          0.0,
+          5.6,
+          114.2
+        ]
+      },
+      "fieldOfViewFrom": 38.0,
+      "fieldOfViewTo": 32.0,
+      "ease": "Smooth",
+      "shakeAmplitude": 0.08,
+      "shakeDelay": 0.2667,
+      "shakeSeconds": 0.4,
+      "shakeFrequency": 18.0
+    },
+    {
+      "start": 7.4666999999999994,
+      "end": 9.283,
+      "eyeFrom": {
+        "anchor": "boss",
+        "offset": [
+          -2.6,
+          1.3,
+          4.6
+        ]
+      },
+      "eyeTo": {
+        "anchor": "boss",
+        "offset": [
+          -5.6,
+          1.2,
+          11.5
+        ]
+      },
+      "lookFrom": {
+        "anchor": "boss",
+        "offset": [
+          0.0,
+          5.0,
+          0.0
+        ]
+      },
+      "lookTo": {
+        "anchor": "boss",
+        "offset": [
+          0.0,
+          6.5,
+          0.0
+        ]
+      },
+      "fieldOfViewFrom": 44.0,
+      "fieldOfViewTo": 48.0,
+      "ease": "EaseOut"
+    }
+  ],
+  "dragonAnimations": [
+    {
+      "time": 0.0,
+      "clip": "ThroneSitIdle",
+      "loop": true,
+      "speed": 1.0,
+      "startTime": 0.0
+    },
+    {
+      "time": 3.0,
+      "clip": "ThroneLookUp",
+      "loop": false,
+      "speed": 1.0,
+      "startTime": 0.0
+    },
+    {
+      "time": 4.5,
+      "clip": "ThroneRise",
+      "loop": false,
+      "speed": 1.0,
+      "startTime": 0.0
+    },
+    {
+      "time": 5.0667,
+      "clip": "SwordGrab",
+      "loop": false,
+      "speed": 1.0,
+      "startTime": 0.0
+    },
+    {
+      "time": 7.4666999999999994,
+      "clip": "IntroPose",
+      "loop": false,
+      "speed": 1.0,
+      "startTime": 0.0
+    }
+  ],
+  "playerAnimations": [
+    {
+      "time": 0.0,
+      "clip": "Idle",
+      "loop": true,
+      "speed": 1.0,
+      "startTime": 0.0
+    }
+  ],
+  "markers": [
+    {
+      "time": 6.4,
+      "name": "grab"
+    },
+    {
+      "time": 8.066699999999999,
+      "name": "name"
+    }
+  ],
+  "timeWarp": [
+    {
+      "time": 0.0,
+      "speed": 0.7
+    }
+  ],
+  "sounds": [
+    {
+      "time": 0.4,
+      "cue": "demon_castle_battle2",
+      "anchor": "dragonAim",
+      "music": true
+    },
+    {
+      "time": 0.4,
+      "cue": "demon_castle_door_open",
+      "anchor": "player"
+    },
+    {
+      "time": 4.5,
+      "cue": "demon_king_armor_move",
+      "anchor": "dragonAim"
+    },
+    {
+      "time": 6.4,
+      "cue": "demon_king_sword_draw",
+      "anchor": "dragonAim"
+    }
+  ]
+}

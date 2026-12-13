@@ -1,0 +1,36 @@
+{
+  "displayName": "アンブラディス",
+  "character": {
+    "$ref": "Characters/DemonKing/Character.json"
+  },
+  "model": {
+    "$ref": "Characters/DemonKing/Model.json"
+  },
+  "movement": {
+    "$ref": "Characters/DemonKing/Movement.json"
+  },
+  "selection": {
+    "$ref": "Characters/DemonKing/Selection.json"
+  },
+  "phases": {
+    "$ref": "Characters/DemonKing/Phases.json"
+  },
+  "attacks": {
+    "$ref": "Characters/DemonKing/Attacks.json"
+  },
+  "defense": {
+    "$ref": "Characters/DemonKing/Defense.json"
+  },
+  "damage": {
+    "$ref": "Characters/DemonKing/Damage.json"
+  },
+  "timelines": {
+    "$ref": "Characters/DemonKing/Timelines.json"
+  },
+  "areas": {
+    "$ref": "Characters/DemonKing/Areas.json"
+  },
+  "impact": {
+    "$ref": "Characters/DemonKing/Impact.json"
+  }
+}

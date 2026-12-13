@@ -1,0 +1,14 @@
+{
+  "palmBeam": 9,
+  "twinBeam": 8,
+  "ray": 12,
+  "lattice": 22,
+  "homing": 10,
+  "pillar": 22,
+  "spear": 28,
+  "haloOrb": 8,
+  "isleSnipe": 14,
+  "slam": 30,
+  "clashLose": 24,
+  "judgment": 9999
+}

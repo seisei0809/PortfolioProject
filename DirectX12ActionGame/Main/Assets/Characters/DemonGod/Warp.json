@@ -1,0 +1,51 @@
+{
+  "spots": [
+    [
+      0,
+      0
+    ],
+    [
+      -20,
+      -14.5
+    ],
+    [
+      20,
+      -14.5
+    ],
+    [
+      -21,
+      15.5
+    ],
+    [
+      21,
+      15.5
+    ],
+    [
+      0,
+      29.5
+    ],
+    [
+      0,
+      -28.5
+    ]
+  ],
+  "seconds": 1.0,
+  "returnSeconds": 0.5,
+  "tripleChance": 0.5,
+  "hiddenSeconds": 0.1,
+  "minimumDistance": 14.0,
+  "maximumDistance": 42.0,
+  "closeDistance": 9.0,
+  "closeChance": 0.8,
+  "farChance": 0.35,
+  "maximumAttacks": 7,
+  "attacksBeforeWarp": [
+    3,
+    5
+  ],
+  "vanishEffect": "Effekseer/Boss/DemonKing/gd_warp_vanish.efkefc",
+  "appearEffect": "Effekseer/Boss/DemonKing/gd_warp_appear.efkefc",
+  "effectHeight": 6.0,
+  "effectScale": 1.0,
+  "sound": "demon_god_vanish"
+}

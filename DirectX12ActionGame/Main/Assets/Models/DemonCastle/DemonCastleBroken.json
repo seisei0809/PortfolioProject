@@ -1,0 +1,109 @@
+{
+  "path": "Models/DemonCastle/demon_castle_broken.fbx",
+  "sourceUnitScale": 0.01,
+  "preserveOrigin": true,
+  "materials": {
+    "AgedBrass": {
+      "diffuseColor": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "textures": {
+        "base": "Textures/demon_castle_brass_color.jpg",
+        "normal": "Textures/demon_castle_brass_normal.png"
+      }
+    },
+    "CarvedTrim": {
+      "diffuseColor": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "textures": {
+        "base": "Textures/demon_castle_trim_color.jpg",
+        "normal": "Textures/demon_castle_trim_normal.png"
+      }
+    },
+    "CrimsonBanner": {
+      "diffuseColor": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "textures": {
+        "base": "Textures/demon_castle_banner_color.jpg",
+        "normal": "Textures/demon_castle_banner_normal.png"
+      }
+    },
+    "HallAshlar": {
+      "diffuseColor": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "textures": {
+        "base": "Textures/demon_castle_wall_color.jpg",
+        "normal": "Textures/demon_castle_wall_normal.png"
+      }
+    },
+    "PierMarble": {
+      "diffuseColor": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "textures": {
+        "base": "Textures/demon_castle_pier_color.jpg",
+        "normal": "Textures/demon_castle_pier_normal.png"
+      }
+    },
+    "SlateRoof": {
+      "diffuseColor": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "textures": {
+        "base": "Textures/demon_castle_roof_color.jpg",
+        "normal": "Textures/demon_castle_roof_normal.png"
+      }
+    },
+    "StainedGlass": {
+      "diffuseColor": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "textures": {
+        "base": "Textures/demon_castle_glass_color.jpg",
+        "emission": "Textures/demon_castle_glass_color.jpg"
+      },
+      "emissiveColor": [
+        0.8,
+        0.8,
+        0.8,
+        1
+      ]
+    },
+    "VaultAshlar": {
+      "diffuseColor": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "textures": {
+        "base": "Textures/demon_castle_vault_color.jpg",
+        "normal": "Textures/demon_castle_vault_normal.png"
+      }
+    }
+  }
+}

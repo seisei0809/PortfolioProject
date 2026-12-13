@@ -1,0 +1,15 @@
+{
+  "skyboxTexture": "Textures/Sky/demon_castle_sky.png",
+  "skyboxYawDegrees": 0,
+  "skyboxExposure": 1,
+  "fogEnabled": true,
+  "fogStart": 60,
+  "fogEnd": 200,
+  "fogColor": [
+    0.12,
+    0.08,
+    0.2
+  ],
+  "fogMaximumOpacity": 0.6,
+  "directionalShadowStrength": 0.6
+}

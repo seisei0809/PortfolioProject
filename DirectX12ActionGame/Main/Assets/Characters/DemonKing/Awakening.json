@@ -1,0 +1,8 @@
+{
+  "fallScript": "Cinematics/DemonCastle/KingFall.json",
+  "awakenScript": "Cinematics/DemonCastle/KingAwaken.json",
+  "victoryTimeline": "Timelines/Player/Victory.timeline.json",
+  "peaceSound": "result_victory",
+  "afterPeaceSeconds": 1.0,
+  "swapMarker": "swap"
+}

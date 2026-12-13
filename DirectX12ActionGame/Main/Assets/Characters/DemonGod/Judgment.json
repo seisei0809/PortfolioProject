@@ -1,0 +1,24 @@
+{
+  "chargeClip": "DesperateHeal",
+  "chargeLoopClip": "HaloExpandCharge",
+  "chargeClipSeconds": 3.8,
+  "chargeSeconds": 5.0,
+  "chargeRise": 2.5,
+  "chargeEffect": "Effekseer/Boss/DemonKing/gd_heal_aura.efkefc",
+  "orbHeight": 15.0,
+  "orbEffect": "Effekseer/Boss/DemonKing/gd_judgment_orb.efkefc",
+  "awaken": "Cinematics/DemonCastle/GodAwaken.json",
+  "awakenMarker": "awaken",
+  "limitSeconds": 8.0,
+  "release": "Cinematics/DemonCastle/GodJudgmentRelease.json",
+  "impactMarker": "impact",
+  "death": {
+    "screenEffect": "ScreenEffects/Boss/DemonKing/JudgmentDeath.screen.json",
+    "firstSeconds": 1.8,
+    "holdSeconds": 0.6,
+    "secondSeconds": 1.8,
+    "freezeBattle": true
+  },
+  "healSound": "demon_god_heal",
+  "chargeSound": "demon_god_judgment_charge_loop"
+}

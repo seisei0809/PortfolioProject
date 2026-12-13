@@ -1,0 +1,30 @@
+{
+  "script": "Cinematics/DemonCastle/GodFinale.json",
+  "vanishMarker": "vanish",
+  "finalPromptMarker": "finalPrompt",
+  "victoryTimeline": "Timelines/Player/Victory.timeline.json",
+  "dissolveMarker": "dissolve",
+  "haloMarker": "halo",
+  "dissolveSeconds": 2.2,
+  "dissolveEffect": "Effekseer/Boss/DemonKing/gd_dissolve_band.efkefc",
+  "dissolve": {
+    "height": 13.5,
+    "glowColor": [
+      1.0,
+      1.0,
+      1.0,
+      4.0
+    ],
+    "glowWidth": 0.6,
+    "ghostHeight": 0.0001,
+    "stripeSpacing": 5.0,
+    "stripeSpeed": 90.0,
+    "noiseColor": [
+      1.0,
+      0.92,
+      0.7,
+      3.0
+    ],
+    "material": "Materials/SkyTemple/WarpForming.material.json"
+  }
+}

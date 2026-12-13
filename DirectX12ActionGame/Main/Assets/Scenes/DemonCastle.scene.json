@@ -1,0 +1,1547 @@
+{
+  "name": "DemonCastle",
+  "gameObjects": [
+    // 両形態の演出で使う広場の原点。大扉側を正面にする
+    {
+      "id": "demon-arena-frame",
+      "name": "DemonArenaFrame",
+      "transform": {
+        "position": [0, 0, 52.5],
+        "rotation": [0, 180, 0]
+      },
+      "components": []
+    },
+    // 大階段の手前でプレイヤーが戦闘を開始する位置と向き
+    {
+      "id": "player-spawn",
+      "name": "PlayerSpawn",
+      "transform": {
+        "position": [0, -4.6, -48],
+        "rotation": [0, 180, 0]
+      },
+      "components": []
+    },
+    // 床の材質に対応する足音の設定
+    {
+      "name": "FootstepSurface",
+      "components": [
+        {
+          "type": "FootstepSurface",
+          "cue": "player_step_floor"
+        }
+      ]
+    },
+    // プレイヤーを追従し、ロックオンと演出にも使うカメラ
+    {
+      "id": "main-camera",
+      "name": "MainCamera",
+      "transform": {
+        "position": [
+          0,
+          -2.8,
+          -53
+        ],
+        "rotation": [
+          15,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "components": [
+        {
+          "type": "Camera",
+          "fovY": 55,
+          "near": 0.1,
+          "far": 1500
+        },
+        {
+          "type": "Raycast",
+          "collisionLayer": 32,
+          "collisionMask": 1,
+          "collisionId": 0,
+          "ignoredCollisionIds": 2,
+          "hitTriggers": false,
+          "hitStatic": true,
+          "hitDynamic": false
+        },
+        {
+          "type": "CameraCollision",
+          "collisionOffset": 0.5,
+          "returnSharpness": 6
+        },
+        {
+          "type": "PlayerCameraRig",
+          "target": "player",
+          "actionMap": "Camera",
+          "lookAction": "Look",
+          "zoomAction": "Zoom",
+          "pivotHeight": 1.1,
+          "distance": 11,
+          "minDistance": 1.5,
+          "maxDistance": 20,
+          "zoomSpeed": 6,
+          "initialPitch": 15,
+          "minPitch": -30,
+          "maxPitch": 70,
+          "mouseSensitivity": 0.1,
+          "gamepadLookSpeed": 140,
+          "followSharpness": 14,
+          "lockDistance": 8.5,
+          "lockHeight": 2.2,
+          "lockSide": 2.4,
+          "lockSharpness": 7,
+          "lockMaxPullBack": 16,
+          "lockHeightPerPull": 0.4,
+          "lockFrameMargin": 0.65,
+          "lockMinHorizontal": 2,
+          "lockTurnSpeed": 200,
+          "rumbleEnabled": true,
+          "rumbleMinimumAmplitude": 0.1,
+          "rumbleFullAmplitude": 0.3,
+          "rumbleHighRatio": 0.6
+        }
+      ]
+    },
+    // 夜空の月に相当する平行光。屋内は屋根の影に入るので、明るさは環境光で補う
+    {
+      "name": "DirectionalLight",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          40,
+          150,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "components": [
+        {
+          "type": "DirectionalLight",
+          "color": [
+            0.6,
+            0.55,
+            1,
+            1
+          ],
+          "intensity": 0.8,
+          "ambient": [
+            0.6,
+            0.5,
+            0.8,
+            1
+          ]
+        }
+      ]
+    },
+    // 開始地点から初期化するプレイヤーの本体。描画・操作・足音を持つ
+    {
+      "id": "player",
+      "name": "UnityChanSSU",
+      "components": [
+        {
+          "type": "RiggedModelRenderer",
+          "model": "Models/UnityChanSSU/Model.json",
+          "layers": ["Character"],
+          "animation": "Idle",
+          "morphTargets": true,
+          "sway": true
+        },
+        {
+          "type": "Raycast",
+          "collisionLayer": 1,
+          "collisionMask": 1,
+          "collisionId": 0,
+          "ignoredCollisionIds": 0,
+          "hitTriggers": false,
+          "hitStatic": true,
+          "hitDynamic": false
+        },
+        {
+          "type": "OccludedSilhouette"
+        },
+        {
+          "type": "PlayerController",
+          "profile": "Characters/Player.profile.json",
+          "movementReference": "main-camera",
+          "spawnPoint": "player-spawn",
+          "hurtbox": "player-hurtbox"
+        },
+        {
+          "type": "CharacterFootsteps"
+        },
+        {
+          "type": "CharacterOutline",
+          "material": "Materials/AwakenOutline.material.json",
+          "widthPixels": 4,
+          "patternSpacing": 90,
+          "patternSpeed": 160,
+          "brightness": 3,
+          "appearSeconds": 0.6
+        },
+        {
+          "type": "CharacterSpotlight",
+          "screenEffect": "ScreenEffects/AwakenFocus.screen.json",
+          "fadeInSeconds": 0.2,
+          "fadeOutSeconds": 0
+        }
+      ]
+    },
+    // プレイヤーが攻撃を受ける判定
+    {
+      "id": "player-hurtbox",
+      "name": "PlayerHurtbox",
+      "transform": {
+        "position": [
+          0,
+          0.9,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "components": [
+        {
+          "type": "CapsuleCollider",
+          "size": [
+            0.3,
+            0.9,
+            0.3
+          ],
+          "debugDraw": true,
+          "collisionLayer": 2,
+          "collisionMask": 8
+        },
+        {
+          "type": "Rigidbody",
+          "bodyType": "Kinematic",
+          "disableGravity": true
+        }
+      ]
+    },
+    // 粒子と外部エフェクトの再生窓口
+    {
+      "id": "effects",
+      "name": "Effects",
+      "components": [
+        {
+          "type": "EffectSpawner",
+          "preload": [
+            "Effects/Boss/DemonKing/AwakenBladeCoreBurn.json",
+            "Effects/Boss/DemonKing/AwakenBladeCoreFlash.json",
+            "Effects/Boss/DemonKing/AwakenBladeCoreOrb.json",
+            "Effects/Boss/DemonKing/AwakenBladeCoreVoid.json",
+            "Effects/Boss/DemonKing/AwakenBladeGripBurn.json",
+            "Effects/Boss/DemonKing/AwakenBladeGripFlash.json",
+            "Effects/Boss/DemonKing/AwakenBladeGripOrb.json",
+            "Effects/Boss/DemonKing/AwakenBladeGripVoid.json",
+            "Effects/Boss/DemonKing/AwakenBladeGuardBurn.json",
+            "Effects/Boss/DemonKing/AwakenBladeGuardFlash.json",
+            "Effects/Boss/DemonKing/AwakenBladeGuardOrb.json",
+            "Effects/Boss/DemonKing/AwakenBladeGuardVoid.json",
+            "Effects/Boss/DemonKing/AwakenBladeSheathBurn.json",
+            "Effects/Boss/DemonKing/AwakenBladeSheathFlash.json",
+            "Effects/Boss/DemonKing/AwakenBladeSheathOrb.json",
+            "Effects/Boss/DemonKing/AwakenBladeSheathVoid.json",
+            "Effects/Boss/DemonKing/AwakenBladeSpiralBurn.json",
+            "Effects/Boss/DemonKing/AwakenBladeSpiralFlash.json",
+            "Effects/Boss/DemonKing/AwakenBladeSpiralOrb.json",
+            "Effects/Boss/DemonKing/AwakenBladeSpiralVoid.json",
+            "Effects/Cinematic/ConvergeBurn.json",
+            "Effects/Cinematic/ConvergeFlash.json",
+            "Effects/Cinematic/ConvergeOrb.json",
+            "Effects/Cinematic/ConvergeVoid.json",
+            "Effects/FairyPlatform.json",
+            "Effects/Cinematic/FlightBurn.json",
+            "Effects/Cinematic/FlightFlash.json",
+            "Effects/Cinematic/FlightOrb.json",
+            "Effects/Cinematic/FlightVoid.json",
+            "Effects/Cinematic/FunnelHitBurn.json",
+            "Effects/Cinematic/FunnelHitFlash.json",
+            "Effects/Cinematic/FunnelHitOrb.json",
+            "Effects/Cinematic/FunnelHitVoid.json",
+            "Effects/Cinematic/GatherFairyBurn.json",
+            "Effects/Cinematic/GatherFairyFlash.json",
+            "Effects/Cinematic/GatherFairyOrb.json",
+            "Effects/Cinematic/GatherFairyVoid.json",
+            "Effects/Cinematic/LandFairiesBurn.json",
+            "Effects/Cinematic/LandFairiesFlash.json",
+            "Effects/Cinematic/LandFairiesOrb.json",
+            "Effects/Cinematic/LandFairiesVoid.json",
+            "Effects/Cinematic/SphereFairyBurn.json",
+            "Effects/Cinematic/SphereFairyFlash.json",
+            "Effects/Cinematic/SphereFairyOrb.json",
+            "Effects/Cinematic/SphereFairyVoid.json",
+            "Effects/Cinematic/SwarmBurnHalo.json",
+            "Effects/Cinematic/SwarmFlashHalo.json",
+            "Effects/Cinematic/SwarmOrbHalo.json",
+            "Effects/Cinematic/SwarmVoidHalo.json"
+          ],
+          "maximumActive": 160
+        },
+        {
+          "type": "EffekseerSpawner",
+          "prewarm": true,
+          "preload": [
+            "Effekseer/Boss/DemonKing/demon_brazier_flame.efkefc",
+            "Effekseer/Boss/DemonKing/dk_blade_flame.efkefc",
+            "Effekseer/Boss/DemonKing/demon_throne_rift.efkefc",
+            "Effekseer/Boss/DemonKing/demon_king_head_soul.efkefc",
+            "Effekseer/Boss/DemonKing/demon_king_ornament.efkefc",
+            "Effekseer/Boss/DemonKing/demon_king_hand_jet.efkefc",
+            "Effekseer/Boss/DemonKing/demon_titan_halo.efkefc",
+            "Effekseer/Boss/DemonKing/demon_titan_ornament.efkefc",
+            "Effekseer/Boss/DemonKing/demon_titan_head_soul.efkefc",
+            "Effekseer/Boss/DemonKing/aw_blade_cut0.efkefc",
+            "Effekseer/Boss/DemonKing/aw_blade_cut1.efkefc",
+            "Effekseer/Boss/DemonKing/aw_blade_cut2.efkefc",
+            "Effekseer/Boss/DemonKing/aw_blade_cut3.efkefc",
+            "Effekseer/Boss/DemonKing/aw_crack_light.efkefc",
+            "Effekseer/Boss/DemonKing/aw_light_pillar.efkefc",
+            "Effekseer/Boss/DemonKing/aw_rubble.efkefc",
+            "Effekseer/Boss/DemonKing/dk_block_sparks.efkefc",
+            "Effekseer/Boss/DemonKing/dk_fist_burst.efkefc",
+            "Effekseer/Boss/DemonKing/dk_glyph_line.efkefc",
+            "Effekseer/Boss/DemonKing/dk_ground_arc_sweep.efkefc",
+            "Effekseer/Boss/DemonKing/dk_ground_arc_upper.efkefc",
+            "Effekseer/Boss/DemonKing/dk_hand_charge.efkefc",
+            "Effekseer/Boss/DemonKing/dk_orb.efkefc",
+            "Effekseer/Boss/DemonKing/dk_orb_impact.efkefc",
+            "Effekseer/Boss/DemonKing/dk_pillar.efkefc",
+            "Effekseer/Boss/DemonKing/dk_plant_burst.efkefc",
+            "Effekseer/Boss/DemonKing/dk_power_up.efkefc",
+            "Effekseer/Boss/DemonKing/dk_rising_charge.efkefc",
+            "Effekseer/Boss/DemonKing/dk_rising_wave.efkefc",
+            "Effekseer/Boss/DemonKing/dk_rising_wave_impact.efkefc",
+            "Effekseer/Boss/DemonKing/dk_smash_impact.efkefc",
+            "Effekseer/Boss/DemonKing/dk_stomp_impact.efkefc",
+            "Effekseer/Boss/DemonKing/gd_appear.efkefc",
+            "Effekseer/Boss/DemonKing/gd_ascend.efkefc",
+            "Effekseer/Boss/DemonKing/gd_ascend_motes.efkefc",
+            "Effekseer/Boss/DemonKing/gd_beam_impact.efkefc",
+            "Effekseer/Boss/DemonKing/gd_beam_orb.efkefc",
+            "Effekseer/Boss/DemonKing/gd_dissolve_band.efkefc",
+            "Effekseer/Boss/DemonKing/gd_finale_pierce.efkefc",
+            "Effekseer/Boss/DemonKing/aw_slash_shockwave.efkefc",
+            "Effekseer/Boss/DemonKing/gd_halo_orb.efkefc",
+            "Effekseer/Boss/DemonKing/gd_halo_shatter.efkefc",
+            "Effekseer/Boss/DemonKing/gd_hand_charge.efkefc",
+            "Effekseer/Boss/DemonKing/gd_hand_charge_large.efkefc",
+            "Effekseer/Boss/DemonKing/gd_heal_aura.efkefc",
+            "Effekseer/Boss/DemonKing/gd_holy_ring.efkefc",
+            "Effekseer/Boss/DemonKing/gd_homing.efkefc",
+            "Effekseer/Boss/DemonKing/gd_judgment_burst.efkefc",
+            "Effekseer/Boss/DemonKing/gd_judgment_orb.efkefc",
+            "Effekseer/Boss/DemonKing/gd_lattice_line.efkefc",
+            "Effekseer/Boss/DemonKing/gd_pillar.efkefc",
+            "Effekseer/Boss/DemonKing/gd_qte_light.efkefc",
+            "Effekseer/Boss/DemonKing/gd_ray.efkefc",
+            "Effekseer/Boss/DemonKing/gd_slam.efkefc",
+            "Effekseer/Boss/DemonKing/gd_spear.efkefc",
+            "Effekseer/Boss/DemonKing/gd_spear_impact.efkefc",
+            "Effekseer/Boss/DemonKing/gd_vanish.efkefc",
+            "Effekseer/Boss/DemonKing/gd_warp_vanish.efkefc",
+            "Effekseer/Boss/DemonKing/gd_warp_appear.efkefc",
+            "Effekseer/Boss/DemonKing/rock_fall_impact.efkefc",
+            "Effekseer/Boss/Orc/boss_area_band.efkefc",
+            "Effekseer/Boss/Orc/boss_wave_wall.efkefc"
+          ],
+          "maximumActive": 480
+        }
+      ]
+    },
+    // 戦闘時間と勝敗を記録する進行制御
+    {
+      "id": "session",
+      "name": "CombatSession",
+      "components": [
+        {
+          "type": "CombatSession",
+          "player": "player"
+        }
+      ]
+    },
+    // 対象ごとの時間倍率と停止の制御
+    {
+      "id": "world-time",
+      "name": "WorldTime",
+      "components": [
+        {
+          "type": "WorldTime"
+        }
+      ]
+    },
+    // プレイヤーの属性色で周囲を照らす光
+    {
+      "id": "player-element-light",
+      "name": "PlayerElementLight",
+      "components": [
+        {
+          "type": "PointLight",
+          "color": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "intensity": 0.5,
+          "lightRange": 2
+        },
+        {
+          "type": "PlayerElementLight",
+          "player": "player",
+          "height": 0.5
+        }
+      ]
+    },
+    // 篝火の紫の炎と、玉座の後ろの裂け目から立ちのぼる気。位置は設定ファイルの一覧から並べ、ずっと再生する
+    {
+      "id": "demon-castle-ambient",
+      "name": "DemonCastleAmbient",
+      "components": [
+        {
+          "type": "AmbientEffects",
+          "effects": "effects",
+          "settings": "Environments/DemonCastle/AmbientEffects.json"
+        }
+      ]
+    },
+    // 魔王城の夜空と霧の設定
+    {
+      "id": "demon-castle-stage",
+      "name": "DemonCastleStage",
+      "components": [
+        {
+          "type": "SceneEnvironment",
+          "settings": "Environments/DemonCastle.environment.json"
+        }
+      ]
+    },
+    // 玉座の背後の衝立から漏れる紫の光
+    {
+      "id": "throne-rift-light",
+      "name": "ThroneRiftLight",
+      "transform": {
+        "position": [0, 20, 121],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "components": [
+        {
+          "type": "PointLight",
+          "color": [
+            0.65,
+            0.3,
+            1,
+            1
+          ],
+          "intensity": 1.3,
+          "lightRange": 42
+        }
+      ]
+    },
+    // 戦闘広場の上の、弱い紫の光（画面効果を入れるまでの仮）
+    {
+      "id": "arena-light",
+      "name": "ArenaLight",
+      "transform": {
+        "position": [0, 24, 52.5],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "components": [
+        {
+          "type": "PointLight",
+          "color": [
+            0.7,
+            0.55,
+            1,
+            1
+          ],
+          "intensity": 1.5,
+          "lightRange": 52
+        }
+      ]
+    },
+    // 城の本体：壁・床・階段・旗・絨毯・外観と崖（描画のレイヤーEnvironment）。描画だけで、当たり判定は別の簡略な形を使う
+    {
+      "id": "demon-castle-hall",
+      "name": "DemonCastleHall",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "components": [
+        {
+          "type": "StaticModelRenderer",
+          "model": "Models/DemonCastle/DemonCastleHall.json",
+          "castsShadows": false,
+          "staticTransform": true
+        }
+      ]
+    },
+    // 柱・手すり・燭台・玉座・玉座裏の衝立。Propの深度で、隠れた人物のシルエットを描く
+    {
+      "id": "demon-castle-props",
+      "name": "DemonCastleProps",
+      "transform": {
+        "position": [0, 0, 0],
+        "rotation": [0, 0, 0],
+        "scale": [1, 1, 1]
+      },
+      "components": [
+        {
+          "type": "StaticModelRenderer",
+          "model": "Models/DemonCastle/DemonCastleProps.json",
+          "castsShadows": false,
+          "staticTransform": true,
+          "layers": ["Prop"]
+        }
+      ]
+    },
+    // 第1形態の天井と周り（高窓のガラス・細い柱・上の壁）。第2形態で非表示にし、破壊後の版を表示する
+    {
+      "id": "demon-castle-intact",
+      "name": "DemonCastleIntact",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "components": [
+        {
+          "type": "StaticModelRenderer",
+          "model": "Models/DemonCastle/DemonCastleIntact.json",
+          "castsShadows": false,
+          "staticTransform": true
+        }
+      ]
+    },
+    // 第2形態の破壊後の天井と周り。ロードの間に準備させてから非表示にし、形態移行の光の柱の閃光で表示へ切り替える
+    {
+      "id": "demon-castle-broken",
+      "name": "DemonCastleBroken",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "components": [
+        {
+          "type": "StaticModelRenderer",
+          "model": "Models/DemonCastle/DemonCastleBroken.json",
+          "castsShadows": false,
+          "staticTransform": true
+        }
+      ]
+    },
+    // 第2形態の岩山の見た目（1組目）。天井が崩れた時に上から落ちてくる
+    {
+      "id": "demon-castle-rocks-0",
+      "name": "DemonCastleRocks0",
+      "transform": {
+        "position": [0, 0, 0],
+        "rotation": [0, 0, 0],
+        "scale": [1, 1, 1]
+      },
+      "components": [
+        {
+          "type": "StaticModelRenderer",
+          "model": "Models/DemonCastle/DemonCastleRocks0.json",
+          "layers": ["Prop"]
+        },
+        {
+          "type": "FallIntoPlace",
+          "height": 80,
+          "delaySeconds": 0.1,
+          "fallSeconds": 0.7,
+          "effects": "effects",
+          "impactEffect": "Effekseer/Boss/DemonKing/rock_fall_impact.efkefc",
+          "impactScale": 1.0,
+          "impactSound": "demon_king_ground_hit",
+          "impactPoints": [-12.5, 0, 45, 28, 0, 46, 10, 0, 89, 24.5, 0, 57.5, -9, 0, 29.5, 24, 0, 80.5, -8, 0, 95]
+        }
+      ]
+    },
+    // 第2形態の岩山の見た目（2組目）。天井が崩れた時に上から落ちてくる
+    {
+      "id": "demon-castle-rocks-1",
+      "name": "DemonCastleRocks1",
+      "transform": {
+        "position": [0, 0, 0],
+        "rotation": [0, 0, 0],
+        "scale": [1, 1, 1]
+      },
+      "components": [
+        {
+          "type": "StaticModelRenderer",
+          "model": "Models/DemonCastle/DemonCastleRocks1.json",
+          "layers": ["Prop"]
+        },
+        {
+          "type": "FallIntoPlace",
+          "height": 80,
+          "delaySeconds": 0.45,
+          "fallSeconds": 0.7,
+          "effects": "effects",
+          "impactEffect": "Effekseer/Boss/DemonKing/rock_fall_impact.efkefc",
+          "impactScale": 1.0,
+          "impactSound": "demon_king_ground_hit",
+          "impactPoints": [13.5, 0, 60, -9.5, 0, 76, 11, 0, 43.5, -26, 0, 30, 4.5, 0, 70, -30, 0, 67, -15, 0, 18]
+        }
+      ]
+    },
+    // 第2形態の岩山の見た目（3組目）。天井が崩れた時に上から落ちてくる
+    {
+      "id": "demon-castle-rocks-2",
+      "name": "DemonCastleRocks2",
+      "transform": {
+        "position": [0, 0, 0],
+        "rotation": [0, 0, 0],
+        "scale": [1, 1, 1]
+      },
+      "components": [
+        {
+          "type": "StaticModelRenderer",
+          "model": "Models/DemonCastle/DemonCastleRocks2.json",
+          "layers": ["Prop"]
+        },
+        {
+          "type": "FallIntoPlace",
+          "height": 80,
+          "delaySeconds": 0.8,
+          "fallSeconds": 0.7,
+          "effects": "effects",
+          "impactEffect": "Effekseer/Boss/DemonKing/rock_fall_impact.efkefc",
+          "impactScale": 1.0,
+          "impactSound": "demon_king_ground_hit",
+          "impactPoints": [-27, 0, 53, 11, 0, 33, -14.5, 0, 61, 25.5, 0, 27, -24.5, 0, 82, 30.5, 0, 67, 15, 0, 16]
+        }
+      ]
+    },
+    // 第2形態の岩山の当たり判定。天井が崩れるまでは無効
+    {
+      "id": "demon-castle-rocks-collision",
+      "name": "DemonCastleRocksCollision",
+      "components": [
+        {
+          "type": "MeshCollider",
+          "model": "Models/DemonCastle/DemonCastleRocksCollision.json",
+          "debugDraw": true,
+          "collisionId": 2
+        },
+        {
+          "type": "Rigidbody",
+          "bodyType": "Static"
+        }
+      ]
+    },
+    // 城の柱・手すり・玉座の台座。カメラの位置補正では無視する
+    {
+      "id": "demon-castle-collision",
+      "name": "DemonCastleCollision",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "components": [
+        {
+          "type": "MeshCollider",
+          "model": "Models/DemonCastle/DemonCastleCollision.json",
+          "debugDraw": true,
+          "collisionId": 2
+        },
+        {
+          "type": "Rigidbody",
+          "bodyType": "Static"
+        }
+      ]
+    },
+    // 城の壁・床・階段。移動とカメラの両方で検出する
+    {
+      "id": "demon-castle-structure",
+      "name": "DemonCastleStructure",
+      "components": [
+        {
+          "type": "MeshCollider",
+          "model": "Models/DemonCastle/DemonCastleStructure.json",
+          "debugDraw": true,
+          "collisionId": 1
+        },
+        {
+          "type": "Rigidbody",
+          "bodyType": "Static"
+        }
+      ]
+    },
+    // 大扉の左の扉。蝶番を原点にし、閉じた時は通行を止める
+    {
+      "id": "demon-castle-door-left",
+      "name": "DemonCastleDoorLeft",
+      "transform": {
+        "position": [
+          -5,
+          0,
+          -1.5
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "components": [
+        {
+          "type": "StaticModelRenderer",
+          "model": "Models/DemonCastle/DemonCastleDoorLeft.json"
+        },
+        {
+          "type": "MeshCollider",
+          "model": "Models/DemonCastle/DemonCastleDoorLeft.json",
+          "debugDraw": true,
+          "collisionId": 1
+        },
+        {
+          "type": "Rigidbody",
+          "bodyType": "Static"
+        }
+      ]
+    },
+    // 大扉の右の扉
+    {
+      "id": "demon-castle-door-right",
+      "name": "DemonCastleDoorRight",
+      "transform": {
+        "position": [
+          5,
+          0,
+          -1.5
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "components": [
+        {
+          "type": "StaticModelRenderer",
+          "model": "Models/DemonCastle/DemonCastleDoorRight.json"
+        },
+        {
+          "type": "MeshCollider",
+          "model": "Models/DemonCastle/DemonCastleDoorRight.json",
+          "debugDraw": true,
+          "collisionId": 1
+        },
+        {
+          "type": "Rigidbody",
+          "bodyType": "Static"
+        }
+      ]
+    },
+    // 玉座の前の段に刺さった剣。握りが原点の剣のモデルで、位置と向きを魔王が剣を握る瞬間（SwordGrabの40F）の手の剣にそろえる（すり替えても剣が動かない）。握る瞬間にこの剣を消す
+    {
+      "id": "planted-sword",
+      "name": "PlantedSword",
+      "transform": {
+        "position": [
+          -0.113,
+          4.901,
+          113.892
+        ],
+        "rotation": [
+          0,
+          -91.7,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "components": [
+        {
+          "type": "StaticModelRenderer",
+          "model": "Models/Boss/DemonKing/DemonKingFlyingSword.json",
+          "staticTransform": true
+        }
+      ]
+    },
+    // 剣を吹き飛ばす演出で、魔王の手から回りながら飛んで床へ突き刺さる剣（握りが原点）。最初は非表示
+    {
+      "id": "flying-sword",
+      "name": "FlyingSword",
+      "active": true,
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "components": [
+        {
+          "type": "StaticModelRenderer",
+          "model": "Models/Boss/DemonKing/DemonKingFlyingSword.json",
+          "layers": ["Effect"]
+        }
+      ]
+    },
+    // 覚醒の時に床の紋章を光でなぞる投影（中心は戦闘広場の中央）
+    {
+      "id": "medallion-trace",
+      "name": "MedallionTrace",
+      "transform": {
+        "position": [0, 0, 52.5],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "components": [
+        {
+          "type": "FloorTrace",
+          "material": "Materials/Boss/DemonKing/MedallionTrace.material.json",
+          "radius": 32.445,
+          "depth": 2.0,
+          "traceSeconds": 7.0,
+          "holdSeconds": 6.5,
+          "fadeSeconds": 2.0
+        }
+      ]
+    },
+    // 魔王の第1形態（王、高さ6m）。玉座に座った姿勢で置き、登場で剣を抜いて戦う。1本目は剣、2本目は素手と闇の魔法。削り切ると覚醒して第2形態へ交代する
+    {
+      "id": "demon-king",
+      "name": "DemonKing",
+      "transform": {
+        "position": [0, 1.9, 116.8],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "components": [
+        {
+          "type": "RiggedModelRenderer",
+          "model": "Models/Boss/DemonKing/DemonKing.json",
+          "layers": ["Character"],
+          "animation": "ThroneSitIdle"
+        },
+        {
+          "type": "WeaponAfterimage",
+          "settings": "Characters/DemonKing/SwordAfterimage.json"
+        },
+        {
+          "type": "BladeFlames",
+          "settings": "Characters/DemonKing/BladeFlames.json",
+          "effects": "effects"
+        },
+        {
+          "type": "Raycast",
+          "collisionLayer": 1,
+          "collisionMask": 1,
+          "collisionId": 0,
+          "ignoredCollisionIds": 0,
+          "hitTriggers": false,
+          "hitStatic": true,
+          "hitDynamic": false
+        },
+        {
+          "type": "OccludedSilhouette",
+          "player": "player"
+        },
+        {
+          "type": "DemonKingBossController",
+          "profile": "Characters/DemonKing.profile.json",
+          "target": "player",
+          "cameraRig": "main-camera",
+          "effects": "effects",
+          "projectileQuery": "demon-projectile-query",
+          "hurtbox": "demon-king-hurtbox",
+          "plantedSword": "planted-sword",
+          "arenaFrame": "demon-arena-frame",
+          "flyingSword": "flying-sword",
+          "battleStart": [0, 0, 72]
+        },
+        {
+          "type": "CharacterAudio"
+        },
+        {
+          "type": "DemonKingIntro",
+          "script": "Cinematics/DemonCastle/KingIntro.json",
+          "grabMarker": "grab",
+          "nameMarker": "name",
+          "doors": [
+            "demon-castle-door-left",
+            "demon-castle-door-right"
+          ],
+          "doorOpenYaw": [
+            -105,
+            105
+          ],
+          "doorOpenAt": 0.4,
+          "doorOpenSeconds": 0.45,
+          "doorCloseAt": 3.4,
+          "doorCloseSeconds": 0.6,
+          "gateMin": [
+            -6,
+            -1,
+            -9
+          ],
+          "gateMax": [
+            6,
+            4,
+            -2
+          ],
+          "seat": [0, 1.9, 116.8],
+          "seatYaw": 180,
+          "seatClip": "ThroneSitIdle",
+          "playerRestart": [0, 0, 38]
+        },
+        {
+          "type": "DemonKingDisarm",
+          "script": "Cinematics/DemonCastle/KingDisarm.json",
+          "releaseMarker": "release",
+          "swordBone": "DemonKing_Sword",
+          "flightSeconds": 1.0,
+          "arcHeight": 9.0,
+          "spins": 4.0,
+          "landing": [-13.0, 2.58, 58.5],
+          "landingRotation": [
+            12.0,
+            35.0,
+            -8.0
+          ],
+          "impactEffect": "",
+          "impactSound": "demon_king_sword_plant"
+        },
+        {
+          "type": "DemonKingAwakening",
+          "settings": "Characters/DemonKing/Awakening.json",
+          "hide": [
+            "demon-castle-intact",
+            "demon-king-hurtbox"
+          ],
+          "show": [
+            "demon-castle-broken",
+            "demon-castle-rocks-0",
+            "demon-castle-rocks-1",
+            "demon-castle-rocks-2",
+            "demon-castle-rocks-collision",
+            "demon-god-hurtbox"
+          ],
+          "floorTrace": "medallion-trace",
+          "successor": "demon-god"
+        },
+        {
+          "type": "LockOnTarget"
+        },
+        {
+          "type": "CharacterAdornments",
+          "effects": "effects",
+          "settings": "Characters/DemonKing/Adornments.json"
+        }
+      ]
+    },
+    // 魔王の闇の弾・神の光の弾が床や柱に当たったかを調べるRay
+    {
+      "id": "demon-projectile-query",
+      "name": "DemonProjectileQuery",
+      "components": [
+        {
+          "type": "Raycast",
+          "collisionLayer": 1,
+          "collisionMask": 1,
+          "collisionId": 0,
+          "ignoredCollisionIds": 0,
+          "hitTriggers": false,
+          "hitStatic": true,
+          "hitDynamic": true
+        }
+      ]
+    },
+    // 魔王の第2形態（神、高さ10m）。最初から置いてモデルを準備させ、姿を消して待つ。覚醒の光の中で第1形態と交代する。床に足をつけず浮いたまま戦い、ピンチ・QTE・結末の演出を持つ
+    {
+      "id": "demon-god",
+      "name": "DemonGod",
+      "transform": {
+        "position": [0, 0, 52.5],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "components": [
+        {
+          "type": "RiggedModelRenderer",
+          "model": "Models/Boss/DemonKing/DemonGod.json",
+          "layers": ["Character"],
+          "animation": "Idle"
+        },
+        {
+          "type": "Raycast",
+          "collisionLayer": 1,
+          "collisionMask": 1,
+          "collisionId": 0,
+          "ignoredCollisionIds": 0,
+          "hitTriggers": false,
+          "hitStatic": true,
+          "hitDynamic": false
+        },
+        {
+          "type": "OccludedSilhouette",
+          "player": "player"
+        },
+        {
+          "type": "DemonGodBossController",
+          "profile": "Characters/DemonGod.profile.json",
+          "target": "player",
+          "cameraRig": "main-camera",
+          "effects": "effects",
+          "projectileQuery": "demon-projectile-query",
+          "hurtbox": "demon-god-hurtbox",
+          "arenaFrame": "demon-arena-frame",
+          "awakenedDamageMultiplier": 1.0,
+          "awakenedRegenPerSecond": 4,
+          "warp": "Characters/DemonGod/Warp.json",
+          "awakenBlade": "Characters/DemonGod/AwakenBlade.json",
+          "awakenedAura": ""
+        },
+        {
+          "type": "CharacterAudio"
+        },
+        {
+          "type": "DemonGodIntro",
+          "script": "Cinematics/DemonCastle/GodAppear.json",
+          "nameMarker": "name"
+        },
+        {
+          "type": "DemonGodJudgment",
+          "settings": "Characters/DemonGod/Judgment.json"
+        },
+        {
+          "type": "DemonGodClash",
+          "settings": "Characters/DemonGod/Clash.json"
+        },
+        {
+          "type": "DemonGodFinisher",
+          "settings": "Characters/DemonGod/Finisher.json"
+        },
+        {
+          "type": "LockOnTarget"
+        },
+        {
+          "type": "CharacterAdornments",
+          "effects": "effects",
+          "settings": "Characters/DemonGod/Adornments.json"
+        }
+      ]
+    },
+    // 第1形態が攻撃を受ける判定（体全体の箱）。覚醒で天井を差し替える時に消す
+    {
+      "id": "demon-king-hurtbox",
+      "name": "DemonKingHurtbox",
+      "transform": {
+        "position": [
+          0,
+          4.0,
+          116.8
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "components": [
+        {
+          "type": "BoxCollider",
+          "size": [
+            3.2,
+            5.6,
+            3.2
+          ],
+          "debugDraw": true,
+          "collisionLayer": 16,
+          "collisionMask": 4
+        },
+        {
+          "type": "Rigidbody",
+          "bodyType": "Kinematic",
+          "disableGravity": true
+        }
+      ]
+    },
+    // 第2形態が攻撃を受ける判定（浮いた体全体の箱）。覚醒で天井を差し替える時に出す
+    {
+      "id": "demon-god-hurtbox",
+      "name": "DemonGodHurtbox",
+      "active": false,
+      "transform": {
+        "position": [
+          0,
+          6.5,
+          52.5
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "components": [
+        {
+          "type": "BoxCollider",
+          "size": [
+            4.6,
+            10.0,
+            4.6
+          ],
+          "debugDraw": true,
+          "collisionLayer": 16,
+          "collisionMask": 4
+        },
+        {
+          "type": "Rigidbody",
+          "bodyType": "Kinematic",
+          "disableGravity": true
+        }
+      ]
+    },
+    // 共通HUDの表示元。表示中の形態（王、交代後は神）のHPと状態を渡す。王と神の後に置く
+    {
+      "id": "demon-hud-relay",
+      "name": "DemonHudRelay",
+      "components": [
+        {
+          "type": "BossHudRelay",
+          "sources": [
+            "demon-king",
+            "demon-god"
+          ]
+        }
+      ]
+    },
+    // 覚醒したプレイヤーの光の刃のゲージ全体（左上、スタミナの下）。覚醒の後の戦闘中と、最初の覚醒の一閃の間だけ表示する（演出中は上の黒帯の下へずらす）
+    {
+      "id": "awaken-gauge",
+      "name": "AwakenGauge",
+      "components": [
+        {
+          "type": "RectTransform",
+          "anchorMin": [
+            0,
+            0
+          ],
+          "anchorMax": [
+            0,
+            0
+          ],
+          "pivot": [
+            0,
+            0
+          ],
+          "position": [98, 69],
+          "sizeDelta": [300, 6]
+        }
+      ]
+    },
+    // 光の刃のゲージ：背景
+    {
+      "id": "awaken-gauge-back",
+      "name": "AwakenGaugeBack",
+      "components": [
+        {
+          "type": "RectTransform",
+          "anchorMin": [
+            0,
+            0
+          ],
+          "anchorMax": [
+            1,
+            1
+          ],
+          "pivot": [
+            0,
+            0
+          ],
+          "position": [
+            0,
+            0
+          ],
+          "sizeDelta": [
+            0,
+            0
+          ],
+          "parent": "awaken-gauge"
+        },
+        {
+          "type": "SpriteRenderer",
+          "sliced": true,
+          "sliceBorders": [
+            9,
+            0,
+            9,
+            0
+          ],
+          "pixelsPerUnit": 2.8333333333333335,
+          "texture": "Textures/UI/ui_capsule_thin_back.png",
+          "color": [
+            0.05,
+            0.05,
+            0.07,
+            0.8
+          ],
+          "layer": 84
+        }
+      ]
+    },
+    // 光の刃のゲージ：溜まり具合
+    {
+      "id": "awaken-gauge-fill",
+      "name": "AwakenGaugeFill",
+      "components": [
+        {
+          "type": "RectTransform",
+          "anchorMin": [
+            0,
+            0
+          ],
+          "anchorMax": [
+            1,
+            1
+          ],
+          "pivot": [
+            0,
+            0
+          ],
+          "position": [
+            0,
+            0
+          ],
+          "sizeDelta": [
+            0,
+            0
+          ],
+          "parent": "awaken-gauge-back"
+        },
+        {
+          "type": "SpriteRenderer",
+          "sliced": true,
+          "sliceBorders": [
+            9,
+            0,
+            9,
+            0
+          ],
+          "pixelsPerUnit": 2.8333333333333335,
+          "texture": "Textures/UI/ui_capsule_thin.png",
+          "shader": "Shaders/RainbowGaugePixelShader.cso",
+          "color": [0.65, 0.6, 0.45, 1],
+          "layer": 85
+        }
+      ]
+    },
+    // 光の刃のゲージが満タンの時の操作の案内（ゲージの右、LT + RTなど）
+    {
+      "id": "awaken-gauge-prompt",
+      "name": "AwakenGaugePrompt",
+      "components": [
+        {
+          "type": "RectTransform",
+          "anchorMin": [
+            1,
+            0
+          ],
+          "anchorMax": [
+            1,
+            0
+          ],
+          "pivot": [
+            0,
+            0
+          ],
+          "position": [10, -12],
+          "sizeDelta": [ 200, 30 ],
+          "parent": "awaken-gauge"
+        },
+        {
+          "type": "TextRenderer",
+          "font": "Fonts/Default.font.json",
+          "text": "",
+          "fontSize": 24,
+          "color": [
+            1,
+            1,
+            0.6,
+            1
+          ],
+          "layer": 86,
+          "alignment": "Left"
+        }
+      ]
+    },
+    // 光の刃のゲージの表示を第2形態の状態から更新する
+    {
+      "id": "awaken-gauge-hud",
+      "name": "AwakenGaugeHud",
+      "components": [
+        {
+          "type": "AwakenGaugeHud",
+          "god": "demon-god",
+          "root": "awaken-gauge",
+          "fill": "awaken-gauge-fill",
+          "prompt": "awaken-gauge-prompt",
+          "rainbowColors": [1, 0.1, 0.1, 1, 0.5, 0, 1, 1, 0, 0.1, 1, 0.2, 0, 0.6, 1, 0.6, 0.1, 1],
+          "rainbowWidth": 16,
+          "rainbowSpeed": 60,
+          "rainbowSlope": 3,
+          "rainbowBrightness": 1
+        }
+      ]
+    },
+    // 共通の戦闘UI（プレイヤーと魔王のHUDと黒帯）を読み込み、プレイヤー・魔王の表示元・カメラへ接続する。表示元の後に置く
+    {
+      "id": "battle-hud",
+      "name": "BattleHud",
+      "components": [
+        {
+          "type": "BattleHudScene",
+          "sceneAsset": "Scenes/BattleUI.scene.json",
+          "player": "player",
+          "enemy": "demon-hud-relay",
+          "camera": "main-camera"
+        }
+      ]
+    },
+    // 登場の名乗りで上部の黒帯の下へ出す魔王の称号と名前の画像（称号と名前が決まるまでは仮の画像）
+    {
+      "id": "demon-king-title-card",
+      "name": "DemonKingTitleCard",
+      "components": [
+        {
+          "type": "RectTransform",
+          "anchorMin": [
+            0.5,
+            0
+          ],
+          "anchorMax": [
+            0.5,
+            0
+          ],
+          "pivot": [
+            0.5,
+            0
+          ],
+          "position": [
+            0,
+            82
+          ],
+          "sizeDelta": [
+            600,
+            150
+          ]
+        },
+        {
+          "type": "SpriteRenderer",
+          "texture": "Textures/UI/Boss/DemonKing/demon_king_title_card.png",
+          "color": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "layer": 90,
+          "visible": false
+        },
+        {
+          "type": "BossTitleCard",
+          "boss": "demon-king"
+        }
+      ]
+    },
+    // 覚醒して現れた神の名乗りで上部の黒帯の下へ出す称号と名前の画像（称号と名前が決まるまでは仮の画像）
+    {
+      "id": "demon-god-title-card",
+      "name": "DemonGodTitleCard",
+      "components": [
+        {
+          "type": "RectTransform",
+          "anchorMin": [
+            0.5,
+            0
+          ],
+          "anchorMax": [
+            0.5,
+            0
+          ],
+          "pivot": [
+            0.5,
+            0
+          ],
+          "position": [
+            0,
+            82
+          ],
+          "sizeDelta": [
+            600,
+            150
+          ]
+        },
+        {
+          "type": "SpriteRenderer",
+          "texture": "Textures/UI/Boss/DemonGod/demon_god_title_card.png",
+          "color": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "layer": 90,
+          "visible": false
+        },
+        {
+          "type": "BossTitleCard",
+          "boss": "demon-god"
+        }
+      ]
+    }
+  ]
+}

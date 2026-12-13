@@ -1,0 +1,37 @@
+{
+  "id": "fist",
+  "speedScale": 0.7,
+  "walkSpeed": 2.6,
+  "recoverySeconds": 0.3,
+  "leapFollowUp": "",
+  "leapChainChance": 0,
+  "idleClip": "FistIdle",
+  "walkClip": "FistWalk",
+  "breakLoopClip": "FistIdle",
+  "hitReact": "Timelines/Boss/DemonKing/FistHitReact.json",
+  "breakDown": "Timelines/Boss/DemonKing/FistBreakDown.json",
+  "getUp": "Timelines/Boss/DemonKing/FistGetUp.json",
+  "table": {
+    "near": {
+      "fistCombo": 5,
+      "grabLunge": 2,
+      "darkPillar": 2,
+      "glyphRampage": 1
+    },
+    "mid": {
+      "grabLunge": 3,
+      "darkBarrage": 3,
+      "darkOrb": 2,
+      "darkPillar": 3,
+      "glyphRampage": 2
+    },
+    "far": {
+      "darkBarrage": 5,
+      "darkOrb": 3,
+      "darkPillar": 3,
+      "glyphRampage": 1,
+      "grabLunge": 2,
+      "fistCombo": 1
+    }
+  }
+}

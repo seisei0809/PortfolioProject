@@ -1,0 +1,65 @@
+{
+  "damage": 1500,
+  "rechargeSeconds": 14,
+  "stanceClip": "AwakenBladeStance",
+  "stanceSeconds": 0.45,
+  "slashClip": "AwakenBladeSlash",
+  "hitSeconds": 0.5667,
+  "raiseClipSeconds": 0.2333,
+  "raiseSeconds": 1.4,
+  "recoverSeconds": 0.4,
+  "handBone": "CH_Hand_R",
+  "fingerBone": "CH_FingerMid1_R",
+  "forearmBone": "CH_For_R",
+  "bladeParts": [
+    {
+      "effect": "Effects/Boss/DemonKing/AwakenBladeSpiral{Element}.json",
+      "roll": 0
+    },
+    {
+      "effect": "Effects/Boss/DemonKing/AwakenBladeSpiral{Element}.json",
+      "roll": 120
+    },
+    {
+      "effect": "Effects/Boss/DemonKing/AwakenBladeSpiral{Element}.json",
+      "roll": 240
+    },
+    {
+      "effect": "Effects/Boss/DemonKing/AwakenBladeSheath{Element}.json",
+      "roll": 60
+    },
+    {
+      "effect": "Effects/Boss/DemonKing/AwakenBladeCore{Element}.json",
+      "roll": 0
+    },
+    {
+      "effect": "Effects/Boss/DemonKing/AwakenBladeGuard{Element}.json",
+      "roll": 0
+    },
+    {
+      "effect": "Effects/Boss/DemonKing/AwakenBladeGrip{Element}.json",
+      "roll": 0
+    }
+  ],
+  "screenEffect": "ScreenEffects/Boss/DemonKing/BladeSlash.screen.json",
+  "halfWidth": 3,
+  "cutAngle": 50,
+  "cutHalfWidth": 0.06,
+  "impactEffect": "Effekseer/Boss/DemonKing/aw_slash_shockwave.efkefc",
+  "impactScale": 0.7,
+  "readyEffect": "Effects/Cinematic/Converge{Element}.json",
+  "readyHeight": 0.9,
+  "timeStopLayer": "awakenBlade",
+  "timeStopTiming": {
+    "$ref": "Characters/DemonGod/AwakenBladeTimeStop.json"
+  },
+  "timeStopExemptGroups": [
+    "player"
+  ],
+  "hitShake": 0.6,
+  "hitRumble": 1.0,
+  "hitShakeSeconds": 0.6,
+  "sound": "awaken_blade_hit",
+  "readySound": "awaken_blade_ready",
+  "stanceSound": "player_awaken_pose"
+}

@@ -1,0 +1,48 @@
+{
+  "name": "awaken_blade_sheath_void",
+  "loop": true,
+  "emitter": {
+    "count": 128,
+    "spawnMode": "rate",
+    "rate": 128.0,
+    "lifetime": 1.0,
+    "phaseStep": -0.0562
+  },
+  "render": {
+    "blend": "alpha",
+    "trailBlend": "additive",
+    "texture": "Textures/fairy.png",
+    "color": [
+      0.5,
+      0,
+      1,
+      0.55
+    ],
+    "headSize": 0.07,
+    "headBrightness": 1.1,
+    "trailEnabled": false,
+    "trailRibbon": false,
+    "trailSampleCount": 4,
+    "trailSize": 0.01,
+    "trailBrightness": 0.66
+  },
+  "states": [
+    {
+      "name": "flow",
+      "motion": "orbit",
+      "loop": false,
+      "duration": 1.0,
+      "radius": 0.3,
+      "radiusTo": 0.07,
+      "angularSpeed": -19.308,
+      "heightFrom": 0.2,
+      "heightTo": 4.4159999999999995,
+      "direction": [
+        0,
+        0,
+        1
+      ],
+      "ease": "linear"
+    }
+  ]
+}

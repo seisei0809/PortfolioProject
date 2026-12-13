@@ -1,0 +1,10 @@
+{
+  "id": "palmBeam",
+  "type": "timeline",
+  "timeline": "Timelines/Boss/DemonGod/PalmBeam.json",
+  "startRange": 40.0,
+  "maxStartAngle": 60,
+  "recoveryScale": 1.0,
+  "showAreaIndicators": true,
+  "cooldownSeconds": 5.0
+}

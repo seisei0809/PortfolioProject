@@ -1,0 +1,38 @@
+[
+  {
+    "$ref": "Characters/DemonGod/Attacks/PalmBeam.json"
+  },
+  {
+    "$ref": "Characters/DemonGod/Attacks/TwinBeam.json"
+  },
+  {
+    "$ref": "Characters/DemonGod/Attacks/FingerRays.json"
+  },
+  {
+    "$ref": "Characters/DemonGod/Attacks/LatticeA.json"
+  },
+  {
+    "$ref": "Characters/DemonGod/Attacks/LatticeB.json"
+  },
+  {
+    "$ref": "Characters/DemonGod/Attacks/LatticeC.json"
+  },
+  {
+    "$ref": "Characters/DemonGod/Attacks/Homing.json"
+  },
+  {
+    "$ref": "Characters/DemonGod/Attacks/Pillars.json"
+  },
+  {
+    "$ref": "Characters/DemonGod/Attacks/Spear.json"
+  },
+  {
+    "$ref": "Characters/DemonGod/Attacks/HaloBarrage.json"
+  },
+  {
+    "$ref": "Characters/DemonGod/Attacks/IsleSnipe.json"
+  },
+  {
+    "$ref": "Characters/DemonGod/Attacks/ArmSlam.json"
+  }
+]

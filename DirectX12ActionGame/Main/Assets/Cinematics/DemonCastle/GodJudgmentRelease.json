@@ -1,0 +1,153 @@
+{
+  "duration": 2.6,
+  "animationCrossfade": 0.2,
+  "animationsFollowTimeWarp": true,
+  "shots": [
+    {
+      "start": 0.0,
+      "end": 0.85,
+      "eyeFrom": {
+        "anchor": "player",
+        "offset": [
+          1.0,
+          1.0,
+          -3.2
+        ]
+      },
+      "eyeTo": {
+        "anchor": "player",
+        "offset": [
+          1.2,
+          1.1,
+          -3.6
+        ]
+      },
+      "lookFrom": {
+        "anchor": "boss",
+        "offset": [
+          0.0,
+          14.0,
+          0.0
+        ]
+      },
+      "lookTo": {
+        "anchor": "boss",
+        "offset": [
+          0.0,
+          1.0,
+          0.0
+        ]
+      },
+      "fieldOfViewFrom": 58.0,
+      "fieldOfViewTo": 62.0,
+      "ease": "EaseIn"
+    },
+    {
+      "start": 0.85,
+      "end": 2.6,
+      "eyeFrom": {
+        "anchor": "frame",
+        "offset": [
+          -14.0,
+          5.0,
+          4.0
+        ]
+      },
+      "eyeTo": {
+        "anchor": "frame",
+        "offset": [
+          -14.0,
+          5.0,
+          4.0
+        ]
+      },
+      "lookFrom": {
+        "anchor": "boss",
+        "offset": [
+          0.0,
+          2.0,
+          0.0
+        ]
+      },
+      "lookTo": {
+        "anchor": "boss",
+        "offset": [
+          0.0,
+          2.0,
+          0.0
+        ]
+      },
+      "fieldOfViewFrom": 58.0,
+      "fieldOfViewTo": 58.0,
+      "ease": "Smooth",
+      "shakeAmplitude": 0.6,
+      "shakeDelay": 0.0,
+      "shakeSeconds": 1.2,
+      "shakeFrequency": 18.0
+    }
+  ],
+  "dragonAnimations": [
+    {
+      "time": 0.0,
+      "clip": "JudgmentRelease",
+      "loop": false,
+      "speed": 1.0,
+      "startTime": 0.0
+    }
+  ],
+  "playerAnimations": [
+    {
+      "time": 0.0,
+      "clip": "Idle",
+      "loop": true,
+      "speed": 1.0,
+      "startTime": 0.0
+    }
+  ],
+  "markers": [
+    {
+      "time": 0.85,
+      "name": "impact"
+    }
+  ],
+  "timeWarp": [
+    {
+      "time": 0.0,
+      "speed": 0.7
+    }
+  ],
+  "volleys": [
+    {
+      "time": 0.4,
+      "effect": "Effekseer/Boss/DemonKing/gd_judgment_orb.efkefc",
+      "fromAnchor": "dragon",
+      "fromBone": "",
+      "fromOffset": [
+        0.0,
+        15.0,
+        0.0
+      ],
+      "toAnchor": "dragon",
+      "toBone": "",
+      "toOffset": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "count": 1,
+      "interval": 0.02,
+      "travelSeconds": 0.44999999999999996,
+      "curve": 0.0,
+      "scale": 1.0,
+      "impactEffect": "Effekseer/Boss/DemonKing/gd_judgment_burst.efkefc",
+      "impactScale": 1.0
+    }
+  ],
+  "sounds": [
+    {
+      "time": 0.85,
+      "cue": "demon_god_judgment_hit",
+      "anchor": "player"
+    }
+  ]
+}

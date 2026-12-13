@@ -1,0 +1,10 @@
+{
+  "id": "haloBarrage",
+  "type": "timeline",
+  "timeline": "Timelines/Boss/DemonGod/HaloBarrage.json",
+  "startRange": 60.0,
+  "maxStartAngle": 90,
+  "recoveryScale": 1.0,
+  "showAreaIndicators": true,
+  "cooldownSeconds": 10.0
+}

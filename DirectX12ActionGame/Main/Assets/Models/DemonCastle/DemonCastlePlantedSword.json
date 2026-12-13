@@ -1,0 +1,40 @@
+{
+  "path": "Models/DemonCastle/demon_castle_planted_sword.fbx",
+  "sourceUnitScale": 0.01,
+  "preserveOrigin": true,
+  "materials": {
+    "HolySword_leather": {
+      "diffuseColor": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "textures": {
+        "base": "Textures/demon_castle_sword_leather_color.jpg"
+      }
+    },
+    "HolySword_swordmetal1": {
+      "diffuseColor": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "textures": {
+        "base": "Textures/demon_castle_sword_swordmetal1_color.jpg"
+      }
+    },
+    "HolySword_swordmetal2": {
+      "diffuseColor": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "textures": {
+        "base": "Textures/demon_castle_sword_swordmetal2_color.jpg"
+      }
+    }
+  }
+}

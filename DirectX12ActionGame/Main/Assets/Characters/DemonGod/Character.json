@@ -1,0 +1,34 @@
+{
+  "team": 1,
+  "maximumHealth": 4500,
+  "modelForwardOffset": 180,
+  "gravity": 20,
+  "footOffset": 0,
+  "aimHeight": 7.5,
+  "bodyRadius": 2.4,
+  "hurtboxHeight": 4.0,
+  "hitboxHeight": 0,
+  "hitboxForward": 0,
+  "timeGroup": "enemy",
+  "groundSnapDistance": 0.5,
+  "probeStartHeight": 1,
+  "bodyPushRatio": 0.5,
+  "kinematic": true,
+  "combatColliders": {
+    "trigger": {
+      "collisionLayer": 8,
+      "collisionMask": 2,
+      "debugDraw": false
+    },
+    "pools": [
+      {
+        "shape": "box",
+        "capacity": 16
+      },
+      {
+        "shape": "cylinder",
+        "capacity": 32
+      }
+    ]
+  }
+}

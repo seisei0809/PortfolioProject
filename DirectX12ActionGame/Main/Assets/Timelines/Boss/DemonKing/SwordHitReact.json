@@ -1,0 +1,9 @@
+{
+  "name": "DemonKingSwordHitReact",
+  "animation": "SwordHitReact",
+  "duration": 0.8,
+  "windows": [],
+  "events": [],
+  "thenAnimation": "SwordIdle",
+  "thenAnimationTime": 0.75
+}

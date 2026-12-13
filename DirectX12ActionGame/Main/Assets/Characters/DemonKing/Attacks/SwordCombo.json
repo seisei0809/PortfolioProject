@@ -1,0 +1,9 @@
+{
+  "id": "swordCombo",
+  "type": "timeline",
+  "timeline": "Timelines/Boss/DemonKing/SwordComboA.json",
+  "startRange": 10.0,
+  "maxStartAngle": 50,
+  "recoveryScale": 1.0,
+  "showAreaIndicators": false
+}

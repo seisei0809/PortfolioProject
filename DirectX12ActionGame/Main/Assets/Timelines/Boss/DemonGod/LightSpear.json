@@ -1,0 +1,96 @@
+{
+  "name": "DemonGodSpear",
+  "animation": "LightSpear",
+  "duration": 3.0,
+  "windows": [
+    {
+      "type": "faceTarget",
+      "start": 0,
+      "end": 1.6,
+      "turnSpeed": 120
+    },
+    {
+      "type": "superArmor",
+      "start": 0.0,
+      "end": 2.0
+    }
+  ],
+  "events": [
+    {
+      "type": "effekseer",
+      "time": 0.8,
+      "effect": "Effekseer/Boss/DemonKing/gd_hand_charge_large.efkefc",
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "faceAttack": true,
+      "scale": 1.0,
+      "bone": "DEF-hand.R",
+      "lifetime": 0.3333
+    },
+    {
+      "type": "effekseer",
+      "time": 1.0,
+      "effect": "Effekseer/Boss/DemonKing/gd_spear.efkefc",
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "faceAttack": true,
+      "scale": 1.3,
+      "bone": "DEF-hand.R",
+      "lifetime": 0.7
+    },
+    {
+      "type": "projectile",
+      "time": 1.7,
+      "effect": "Effekseer/Boss/DemonKing/gd_spear.efkefc",
+      "effectScale": 1.5,
+      "bone": "DEF-hand.R",
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "count": 1,
+      "interval": 0.0,
+      "sweepDegrees": 0.0,
+      "maxAimDegrees": 70.0,
+      "aim": "target",
+      "speed": 34.0,
+      "gravity": 0,
+      "lifetime": 3.0,
+      "radius": 1.0,
+      "terrain": true,
+      "splashRadius": 2.5,
+      "splashHeight": 3.0,
+      "damageKey": "spear",
+      "knockback": 8.0,
+      "hitStop": 0.05,
+      "impactScale": 1.0,
+      "impactEvents": [],
+      "shadowRadius": 2.56,
+      "shadowMaterial": "Materials/Decals/ProjectileShadow.material.json",
+      "impactEffect": "Effekseer/Boss/DemonKing/gd_spear_impact.efkefc",
+      "launchSound": "demon_god_spear_throw",
+      "impactSound": "demon_god_spear_hit"
+    },
+    {
+      "type": "camera",
+      "time": 1.7,
+      "duration": 0.35,
+      "shake": 0.2,
+      "fov": 4.0
+    },
+    {
+      "time": 0.8,
+      "type": "sound",
+      "cue": "demon_god_light_charge"
+    }
+  ],
+  "thenAnimation": "Idle",
+  "thenAnimationTime": 2.95
+}

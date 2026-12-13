@@ -1,0 +1,22 @@
+{
+  "tracks": [
+    {
+      "clip": "SwordWalk",
+      "cue": "demon_king_step",
+      "times": [
+        0.0,
+        0.8
+      ],
+      "requireMovement": true
+    },
+    {
+      "clip": "FistWalk",
+      "cue": "demon_king_step",
+      "times": [
+        0.0,
+        0.8
+      ],
+      "requireMovement": true
+    }
+  ]
+}

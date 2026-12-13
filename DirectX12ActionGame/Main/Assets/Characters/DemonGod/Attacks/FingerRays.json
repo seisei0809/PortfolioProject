@@ -1,0 +1,9 @@
+{
+  "id": "fingerRays",
+  "type": "timeline",
+  "timeline": "Timelines/Boss/DemonGod/FingerRays.json",
+  "startRange": 60.0,
+  "maxStartAngle": 60,
+  "recoveryScale": 1.0,
+  "showAreaIndicators": true
+}

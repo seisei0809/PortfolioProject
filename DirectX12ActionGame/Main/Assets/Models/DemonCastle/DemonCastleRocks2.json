@@ -1,0 +1,31 @@
+{
+  "path": "Models/DemonCastle/demon_castle_rocks_2.fbx",
+  "sourceUnitScale": 0.01,
+  "preserveOrigin": true,
+  "materials": {
+    "CliffRock": {
+      "diffuseColor": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "textures": {
+        "base": "Textures/demon_castle_cliff_color.jpg",
+        "normal": "Textures/demon_castle_cliff_normal.png"
+      }
+    },
+    "VaultAshlar": {
+      "diffuseColor": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "textures": {
+        "base": "Textures/demon_castle_vault_color.jpg",
+        "normal": "Textures/demon_castle_vault_normal.png"
+      }
+    }
+  }
+}

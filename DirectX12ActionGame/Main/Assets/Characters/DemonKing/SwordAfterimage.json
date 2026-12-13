@@ -1,0 +1,32 @@
+{
+  "node": "DemonKing_Sword",
+  "hiddenSlots": [
+    "NeckPart",
+    "UpperLeg",
+    "ChestPart2",
+    "BodyPart",
+    "LowerLeg",
+    "HeadPart",
+    "Chest",
+    "UpperArm",
+    "ChestPart3",
+    "Mask",
+    "LowerArm"
+  ],
+  "minimumSpeed": 6.0,
+  "intervalSeconds": 0.001,
+  "maximumCount": 28,
+  "fadeSeconds": 0.2,
+  "material": "Materials/Boss/DemonKing/SwordAfterimage.material.json",
+  "neonColor": [
+    0.6,
+    0.2,
+    1.0
+  ],
+  "bodyOpacity": 0.5,
+  "rimStrength": 4,
+  "rimPower": 2.5,
+  "stripeSpacingPixels": 10,
+  "stripeSpeedPixelsPerSecond": 300,
+  "blendMode": "Additive"
+}

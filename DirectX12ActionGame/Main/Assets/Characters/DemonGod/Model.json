@@ -1,0 +1,15 @@
+{
+  "footLocalY": 0,
+  "anchorBone": "DEF-spine",
+  "aimBone": "DEF-spine.003",
+  "axeBone": "",
+  "faceBone": "DEF-spine.006",
+  "crossfadeSeconds": 0.25,
+  "idleClip": "Idle",
+  "walkClip": "FloatMove",
+  "breakLoopClip": "Idle",
+  "clashLoopClip": "",
+  "leapAirClip": "",
+  "clipFallbacks": {},
+  "finishedCrossfadeSeconds": 0.1
+}

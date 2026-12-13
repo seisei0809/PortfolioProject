@@ -1,0 +1,169 @@
+{
+  "name": "DemonKingDarkOrb",
+  "animation": "DarkOrbCast",
+  "duration": 3.1667,
+  "windows": [
+    {
+      "type": "faceTarget",
+      "start": 0,
+      "end": 0.8667,
+      "turnSpeed": 180
+    },
+    {
+      "type": "faceTarget",
+      "start": 1.1,
+      "end": 1.4,
+      "turnSpeed": 180
+    },
+    {
+      "type": "faceTarget",
+      "start": 1.5667,
+      "end": 1.9,
+      "turnSpeed": 180
+    },
+    {
+      "type": "superArmor",
+      "start": 0.2,
+      "end": 2.1
+    }
+  ],
+  "events": [
+    {
+      "type": "effekseer",
+      "time": 0.2667,
+      "effect": "Effekseer/Boss/DemonKing/dk_hand_charge.efkefc",
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "faceAttack": true,
+      "scale": 1.0,
+      "bone": "CC_Base_R_Hand",
+      "lifetime": 1.0
+    },
+    {
+      "type": "effekseer",
+      "time": 0.2667,
+      "effect": "Effekseer/Boss/DemonKing/dk_hand_charge.efkefc",
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "faceAttack": true,
+      "scale": 1.0,
+      "bone": "CC_Base_L_Hand",
+      "lifetime": 1.2
+    },
+    {
+      "type": "projectile",
+      "time": 1.0333,
+      "effect": "Effekseer/Boss/DemonKing/dk_orb.efkefc",
+      "effectScale": 1.0,
+      "bone": "CC_Base_R_Hand",
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "count": 3,
+      "interval": 0.08,
+      "sweepDegrees": 40,
+      "maxAimDegrees": 70.0,
+      "aim": "target",
+      "speed": 16.0,
+      "gravity": 0,
+      "lifetime": 4.0,
+      "radius": 0.9,
+      "terrain": true,
+      "splashRadius": 2.0,
+      "splashHeight": 3.0,
+      "damageKey": "darkOrb",
+      "knockback": 2.0,
+      "hitStop": 0.05,
+      "impactScale": 1.0,
+      "impactEvents": [],
+      "shadowRadius": 1.44,
+      "shadowMaterial": "Materials/Decals/ProjectileShadow.material.json",
+      "impactEffect": "Effekseer/Boss/DemonKing/dk_orb_impact.efkefc",
+      "launchSound": "demon_king_dark_shot",
+      "impactSound": "demon_king_dark_hit"
+    },
+    {
+      "type": "projectile",
+      "time": 1.4667,
+      "effect": "Effekseer/Boss/DemonKing/dk_orb.efkefc",
+      "effectScale": 1.0,
+      "bone": "CC_Base_L_Hand",
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "count": 3,
+      "interval": 0.08,
+      "sweepDegrees": 40,
+      "maxAimDegrees": 70.0,
+      "aim": "target",
+      "speed": 16.0,
+      "gravity": 0,
+      "lifetime": 4.0,
+      "radius": 0.9,
+      "terrain": true,
+      "splashRadius": 2.0,
+      "splashHeight": 3.0,
+      "damageKey": "darkOrb",
+      "knockback": 2.0,
+      "hitStop": 0.05,
+      "impactScale": 1.0,
+      "impactEvents": [],
+      "shadowRadius": 1.44,
+      "shadowMaterial": "Materials/Decals/ProjectileShadow.material.json",
+      "impactEffect": "Effekseer/Boss/DemonKing/dk_orb_impact.efkefc",
+      "launchSound": "demon_king_dark_shot",
+      "impactSound": "demon_king_dark_hit"
+    },
+    {
+      "type": "projectile",
+      "time": 2.0,
+      "effect": "Effekseer/Boss/DemonKing/dk_orb.efkefc",
+      "effectScale": 1.2,
+      "bone": "CC_Base_R_Hand",
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "count": 5,
+      "interval": 0.06,
+      "sweepDegrees": 70,
+      "maxAimDegrees": 70.0,
+      "aim": "target",
+      "speed": 18.0,
+      "gravity": 0,
+      "lifetime": 4.0,
+      "radius": 0.9,
+      "terrain": true,
+      "splashRadius": 2.0,
+      "splashHeight": 3.0,
+      "damageKey": "darkOrb",
+      "knockback": 2.0,
+      "hitStop": 0.05,
+      "impactScale": 1.0,
+      "impactEvents": [],
+      "shadowRadius": 1.44,
+      "shadowMaterial": "Materials/Decals/ProjectileShadow.material.json",
+      "impactEffect": "Effekseer/Boss/DemonKing/dk_orb_impact.efkefc",
+      "launchSound": "demon_king_dark_shot",
+      "impactSound": "demon_king_dark_hit"
+    },
+    {
+      "time": 0.2667,
+      "type": "sound",
+      "cue": "demon_king_dark_charge"
+    }
+  ],
+  "thenAnimation": "FistIdle",
+  "thenAnimationTime": 3.1167
+}

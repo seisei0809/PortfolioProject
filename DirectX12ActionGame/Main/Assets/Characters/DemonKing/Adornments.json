@@ -1,0 +1,46 @@
+{
+  "effects": [
+    {
+      "effect": "Effekseer/Boss/DemonKing/demon_king_head_soul.efkefc",
+      "bone": "DemonKing_HeadSoul",
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "scale": 0.5
+    },
+    {
+      "effect": "Effekseer/Boss/DemonKing/demon_king_ornament.efkefc",
+      "bone": "CC_Base_Spine02",
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "scale": 1.0
+    },
+    {
+      "effect": "Effekseer/Boss/DemonKing/demon_king_hand_jet.efkefc",
+      "bone": "CC_Base_R_Hand",
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "scale": 1.0,
+      "fromStage": 1
+    },
+    {
+      "effect": "Effekseer/Boss/DemonKing/demon_king_hand_jet.efkefc",
+      "bone": "CC_Base_L_Hand",
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "scale": 1.0,
+      "fromStage": 1
+    }
+  ]
+}

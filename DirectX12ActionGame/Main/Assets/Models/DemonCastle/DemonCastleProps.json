@@ -1,0 +1,121 @@
+{
+  "path": "Models/DemonCastle/demon_castle_props.fbx",
+  "sourceUnitScale": 0.01,
+  "preserveOrigin": true,
+  "materials": {
+    "AgedBrass": {
+      "diffuseColor": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "textures": {
+        "base": "Textures/demon_castle_brass_color.jpg",
+        "normal": "Textures/demon_castle_brass_normal.png"
+      }
+    },
+    "BlackIron": {
+      "diffuseColor": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "textures": {
+        "base": "Textures/demon_castle_iron_color.jpg",
+        "normal": "Textures/demon_castle_iron_normal.png"
+      }
+    },
+    "BrazierCoal": {
+      "diffuseColor": [
+        0.05,
+        0.03,
+        0.04,
+        1
+      ]
+    },
+    "CandleWax": {
+      "diffuseColor": [
+        0.78,
+        0.72,
+        0.62,
+        1
+      ]
+    },
+    "CarvedTrim": {
+      "diffuseColor": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "textures": {
+        "base": "Textures/demon_castle_trim_color.jpg",
+        "normal": "Textures/demon_castle_trim_normal.png"
+      }
+    },
+    "HallAshlar": {
+      "diffuseColor": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "textures": {
+        "base": "Textures/demon_castle_wall_color.jpg",
+        "normal": "Textures/demon_castle_wall_normal.png"
+      }
+    },
+    "PierMarble": {
+      "diffuseColor": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "textures": {
+        "base": "Textures/demon_castle_pier_color.jpg",
+        "normal": "Textures/demon_castle_pier_normal.png"
+      }
+    },
+    "ShadowStone": {
+      "diffuseColor": [
+        0.03,
+        0.025,
+        0.04,
+        1
+      ]
+    },
+    "ThroneDark": {
+      "diffuseColor": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "textures": {
+        "base": "Textures/demon_castle_throne_color.jpg",
+        "normal": "Textures/demon_castle_throne_normal.png"
+      }
+    },
+    "ThroneRift": {
+      "diffuseColor": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "textures": {
+        "base": "Textures/demon_castle_rift_color.jpg",
+        "emission": "Textures/demon_castle_rift_color.jpg"
+      },
+      "emissiveColor": [
+        1,
+        1,
+        1,
+        1
+      ]
+    }
+  }
+}

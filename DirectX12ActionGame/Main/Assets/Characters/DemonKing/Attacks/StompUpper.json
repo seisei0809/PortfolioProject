@@ -1,0 +1,9 @@
+{
+  "id": "stompUpper",
+  "type": "timeline",
+  "timeline": "Timelines/Boss/DemonKing/StompUpper.json",
+  "startRange": 8.0,
+  "maxStartAngle": 45,
+  "recoveryScale": 1.0,
+  "showAreaIndicators": false
+}

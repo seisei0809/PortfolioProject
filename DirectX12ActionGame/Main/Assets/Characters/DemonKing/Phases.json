@@ -1,0 +1,8 @@
+[
+  {
+    "$ref": "Characters/DemonKing/Phases/Sword.json"
+  },
+  {
+    "$ref": "Characters/DemonKing/Phases/Fist.json"
+  }
+]

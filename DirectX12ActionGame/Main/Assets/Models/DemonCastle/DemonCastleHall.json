@@ -1,0 +1,177 @@
+{
+  "path": "Models/DemonCastle/demon_castle_hall.fbx",
+  "sourceUnitScale": 0.01,
+  "preserveOrigin": true,
+  "materials": {
+    "AgedBrass": {
+      "diffuseColor": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "textures": {
+        "base": "Textures/demon_castle_brass_color.jpg",
+        "normal": "Textures/demon_castle_brass_normal.png"
+      }
+    },
+    "ArenaMedallion": {
+      "diffuseColor": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "textures": {
+        "base": "Textures/demon_castle_medallion_color.jpg",
+        "normal": "Textures/demon_castle_medallion_normal.png"
+      }
+    },
+    "BlackIron": {
+      "diffuseColor": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "textures": {
+        "base": "Textures/demon_castle_iron_color.jpg",
+        "normal": "Textures/demon_castle_iron_normal.png"
+      }
+    },
+    "CarvedTrim": {
+      "diffuseColor": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "textures": {
+        "base": "Textures/demon_castle_trim_color.jpg",
+        "normal": "Textures/demon_castle_trim_normal.png"
+      }
+    },
+    "CliffRock": {
+      "diffuseColor": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "textures": {
+        "base": "Textures/demon_castle_cliff_color.jpg",
+        "normal": "Textures/demon_castle_cliff_normal.png"
+      }
+    },
+    "CrimsonBanner": {
+      "diffuseColor": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "textures": {
+        "base": "Textures/demon_castle_banner_color.jpg",
+        "normal": "Textures/demon_castle_banner_normal.png"
+      }
+    },
+    "CrimsonCarpet": {
+      "diffuseColor": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "textures": {
+        "base": "Textures/demon_castle_carpet_color.jpg",
+        "normal": "Textures/demon_castle_carpet_normal.png"
+      }
+    },
+    "FloorMarble": {
+      "diffuseColor": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "textures": {
+        "base": "Textures/demon_castle_floor_color.jpg",
+        "normal": "Textures/demon_castle_floor_normal.png"
+      }
+    },
+    "HallAshlar": {
+      "diffuseColor": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "textures": {
+        "base": "Textures/demon_castle_wall_color.jpg",
+        "normal": "Textures/demon_castle_wall_normal.png"
+      }
+    },
+    "PierMarble": {
+      "diffuseColor": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "textures": {
+        "base": "Textures/demon_castle_pier_color.jpg",
+        "normal": "Textures/demon_castle_pier_normal.png"
+      }
+    },
+    "ShadowStone": {
+      "diffuseColor": [
+        0.03,
+        0.025,
+        0.04,
+        1
+      ]
+    },
+    "SlateRoof": {
+      "diffuseColor": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "textures": {
+        "base": "Textures/demon_castle_roof_color.jpg",
+        "normal": "Textures/demon_castle_roof_normal.png"
+      }
+    },
+    "StainedGlass": {
+      "diffuseColor": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "textures": {
+        "base": "Textures/demon_castle_glass_color.jpg",
+        "emission": "Textures/demon_castle_glass_color.jpg"
+      },
+      "emissiveColor": [
+        0.8,
+        0.8,
+        0.8,
+        1
+      ]
+    },
+    "VaultAshlar": {
+      "diffuseColor": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "textures": {
+        "base": "Textures/demon_castle_vault_color.jpg",
+        "normal": "Textures/demon_castle_vault_normal.png"
+      }
+    }
+  }
+}

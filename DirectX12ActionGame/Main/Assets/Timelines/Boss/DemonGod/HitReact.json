@@ -1,0 +1,9 @@
+{
+  "name": "DemonGodHitReact",
+  "animation": "HitReact",
+  "duration": 0.8,
+  "windows": [],
+  "events": [],
+  "thenAnimation": "Idle",
+  "thenAnimationTime": 0.75
+}

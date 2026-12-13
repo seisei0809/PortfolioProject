@@ -1,0 +1,456 @@
+{
+  "duration": 17.667,
+  "animationCrossfade": 0.2,
+  "animationsFollowTimeWarp": true,
+  "hidePlayerFairies": true,
+  "player": [
+    {
+      "time": 0.0,
+      "anchor": "frame",
+      "position": [
+        0.0,
+        0.0,
+        11.2
+      ],
+      "yaw": 180.0,
+      "pitch": 0.0,
+      "roll": 0.0,
+      "cut": true
+    },
+    {
+      "time": 17.667,
+      "anchor": "frame",
+      "position": [
+        0.0,
+        0.0,
+        11.2
+      ],
+      "yaw": 180.0,
+      "pitch": 0.0,
+      "roll": 0.0
+    }
+  ],
+  "shots": [
+    {
+      "start": 0.0,
+      "end": 3.2,
+      "eyeFrom": {
+        "anchor": "frame",
+        "offset": [
+          1.2,
+          1.1,
+          14.2
+        ]
+      },
+      "eyeTo": {
+        "anchor": "frame",
+        "offset": [
+          0.9,
+          1.0,
+          13.0
+        ]
+      },
+      "lookFrom": {
+        "anchor": "frame",
+        "offset": [
+          0.0,
+          0.8,
+          1.5
+        ]
+      },
+      "lookTo": {
+        "anchor": "frame",
+        "offset": [
+          0.0,
+          0.9,
+          1.2
+        ]
+      },
+      "fieldOfViewFrom": 40.0,
+      "fieldOfViewTo": 36.0,
+      "ease": "Linear"
+    },
+    {
+      "start": 3.2,
+      "end": 6.5,
+      "eyeFrom": {
+        "anchor": "frame",
+        "offset": [
+          0.0,
+          60.0,
+          14.0
+        ]
+      },
+      "eyeTo": {
+        "anchor": "frame",
+        "offset": [
+          0.0,
+          55.0,
+          12.0
+        ]
+      },
+      "lookFrom": {
+        "anchor": "frame",
+        "offset": [
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      "lookTo": {
+        "anchor": "frame",
+        "offset": [
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      "fieldOfViewFrom": 56.0,
+      "fieldOfViewTo": 54.0,
+      "ease": "Linear"
+    },
+    {
+      "start": 6.5,
+      "end": 10.1,
+      "eyeFrom": {
+        "anchor": "frame",
+        "offset": [
+          -5.4,
+          0.4,
+          5.2
+        ]
+      },
+      "eyeTo": {
+        "anchor": "frame",
+        "offset": [
+          -4.8,
+          0.7,
+          -2.4
+        ]
+      },
+      "lookFrom": {
+        "anchor": "bossAim",
+        "offset": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "lookTo": {
+        "anchor": "bossAim",
+        "offset": [
+          0.0,
+          0.4,
+          0.0
+        ]
+      },
+      "fieldOfViewFrom": 46.0,
+      "fieldOfViewTo": 42.0,
+      "ease": "Linear",
+      "eyePath": [
+        {
+          "anchor": "frame",
+          "offset": [
+            -6.2,
+            0.6,
+            1.6
+          ]
+        }
+      ],
+      "shakeAmplitude": 0.04,
+      "shakeDelay": 0.0,
+      "shakeSeconds": 0.5,
+      "shakeFrequency": 18.0
+    },
+    {
+      "start": 10.1,
+      "end": 12.867,
+      "eyeFrom": {
+        "anchor": "frame",
+        "offset": [
+          3.4,
+          0.6,
+          5.4
+        ]
+      },
+      "eyeTo": {
+        "anchor": "frame",
+        "offset": [
+          2.4,
+          0.8,
+          4.2
+        ]
+      },
+      "lookFrom": {
+        "anchor": "bossAim",
+        "offset": [
+          0.0,
+          0.2,
+          0.0
+        ]
+      },
+      "lookTo": {
+        "anchor": "bossAim",
+        "offset": [
+          0.0,
+          0.6,
+          0.0
+        ]
+      },
+      "fieldOfViewFrom": 42.0,
+      "fieldOfViewTo": 32.0,
+      "ease": "Linear",
+      "shakeAmplitude": 0.18,
+      "shakeDelay": 1.6,
+      "shakeSeconds": 1.4,
+      "shakeFrequency": 18.0
+    },
+    {
+      "start": 12.867,
+      "end": 14.267,
+      "eyeFrom": {
+        "anchor": "frame",
+        "offset": [
+          0.9,
+          1.0,
+          14.0
+        ]
+      },
+      "eyeTo": {
+        "anchor": "frame",
+        "offset": [
+          0.8,
+          0.9,
+          13.4
+        ]
+      },
+      "lookFrom": {
+        "anchor": "bossAim",
+        "offset": [
+          0.0,
+          4.0,
+          0.0
+        ]
+      },
+      "lookTo": {
+        "anchor": "bossAim",
+        "offset": [
+          0.0,
+          4.5,
+          0.0
+        ]
+      },
+      "fieldOfViewFrom": 66.0,
+      "fieldOfViewTo": 64.0,
+      "ease": "Linear"
+    },
+    {
+      "start": 14.267,
+      "end": 15.216999999999999,
+      "eyeFrom": {
+        "anchor": "frame",
+        "offset": [
+          0.8,
+          0.9,
+          13.4
+        ]
+      },
+      "eyeTo": {
+        "anchor": "frame",
+        "offset": [
+          0.4,
+          0.6,
+          22.0
+        ]
+      },
+      "lookFrom": {
+        "anchor": "frame",
+        "offset": [
+          0.0,
+          10.0,
+          1.0
+        ]
+      },
+      "lookTo": {
+        "anchor": "frame",
+        "offset": [
+          0.0,
+          40.0,
+          1.0
+        ]
+      },
+      "fieldOfViewFrom": 64.0,
+      "fieldOfViewTo": 80.0,
+      "ease": "EaseOut",
+      "shakeAmplitude": 0.5,
+      "shakeDelay": 0.0,
+      "shakeSeconds": 0.9,
+      "shakeFrequency": 18.0
+    },
+    {
+      "start": 15.216999999999999,
+      "end": 17.667,
+      "eyeFrom": {
+        "anchor": "frame",
+        "offset": [
+          -5.0,
+          7.0,
+          44.0
+        ]
+      },
+      "eyeTo": {
+        "anchor": "frame",
+        "offset": [
+          -3.0,
+          5.0,
+          38.0
+        ]
+      },
+      "lookFrom": {
+        "anchor": "frame",
+        "offset": [
+          0.0,
+          5.0,
+          0.0
+        ]
+      },
+      "lookTo": {
+        "anchor": "frame",
+        "offset": [
+          0.0,
+          4.0,
+          0.0
+        ]
+      },
+      "fieldOfViewFrom": 62.0,
+      "fieldOfViewTo": 58.0,
+      "ease": "EaseOut",
+      "shakeAmplitude": 0.45,
+      "shakeDelay": 0.0,
+      "shakeSeconds": 1.6,
+      "shakeFrequency": 18.0
+    }
+  ],
+  "dragonAnimations": [
+    {
+      "time": 6.5,
+      "clip": "AwakenRise",
+      "loop": false,
+      "speed": 0.5,
+      "startTime": 0.0
+    }
+  ],
+  "playerAnimations": [
+    {
+      "time": 0.0,
+      "clip": "VictoryPeace",
+      "loop": true,
+      "speed": 1.0,
+      "startTime": 0.0
+    },
+    {
+      "time": 1.6,
+      "clip": "Idle",
+      "loop": true,
+      "speed": 1.0,
+      "startTime": 0.0
+    }
+  ],
+  "effects": [
+    {
+      "time": 7.5666,
+      "effect": "Effekseer/Boss/DemonKing/aw_crack_light.efkefc",
+      "anchor": "dragonBone",
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "scale": 1.0,
+      "follow": true,
+      "stop": 14.267,
+      "bone": "CC_Base_Spine02"
+    },
+    {
+      "time": 13.767,
+      "effect": "Effekseer/Boss/DemonKing/aw_light_pillar.efkefc",
+      "anchor": "frame",
+      "offset": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": 1.0,
+      "follow": false,
+      "stop": 0.0
+    },
+    {
+      "time": 13.806999999999999,
+      "effect": "Effekseer/Boss/DemonKing/aw_rubble.efkefc",
+      "anchor": "world",
+      "offset": [
+        0.0,
+        84.0,
+        54.0
+      ],
+      "scale": 1.0,
+      "follow": false,
+      "stop": 0.0
+    }
+  ],
+  "markers": [
+    {
+      "time": 14.466999999999999,
+      "name": "swap"
+    }
+  ],
+  "screenCues": [
+    {
+      "time": 13.767,
+      "effect": "ScreenEffects/Boss/DemonKing/AwakenImpact.screen.json"
+    }
+  ],
+  "timeWarp": [
+    {
+      "time": 0.0,
+      "speed": 1.0
+    }
+  ],
+  "playerExpressions": [
+    {
+      "time": 0.0,
+      "expression": "joy"
+    },
+    {
+      "time": 1.6,
+      "expression": "fierce"
+    }
+  ],
+  "sounds": [
+    {
+      "time": 0.0,
+      "cue": "demon_castle_battle3",
+      "anchor": "dragonAim",
+      "music": true
+    },
+    {
+      "time": 0.0,
+      "cue": "demon_castle_glyph_trace",
+      "anchor": "frame",
+      "stop": 7.65,
+      "fadeOutSeconds": 0.35
+    },
+    {
+      "time": 6.5,
+      "cue": "demon_king_awaken",
+      "anchor": "dragonAim",
+      "stop": 14.467,
+      "fadeOutSeconds": 1.6
+    },
+    {
+      "time": 14.467,
+      "cue": "demon_castle_ceiling_break",
+      "anchor": "frame"
+    }
+  ]
+}

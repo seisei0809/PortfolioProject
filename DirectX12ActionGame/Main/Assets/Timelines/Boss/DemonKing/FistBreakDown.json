@@ -1,0 +1,32 @@
+{
+  "name": "DemonKingFistBreakDown",
+  "animation": "FistStagger",
+  "duration": 5.5,
+  "windows": [
+    {
+      "type": "hold",
+      "start": 1.4,
+      "end": 3.9
+    }
+  ],
+  "events": [
+    {
+      "type": "effekseer",
+      "time": 0.6,
+      "effect": "Effekseer/Boss/DemonKing/dk_stomp_impact.efkefc",
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "faceAttack": true,
+      "scale": 0.6,
+      "grounded": true
+    },
+    {
+      "time": 0.6,
+      "type": "sound",
+      "cue": "demon_king_break"
+    }
+  ]
+}

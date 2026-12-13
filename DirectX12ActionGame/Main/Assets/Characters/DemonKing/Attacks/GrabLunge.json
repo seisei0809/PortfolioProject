@@ -1,0 +1,10 @@
+{
+  "id": "grabLunge",
+  "type": "timeline",
+  "timeline": "Timelines/Boss/DemonKing/GrabLunge.json",
+  "startRange": 18.0,
+  "maxStartAngle": 30,
+  "recoveryScale": 1.0,
+  "showAreaIndicators": false,
+  "minRange": 5.0
+}

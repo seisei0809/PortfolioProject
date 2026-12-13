@@ -1,0 +1,10 @@
+{
+  "id": "twinBeam",
+  "type": "timeline",
+  "timeline": "Timelines/Boss/DemonGod/TwinBeamCross.json",
+  "startRange": 30.0,
+  "maxStartAngle": 50,
+  "recoveryScale": 1.0,
+  "showAreaIndicators": true,
+  "cooldownSeconds": 6.0
+}

@@ -1,0 +1,13 @@
+{
+  "id": "plantMagic",
+  "type": "timeline",
+  "timeline": "Timelines/Boss/DemonKing/SwordPlantMagic.json",
+  "startRange": 30.0,
+  "maxStartAngle": 180,
+  "recoveryScale": 1.0,
+  "showAreaIndicators": true,
+  "cooldownSeconds": 10.0,
+  "areaIndicators": {
+    "plant": false
+  }
+}

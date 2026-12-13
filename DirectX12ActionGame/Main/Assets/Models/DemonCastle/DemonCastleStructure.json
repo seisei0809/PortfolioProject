@@ -1,0 +1,43 @@
+{
+  "path": "Models/DemonCastle/demon_castle_structure.fbx",
+  "sourceUnitScale": 0.01,
+  "preserveOrigin": true,
+  "materials": {
+    "CarvedTrim": {
+      "diffuseColor": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "textures": {
+        "base": "Textures/demon_castle_trim_color.jpg",
+        "normal": "Textures/demon_castle_trim_normal.png"
+      }
+    },
+    "FloorMarble": {
+      "diffuseColor": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "textures": {
+        "base": "Textures/demon_castle_floor_color.jpg",
+        "normal": "Textures/demon_castle_floor_normal.png"
+      }
+    },
+    "HallAshlar": {
+      "diffuseColor": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "textures": {
+        "base": "Textures/demon_castle_wall_color.jpg",
+        "normal": "Textures/demon_castle_wall_normal.png"
+      }
+    }
+  }
+}

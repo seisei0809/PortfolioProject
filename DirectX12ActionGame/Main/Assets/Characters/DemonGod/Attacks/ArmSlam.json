@@ -1,0 +1,9 @@
+{
+  "id": "armSlam",
+  "type": "timeline",
+  "timeline": "Timelines/Boss/DemonGod/ArmSlam.json",
+  "startRange": 13.0,
+  "maxStartAngle": 45,
+  "recoveryScale": 1.0,
+  "showAreaIndicators": true
+}

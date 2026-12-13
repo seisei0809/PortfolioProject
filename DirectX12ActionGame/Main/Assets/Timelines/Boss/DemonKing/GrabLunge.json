@@ -1,0 +1,95 @@
+{
+  "name": "DemonKingGrabLunge",
+  "animation": "GrabLunge",
+  "duration": 2.7833,
+  "windows": [
+    {
+      "type": "faceTarget",
+      "start": 0,
+      "end": 0.6,
+      "turnSpeed": 300
+    },
+    {
+      "type": "faceTarget",
+      "start": 0.6,
+      "end": 0.65,
+      "turnSpeed": 3600
+    },
+    {
+      "type": "faceTarget",
+      "start": 1.0333,
+      "end": 1.1133,
+      "turnSpeed": 200
+    },
+    {
+      "type": "hold",
+      "start": 0.4,
+      "end": 0.8
+    },
+    {
+      "type": "hold",
+      "start": 1.0333,
+      "end": 1.1833
+    },
+    {
+      "type": "superArmor",
+      "start": 0.3,
+      "end": 1.45
+    },
+    {
+      "type": "move",
+      "start": 0.65,
+      "end": 1.0333,
+      "distance": 16.0,
+      "towardTarget": true,
+      "stopDistance": 2.0,
+      "ease": "EaseOut"
+    }
+  ],
+  "events": [
+    {
+      "type": "effekseer",
+      "time": 1.3167,
+      "effect": "Effekseer/Boss/DemonKing/dk_fist_burst.efkefc",
+      "offset": [
+        0,
+        1.8,
+        3.0
+      ],
+      "faceAttack": true,
+      "scale": 0.6
+    },
+    {
+      "type": "strike",
+      "time": 1.2167,
+      "shape": "circle",
+      "offset": [
+        0,
+        0,
+        2.9
+      ],
+      "duration": 0.1,
+      "damageKey": "grab",
+      "knockback": 8,
+      "hitStop": 0.15,
+      "maxHeight": 3.2,
+      "telegraphSeconds": 0.9,
+      "showAreaByDefault": true,
+      "lockDirectionAt": 1.1133,
+      "areaIndicatorId": "fist",
+      "follow": true,
+      "depthBelow": 2.5,
+      "radius": 1.6,
+      "startSound": "demon_king_fist_swing"
+    },
+    {
+      "type": "camera",
+      "time": 1.3167,
+      "duration": 0.3,
+      "shake": 0.25,
+      "rumble": 0.6
+    }
+  ],
+  "thenAnimation": "FistIdle",
+  "thenAnimationTime": 2.7333
+}

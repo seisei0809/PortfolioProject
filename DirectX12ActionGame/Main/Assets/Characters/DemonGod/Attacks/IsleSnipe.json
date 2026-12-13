@@ -1,0 +1,10 @@
+{
+  "id": "isleSnipe",
+  "type": "timeline",
+  "timeline": "Timelines/Boss/DemonGod/IsleSnipe.json",
+  "startRange": 50.0,
+  "maxStartAngle": 60,
+  "recoveryScale": 1.0,
+  "showAreaIndicators": true,
+  "cooldownSeconds": 6.0
+}

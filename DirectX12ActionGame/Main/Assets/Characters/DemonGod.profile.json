@@ -1,0 +1,36 @@
+{
+  "displayName": "アンブラディス",
+  "character": {
+    "$ref": "Characters/DemonGod/Character.json"
+  },
+  "model": {
+    "$ref": "Characters/DemonGod/Model.json"
+  },
+  "movement": {
+    "$ref": "Characters/DemonGod/Movement.json"
+  },
+  "selection": {
+    "$ref": "Characters/DemonGod/Selection.json"
+  },
+  "phases": {
+    "$ref": "Characters/DemonGod/Phases.json"
+  },
+  "attacks": {
+    "$ref": "Characters/DemonGod/Attacks.json"
+  },
+  "defense": {
+    "$ref": "Characters/DemonGod/Defense.json"
+  },
+  "damage": {
+    "$ref": "Characters/DemonGod/Damage.json"
+  },
+  "timelines": {
+    "$ref": "Characters/DemonGod/Timelines.json"
+  },
+  "areas": {
+    "$ref": "Characters/DemonGod/Areas.json"
+  },
+  "impact": {
+    "$ref": "Characters/DemonGod/Impact.json"
+  }
+}

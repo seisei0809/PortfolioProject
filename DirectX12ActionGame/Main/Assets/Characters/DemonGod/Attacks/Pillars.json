@@ -1,0 +1,10 @@
+{
+  "id": "pillars",
+  "type": "timeline",
+  "timeline": "Timelines/Boss/DemonGod/HeavenPillars.json",
+  "startRange": 60.0,
+  "maxStartAngle": 180,
+  "recoveryScale": 1.0,
+  "showAreaIndicators": true,
+  "cooldownSeconds": 8.0
+}

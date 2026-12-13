@@ -1,0 +1,13 @@
+{
+  "name": "DemonGodBreakDown",
+  "animation": "Stagger",
+  "duration": 6.1,
+  "windows": [
+    {
+      "type": "hold",
+      "start": 1.6,
+      "end": 4.1
+    }
+  ],
+  "events": []
+}

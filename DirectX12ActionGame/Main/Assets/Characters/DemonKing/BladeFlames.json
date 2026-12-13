@@ -1,0 +1,9 @@
+{
+  "track": "Characters/DemonKing/BladeTrack.json",
+  "bone": "DemonKing_Sword",
+  "effect": "Effekseer/Boss/DemonKing/dk_blade_flame.efkefc",
+  "points": 6,
+  "spacing": 0.3,
+  "scale": 1.6,
+  "tipScale": 1.5
+}

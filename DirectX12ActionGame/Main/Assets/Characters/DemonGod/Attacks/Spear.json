@@ -1,0 +1,10 @@
+{
+  "id": "spear",
+  "type": "timeline",
+  "timeline": "Timelines/Boss/DemonGod/LightSpear.json",
+  "startRange": 60.0,
+  "maxStartAngle": 60,
+  "recoveryScale": 1.0,
+  "showAreaIndicators": true,
+  "cooldownSeconds": 5.0
+}

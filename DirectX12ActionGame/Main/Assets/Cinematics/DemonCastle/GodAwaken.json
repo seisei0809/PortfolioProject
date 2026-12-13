@@ -1,0 +1,636 @@
+{
+  "duration": 10.072,
+  "animationCrossfade": 0.2,
+  "animationsFollowTimeWarp": true,
+  "timeStops": [
+    {
+      "time": 6.7384,
+      "timing": {
+        "$ref": "Characters/DemonGod/AwakenBladeTimeStop.json"
+      },
+      "startMarker": "bladeSwing"
+    }
+  ],
+  "hidePlayerFairies": true,
+  "continueClip": "Idle",
+  "continueCrossfade": 0.2,
+  "dragon": [
+    {
+      "time": 0.0,
+      "anchor": "dragon",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "yaw": 0.0,
+      "pitch": 0.0,
+      "roll": 0.0
+    },
+    {
+      "time": 6.7384,
+      "anchor": "dragon",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "yaw": 0.0,
+      "pitch": 0.0,
+      "roll": 0.0
+    },
+    {
+      "time": 8.538400000000001,
+      "anchor": "frame",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "yaw": 0.0,
+      "pitch": 0.0,
+      "roll": 0.0
+    },
+    {
+      "time": 10.072,
+      "anchor": "frame",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "yaw": 0.0,
+      "pitch": 0.0,
+      "roll": 0.0
+    }
+  ],
+  "player": [
+    {
+      "time": 0.0,
+      "anchor": "frame",
+      "position": [
+        0.0,
+        0.0,
+        11.0
+      ],
+      "yaw": 180.0,
+      "pitch": 0.0,
+      "roll": 0.0,
+      "cut": true
+    },
+    {
+      "time": 10.072,
+      "anchor": "frame",
+      "position": [
+        0.0,
+        0.0,
+        11.0
+      ],
+      "yaw": 180.0,
+      "pitch": 0.0,
+      "roll": 0.0
+    }
+  ],
+  "shots": [
+    {
+      "start": 0.0,
+      "end": 0.7,
+      "eyeFrom": {
+        "anchor": "boss",
+        "offset": [
+          5.0,
+          5.0,
+          16.0
+        ]
+      },
+      "eyeTo": {
+        "anchor": "boss",
+        "offset": [
+          4.0,
+          5.6,
+          13.5
+        ]
+      },
+      "lookFrom": {
+        "anchor": "boss",
+        "offset": [
+          0.0,
+          9.5,
+          0.0
+        ]
+      },
+      "lookTo": {
+        "anchor": "boss",
+        "offset": [
+          0.0,
+          9.5,
+          0.0
+        ]
+      },
+      "fieldOfViewFrom": 50.0,
+      "fieldOfViewTo": 46.0,
+      "ease": "EaseOut"
+    },
+    {
+      "start": 0.7,
+      "end": 2.24,
+      "eyeFrom": {
+        "anchor": "player",
+        "offset": [
+          0.0,
+          1.05,
+          3.3
+        ]
+      },
+      "eyeTo": {
+        "anchor": "player",
+        "offset": [
+          0.0,
+          1.07,
+          3.0
+        ]
+      },
+      "lookFrom": {
+        "anchor": "player",
+        "offset": [
+          0.0,
+          0.85,
+          0.0
+        ]
+      },
+      "lookTo": {
+        "anchor": "player",
+        "offset": [
+          0.0,
+          0.85,
+          0.0
+        ]
+      },
+      "fieldOfViewFrom": 36.0,
+      "fieldOfViewTo": 35.0,
+      "ease": "Smooth"
+    },
+    {
+      "start": 2.24,
+      "end": 2.73,
+      "eyeFrom": {
+        "anchor": "player",
+        "offset": [
+          0.0,
+          0.06,
+          0.62
+        ],
+        "bone": "CH_Head"
+      },
+      "eyeTo": {
+        "anchor": "player",
+        "offset": [
+          0.0,
+          0.06,
+          0.54
+        ],
+        "bone": "CH_Head"
+      },
+      "lookFrom": {
+        "anchor": "player",
+        "offset": [
+          0.0,
+          0.06,
+          0.0
+        ],
+        "bone": "CH_Head"
+      },
+      "lookTo": {
+        "anchor": "player",
+        "offset": [
+          0.0,
+          0.06,
+          0.0
+        ],
+        "bone": "CH_Head"
+      },
+      "fieldOfViewFrom": 26.0,
+      "fieldOfViewTo": 24.0,
+      "ease": "Smooth",
+      "shakeAmplitude": 0.06,
+      "shakeDelay": 0.245,
+      "shakeSeconds": 0.25,
+      "shakeFrequency": 18.0
+    },
+    {
+      "start": 2.73,
+      "end": 2.905,
+      "eyeFrom": {
+        "anchor": "player",
+        "offset": [
+          0.0,
+          0.1,
+          0.62
+        ],
+        "bone": "CH_Head"
+      },
+      "eyeTo": {
+        "anchor": "player",
+        "offset": [
+          0.25,
+          1.02,
+          1.45
+        ]
+      },
+      "lookFrom": {
+        "anchor": "player",
+        "offset": [
+          0.0,
+          0.06,
+          0.0
+        ],
+        "bone": "CH_Head"
+      },
+      "lookTo": {
+        "anchor": "player",
+        "offset": [
+          0.02,
+          1.12,
+          0.0
+        ]
+      },
+      "fieldOfViewFrom": 30.0,
+      "fieldOfViewTo": 38.0,
+      "ease": "EaseOut"
+    },
+    {
+      "start": 2.905,
+      "end": 3.955,
+      "eyeFrom": {
+        "anchor": "player",
+        "offset": [
+          0.25,
+          1.02,
+          1.45
+        ]
+      },
+      "eyeTo": {
+        "anchor": "player",
+        "offset": [
+          0.25,
+          1.02,
+          1.45
+        ]
+      },
+      "lookFrom": {
+        "anchor": "player",
+        "offset": [
+          0.02,
+          1.12,
+          0.0
+        ]
+      },
+      "lookTo": {
+        "anchor": "player",
+        "offset": [
+          0.02,
+          1.12,
+          0.0
+        ]
+      },
+      "fieldOfViewFrom": 38.0,
+      "fieldOfViewTo": 38.0,
+      "ease": "Smooth",
+      "shakeAmplitude": 0.3,
+      "shakeDelay": 0.0,
+      "shakeSeconds": 0.45,
+      "shakeFrequency": 18.0
+    },
+    {
+      "start": 3.955,
+      "end": 5.005,
+      "eyeFrom": {
+        "anchor": "player",
+        "offset": [
+          2.4,
+          0.6,
+          0.6
+        ]
+      },
+      "eyeTo": {
+        "anchor": "player",
+        "offset": [
+          2.0,
+          0.55,
+          0.9
+        ]
+      },
+      "lookFrom": {
+        "anchor": "playerAim",
+        "offset": [
+          0.0,
+          0.2,
+          0.3
+        ]
+      },
+      "lookTo": {
+        "anchor": "playerAim",
+        "offset": [
+          0.0,
+          0.2,
+          0.3
+        ]
+      },
+      "fieldOfViewFrom": 40.0,
+      "fieldOfViewTo": 34.0,
+      "ease": "Smooth"
+    },
+    {
+      "start": 5.005,
+      "end": 7.2384,
+      "eyeFrom": {
+        "anchor": "player",
+        "offset": [
+          -1.8,
+          0.4,
+          -2.6
+        ]
+      },
+      "eyeTo": {
+        "anchor": "player",
+        "offset": [
+          -1.4,
+          0.5,
+          -3.6
+        ]
+      },
+      "lookFrom": {
+        "anchor": "boss",
+        "offset": [
+          0.0,
+          7.0,
+          0.0
+        ]
+      },
+      "lookTo": {
+        "anchor": "boss",
+        "offset": [
+          0.0,
+          8.0,
+          0.0
+        ]
+      },
+      "fieldOfViewFrom": 62.0,
+      "fieldOfViewTo": 74.0,
+      "ease": "EaseOut",
+      "shakeAmplitude": 0.45,
+      "shakeDelay": 1.7334000000000005,
+      "shakeSeconds": 0.8,
+      "shakeFrequency": 18.0
+    },
+    {
+      "start": 7.2384,
+      "end": 10.072,
+      "eyeFrom": {
+        "anchor": "boss",
+        "offset": [
+          2.0,
+          8.5,
+          9.0
+        ]
+      },
+      "eyeTo": {
+        "anchor": "boss",
+        "offset": [
+          1.5,
+          8.8,
+          7.5
+        ]
+      },
+      "lookFrom": {
+        "anchor": "boss",
+        "offset": [
+          0.0,
+          10.0,
+          0.0
+        ]
+      },
+      "lookTo": {
+        "anchor": "boss",
+        "offset": [
+          0.0,
+          10.0,
+          0.0
+        ]
+      },
+      "fieldOfViewFrom": 40.0,
+      "fieldOfViewTo": 34.0,
+      "ease": "Smooth",
+      "shakeAmplitude": 0.25,
+      "shakeDelay": 2.0667,
+      "shakeSeconds": 0.8,
+      "shakeFrequency": 18.0
+    }
+  ],
+  "dragonAnimations": [
+    {
+      "time": 0.0,
+      "clip": "HaloExpandCharge",
+      "loop": true,
+      "speed": 1.0,
+      "startTime": 0.0
+    },
+    {
+      "time": 6.7384,
+      "clip": "AwakenInterrupt",
+      "loop": false,
+      "speed": 1.0,
+      "startTime": 0.0
+    },
+    {
+      "time": 9.0717,
+      "clip": "RageResume",
+      "loop": false,
+      "speed": 1.0,
+      "startTime": 0.0
+    }
+  ],
+  "playerAnimations": [
+    {
+      "time": 0.0,
+      "clip": "AwakenStill",
+      "loop": true,
+      "speed": 1.0,
+      "startTime": 0.0
+    },
+    {
+      "time": 2.6633,
+      "clip": "AwakenRelease",
+      "loop": false,
+      "speed": 1.0,
+      "startTime": 0.0
+    },
+    {
+      "time": 3.955,
+      "clip": "AwakenBladeStance",
+      "loop": false,
+      "speed": 1.0,
+      "startTime": 0.0
+    },
+    {
+      "time": 5.005,
+      "clip": "AwakenBladeSlash",
+      "loop": false,
+      "speed": 0.1666,
+      "startTime": 0.0
+    },
+    {
+      "time": 6.405,
+      "clip": "AwakenBladeSlash",
+      "loop": false,
+      "speed": 1.0,
+      "startTime": 0.2333
+    },
+    {
+      "time": 7.938400000000001,
+      "clip": "Idle",
+      "loop": true,
+      "speed": 1.0,
+      "startTime": 0.0
+    }
+  ],
+  "effects": [
+    {
+      "time": 1.54,
+      "effect": "Effects/Cinematic/Converge{Element}.json",
+      "anchor": "player",
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "scale": 1.0,
+      "follow": false,
+      "stop": 0.0
+    },
+    {
+      "time": 6.8184000000000005,
+      "effect": "Effekseer/Boss/DemonKing/gd_finale_pierce.efkefc",
+      "anchor": "dragon",
+      "offset": [
+        0.0,
+        15.0,
+        0.0
+      ],
+      "scale": 0.8,
+      "follow": false,
+      "stop": 0.0
+    },
+    {
+      "time": 6.8584000000000005,
+      "effect": "Effekseer/Boss/DemonKing/gd_judgment_burst.efkefc",
+      "anchor": "dragon",
+      "offset": [
+        0.0,
+        15.0,
+        0.0
+      ],
+      "scale": 0.6,
+      "follow": false,
+      "stop": 0.0
+    }
+  ],
+  "markers": [
+    {
+      "time": 0.7,
+      "name": "bladeGaugeStart"
+    },
+    {
+      "time": 1.54,
+      "name": "awaken"
+    },
+    {
+      "time": 2.485,
+      "name": "bladeGaugeFull"
+    },
+    {
+      "time": 4.555,
+      "name": "bladePrompt"
+    },
+    {
+      "time": 6.7384,
+      "name": "bladeHit"
+    },
+    {
+      "time": 6.8384,
+      "name": "cancel"
+    }
+  ],
+  "screenCues": [
+    {
+      "time": 2.485,
+      "effect": "ScreenEffects/Boss/Orc/PhaseBreakFlash.screen.json"
+    }
+  ],
+  "timeWarp": [
+    {
+      "time": 0.0,
+      "speed": 0.7
+    }
+  ],
+  "playerExpressions": [
+    {
+      "time": 0.0,
+      "expression": "meditate"
+    },
+    {
+      "time": 2.485,
+      "expression": "awaken"
+    },
+    {
+      "time": 2.73,
+      "expression": "awakenGrin"
+    },
+    {
+      "time": 3.955,
+      "expression": "fierce"
+    },
+    {
+      "time": 5.005,
+      "expression": "roar"
+    },
+    {
+      "time": 7.938400000000001,
+      "expression": "fierce"
+    }
+  ],
+  "spotlights": [
+    {
+      "start": 0.7,
+      "end": 2.905
+    }
+  ],
+  "sounds": [
+    {
+      "time": 0.7,
+      "cue": "demon_castle_battle4",
+      "anchor": "dragonAim",
+      "music": true
+    },
+    {
+      "time": 2.485,
+      "cue": "player_awaken_eyes",
+      "anchor": "player"
+    },
+    {
+      "time": 2.905,
+      "cue": "player_awaken_release",
+      "anchor": "player"
+    },
+    {
+      "time": 3.955,
+      "cue": "player_awaken_pose",
+      "anchor": "player"
+    },
+    {
+      "time": 6.8584000000000005,
+      "cue": "demon_god_judgment_hit",
+      "anchor": "dragon"
+    }
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "name": "DemonGodVanish",
+  "animation": "LightVanish",
+  "duration": 1.3333,
+  "windows": [],
+  "events": [
+    {
+      "type": "effekseer",
+      "time": 1.0,
+      "effect": "Effekseer/Boss/DemonKing/gd_vanish.efkefc",
+      "offset": [
+        0,
+        6.0,
+        0
+      ],
+      "faceAttack": true,
+      "scale": 1.0
+    },
+    {
+      "time": 1.0,
+      "type": "sound",
+      "cue": "demon_god_vanish"
+    }
+  ],
+  "thenAnimation": "Idle",
+  "thenAnimationTime": 1.2833
+}

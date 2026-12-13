@@ -1,0 +1,10 @@
+{
+  "id": "risingWave",
+  "type": "timeline",
+  "timeline": "Timelines/Boss/DemonKing/RisingWave.json",
+  "startRange": 200.0,
+  "maxStartAngle": 180,
+  "recoveryScale": 1.0,
+  "showAreaIndicators": false,
+  "cooldownSeconds": 7.0
+}

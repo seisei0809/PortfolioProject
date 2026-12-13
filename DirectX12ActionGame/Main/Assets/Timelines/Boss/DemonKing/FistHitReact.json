@@ -1,0 +1,9 @@
+{
+  "name": "DemonKingFistHitReact",
+  "animation": "FistHitReact",
+  "duration": 0.8,
+  "windows": [],
+  "events": [],
+  "thenAnimation": "FistIdle",
+  "thenAnimationTime": 0.75
+}

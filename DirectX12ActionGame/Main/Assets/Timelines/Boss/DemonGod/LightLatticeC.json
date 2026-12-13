@@ -1,0 +1,245 @@
+{
+  "name": "DemonGodLatticeC",
+  "animation": "LightLattice",
+  "duration": 4.6667,
+  "windows": [
+    {
+      "type": "superArmor",
+      "start": 0.0,
+      "end": 4.0
+    }
+  ],
+  "events": [
+    {
+      "type": "strike",
+      "time": 3.9333,
+      "shape": "line",
+      "offset": [
+        -15.845,
+        0,
+        7.393
+      ],
+      "duration": 0.25,
+      "damageKey": "lattice",
+      "knockback": 6,
+      "hitStop": 0.12,
+      "maxHeight": 3.0,
+      "telegraphSeconds": 2.8666,
+      "showAreaByDefault": true,
+      "lockDirectionAt": 2.8666,
+      "areaIndicatorId": "lattice",
+      "depthBelow": 2.5,
+      "length": 44,
+      "width": 2.0,
+      "yaw": 111.09,
+      "atTarget": true,
+      "onFloor": true,
+      "startEffect": "Effekseer/Boss/DemonKing/gd_lattice_line.efkefc"
+    },
+    {
+      "type": "strike",
+      "time": 3.9333,
+      "shape": "line",
+      "offset": [
+        -12.08,
+        0,
+        13.807
+      ],
+      "duration": 0.25,
+      "damageKey": "lattice",
+      "knockback": 6,
+      "hitStop": 0.12,
+      "maxHeight": 3.0,
+      "telegraphSeconds": 2.4666,
+      "showAreaByDefault": true,
+      "lockDirectionAt": 2.4666,
+      "areaIndicatorId": "lattice",
+      "depthBelow": 2.5,
+      "length": 44,
+      "width": 2.0,
+      "yaw": 128.05,
+      "atTarget": true,
+      "onFloor": true,
+      "startEffect": "Effekseer/Boss/DemonKing/gd_lattice_line.efkefc"
+    },
+    {
+      "type": "strike",
+      "time": 3.9333,
+      "shape": "line",
+      "offset": [
+        -13.589,
+        0,
+        19.045
+      ],
+      "duration": 0.25,
+      "damageKey": "lattice",
+      "knockback": 6,
+      "hitStop": 0.12,
+      "maxHeight": 3.0,
+      "telegraphSeconds": 2.0666,
+      "showAreaByDefault": true,
+      "lockDirectionAt": 2.0666,
+      "areaIndicatorId": "lattice",
+      "depthBelow": 2.5,
+      "length": 44,
+      "width": 2.0,
+      "yaw": 132.09,
+      "atTarget": true,
+      "onFloor": true,
+      "startEffect": "Effekseer/Boss/DemonKing/gd_lattice_line.efkefc"
+    },
+    {
+      "type": "strike",
+      "time": 3.9333,
+      "shape": "line",
+      "offset": [
+        -6.506,
+        0,
+        -15.889
+      ],
+      "duration": 0.25,
+      "damageKey": "lattice",
+      "knockback": 6,
+      "hitStop": 0.12,
+      "maxHeight": 3.0,
+      "telegraphSeconds": 1.6666,
+      "showAreaByDefault": true,
+      "lockDirectionAt": 1.6666,
+      "areaIndicatorId": "lattice",
+      "depthBelow": 2.5,
+      "length": 44,
+      "width": 2.0,
+      "yaw": 6.62,
+      "atTarget": true,
+      "onFloor": true,
+      "startEffect": "Effekseer/Boss/DemonKing/gd_lattice_line.efkefc"
+    },
+    {
+      "type": "strike",
+      "time": 3.9333,
+      "shape": "line",
+      "offset": [
+        -18.58,
+        0,
+        18.309
+      ],
+      "duration": 0.25,
+      "damageKey": "lattice",
+      "knockback": 6,
+      "hitStop": 0.12,
+      "maxHeight": 3.0,
+      "telegraphSeconds": 1.2666,
+      "showAreaByDefault": true,
+      "lockDirectionAt": 1.2666,
+      "areaIndicatorId": "lattice",
+      "depthBelow": 2.5,
+      "length": 44,
+      "width": 2.0,
+      "yaw": 134.42,
+      "atTarget": true,
+      "onFloor": true,
+      "startEffect": "Effekseer/Boss/DemonKing/gd_lattice_line.efkefc"
+    },
+    {
+      "type": "strike",
+      "time": 3.9333,
+      "shape": "line",
+      "offset": [
+        -12.831,
+        0,
+        -19.672
+      ],
+      "duration": 0.25,
+      "damageKey": "lattice",
+      "knockback": 6,
+      "hitStop": 0.12,
+      "maxHeight": 3.0,
+      "telegraphSeconds": 0.8666,
+      "showAreaByDefault": true,
+      "lockDirectionAt": 0.8666,
+      "areaIndicatorId": "lattice",
+      "depthBelow": 2.5,
+      "length": 44,
+      "width": 2.0,
+      "yaw": 30.46,
+      "atTarget": true,
+      "onFloor": true,
+      "startEffect": "Effekseer/Boss/DemonKing/gd_lattice_line.efkefc"
+    },
+    {
+      "type": "strike",
+      "time": 3.9333,
+      "shape": "line",
+      "offset": [
+        -18.829,
+        0,
+        -16.466
+      ],
+      "duration": 0.25,
+      "damageKey": "lattice",
+      "knockback": 6,
+      "hitStop": 0.12,
+      "maxHeight": 3.0,
+      "telegraphSeconds": 0.4666,
+      "showAreaByDefault": true,
+      "lockDirectionAt": 0.4666,
+      "areaIndicatorId": "lattice",
+      "depthBelow": 2.5,
+      "length": 44,
+      "width": 2.0,
+      "yaw": 41.19,
+      "atTarget": true,
+      "onFloor": true,
+      "startEffect": "Effekseer/Boss/DemonKing/gd_lattice_line.efkefc"
+    },
+    {
+      "type": "camera",
+      "time": 3.9333,
+      "duration": 0.6,
+      "shake": 0.35,
+      "rumble": 0.7
+    },
+    {
+      "time": 1.0667,
+      "type": "sound",
+      "cue": "demon_god_lattice_warn"
+    },
+    {
+      "time": 1.4667,
+      "type": "sound",
+      "cue": "demon_god_lattice_warn"
+    },
+    {
+      "time": 1.8667,
+      "type": "sound",
+      "cue": "demon_god_lattice_warn"
+    },
+    {
+      "time": 2.2667,
+      "type": "sound",
+      "cue": "demon_god_lattice_warn"
+    },
+    {
+      "time": 2.6667,
+      "type": "sound",
+      "cue": "demon_god_lattice_warn"
+    },
+    {
+      "time": 3.0667,
+      "type": "sound",
+      "cue": "demon_god_lattice_warn"
+    },
+    {
+      "time": 3.4667,
+      "type": "sound",
+      "cue": "demon_god_lattice_warn"
+    },
+    {
+      "time": 3.9333,
+      "type": "sound",
+      "cue": "demon_god_lattice_strike"
+    }
+  ],
+  "thenAnimation": "Idle",
+  "thenAnimationTime": 4.6167
+}

@@ -1,0 +1,15 @@
+{
+  "footLocalY": 0,
+  "anchorBone": "CC_Base_Pelvis",
+  "aimBone": "CC_Base_Spine02",
+  "axeBone": "",
+  "faceBone": "CC_Base_Head",
+  "crossfadeSeconds": 0.18,
+  "idleClip": "SwordIdle",
+  "walkClip": "SwordWalk",
+  "breakLoopClip": "SwordIdle",
+  "clashLoopClip": "",
+  "leapAirClip": "",
+  "clipFallbacks": {},
+  "finishedCrossfadeSeconds": 0.1
+}

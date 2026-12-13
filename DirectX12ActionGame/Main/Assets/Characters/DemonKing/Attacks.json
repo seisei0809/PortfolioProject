@@ -1,0 +1,35 @@
+[
+  {
+    "$ref": "Characters/DemonKing/Attacks/SwordCombo.json"
+  },
+  {
+    "$ref": "Characters/DemonKing/Attacks/LungeSlash.json"
+  },
+  {
+    "$ref": "Characters/DemonKing/Attacks/StompUpper.json"
+  },
+  {
+    "$ref": "Characters/DemonKing/Attacks/PlantMagic.json"
+  },
+  {
+    "$ref": "Characters/DemonKing/Attacks/FistCombo.json"
+  },
+  {
+    "$ref": "Characters/DemonKing/Attacks/GrabLunge.json"
+  },
+  {
+    "$ref": "Characters/DemonKing/Attacks/DarkOrb.json"
+  },
+  {
+    "$ref": "Characters/DemonKing/Attacks/DarkPillar.json"
+  },
+  {
+    "$ref": "Characters/DemonKing/Attacks/GlyphRampage.json"
+  },
+  {
+    "$ref": "Characters/DemonKing/Attacks/RisingWave.json"
+  },
+  {
+    "$ref": "Characters/DemonKing/Attacks/DarkBarrage.json"
+  }
+]

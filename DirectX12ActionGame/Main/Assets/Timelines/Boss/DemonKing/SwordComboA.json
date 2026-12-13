@@ -1,0 +1,183 @@
+{
+  "name": "DemonKingSwordCombo",
+  "animation": "SwordComboA",
+  "duration": 3.1667,
+  "windows": [
+    {
+      "type": "faceTarget",
+      "start": 0,
+      "end": 0.7333,
+      "turnSpeed": 240
+    },
+    {
+      "type": "superArmor",
+      "start": 0.3333,
+      "end": 2.0667
+    },
+    {
+      "type": "move",
+      "start": 0.8,
+      "end": 0.9667,
+      "distance": 3.6,
+      "towardTarget": true,
+      "stopDistance": 2.5,
+      "ease": "Smooth"
+    },
+    {
+      "type": "faceTarget",
+      "start": 1.0667,
+      "end": 1.3,
+      "turnSpeed": 200
+    },
+    {
+      "type": "move",
+      "start": 1.2333,
+      "end": 1.4667,
+      "distance": 4.0,
+      "towardTarget": true,
+      "stopDistance": 2.5,
+      "ease": "Smooth"
+    },
+    {
+      "type": "faceTarget",
+      "start": 1.5667,
+      "end": 1.8,
+      "turnSpeed": 200
+    },
+    {
+      "type": "move",
+      "start": 1.7,
+      "end": 1.9667,
+      "distance": 4.5,
+      "towardTarget": true,
+      "stopDistance": 2.8,
+      "ease": "Smooth"
+    },
+    {
+      "type": "weaponTrail",
+      "start": 0.8333,
+      "end": 1.0333
+    },
+    {
+      "type": "weaponTrail",
+      "start": 1.3,
+      "end": 1.5333
+    },
+    {
+      "type": "weaponTrail",
+      "start": 1.8,
+      "end": 2.0333
+    }
+  ],
+  "events": [
+    {
+      "type": "strike",
+      "time": 0.8667,
+      "shape": "fan",
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "duration": 0.1333,
+      "damageKey": "swordSweep",
+      "knockback": 4,
+      "hitStop": 0.08,
+      "maxHeight": 5.0,
+      "telegraphSeconds": 0.85,
+      "showAreaByDefault": true,
+      "lockDirectionAt": 0.6,
+      "areaIndicatorId": "slash",
+      "follow": true,
+      "depthBelow": 2.5,
+      "radius": 5.7,
+      "angle": 160,
+      "yaw": 2,
+      "startSound": "demon_king_sword_swing"
+    },
+    {
+      "type": "camera",
+      "time": 0.9333,
+      "duration": 0.2,
+      "shake": 0.1
+    },
+    {
+      "type": "strike",
+      "time": 1.3667,
+      "shape": "fan",
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "duration": 0.1333,
+      "damageKey": "swordSweep",
+      "knockback": 4,
+      "hitStop": 0.08,
+      "maxHeight": 4.0,
+      "telegraphSeconds": 0.45,
+      "showAreaByDefault": true,
+      "lockDirectionAt": 0.3,
+      "areaIndicatorId": "slash",
+      "follow": true,
+      "depthBelow": 2.5,
+      "radius": 5.6,
+      "angle": 150,
+      "yaw": -4,
+      "startSound": "demon_king_sword_swing"
+    },
+    {
+      "type": "camera",
+      "time": 1.4333,
+      "duration": 0.2,
+      "shake": 0.1
+    },
+    {
+      "type": "strike",
+      "time": 1.8667,
+      "shape": "fan",
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "duration": 0.1333,
+      "damageKey": "swordOverhead",
+      "knockback": 6,
+      "hitStop": 0.12,
+      "maxHeight": 5.0,
+      "telegraphSeconds": 0.45,
+      "showAreaByDefault": true,
+      "lockDirectionAt": 0.3,
+      "areaIndicatorId": "slash",
+      "follow": true,
+      "depthBelow": 2.5,
+      "radius": 6.0,
+      "angle": 160,
+      "yaw": 2,
+      "startSound": "demon_king_sword_swing"
+    },
+    {
+      "type": "effekseer",
+      "time": 1.8667,
+      "effect": "Effekseer/Boss/DemonKing/dk_ground_arc_sweep.efkefc",
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "faceAttack": true,
+      "scale": 1.0,
+      "grounded": true
+    },
+    {
+      "type": "camera",
+      "time": 1.9333,
+      "duration": 0.4,
+      "shake": 0.3,
+      "rumble": 0.6
+    }
+  ],
+  "thenAnimation": "SwordIdle",
+  "thenAnimationTime": 3.1167
+}

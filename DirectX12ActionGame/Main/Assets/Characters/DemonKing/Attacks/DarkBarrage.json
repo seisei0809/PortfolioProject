@@ -1,0 +1,11 @@
+{
+  "id": "darkBarrage",
+  "type": "timeline",
+  "timeline": "Timelines/Boss/DemonKing/DarkBarrage.json",
+  "startRange": 45.0,
+  "maxStartAngle": 180,
+  "recoveryScale": 1.0,
+  "showAreaIndicators": true,
+  "cooldownSeconds": 8.0,
+  "minRange": 8.0
+}

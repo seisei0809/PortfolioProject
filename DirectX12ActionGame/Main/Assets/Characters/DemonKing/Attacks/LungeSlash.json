@@ -1,0 +1,10 @@
+{
+  "id": "lungeSlash",
+  "type": "timeline",
+  "timeline": "Timelines/Boss/DemonKing/LungeSlash.json",
+  "startRange": 19.0,
+  "maxStartAngle": 30,
+  "recoveryScale": 1.0,
+  "showAreaIndicators": false,
+  "minRange": 6.0
+}

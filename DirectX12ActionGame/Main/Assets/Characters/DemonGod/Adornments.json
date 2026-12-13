@@ -1,0 +1,34 @@
+{
+  "effects": [
+    {
+      "effect": "Effekseer/Boss/DemonKing/demon_titan_head_soul.efkefc",
+      "bone": "DemonGod_HeadSoul",
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "scale": 0.5
+    },
+    {
+      "effect": "Effekseer/Boss/DemonKing/demon_titan_halo.efkefc",
+      "bone": "DemonGod_Halo",
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "scale": 1.0
+    },
+    {
+      "effect": "Effekseer/Boss/DemonKing/demon_titan_ornament.efkefc",
+      "bone": "DEF-spine.003",
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "scale": 1.0
+    }
+  ]
+}

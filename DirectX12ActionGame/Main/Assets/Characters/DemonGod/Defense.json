@@ -1,0 +1,9 @@
+{
+  "armorThreshold": 300,
+  "armorDecayPerSecond": 30,
+  "breakMaximum": 340,
+  "breakPerDamage": 0.08,
+  "breakDecayDelay": 4,
+  "breakDecayPerSecond": 6,
+  "breakSeconds": 0.05
+}
