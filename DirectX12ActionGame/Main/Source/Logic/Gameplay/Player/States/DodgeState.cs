@@ -23,7 +23,7 @@ internal sealed class DodgeState : TimelineActionState {
     /// <summary>
     /// 検証済みの依存を、このDodgeStateへ固定する。
     /// </summary>
-    /// <param name = "builder">必須項目を確認した構築設定</param>
+    /// <param name="builder">必須項目を確認した構築設定</param>
     private DodgeState(Builder builder) : base(builder.ToTimelineDependencies()) {
 
     }
@@ -31,7 +31,7 @@ internal sealed class DodgeState : TimelineActionState {
     /// <summary>
     /// 回避方向へ向きを合わせる。
     /// </summary>
-    /// <param name = "owner">状態が行動を実行するPlayerの共通Lifetime</param>
+    /// <param name="owner">状態が行動を実行するPlayerの共通Lifetime</param>
     protected override void FaceOnEnter(PlayerStateLifetime owner) => _motion.Motor.FaceImmediately(_direction);
 
     /// <summary>
@@ -120,7 +120,7 @@ internal sealed class DodgeState : TimelineActionState {
         /// <summary>
         /// 行動の時刻とイベントを管理するTimelineを指定する。
         /// </summary>
-        /// <param name = "value">行動の時刻とイベントを管理するTimeline</param>
+        /// <param name="value">行動の時刻とイベントを管理するTimeline</param>
         /// <returns>このBuilder</returns>
         public Builder WithTimeline(ActionTimeline value) {
 
@@ -131,7 +131,7 @@ internal sealed class DodgeState : TimelineActionState {
         /// <summary>
         /// 今回の行動で固定する移動方向を指定する。
         /// </summary>
-        /// <param name = "value">今回の行動で固定する移動方向</param>
+        /// <param name="value">今回の行動で固定する移動方向</param>
         /// <returns>このBuilder</returns>
         public Builder WithDirection(Vector3 value) {
 
@@ -143,7 +143,7 @@ internal sealed class DodgeState : TimelineActionState {
         /// <summary>
         /// Clipを再生するAnimation契約を指定する。
         /// </summary>
-        /// <param name = "value">Clipを再生するAnimation契約</param>
+        /// <param name="value">Clipを再生するAnimation契約</param>
         /// <returns>このBuilder</returns>
         public Builder WithAnimation(PlayerAnimator value) {
 
@@ -154,7 +154,7 @@ internal sealed class DodgeState : TimelineActionState {
         /// <summary>
         /// 行動の時刻とイベントを管理するTimelineを指定する。
         /// </summary>
-        /// <param name = "value">行動の時刻とイベントを管理するTimeline</param>
+        /// <param name="value">行動の時刻とイベントを管理するTimeline</param>
         /// <returns>このBuilder</returns>
         public Builder WithTimelinePlayer(ActionTimelinePlayer value) {
 
@@ -165,7 +165,7 @@ internal sealed class DodgeState : TimelineActionState {
         /// <summary>
         /// 位置・向き・速度を扱う移動契約を指定する。
         /// </summary>
-        /// <param name = "value">位置・向き・速度を扱う移動契約</param>
+        /// <param name="value">位置・向き・速度を扱う移動契約</param>
         /// <returns>このBuilder</returns>
         public Builder WithMotion(PlayerMotion value) {
 
@@ -176,7 +176,7 @@ internal sealed class DodgeState : TimelineActionState {
         /// <summary>
         /// 入力意図を状態遷移へ変換する行動契約を指定する。
         /// </summary>
-        /// <param name = "value">入力意図を状態遷移へ変換する行動契約</param>
+        /// <param name="value">入力意図を状態遷移へ変換する行動契約</param>
         /// <returns>このBuilder</returns>
         public Builder WithActions(PlayerActionCoordinator value) {
 
@@ -187,7 +187,7 @@ internal sealed class DodgeState : TimelineActionState {
         /// <summary>
         /// Timelineイベントを登録Handlerへ配信する実行口を指定する。
         /// </summary>
-        /// <param name = "value">Timelineイベントを登録Handlerへ配信する実行口</param>
+        /// <param name="value">Timelineイベントを登録Handlerへ配信する実行口</param>
         /// <returns>このBuilder</returns>
         public Builder WithEvents(TimelineEventDispatcher value) {
 
@@ -198,7 +198,7 @@ internal sealed class DodgeState : TimelineActionState {
         /// <summary>
         /// 先行入力と移動意図を読み取る入力契約を指定する。
         /// </summary>
-        /// <param name = "value">先行入力と移動意図を読み取る入力契約</param>
+        /// <param name="value">先行入力と移動意図を読み取る入力契約</param>
         /// <returns>このBuilder</returns>
         public Builder WithInput(PlayerInputReader value) {
 
@@ -209,7 +209,7 @@ internal sealed class DodgeState : TimelineActionState {
         /// <summary>
         /// 表示名・表情または描画部品の所有者を指定する。
         /// </summary>
-        /// <param name = "value">表示名・表情または描画部品の所有者</param>
+        /// <param name="value">表示名・表情または描画部品の所有者</param>
         /// <returns>このBuilder</returns>
         public Builder WithPresentation(PlayerStatePresentation value) {
 
@@ -248,8 +248,8 @@ internal sealed class DodgeState : TimelineActionState {
         /// <summary>
         /// DodgeStateの生成手順を、型付き開始引数と一緒に登録する。
         /// </summary>
-        /// <param name = "states">生成関数と表示設定の登録先</param>
-        /// <param name = "parts">登録時だけ参照する解決済み実行部品</param>
+        /// <param name="states">生成関数と表示設定の登録先</param>
+        /// <param name="parts">登録時だけ参照する解決済み実行部品</param>
         internal static void Register(PlayerStateFactory states, PlayerStateServices parts) {
 
             // 必要な部品だけをBuilderへ渡し、状態が保持する依存を固定する。

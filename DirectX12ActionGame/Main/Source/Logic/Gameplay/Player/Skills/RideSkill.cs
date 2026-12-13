@@ -44,8 +44,8 @@ internal sealed class RideSkill : PlayerSkill {
     /// <summary>
     /// スキルの型付き設定と独立部品を保持する。
     /// </summary>
-    /// <param name = "context">スキルが使う実行文脈</param>
-    /// <param name = "settings">読み込み時に検証した行動または描画の設定</param>
+    /// <param name="context">スキルが使う実行文脈</param>
+    /// <param name="settings">読み込み時に検証した行動または描画の設定</param>
     internal RideSkill(PlayerSkillContext context, RideSkillSettings settings) : base(settings.Id, context) {
 
         Settings = settings;
@@ -75,7 +75,7 @@ internal sealed class RideSkill : PlayerSkill {
     /// <summary>
     /// 再使用待ちと飛行を進める。
     /// </summary>
-    /// <param name = "deltaSeconds">このFrameで進める実時間の秒数</param>
+    /// <param name="deltaSeconds">このFrameで進める実時間の秒数</param>
     internal override void Tick(float deltaSeconds) {
 
         _cooldown = MathF.Max(0.0f, _cooldown - deltaSeconds);
@@ -130,8 +130,8 @@ internal sealed class RideSkill : PlayerSkill {
     /// <summary>
     /// ジャスト回避で後方から全弾を同時に反撃させる。
     /// </summary>
-    /// <param name = "attacker">攻撃を発生させたCharacter</param>
-    /// <param name = "isCurrentElement">このスキルの属性が現在選択中か</param>
+    /// <param name="attacker">攻撃を発生させたCharacter</param>
+    /// <param name="isCurrentElement">このスキルの属性が現在選択中か</param>
     internal override void OnJustDodge(Character attacker, bool isCurrentElement) {
 
         if (isCurrentElement) {

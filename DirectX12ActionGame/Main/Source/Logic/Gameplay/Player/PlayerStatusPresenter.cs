@@ -63,7 +63,7 @@ public sealed class PlayerStatusPresenter {
     /// <summary>
     /// 検証済みBuilderの値を、このPlayerStatusPresenterへ固定する。
     /// </summary>
-    /// <param name = "builder">必須項目を確認した構築設定</param>
+    /// <param name="builder">必須項目を確認した構築設定</param>
     private PlayerStatusPresenter(Builder builder) {
 
         Character owner = builder.Owner;
@@ -84,7 +84,7 @@ public sealed class PlayerStatusPresenter {
     /// <summary>
     /// 対象の炎の数を取得する。
     /// </summary>
-    /// <param name = "target">今回の攻撃またはスキルの相手</param>
+    /// <param name="target">今回の攻撃またはスキルの相手</param>
     /// <returns>炎の数</returns>
     public int CountMarks(Character target) => _skills.CountStacks(target);
 
@@ -157,7 +157,7 @@ public sealed class PlayerStatusPresenter {
         /// <summary>
         /// 行動と描画の基準となる所有者を指定する。
         /// </summary>
-        /// <param name = "value">行動と描画の基準となる所有者</param>
+        /// <param name="value">行動と描画の基準となる所有者</param>
         /// <returns>このBuilder</returns>
         public Builder WithOwner(Character value) {
 
@@ -168,7 +168,7 @@ public sealed class PlayerStatusPresenter {
         /// <summary>
         /// 属性に対応するスキル実行部品を指定する。
         /// </summary>
-        /// <param name = "value">属性に対応するスキル実行部品</param>
+        /// <param name="value">属性に対応するスキル実行部品</param>
         /// <returns>このBuilder</returns>
         public Builder WithSkill(Func<PlayerSkill?> value) {
 
@@ -179,7 +179,7 @@ public sealed class PlayerStatusPresenter {
         /// <summary>
         /// 射程内の相手とLock-onを解決する照準契約を指定する。
         /// </summary>
-        /// <param name = "value">射程内の相手とLock-onを解決する照準契約</param>
+        /// <param name="value">射程内の相手とLock-onを解決する照準契約</param>
         /// <returns>このBuilder</returns>
         public Builder WithTargeting(PlayerTargeting value) {
 
@@ -190,7 +190,7 @@ public sealed class PlayerStatusPresenter {
         /// <summary>
         /// 属性別の最大値と回避消費を管理するスタミナを指定する。
         /// </summary>
-        /// <param name = "value">属性別の最大値と回避消費を管理するスタミナ</param>
+        /// <param name="value">属性別の最大値と回避消費を管理するスタミナ</param>
         /// <returns>このBuilder</returns>
         public Builder WithStamina(PlayerStamina value) {
 
@@ -201,7 +201,7 @@ public sealed class PlayerStatusPresenter {
         /// <summary>
         /// 現在属性と攻撃Timelineを管理する部品を指定する。
         /// </summary>
-        /// <param name = "value">現在属性と攻撃Timelineを管理する部品</param>
+        /// <param name="value">現在属性と攻撃Timelineを管理する部品</param>
         /// <returns>このBuilder</returns>
         public Builder WithElements(PlayerElementController value) {
 
@@ -212,7 +212,7 @@ public sealed class PlayerStatusPresenter {
         /// <summary>
         /// 属性に対応するスキル実行部品を指定する。
         /// </summary>
-        /// <param name = "value">属性に対応するスキル実行部品</param>
+        /// <param name="value">属性に対応するスキル実行部品</param>
         /// <returns>このBuilder</returns>
         public Builder WithSkills(PlayerSkills value) {
 

@@ -21,7 +21,7 @@ internal sealed class PlayerSkillsBuilder {
     /// <summary>
     /// スキルが使う狭い実行契約を指定する。
     /// </summary>
-    /// <param name = "value">スキルが使う狭い実行契約</param>
+    /// <param name="value">スキルが使う狭い実行契約</param>
     /// <returns>このBuilder</returns>
     internal PlayerSkillsBuilder WithContext(PlayerSkillContext value) {
 
@@ -32,7 +32,7 @@ internal sealed class PlayerSkillsBuilder {
     /// <summary>
     /// 検証済みスキルの一覧を指定する。
     /// </summary>
-    /// <param name = "value">検証済みスキルの一覧</param>
+    /// <param name="value">検証済みスキルの一覧</param>
     /// <returns>このBuilder</returns>
     internal PlayerSkillsBuilder WithSettings(IReadOnlyList<SkillSettings> value) {
 
@@ -43,7 +43,7 @@ internal sealed class PlayerSkillsBuilder {
     /// <summary>
     /// 属性とスキルIDの対応表を指定する。
     /// </summary>
-    /// <param name = "value">属性とスキルIDの対応表</param>
+    /// <param name="value">属性とスキルIDの対応表</param>
     /// <returns>このBuilder</returns>
     internal PlayerSkillsBuilder WithElements(ElementRegistry value) {
 

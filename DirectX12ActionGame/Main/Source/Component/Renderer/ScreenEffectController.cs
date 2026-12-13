@@ -63,7 +63,7 @@ public sealed class ScreenEffectController : Component {
     /// <summary>
     /// 定義・Material・Fullscreen PSOと再生部品を初回再生前に用意する。
     /// </summary>
-    /// <param name = "path">Pack内の演出Path</param>
+    /// <param name="path">Pack内の演出Path</param>
     public void Prepare(string path) {
 
         ScreenEffectDefinition definition = Resolve(path);
@@ -75,13 +75,13 @@ public sealed class ScreenEffectController : Component {
 
         Material material = Assets.LoadMaterial(definition.Material);
         material.PrepareForFullscreen(Core);
-        _prepared.Add(path, new ScreenEffectPlayback(Assets, Core, Scene));
+        _prepared.Add(path, new ScreenEffectPlayback(Assets, Core, Scene, Context.ScreenEffectStack));
 
     }
     /// <summary>
     /// 各効果を実時間で更新し、終了した再生を除く。
     /// </summary>
-    /// <param name = "deltaSeconds">このFrameで進める実時間の秒数</param>
+    /// <param name="deltaSeconds">このFrameで進める実時間の秒数</param>
     public override void Update(float deltaSeconds) {
 
         foreach (ScreenEffectPlayback playback in _playing.Values) {
@@ -125,9 +125,9 @@ public sealed class ScreenEffectController : Component {
     /// <summary>
     /// 画面効果を読み込み、所有者と指定期間で再生する。
     /// </summary>
-    /// <param name = "path">検証結果に添えるJSONの設定Path</param>
-    /// <param name = "subject">画面効果の中心を投影する対象Object</param>
-    /// <param name = "durationSeconds">Profileから渡す画面効果の実時間の尺</param>
+    /// <param name="path">検証結果に添えるJSONの設定Path</param>
+    /// <param name="subject">画面効果の中心を投影する対象Object</param>
+    /// <param name="durationSeconds">Profileから渡す画面効果の実時間の尺</param>
     public void Play(string path, GameObject? subject = null, float? durationSeconds = null) {
 
         ScreenEffectDefinition definition = Resolve(path);
@@ -174,13 +174,13 @@ public sealed class ScreenEffectController : Component {
     /// <summary>
     /// 指定Pathが再生中かを取得する。
     /// </summary>
-    /// <param name = "path">検証結果に添えるJSONの設定Path</param>
+    /// <param name="path">検証結果に添えるJSONの設定Path</param>
     /// <returns>再生中か</returns>
     public bool IsPlayingPath(string path) => _playing.TryGetValue(path, out ScreenEffectPlayback? playback) && playback.IsPlaying;
     /// <summary>
     /// 指定した画面効果だけを解除する。
     /// </summary>
-    /// <param name = "path">検証結果に添えるJSONの設定Path</param>
+    /// <param name="path">検証結果に添えるJSONの設定Path</param>
     public void Stop(string path) {
 
         if (_playing.Remove(path, out ScreenEffectPlayback? playback)) {
@@ -208,7 +208,7 @@ public sealed class ScreenEffectController : Component {
     /// <summary>
     /// 無効化時に全再生を解除する。
     /// </summary>
-    /// <param name = "active">部品を有効にするか</param>
+    /// <param name="active">部品を有効にするか</param>
     protected override void OnActiveStateChanged(bool active) {
 
         if (!active) {
@@ -222,7 +222,7 @@ public sealed class ScreenEffectController : Component {
     /// <summary>
     /// 演出DataをPack内Pathから読み込み、検証してCacheする。
     /// </summary>
-    /// <param name = "path">検証結果に添えるJSONの設定Path</param>
+    /// <param name="path">検証結果に添えるJSONの設定Path</param>
     /// <returns>検証済みの演出Data</returns>
     private ScreenEffectDefinition Resolve(string path) {
 

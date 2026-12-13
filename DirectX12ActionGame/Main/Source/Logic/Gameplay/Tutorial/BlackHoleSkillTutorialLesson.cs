@@ -15,6 +15,10 @@ internal sealed class BlackHoleSkillTutorialLesson : TutorialLesson {
     private float elapsed;
 
     /// <summary>
+    /// 練習の名前を取得する。大きく出す名前はスキルの練習全体で共通にする。
+    /// </summary>
+    internal override string Title => "スキルを使ってみよう";
+    /// <summary>
     /// 時間でゲージが満ちる過程を見せる。
     /// </summary>
     /// <param name="session">進行先</param>

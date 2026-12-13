@@ -14,7 +14,7 @@ public sealed class DragonIntroSettings : IValidatable {
     /// <summary>
     /// ドラゴンの飛行経路の点を、時刻の順に取得する。
     /// </summary>
-    public List<DragonFlightKey> Flight { get; set; } = [];
+    public List<CinematicPathKey> Flight { get; set; } = [];
     /// <summary>
     /// カメラのショットを、時刻の順に取得する。
     /// </summary>

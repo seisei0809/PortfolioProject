@@ -39,6 +39,12 @@ internal sealed class OrcFinisherState : IOrcBossState {
     /// <param name="deltaSeconds">通常戦闘の時間。演出は実時間を使う</param>
     public void Tick(OrcBossController owner, float deltaSeconds) {
 
+        // 最後の入力待ちと勝利の構えの間を除き、演出を飛ばせる。
+        if (_sequence?.Skippable == true) {
+
+            owner.CinematicSkip.Offer();
+
+        }
         _sequence?.Tick(owner.RealDelta);
         if (_sequence?.Aborted == true) {
 

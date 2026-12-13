@@ -43,11 +43,21 @@ internal sealed class BossEffects {
     /// <param name="lifetime">止めるまでのボスの行動秒数。0なら自然に終わるまで</param>
     /// <param name="attach">ボスの位置と向きへ追従させるか</param>
     /// <param name="speed">所有者の時間倍率へさらに掛ける再生速度</param>
+    /// <param name="timeGroup">再生に使う時間グループ。省略時はボスのグループを使う</param>
     /// <returns>再生中のEffect。Effekseerが無い場合はnull</returns>
     internal EffekseerInstance? Spawn(string effect, Vector3 position, Vector3 rotationDegrees = default,
         float scale = 1.0f, float lifetime = 0.0f, bool attach = false,
-        float speed = 1.0f) => _spawner?.Spawn(new EffekseerSpawnRequest { Effect = effect, Position = position,
-        RotationDegrees = rotationDegrees, Scale = scale, Speed = speed, Owner = _owner, Attach = attach, Lifetime = lifetime });
+        float speed = 1.0f, string? timeGroup = null) => _spawner?.Spawn(new EffekseerSpawnRequest {
+        Effect = effect,
+        Position = position,
+        RotationDegrees = rotationDegrees,
+        Scale = scale,
+        Speed = speed,
+        Owner = _owner,
+        Attach = attach,
+        Lifetime = lifetime,
+        TimeGroup = timeGroup
+    });
     /// <summary>
     /// 再生中のEffectを止める。すでに終わったEffectは無視する。
     /// </summary>

@@ -30,8 +30,8 @@ internal sealed class PlayerStamina {
     /// <summary>
     /// PlayerStaminaを設定と最大値で初期化する。
     /// </summary>
-    /// <param name = "settings">消費量と回復の設定</param>
-    /// <param name = "maximum">最大値</param>
+    /// <param name="settings">消費量と回復の設定</param>
+    /// <param name="maximum">最大値</param>
     internal PlayerStamina(PlayerStaminaSettings settings, float maximum) {
 
         _settings = settings ?? throw new ArgumentNullException(nameof(settings), "参照にはnullを指定できません。");
@@ -59,7 +59,7 @@ internal sealed class PlayerStamina {
     /// <summary>
     /// 続けて使う行動の分を消費し、回復を待たせる。使い切った時はfalseを返す。
     /// </summary>
-    /// <param name = "amount">このFrameで消費する量</param>
+    /// <param name="amount">このFrameで消費する量</param>
     /// <returns>まだ残っている場合はtrue</returns>
     internal bool ConsumeContinuous(float amount) {
 
@@ -71,7 +71,7 @@ internal sealed class PlayerStamina {
     /// <summary>
     /// 回復の待ち時間を進め、待ち終わっていれば回復させる。
     /// </summary>
-    /// <param name = "deltaSeconds">経過秒数</param>
+    /// <param name="deltaSeconds">経過秒数</param>
     internal void Update(float deltaSeconds) {
 
         if (_regenDelayRemaining > 0.0f) {
@@ -88,7 +88,7 @@ internal sealed class PlayerStamina {
     /// <summary>
     /// 最大値を差し替える。残りの割合は保つ。
     /// </summary>
-    /// <param name = "maximum">新しい最大値</param>
+    /// <param name="maximum">新しい最大値</param>
     internal void SetMaximum(float maximum) {
 
         float ratio = Maximum > 0.0f ? Current / Maximum : 1.0f;

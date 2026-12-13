@@ -19,6 +19,10 @@ internal sealed class ActiveEffekseerEffect {
     /// </summary>
     public Character? Owner { get; init; }
     /// <summary>
+    /// 所有者の時間グループを上書きするグループを取得する。
+    /// </summary>
+    public string? TimeGroup { get; init; }
+    /// <summary>
     /// 所有者へ追従するかを取得する。
     /// </summary>
     public bool Attach { get; init; }

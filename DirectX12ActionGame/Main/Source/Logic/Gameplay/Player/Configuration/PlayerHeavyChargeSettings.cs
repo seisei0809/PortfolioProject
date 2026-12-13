@@ -62,7 +62,7 @@ public sealed class PlayerHeavyChargeSettings : IValidatable {
     /// <summary>
     /// 必須項目と数値の範囲を検証する。
     /// </summary>
-    /// <param name = "path">エラー表示用Profile Path</param>
+    /// <param name="path">エラー表示用Profile Path</param>
     public void Validate(string path) {
 
         // 溜めの各倍率は独立に検証し、イベントは共通の登録表で照合する。

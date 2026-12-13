@@ -44,7 +44,7 @@ internal sealed class FairyAttackService {
     /// <summary>
     /// 検証済みBuilderの値を、このFairyAttackServiceへ固定する。
     /// </summary>
-    /// <param name = "builder">必須項目を確認した構築設定</param>
+    /// <param name="builder">必須項目を確認した構築設定</param>
     private FairyAttackService(Builder builder) {
 
         Character owner = builder.Owner;
@@ -81,9 +81,9 @@ internal sealed class FairyAttackService {
     /// <summary>
     /// 発射指示を受け取れる妖精を選び、軌跡の部品で順に飛ばす。届かない相手には届く距離までだけ飛ばし、Damageを与えない。
     /// </summary>
-    /// <param name = "timelineEvent">実行する時刻付きイベント定義</param>
-    /// <param name = "context">Timelineイベントの実行文脈（所有者・演出サービス・発火情報）</param>
-    /// <param name = "trajectory">この発射の軌跡（直線・横薙ぎなど）</param>
+    /// <param name="timelineEvent">実行する時刻付きイベント定義</param>
+    /// <param name="context">Timelineイベントの実行文脈（所有者・演出サービス・発火情報）</param>
+    /// <param name="trajectory">この発射の軌跡（直線・横薙ぎなど）</param>
     internal void Send(FairyTimelineEvent timelineEvent, TimelineEventContext context, IFairyTrajectory trajectory) {
 
         AttackSession? modifiers = context.Session ?? _modifiers();
@@ -108,9 +108,9 @@ internal sealed class FairyAttackService {
     /// <summary>
     /// 届く距離と対象を決め、狙う位置と攻撃方向を求める。届かない相手には届く距離の先までを狙う。
     /// </summary>
-    /// <param name = "timelineEvent">実行する時刻付きイベント定義</param>
-    /// <param name = "target">今回の攻撃の相手</param>
-    /// <param name = "modifiers">発射時に固定した攻撃補正（なければnull）</param>
+    /// <param name="timelineEvent">実行する時刻付きイベント定義</param>
+    /// <param name="target">今回の攻撃の相手</param>
+    /// <param name="modifiers">発射時に固定した攻撃補正（なければnull）</param>
     /// <returns>狙いの結果</returns>
     private FairyAim ResolveAim(FairyTimelineEvent timelineEvent, Character? target, AttackSession? modifiers) {
 
@@ -150,8 +150,8 @@ internal sealed class FairyAttackService {
     /// <summary>
     /// 妖精1体あたりの基準Damageを、予定の発射数で配分して求める。帰還待ちの妖精の分は上乗せしない。
     /// </summary>
-    /// <param name = "timelineEvent">実行する時刻付きイベント定義</param>
-    /// <param name = "modifiers">発射時に固定した攻撃補正（なければnull）</param>
+    /// <param name="timelineEvent">実行する時刻付きイベント定義</param>
+    /// <param name="modifiers">発射時に固定した攻撃補正（なければnull）</param>
     /// <returns>属性の倍率を掛けた基準Damage</returns>
     private float ResolveBaseDamage(FairyTimelineEvent timelineEvent, AttackSession? modifiers) {
 
@@ -171,7 +171,7 @@ internal sealed class FairyAttackService {
     /// <summary>
     /// このイベントが指定した妖精の予定数を求める。現在の飛行状態で配分を変えない。
     /// </summary>
-    /// <param name = "timelineEvent">実行する時刻付きイベント定義</param>
+    /// <param name="timelineEvent">実行する時刻付きイベント定義</param>
     /// <returns>発射の予定数</returns>
     private int PlannedCount(FairyTimelineEvent timelineEvent) {
 
@@ -188,7 +188,7 @@ internal sealed class FairyAttackService {
     /// <summary>
     /// 発射できる妖精を番号順に選ぶ。イベントが指定した番号があればその順にする。
     /// </summary>
-    /// <param name = "timelineEvent">実行する時刻付きイベント定義</param>
+    /// <param name="timelineEvent">実行する時刻付きイベント定義</param>
     /// <returns>今回飛ばす妖精の一覧</returns>
     private List<FairyCompanion> SelectStrikeRecipients(FairyTimelineEvent timelineEvent) {
 
@@ -200,11 +200,11 @@ internal sealed class FairyAttackService {
     /// <summary>
     /// 1回の発射で妖精が共有する命中情報と軌跡の値をまとめる。
     /// </summary>
-    /// <param name = "timelineEvent">実行する時刻付きイベント定義</param>
-    /// <param name = "context">実行情報</param>
-    /// <param name = "modifiers">発射時に固定した攻撃補正（なければnull）</param>
-    /// <param name = "aim">狙いの結果</param>
-    /// <param name = "baseDamage">妖精1体あたりの基準Damage</param>
+    /// <param name="timelineEvent">実行する時刻付きイベント定義</param>
+    /// <param name="context">実行情報</param>
+    /// <param name="modifiers">発射時に固定した攻撃補正（なければnull）</param>
+    /// <param name="aim">狙いの結果</param>
+    /// <param name="baseDamage">妖精1体あたりの基準Damage</param>
     /// <returns>発射1回の共有値</returns>
     private FairyVolley CreateVolley(FairyTimelineEvent timelineEvent, TimelineEventContext context,
         AttackSession? modifiers, FairyAim aim, float baseDamage) {
@@ -303,7 +303,7 @@ internal sealed class FairyAttackService {
         /// <summary>
         /// 行動と描画の基準となる所有者を指定する。
         /// </summary>
-        /// <param name = "value">行動と描画の基準となる所有者</param>
+        /// <param name="value">行動と描画の基準となる所有者</param>
         /// <returns>このBuilder</returns>
         public Builder WithOwner(Character value) {
 
@@ -314,7 +314,7 @@ internal sealed class FairyAttackService {
         /// <summary>
         /// Cameraの揺れを受け付ける送り先を指定する。
         /// </summary>
-        /// <param name = "value">Cameraの揺れを受け付ける送り先</param>
+        /// <param name="value">Cameraの揺れを受け付ける送り先</param>
         /// <returns>このBuilder</returns>
         public Builder WithCameraSink(ICameraImpulseSink? value) {
 
@@ -325,7 +325,7 @@ internal sealed class FairyAttackService {
         /// <summary>
         /// Particleを発生させる送り先を指定する。
         /// </summary>
-        /// <param name = "value">Particleを発生させる送り先</param>
+        /// <param name="value">Particleを発生させる送り先</param>
         /// <returns>このBuilder</returns>
         public Builder WithEffects(EffectSpawner? value) {
 
@@ -336,7 +336,7 @@ internal sealed class FairyAttackService {
         /// <summary>
         /// このPlayerを所有者とする妖精の一覧を指定する。
         /// </summary>
-        /// <param name = "value">このPlayerを所有者とする妖精の一覧</param>
+        /// <param name="value">このPlayerを所有者とする妖精の一覧</param>
         /// <returns>このBuilder</returns>
         public Builder WithFairies(IReadOnlyList<FairyCompanion> value) {
 
@@ -347,7 +347,7 @@ internal sealed class FairyAttackService {
         /// <summary>
         /// 通常・強攻撃で妖精が届く共通距離を指定する。
         /// </summary>
-        /// <param name = "value">通常・強攻撃で妖精が届く共通距離</param>
+        /// <param name="value">通常・強攻撃で妖精が届く共通距離</param>
         /// <returns>このBuilder</returns>
         public Builder WithDefaultReach(float value) {
 
@@ -359,7 +359,7 @@ internal sealed class FairyAttackService {
         /// <summary>
         /// 相手がいないときに正面へ進む距離を指定する。
         /// </summary>
-        /// <param name = "value">相手がいないときに正面へ進む距離</param>
+        /// <param name="value">相手がいないときに正面へ進む距離</param>
         /// <returns>このBuilder</returns>
         public Builder WithMissDistance(float value) {
 
@@ -370,7 +370,7 @@ internal sealed class FairyAttackService {
         /// <summary>
         /// スキルから得る対象別のDamage倍率を指定する。
         /// </summary>
-        /// <param name = "value">スキルから得る対象別のDamage倍率</param>
+        /// <param name="value">スキルから得る対象別のDamage倍率</param>
         /// <returns>このBuilder</returns>
         public Builder WithDamageMultiplier(Func<Character, float>? value) {
 
@@ -381,7 +381,7 @@ internal sealed class FairyAttackService {
         /// <summary>
         /// 到着時のイベントをTimelineへ配信する関数を指定する。
         /// </summary>
-        /// <param name = "value">到着時のイベントをTimelineへ配信する関数</param>
+        /// <param name="value">到着時のイベントをTimelineへ配信する関数</param>
         /// <returns>このBuilder</returns>
         public Builder WithDispatchFinal(Action<TimelineEvent, Character?, float, Vector3>? value) {
 
@@ -392,7 +392,7 @@ internal sealed class FairyAttackService {
         /// <summary>
         /// 発射時に固定する攻撃補正の取得口を指定する。
         /// </summary>
-        /// <param name = "value">発射時に固定する攻撃補正の取得口</param>
+        /// <param name="value">発射時に固定する攻撃補正の取得口</param>
         /// <returns>このBuilder</returns>
         public Builder WithModifiers(Func<AttackSession?>? value) {
 
@@ -440,11 +440,11 @@ internal sealed class FairyAttackService {
     /// <summary>
     /// 発射1回の狙いの結果。届かない時は届く距離の先の位置を指す。
     /// </summary>
-    /// <param name = "Point">狙う位置</param>
-    /// <param name = "Target">届く相手（届かなければnull）</param>
-    /// <param name = "AttackDirection">発射時の攻撃方向</param>
-    /// <param name = "HitCenter">箱を置く中心</param>
-    /// <param name = "Yaw">箱の向き（Y回転、度）</param>
+    /// <param name="Point">狙う位置</param>
+    /// <param name="Target">届く相手（届かなければnull）</param>
+    /// <param name="AttackDirection">発射時の攻撃方向</param>
+    /// <param name="HitCenter">箱を置く中心</param>
+    /// <param name="Yaw">箱の向き（Y回転、度）</param>
     private readonly record struct FairyAim(Vector3 Point, Character? Target, Vector3 AttackDirection, Vector3 HitCenter, float Yaw);
 
 }

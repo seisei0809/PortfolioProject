@@ -52,14 +52,16 @@ internal sealed class BossAttackCollider : IDisposable {
     /// <param name="shape">形状担当</param>
     /// <param name="volume">現在の範囲</param>
     /// <param name="height">当たる高さ</param>
-    internal void Update(HitShape shape, in StrikeVolume volume, float height) {
+    internal void Update(HitShape shape, in StrikeVolume volume, float height, float depthBelow = 0.0f) {
 
         if (!_lease.IsActive) {
 
             return;
 
         }
-        ColliderPose pose = shape.GetCollider(volume, Math.Max(height, 0.001f));
+        // 下へ伸ばす分は中心を下げ、その分だけ高さを足して上端を保つ。
+        StrikeVolume lowered = depthBelow > 0.0f ? volume with { Origin = volume.Origin - Vector3.UnitY * depthBelow } : volume;
+        ColliderPose pose = shape.GetCollider(lowered, Math.Max(height + depthBelow, 0.001f));
         // 攻撃開始位置からの全経路ではなく、直前に配置した位置からだけ掃引する。
         _previous = _hasPose ? _lastCenter : pose.Previous;
         _lastCenter = pose.Center;

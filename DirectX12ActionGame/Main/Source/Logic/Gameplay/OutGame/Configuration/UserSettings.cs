@@ -128,13 +128,13 @@ internal sealed class SettingsStore {
     /// <summary>
     /// ゲーム名キーの読み書き先を保持する。
     /// </summary>
-    private readonly RegistryUserData data;
+    private readonly UserDataStorage data;
 
     /// <summary>
     /// ゲームの保存先へ接続する。
     /// </summary>
     /// <param name="data">ユーザー用レジストリの保存先</param>
-    internal SettingsStore(RegistryUserData data) {
+    internal SettingsStore(UserDataStorage data) {
 
         this.data = data;
 
@@ -147,7 +147,7 @@ internal sealed class SettingsStore {
 
         try {
 
-            UserSettings? settings = data.Read(RegistryUserData.SettingsValue) is byte[] binary ? SettingsBinaryCodec.Decode(binary) : null;
+            UserSettings? settings = data.Read(UserDataStorage.SettingsValue) is byte[] binary ? SettingsBinaryCodec.Decode(binary) : null;
             if (settings is not null && settings.IsValid()) {
 
                 return settings;
@@ -178,7 +178,7 @@ internal sealed class SettingsStore {
         }
         try {
 
-            data.Write(RegistryUserData.SettingsValue, SettingsBinaryCodec.Encode(settings));
+            data.Write(UserDataStorage.SettingsValue, SettingsBinaryCodec.Encode(settings));
             return true;
 
         }
@@ -199,7 +199,7 @@ internal sealed class SettingsStore {
 
         try {
 
-            data.Delete(RegistryUserData.SettingsValue);
+            data.Delete(UserDataStorage.SettingsValue);
             return true;
 
         }

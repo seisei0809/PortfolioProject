@@ -1,4 +1,4 @@
-using Seisei3DActionGame.Rendering;
+﻿using Seisei3DActionGame.Rendering;
 using Seisei3DActionGame.Framework;
 
 namespace Seisei3DActionGame.Gameplay;
@@ -44,9 +44,9 @@ internal sealed class ActionPromptView {
     /// <param name="prompt">位置と入力機器の表示情報</param>
     internal void Draw(BossActionPrompt prompt) {
 
-        string label = InputLabels.For(_input, "Attack");
+        string label = prompt.Label ?? InputLabels.For(_input, "Attack");
         _view.Show(label, prompt.Offset, _layout.NoteSize, _layout.ButtonColor,
-            label.Length > 2 ? PromptLabelFontSize * 0.5f : PromptLabelFontSize);
+            PromptLabelFontSize);
 
     }
 

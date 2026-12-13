@@ -31,7 +31,7 @@ internal sealed class FairyHitResolver {
     /// <summary>
     /// 最初の有効接触へDamageを適用し、命中演出と最後の妖精の通知を送る。
     /// </summary>
-    /// <param name = "hit">呼び出し時に固定した実行情報</param>
+    /// <param name="hit">呼び出し時に固定した実行情報</param>
     internal void Resolve(FairyHit hit) {
 
         FairyTimelineEvent timelineEvent = hit.TimelineEvent;
@@ -89,10 +89,10 @@ internal sealed class FairyHitResolver {
     /// <summary>
     /// 妖精の命中位置へ攻撃方向に合わせたParticleを配置する。
     /// </summary>
-    /// <param name = "timelineEvent">実行する時刻付きイベント定義</param>
-    /// <param name = "position">World空間の発生位置</param>
-    /// <param name = "effectScale">今回のParticleの拡大倍率</param>
-    /// <param name = "attackDirection">発射時に固定したWorld空間の攻撃方向</param>
+    /// <param name="timelineEvent">実行する時刻付きイベント定義</param>
+    /// <param name="position">World空間の発生位置</param>
+    /// <param name="effectScale">今回のParticleの拡大倍率</param>
+    /// <param name="attackDirection">発射時に固定したWorld空間の攻撃方向</param>
     private void PlayHitEffect(FairyTimelineEvent timelineEvent, Vector3 position, float effectScale, Vector3 attackDirection) {
 
         if (!string.IsNullOrWhiteSpace(timelineEvent.Effect)) {

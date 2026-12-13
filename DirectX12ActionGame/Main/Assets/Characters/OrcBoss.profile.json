@@ -21,9 +21,6 @@
   "defense": {
     "$ref": "Characters/OrcBoss/Defense.json"
   },
-  "pressure": {
-    "$ref": "Characters/OrcBoss/Pressure.json"
-  },
   "damage": {
     "$ref": "Characters/OrcBoss/Damage.json"
   },

@@ -245,7 +245,38 @@ internal sealed class BossProjectileTracker {
     /// <param name="yaw">扇の中での角度（度）</param>
     /// <returns>初速（m/秒）</returns>
     private Vector3 InitialVelocity(ProjectileTimelineEvent value, Vector3 origin, float yaw) =>
-        value.AimMethod.InitialVelocity(new ProjectileShot(_owner, value, origin, yaw, _targetVelocity));
+        LimitAim(value.AimMethod.InitialVelocity(new ProjectileShot(_owner, value, origin, yaw, _targetVelocity)), value, yaw);
+    /// <summary>
+    /// 水平の向きがボスの正面から限界の角度を超える時は、上下の成分と水平の速さを保ったまま限界の向きへ寄せる。
+    /// </summary>
+    /// <param name="velocity">狙い方が求めた初速</param>
+    /// <param name="value">飛び道具の設定</param>
+    /// <param name="yaw">扇の中での角度（度）</param>
+    /// <returns>限界の内側の初速</returns>
+    private Vector3 LimitAim(Vector3 velocity, ProjectileTimelineEvent value, float yaw) {
+
+        Vector3 flat = new(velocity.X, 0.0f, velocity.Z);
+        float speed = flat.Length();
+        if (value.MaxAimDegrees <= 0.0f || speed <= 1e-4f) {
+
+            return velocity;
+
+        }
+
+        float limit = Math.Min(180.0f, value.MaxAimDegrees + Math.Abs(yaw));
+        float facing = GameMath.YawDegreesOf(_owner.Forward);
+        // 正面からの角度を-180〜180度へ直す。
+        float offset = (float)Math.IEEERemainder(GameMath.YawDegreesOf(flat) - facing, 360.0);
+        if (Math.Abs(offset) <= limit) {
+
+            return velocity;
+
+        }
+
+        Vector3 limited = GameMath.DirectionFromYaw(facing + Math.Sign(offset) * limit) * speed;
+        return new Vector3(limited.X, velocity.Y, limited.Z);
+
+    }
     /// <summary>
     /// 弾を1Frame進める。追尾・向きが決まった時の予告・移動を順に行い、飛び続ける時は表示を新しい位置へ動かす。
     /// </summary>

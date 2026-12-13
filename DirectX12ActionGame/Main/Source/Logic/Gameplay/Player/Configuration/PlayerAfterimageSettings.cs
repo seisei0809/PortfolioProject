@@ -59,7 +59,7 @@ public sealed class PlayerAfterimageSettings : IValidatable {
     /// <summary>
     /// 時間・Pool数・色・輪郭・縞・Material Pathを検証する。
     /// </summary>
-    /// <param name = "logicalPath">Packから読むAssetの相対Path</param>
+    /// <param name="logicalPath">Packから読むAssetの相対Path</param>
     public void Validate(string logicalPath) {
 
         SettingsValidation.Number(IntervalSeconds, logicalPath + ".intervalSeconds", 0.0f, float.PositiveInfinity, inclusiveMinimum: false);

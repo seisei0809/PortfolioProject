@@ -57,10 +57,10 @@ internal sealed class SweepFairyFlight : IFairyFlight {
     /// <summary>
     /// 発射1回の共有値、払いの形、この妖精の並び位置を受け取り、判定の箱を作る。
     /// </summary>
-    /// <param name = "volley">発射1回の共有値</param>
-    /// <param name = "sweep">払いの形の設定</param>
-    /// <param name = "index">発射の中での妖精の並び番号</param>
-    /// <param name = "count">発射する妖精の数</param>
+    /// <param name="volley">発射1回の共有値</param>
+    /// <param name="sweep">払いの形の設定</param>
+    /// <param name="index">発射の中での妖精の並び番号</param>
+    /// <param name="count">発射する妖精の数</param>
     internal SweepFairyFlight(FairyVolley volley, FairySweepSettings sweep, int index, int count) {
 
         _volley = volley;
@@ -80,7 +80,7 @@ internal sealed class SweepFairyFlight : IFairyFlight {
     /// <summary>
     /// 発射指示を受けた時点の対象と所有者の向きから、払いの中心と前方向を固定する。遅延や対象の移動で払いの面を曲げない。
     /// </summary>
-    /// <param name = "body">妖精の位置と所有者の状態を扱う窓口</param>
+    /// <param name="body">妖精の位置と所有者の状態を扱う窓口</param>
     public void Prepare(IFairyFlightBody body) {
 
         _center = _volley.TargetPoint();
@@ -90,7 +90,7 @@ internal sealed class SweepFairyFlight : IFairyFlight {
     /// <summary>
     /// 手元から払いを始める区間を作る。払いの面は固定済みの値を使う。
     /// </summary>
-    /// <param name = "body">妖精の位置と所有者の状態を扱う窓口</param>
+    /// <param name="body">妖精の位置と所有者の状態を扱う窓口</param>
     /// <returns>横薙ぎの区間</returns>
     public IFairyFlightPhase Launch(IFairyFlightBody body) {
 
@@ -109,8 +109,8 @@ internal sealed class SweepFairyFlight : IFairyFlight {
     /// <summary>
     /// 払いの弧の上で、指定の進行率の爪の位置を求める。符号だけで左右を反転する。
     /// </summary>
-    /// <param name = "progress">弧の進行率（0から1）</param>
-    /// <param name = "body">妖精の位置と所有者の状態を扱う窓口</param>
+    /// <param name="progress">弧の進行率（0から1）</param>
+    /// <param name="body">妖精の位置と所有者の状態を扱う窓口</param>
     /// <returns>Playerの体より前へ収めた爪のWorld位置</returns>
     internal Vector3 PointAt(float progress, IFairyFlightBody body) {
 
@@ -125,7 +125,7 @@ internal sealed class SweepFairyFlight : IFairyFlight {
     /// <summary>
     /// 爪の位置を残像へ送り、箱で接触を判定する。残像は最初の一回だけ作る。
     /// </summary>
-    /// <param name = "position">今回の爪のWorld位置</param>
+    /// <param name="position">今回の爪のWorld位置</param>
     internal void Move(Vector3 position) {
 
         string trailPath = _volley.TrailPath;

@@ -1,117 +1,93 @@
 using System.Numerics;
 
 namespace Seisei3DActionGame.Gameplay;
-
 /// <summary>
-/// 中央と回廊の床を調べ、欠け目や縁を避けて着地点と地上の移動範囲を求める。
+/// 汎用の着地点チェッカーの結果を、ドラゴンの中央・周辺の床と足場追従へ接続する。
 /// </summary>
 internal sealed class DragonFloorResolver {
 
-    // 同じ床として扱う高低差（m）。回廊の上面のわずかな凹凸を、別の床の段差と区別するための許容幅。
-    private const float SameFloorHeightTolerance = 0.2f;
+    /// <summary>
+    /// 身体の余白と中央の着地半径を保持する。
+    /// </summary>
+    private readonly DragonFlightSettings settings;
+    /// <summary>
+    /// Sceneから渡された床の検索担当を保持する。
+    /// </summary>
+    private readonly BossLandingChecker checker;
+    /// <summary>
+    /// 移動設定と独立した着地点チェッカーを受け取る。
+    /// </summary>
+    /// <param name="settings">ドラゴンの移動設定</param>
+    /// <param name="checker">Sceneから床を渡された検索担当</param>
+    internal DragonFloorResolver(DragonFlightSettings settings, BossLandingChecker checker) {
 
-    /// <summary>
-    /// 床の配置と着地の設定を保持する。
-    /// </summary>
-    private readonly DragonFlightSettings _settings;
-    /// <summary>
-    /// 各回廊を動かす部品を保持する。初回に一度だけ検索する。
-    /// </summary>
-    private RotatingPlatform?[]? _platforms;
-    /// <summary>
-    /// 地形Raycastを使う共通の床の検査部品を保持する。
-    /// </summary>
-    private GroundSupportQuery? _support;
-
-    /// <summary>
-    /// 配置と着地の設定を受け取る。
-    /// </summary>
-    /// <param name="settings">飛行の設定</param>
-    internal DragonFloorResolver(DragonFlightSettings settings) {
-
-        _settings = settings;
+        this.settings = settings;
+        this.checker = checker;
 
     }
+
     /// <summary>
-    /// 床の番号に対応する回転部品を返す。
+    /// 着地点を支える床の実参照から、存在する場合だけ回転部品を取得する。
     /// </summary>
-    /// <param name="owner">床と同じSceneのボス</param>
-    /// <param name="lane">床の番号。中央は-1</param>
-    /// <returns>回転する足場。中央はnull</returns>
-    internal RotatingPlatform? Platform(BossController owner, int lane) {
-
-        if (_platforms is null) {
-
-            RotatingPlatform[] platforms = owner.Scene.GetComponents<RotatingPlatform>().ToArray();
-            _platforms = _settings.Lanes.Lanes.Select(l => platforms.FirstOrDefault(p => p.GameObject.Name == l.Platform)
-                ?? throw new InvalidDataException($"回廊を動かすRotatingPlatformが見つかりません: {l.Platform}")).ToArray();
-
-        }
-        return lane < 0 ? null : _platforms[lane];
-
-    }
+    /// <param name="owner">移動するボス</param>
+    /// <param name="lane">最初の床は-1、それ以外は0からの番号</param>
+    /// <returns>床に付いた回転部品。固定床ならnull</returns>
+    internal RotatingPlatform? Platform(BossController owner, int lane) => checker.Surface(lane + 1)?.GetComponent<RotatingPlatform>();
     /// <summary>
-    /// 指定位置に近い同じ床から、安全に降りられる点を探す。回廊の穴は実際の床判定で避ける。
+    /// 指定位置を支えている実際の床を、ドラゴンの床番号へ変換する。
     /// </summary>
-    /// <param name="owner">床を調べるボス</param>
-    /// <param name="desired">狙いたいWorld位置</param>
-    /// <param name="centerRadius">中央へ降りる場合の半径の上限</param>
-    /// <returns>足場に結び付いた着地点。見つからなければnull</returns>
+    /// <param name="position">調べるWorld位置</param>
+    /// <returns>最初の床は-1、床がない場合はint.MinValue</returns>
+    internal int RegionAt(Vector3 position) => checker.At(position)is { } point ? point.SurfaceIndex - 1 : int.MinValue;
+    /// <summary>
+    /// チェッカーが返した接地点・実際の高さ・動く床の参照を、一つの着地点にまとめる。
+    /// </summary>
+    /// <param name="owner">移動するボス</param>
+    /// <param name="desired">希望の着地点</param>
+    /// <param name="centerRadius">最初の床へ着地する場合の中央からの半径</param>
+    /// <returns>床に結び付いた着地点。安全な位置がなければnull</returns>
     internal DragonFloorPoint? Resolve(BossController owner, Vector3 desired, float centerRadius) {
 
-        Vector3 center = new(_settings.Lanes.Center[0], 0.0f, _settings.Lanes.Center[1]);
-        Vector3 offset = GameMath.Flat(desired - center);
-        int lane = _settings.Lanes.LaneAt(offset.Length());
-        float height = lane < 0 ? _settings.Landing.FloorHeight : _settings.Lanes.Lanes[lane].Top;
-        float margin = _settings.Landing.EdgeMargin;
-        float radius = lane < 0 ? MathF.Min(offset.Length(), centerRadius)
-            : Math.Clamp(offset.Length(), _settings.Lanes.Lanes[lane].Inner + margin, _settings.Lanes.Lanes[lane].Outer - margin);
-        float angle = MathF.Atan2(offset.Z, offset.X);
-        for (int step = 0; step <= 36; ++step) {
+        LandingSurfacePoint? point = checker.Find(desired, settings.Landing.EdgeMargin);
+        if (point is { SurfaceIndex: 0 } central) {
 
-            // 同じ角度から左右へ交互に探し、遠い別の床へ勝手に戻さない。
-            float turn = GameMath.DegreesToRadians(5.0f * ((step + 1) / 2) * (step % 2 == 0 ? -1.0f : 1.0f));
-            Vector3 point = center + new Vector3(MathF.Cos(angle + turn) * radius, height, MathF.Sin(angle + turn) * radius);
-            if (Supports(owner, point)) {
+            // 中央へ降りる距離は攻撃の設定を使う。床の可否と高さは物理検索へ任せる。
+            Vector3 center = new(settings.Lanes.Center[0], central.Position.Y, settings.Lanes.Center[1]);
+            Vector3 offset = GameMath.Flat(central.Position - center);
+            if (offset.Length() > centerRadius) {
 
-                return new DragonFloorPoint(point, lane, height, Platform(owner, lane));
+                point = checker.Find(center + Vector3.Normalize(offset) * centerRadius, settings.Landing.EdgeMargin);
 
             }
 
         }
 
-        return null;
+        return point is { } found ? new DragonFloorPoint(found.Position, found.SurfaceIndex - 1, found.Position.Y, found.Surface.GetComponent<RotatingPlatform>()) : null;
 
     }
+
     /// <summary>
-    /// 指定した床からはみ出さない、直線移動の終点を返す。
+    /// 接続している実際の床の縁を越えない移動先を返す。
     /// </summary>
     /// <param name="owner">移動するボス</param>
-    /// <param name="from">移動の開始位置</param>
-    /// <param name="to">移動の希望位置</param>
-    /// <param name="lane">移動する床の番号</param>
-    /// <returns>縁や欠け目の手前までに収めた位置</returns>
+    /// <param name="from">移動元</param>
+    /// <param name="to">希望する移動先</param>
+    /// <param name="lane">接続している床番号</param>
+    /// <returns>縁の手前に制限した移動先</returns>
     internal Vector3 Limit(BossController owner, Vector3 from, Vector3 to, int lane) {
 
-        float height = lane < 0 ? _settings.Landing.FloorHeight : _settings.Lanes.Lanes[lane].Top;
-        Vector3 limited = Support(owner).Limit(new Vector3(from.X, height, from.Z), new Vector3(to.X, height, to.Z),
-            _settings.Landing.EdgeMargin, SameFloorHeightTolerance);
-        return new Vector3(limited.X, to.Y, limited.Z);
+        float height = checker.At(from)?.Position.Y ?? from.Y;
+        Vector3 point = checker.Limit(new Vector3(from.X, height, from.Z), new Vector3(to.X, height, to.Z), lane + 1, settings.Landing.EdgeMargin);
+        return new Vector3(point.X, to.Y, point.Z);
 
     }
 
     /// <summary>
-    /// 床の高さと、胴体を支える範囲に床があることを調べる。
+    /// チェッカーが許可した床で、足元と身体の余白を確認する。
     /// </summary>
-    /// <param name="owner">床を調べるボス</param>
-    /// <param name="point">調べる位置</param>
-    /// <returns>床が途切れずにある場合はtrue</returns>
-    internal bool Supports(BossController owner, Vector3 point) => Support(owner).Supports(point, _settings.Landing.EdgeMargin, SameFloorHeightTolerance);
-    /// <summary>
-    /// 同じボスの地形検索を共通の床検査へ一度だけ接続する。
-    /// </summary>
-    /// <param name="owner">地形を問い合わせるボス</param>
-    /// <returns>床の検査部品</returns>
-    private GroundSupportQuery Support(BossController owner) => _support ??= new GroundSupportQuery(owner.Projectiles.ProbeGround);
+    /// <param name="owner">接地するボス</param>
+    /// <param name="point">足元の位置</param>
+    /// <returns>床に安全に支えられるか</returns>
+    internal bool Supports(BossController owner, Vector3 point) => checker.Supports(point, settings.Landing.EdgeMargin);
 
 }

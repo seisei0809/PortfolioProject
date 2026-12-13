@@ -64,9 +64,11 @@ internal sealed class ProjectileEventHandler : TimelineEventHandler<ProjectileTi
         SettingsValidation.Number(value.HomingDelay, path + ".homingDelay", 0.0f);
         SettingsValidation.Number(value.HomingSeconds, path + ".homingSeconds", 0.0f);
         SettingsValidation.Number(value.HomingTurnDegrees, path + ".homingTurnDegrees", 0.0f);
+        SettingsValidation.Number(value.MaxAimDegrees, path + ".maxAimDegrees", 0.0f, 180.0f);
         SettingsValidation.Number(value.HomingSpeed, path + ".homingSpeed", 0.0f);
         SettingsValidation.Number(value.Lifetime, path + ".lifetime", 0.0f, inclusiveMinimum: false);
         SettingsValidation.Number(value.Radius, path + ".radius", 0.0f);
+        SettingsValidation.Number(value.HitHeight, path + ".hitHeight", 0.0f);
         SettingsValidation.Number(value.SplashRadius, path + ".splashRadius", 0.0f, inclusiveMinimum: false);
         SettingsValidation.Number(value.SplashHeight, path + ".splashHeight", 0.0f, inclusiveMinimum: false);
         SettingsValidation.Number(value.SplashDuration, path + ".splashDuration", 0.0f);

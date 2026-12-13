@@ -54,7 +54,6 @@ internal sealed class PlayerEffectSet : IDisposable {
             for (int index = 0; index < settings.Companions.Slots.Count; ++index) {
 
                 GameObject item = NewObject($"fairy-{index}");
-                item.Transform.Position = (float[])settings.Companions.Slots[index].Offset.Clone();
                 FairyCompanion companion = item.AddComponent<FairyCompanion>(part => part.Configure(owner, index, settings.Companions));
                 item.AddComponent<ParticleEmitter>(part => part.Configure(settings.Companions.Effect, autoPlay: true));
                 Attach(item);

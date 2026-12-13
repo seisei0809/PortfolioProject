@@ -30,13 +30,13 @@ public enum TimelineWindowType {
     /// </summary>
     FaceTarget,
     /// <summary>
-    /// 攻撃の予兆として見た目を強調する。
-    /// </summary>
-    Telegraph,
-    /// <summary>
     /// アニメーションを止めて構えを保つ溜め。
     /// </summary>
-    Hold
+    Hold,
+    /// <summary>
+    /// 武器を振っている区間。武器の残像を出す。
+    /// </summary>
+    WeaponTrail
 
 }
 

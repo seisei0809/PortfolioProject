@@ -1,4 +1,4 @@
-﻿using Seisei3DActionGame.Assets;
+using Seisei3DActionGame.Assets;
 using Seisei3DActionGame.Data;
 
 namespace Seisei3DActionGame.Gameplay;

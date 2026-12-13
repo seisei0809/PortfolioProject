@@ -41,8 +41,8 @@ internal sealed class PlayerComboTracker {
     /// <summary>
     /// Profileの再開待ち秒数を受け取り、段数と待ちを初期化する。
     /// </summary>
-    /// <param name = "cooldownSeconds">最終段後の通常攻撃の再開待ち秒数</param>
-    /// <param name = "heavyCooldownSeconds">強攻撃を使ったコンボ終了後の強攻撃の再使用待ち秒数</param>
+    /// <param name="cooldownSeconds">最終段後の通常攻撃の再開待ち秒数</param>
+    /// <param name="heavyCooldownSeconds">強攻撃を使ったコンボ終了後の強攻撃の再使用待ち秒数</param>
     internal PlayerComboTracker(float cooldownSeconds, float heavyCooldownSeconds) {
 
         _cooldownSeconds = cooldownSeconds;
@@ -52,14 +52,14 @@ internal sealed class PlayerComboTracker {
     /// <summary>
     /// 指定した種類の攻撃を開始できるかを確認する。
     /// </summary>
-    /// <param name = "heavy">強攻撃ならtrue</param>
+    /// <param name="heavy">強攻撃ならtrue</param>
     /// <returns>段数とその種類の再使用待ちが開始を許可する場合はtrue</returns>
     internal bool CanBegin(bool heavy) => CanContinue && (!heavy || HeavyCooldownRemaining <= 0.0f);
     /// <summary>
     /// 指定した種類の次の段を取得し、その種類だけを進める。
     /// </summary>
-    /// <param name = "heavy">強攻撃ならtrue</param>
-    /// <param name = "count">選択したコンボの段数</param>
+    /// <param name="heavy">強攻撃ならtrue</param>
+    /// <param name="count">選択したコンボの段数</param>
     /// <returns>今回再生する段の0始まりIndex</returns>
     internal int Begin(bool heavy, int count) {
 
@@ -112,7 +112,7 @@ internal sealed class PlayerComboTracker {
     /// <summary>
     /// 行動時間で待ちを進める。
     /// </summary>
-    /// <param name = "deltaSeconds">Hit Stopを除いた経過秒数</param>
+    /// <param name="deltaSeconds">Hit Stopを除いた経過秒数</param>
     internal void Update(float deltaSeconds) {
 
         CooldownRemaining = MathF.Max(0.0f, CooldownRemaining - deltaSeconds);

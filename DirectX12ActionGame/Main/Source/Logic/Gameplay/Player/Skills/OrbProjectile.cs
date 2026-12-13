@@ -1,4 +1,5 @@
-using System.Numerics;
+﻿using System.Numerics;
+using Seisei3DActionGame.Physics;
 
 namespace Seisei3DActionGame.Gameplay;
 
@@ -71,9 +72,9 @@ internal sealed class OrbProjectile {
     /// <summary>
     /// 所有者・設定・解決済みの見た目へ接続する。
     /// </summary>
-    /// <param name = "owner">スキルが使う実行文脈</param>
-    /// <param name = "settings">読み込み時に検証した行動または描画の設定</param>
-    /// <param name = "visuals">配置または解除するVisualの一覧</param>
+    /// <param name="owner">スキルが使う実行文脈</param>
+    /// <param name="settings">読み込み時に検証した行動または描画の設定</param>
+    /// <param name="visuals">配置または解除するVisualの一覧</param>
     internal OrbProjectile(PlayerSkillContext owner, OrbSkillSettings settings, IReadOnlyList<SkillVisual> visuals) {
 
         _owner = owner;
@@ -103,7 +104,7 @@ internal sealed class OrbProjectile {
     /// <summary>
     /// 溜めた割合に合わせて玉を大きくし、大きさに合わせて持ち上げる。最大に達した瞬間はFullChargeEventsを出す。
     /// </summary>
-    /// <param name = "ratio">最大値に対する現在値の割合</param>
+    /// <param name="ratio">最大値に対する現在値の割合</param>
     internal void UpdateOrbCharge(float ratio) {
 
         bool reachedFull = ratio >= 1.0f && _orbCharge < 1.0f;
@@ -130,7 +131,7 @@ internal sealed class OrbProjectile {
     /// <summary>
     /// 玉を投げる。投げた瞬間に、相手がいればその狙い位置へ、いなければPlayerの正面へ向きを決め、以後は向きを変えず一直線に飛ぶ。
     /// </summary>
-    /// <param name = "target">今回の攻撃またはスキルの相手</param>
+    /// <param name="target">今回の攻撃またはスキルの相手</param>
     internal void ThrowOrb(Character? target) {
 
         SetChargeSound(false);
@@ -168,7 +169,7 @@ internal sealed class OrbProjectile {
     /// <summary>
     /// 経過時間を部品の状態へ反映する。
     /// </summary>
-    /// <param name = "deltaSeconds">このFrameで進める実時間の秒数</param>
+    /// <param name="deltaSeconds">このFrameで進める実時間の秒数</param>
     internal void Tick(float deltaSeconds) {
 
         if (_orbFlying) {
@@ -223,9 +224,9 @@ internal sealed class OrbProjectile {
 
     }
     /// <summary>
-    /// 玉を一直線に進め、敵の被弾形状に触れるか最大距離まで飛んだら命中処理をする。
+    /// 玉を一直線に進め、敵の被弾形状・地形（壁や床）に触れるか最大距離まで飛んだら命中処理をする。
     /// </summary>
-    /// <param name = "deltaSeconds">このFrameで進める実時間の秒数</param>
+    /// <param name="deltaSeconds">このFrameで進める実時間の秒数</param>
     private void UpdateOrbFlight(float deltaSeconds) {
 
         OrbSkillSettings orb = _settings;
@@ -237,6 +238,14 @@ internal sealed class OrbProjectile {
         }
         Vector3 previous = _orbPosition;
         float step = Math.Min(orb.FlightSpeed * deltaSeconds, Math.Max(0.0f, orb.MaximumDistance - _orbTravelled));
+        // 地形に当たる所までで止める。どのステージでも壁を抜けず、床（足元より低い床も含む）に当たった所で弾ける。
+        bool hitTerrain = false;
+        if (step > 0.0f && _owner.Motion.TerrainRaycast is { } terrain && terrain.Cast(previous, _orbDirection, step, out RaycastHit wall)) {
+
+            step = wall.Distance;
+            hitTerrain = true;
+
+        }
         _orbPosition += _orbDirection * step;
         _collider.Trigger.Place(_orbPosition, new Vector3(orb.Radius * _orbScale * 2.0f));
         Character? touched = null;
@@ -266,7 +275,7 @@ internal sealed class OrbProjectile {
             layer.MoveTo(_orbPosition);
 
         }
-        if (_orbTravelled >= orb.MaximumDistance || _orbPosition.Y <= _owner.Motion.Position.Y) {
+        if (hitTerrain || _orbTravelled >= orb.MaximumDistance) {
 
             ImpactOrb(null);
 
@@ -275,7 +284,7 @@ internal sealed class OrbProjectile {
     /// <summary>
     /// 玉が当たった時にDamageと演出を出し、玉を消す。
     /// </summary>
-    /// <param name = "target">今回の攻撃またはスキルの相手</param>
+    /// <param name="target">今回の攻撃またはスキルの相手</param>
     private void ImpactOrb(Character? target) {
 
         _orbFlying = false;
@@ -337,7 +346,7 @@ internal sealed class OrbProjectile {
     /// <summary>
     /// スキル自身の名前付きDamageから、玉の溜め割合に対応するDamageを求める。
     /// </summary>
-    /// <param name = "ratio">最大値に対する現在値の割合</param>
+    /// <param name="ratio">最大値に対する現在値の割合</param>
     /// <returns>最大未満は補間し、最大では専用値へ跳ね上がるDamage</returns>
     private float OrbDamageAt(float ratio) {
 

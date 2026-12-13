@@ -107,9 +107,9 @@ internal sealed class ClashCameraShot : ICameraDirector {
     /// <param name="playerHead">Playerの顔のWorld位置を返す関数</param>
     /// <param name="boss">ボスの足元</param>
     /// <param name="player">Playerの足元</param>
-    /// <param name="arenaRadius">Playerが動ける闘技場の半径（m）</param>
+    /// <param name="stage">闘技場の中心と配置用の半径</param>
     internal ClashCameraShot(OrcClashCameraSettings settings, ClashModel model, Func<Vector3> contact,
-        Func<Vector3> bossHead, Func<Vector3> playerHead, Vector3 boss, Vector3 player, float arenaRadius) {
+        Func<Vector3> bossHead, Func<Vector3> playerHead, Vector3 boss, Vector3 player, BossStageSettings stage) {
 
         _settings = settings;
         _model = model;
@@ -117,7 +117,7 @@ internal sealed class ClashCameraShot : ICameraDirector {
         _bossHead = bossHead;
         _playerHead = playerHead;
         _axis = GameMath.FlatDirection(player - boss, 1.0e-4f, Vector3.UnitZ);
-        _arena = new ClashArenaLimit(arenaRadius + settings.WallMargin);
+        _arena = new ClashArenaLimit(stage.CenterPosition, stage.PlacementRadius + settings.WallMargin);
         _selector = new ClashShotSelector(settings);
         _fieldOfView = settings.FieldOfView;
         _shot = settings.Sequence[0];
@@ -152,7 +152,7 @@ internal sealed class ClashCameraShot : ICameraDirector {
             // 通常は同じ撮影側を保つ。希望位置が壁外へ出る場合だけ、内側へ寄れる反対側を選ぶ。
             Vector3 preferred = shot.Compute(context, shotSettings, _settings).Position;
             Vector3 alternate = shot.Compute(context with { Side = -side }, shotSettings, _settings).Position;
-            _mirrored = _arena.IsOutside(preferred) && ClashArenaLimit.HorizontalRadius(alternate) < ClashArenaLimit.HorizontalRadius(preferred);
+            _mirrored = _arena.IsOutside(preferred) && _arena.HorizontalRadius(alternate) < _arena.HorizontalRadius(preferred);
 
         }
 

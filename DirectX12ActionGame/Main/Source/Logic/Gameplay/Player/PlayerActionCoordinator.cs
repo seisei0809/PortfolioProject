@@ -19,7 +19,7 @@ internal sealed class PlayerActionCoordinator {
     /// <summary>
     /// 行動の契約に接続する。
     /// </summary>
-    /// <param name = "context">行動の条件・遷移・空中足場をまとめた実行部品</param>
+    /// <param name="context">行動の条件・遷移・空中足場をまとめた実行部品</param>
     internal PlayerActionCoordinator(PlayerActionContext context) {
 
         _context = context;
@@ -71,7 +71,7 @@ internal sealed class PlayerActionCoordinator {
     /// <summary>
     /// 許可された種類の先行入力を、指定された優先順で1つだけ開始する。
     /// </summary>
-    /// <param name = "choices">今回の行動で許可する入力の種類と優先順</param>
+    /// <param name="choices">今回の行動で許可する入力の種類と優先順</param>
     /// <returns>いずれかの行動を開始した場合はtrue。呼び出し元の状態はそこで処理をやめる</returns>
     public bool TryStartBufferedAction(PlayerActionChoices choices) {
 
@@ -145,7 +145,7 @@ internal sealed class PlayerActionCoordinator {
     /// <summary>
     /// 落下の空中状態へ切り替え、同じFrameで1回更新する。
     /// </summary>
-    /// <param name = "deltaSeconds">経過秒数</param>
+    /// <param name="deltaSeconds">経過秒数</param>
     public void BeginFallAndTick(float deltaSeconds) => BeginFall().Tick(_context.StateContext, deltaSeconds);
     /// <summary>
     /// 地上か空中かに合わせて行動終了後の状態へ戻る。
@@ -227,7 +227,7 @@ internal sealed class PlayerActionCoordinator {
     /// <summary>
     /// 状態の変更を要求する。
     /// </summary>
-    /// <param name = "next">次の状態</param>
+    /// <param name="next">次の状態</param>
     public void ChangeState(IState<PlayerStateLifetime> next) => _context.ChangeState(next);
     /// <summary>
     /// 地上移動状態へ切り替える。
@@ -236,13 +236,13 @@ internal sealed class PlayerActionCoordinator {
     /// <summary>
     /// 地上移動状態を同じFrameで更新する。
     /// </summary>
-    /// <param name = "deltaSeconds">経過秒数</param>
+    /// <param name="deltaSeconds">経過秒数</param>
     public void TickLocomotion(float deltaSeconds) => _context.LocomotionState.Tick(_context.StateContext, deltaSeconds);
 
     /// <summary>
     /// _context.Comboの指定段を始める。近距離照準の属性は近くの敵、射撃の属性はLock-on中の敵か正面の円錐内の敵へ向く。
     /// </summary>
-    /// <param name = "heavy">強攻撃として扱うか</param>
+    /// <param name="heavy">強攻撃として扱うか</param>
     /// <returns>攻撃を始めた場合はtrue。空中で新しいコンボを始められなかった場合はfalse</returns>
     internal bool StartNextAttack(bool heavy) {
 
@@ -262,15 +262,23 @@ internal sealed class PlayerActionCoordinator {
 
         ActionTimeline[] timelines = heavy ? _context.HeavyTimelines : _context.ComboTimelines;
         int comboIndex = _context.Combo.Begin(heavy, timelines.Length);
+        AttackSerial++;
+        AttackArguments arguments = new(timelines[comboIndex], comboIndex, FindAttackTarget());
+        _context.ChangeState(heavy ? _context.States.Create<HeavyAttackState, AttackArguments>(arguments) : _context.States.Create<AttackState, AttackArguments>(arguments));
+        return true;
+
+    }
+    /// <summary>
+    /// 今の体の向きで、攻撃の妖精が向かう相手を選ぶ。射撃の属性はLock-on中の敵か正面の円錐内の敵、近距離照準の属性は近くの敵。
+    /// </summary>
+    /// <returns>狙う相手。いなければnull</returns>
+    internal Character? FindAttackTarget() {
+
         ElementDefinition settings = _context.ElementSettings;
-        Character? target = settings.AimRange > 0.0f ? _context.LockOn.FindShotTarget(candidates: _context.Targets,
+        return settings.AimRange > 0.0f ? _context.LockOn.FindShotTarget(candidates: _context.Targets,
             origin: _context.Position, forward: _context.Forward, range: settings.AimRange,
             coneDegrees: settings.AimConeDegrees) : _context.LockOn.FindAttackTarget(_context.Targets,
             _context.Position, _context.MoveInput.LengthSquared() > PlayerThresholds.MoveIntentSquared ? _context.MoveInput : _context.Forward);
-        AttackSerial++;
-        AttackArguments arguments = new(timelines[comboIndex], comboIndex, target);
-        _context.ChangeState(heavy ? _context.States.Create<HeavyAttackState, AttackArguments>(arguments) : _context.States.Create<AttackState, AttackArguments>(arguments));
-        return true;
 
     }
     /// <summary>
@@ -291,13 +299,13 @@ internal sealed class PlayerActionCoordinator {
     /// <summary>
     /// 許可されていれば入力の回避を試し、開始できたかを返す。
     /// </summary>
-    /// <param name = "choices">今回の行動で許可する入力の種類</param>
+    /// <param name="choices">今回の行動で許可する入力の種類</param>
     /// <returns>回避を開始した場合はtrue</returns>
     private bool TryStartDodgeFromInput(PlayerActionChoices choices) => choices.AllowsDodge && _context.Input.ConsumeDodge() && StartDodge();
     /// <summary>
     /// 許可されていれば入力のジャンプを試し、開始できたかを返す。
     /// </summary>
-    /// <param name = "choices">今回の行動で許可する入力の種類</param>
+    /// <param name="choices">今回の行動で許可する入力の種類</param>
     /// <returns>ジャンプを開始した場合はtrue</returns>
     private bool TryStartJumpFromInput(PlayerActionChoices choices) => choices.Jump && _context.Input.ConsumeJump() && TryJump();
 

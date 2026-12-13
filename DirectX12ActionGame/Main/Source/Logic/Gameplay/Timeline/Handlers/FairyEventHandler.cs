@@ -13,8 +13,8 @@ internal sealed class FairyEventHandler : TimelineEventHandler<FairyTimelineEven
     /// <summary>
     /// 発射とSweepの設定を検証する。
     /// </summary>
-    /// <param name = "value">検証・実行するTimelineイベント</param>
-    /// <param name = "path">検証結果に添えるJSONの設定Path</param>
+    /// <param name="value">検証・実行するTimelineイベント</param>
+    /// <param name="path">検証結果に添えるJSONの設定Path</param>
     protected override void ValidateData(FairyTimelineEvent value, string path) {
 
         RequireFinite(path, ("duration", value.Duration), ("arrive", value.Arrive), ("shake", value.Shake),
@@ -68,8 +68,8 @@ internal sealed class FairyEventHandler : TimelineEventHandler<FairyTimelineEven
     /// <summary>
     /// 狭い攻撃サービスへ発射を委譲する。
     /// </summary>
-    /// <param name = "context">Timelineイベントの実行文脈（所有者・演出サービス・発火情報）</param>
-    /// <param name = "value">検証・実行するTimelineイベント</param>
+    /// <param name="context">Timelineイベントの実行文脈（所有者・演出サービス・発火情報）</param>
+    /// <param name="value">検証・実行するTimelineイベント</param>
     protected override void ExecuteData(TimelineEventContext context, FairyTimelineEvent value) {
 
         FairyAttackService service = context.Services.Fairies ?? throw new InvalidOperationException("FairyAttackServiceが登録されていません。");

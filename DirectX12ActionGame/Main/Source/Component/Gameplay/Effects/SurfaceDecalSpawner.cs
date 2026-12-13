@@ -1,6 +1,7 @@
 using System.Numerics;
 using Seisei3DActionGame.Assets;
 using Seisei3DActionGame.Data;
+using Seisei3DActionGame.Debugging;
 using Seisei3DActionGame.Framework;
 using Seisei3DActionGame.Physics;
 using Seisei3DActionGame.Rendering;
@@ -165,9 +166,15 @@ public sealed class SurfaceDecalSpawner : Component {
         float size = value.Size * request.Scale;
         Matrix4x4 world = Matrix4x4.CreateScale(size, value.ProjectionDepth, size)
             * Matrix4x4.CreateRotationY(float.DegreesToRadians(yaw)) * Matrix4x4.CreateTranslation(hit.Position);
-        GameObject instance = new GameObject.Builder().WithName("SurfaceDecal").WithTransform(TransformHierarchy.Relative(world, ground)).Build();
+        if (!TransformHierarchy.TryRelative(world, ground, out Matrix4x4 local)) {
+
+            Debug.Log($"床の姿勢を逆変換できないため、ひび割れを省略しました。床: {ground.Name}、効果: {request.Effect}");
+            return false;
+
+        }
+        GameObject instance = new GameObject.Builder().WithName("SurfaceDecal").Build();
         SurfaceDecalEffect effect = instance.AddComponent<SurfaceDecalEffect>();
-        effect.Configure(value, materials[value.Material], request.Owner, request.Speed);
+        effect.Configure(value, materials[value.Material], request.Owner, request.Speed, local);
         active.EvictOldestIfFull(definitions.MaximumActive, Remove);
         Scene.AddGameObject(instance);
         instance.SetHierarchyParent(ground);

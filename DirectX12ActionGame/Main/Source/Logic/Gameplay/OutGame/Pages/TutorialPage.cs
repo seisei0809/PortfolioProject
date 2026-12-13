@@ -2,6 +2,7 @@
 using Seisei3DActionGame.Framework;
 using Seisei3DActionGame.Gameplay;
 using Seisei3DActionGame.Rendering;
+using Seisei3DActionGame.UI;
 
 namespace Seisei3DActionGame.Application;
 
@@ -54,6 +55,38 @@ internal sealed class TutorialPage : MenuPage {
     /// スキルゲージへ注目させる配置済みの暗幕を保持する。
     /// </summary>
     private SpriteRenderer? skillFocusShade;
+    /// <summary>
+    /// 説明の板を保持する。
+    /// </summary>
+    private SpriteRenderer? panel;
+    /// <summary>
+    /// 板の上の、今のレッスンの番号を保持する。
+    /// </summary>
+    private TextRenderer? lessonNumber;
+    /// <summary>
+    /// 板の上の、今のレッスンの名前を保持する。
+    /// </summary>
+    private TextRenderer? lessonTitle;
+    /// <summary>
+    /// 板の上の、レッスンの進み具合の塗りを保持する。
+    /// </summary>
+    private SpriteRenderer? progress;
+    /// <summary>
+    /// 板の右下の、次へ進むボタンを保持する。
+    /// </summary>
+    private AdvanceHintView? advance;
+    /// <summary>
+    /// 中央に出すレッスンの名前を保持する。
+    /// </summary>
+    private TutorialCardView? card;
+    /// <summary>
+    /// 画面を開いてからの秒数を保持する。
+    /// </summary>
+    private float elapsed;
+    /// <summary>
+    /// 説明の1行の高さ（基準解像度）を保持する。
+    /// </summary>
+    private const float MessageLineHeight = 33.0f;
 
     /// <summary>
     /// 選んだ練習場のシーンを取得する。
@@ -89,7 +122,7 @@ internal sealed class TutorialPage : MenuPage {
         session.RearmPrompt();
         camera = scene.GetComponents<Camera>().Single();
 
-        if (session.Ending) {
+        if (session.Ending || session.Choosing) {
 
             Services.SetBattleHud(false);
             return;
@@ -97,7 +130,14 @@ internal sealed class TutorialPage : MenuPage {
         }
 
         Services.SetBattleHud(true);
-        Canvas.Rectangle("MessageBackground");
+        panel = Canvas.Rectangle("MessageBackground");
+        Canvas.Rectangle("HeaderBackground");
+        lessonNumber = Canvas.Text("LessonNumber");
+        lessonTitle = Canvas.Text("LessonTitle");
+        Canvas.Rectangle("ProgressBack");
+        progress = Canvas.Rectangle("ProgressFill");
+        advance = new AdvanceHintView(Canvas.Rectangle("AdvanceKey"), Canvas.Text("AdvanceLabel"), Canvas.Text("AdvanceCaption"));
+        card = new TutorialCardView(Canvas);
         message = Canvas.Text("Message");
         skillFocusShade = Canvas.Rectangle("SkillFocusShade");
         destination = Canvas.Rectangle("Destination");
@@ -121,6 +161,12 @@ internal sealed class TutorialPage : MenuPage {
     /// <param name="deltaSeconds">実時間</param>
     internal override void Update(MenuInputFrame input, float deltaSeconds) {
 
+        if (session?.Choosing == true) {
+
+            Services.Navigate(FrontEndPage.TutorialChoice);
+            return;
+
+        }
         if (session?.Ending == true) {
 
             Canvas.Dispose();
@@ -151,14 +197,16 @@ internal sealed class TutorialPage : MenuPage {
             return;
 
         }
-        message.Text = session.Message;
+        session.TickPrompt(deltaSeconds);
+        elapsed += deltaSeconds;
+        ShowLesson(session, message);
         if (skillFocusShade is not null) {
 
             skillFocusShade.Visible = session.FocusSkillGauge;
 
         }
         UpdateHelp();
-        if (session.PromptAction.Length > 0) {
+        if (session.PromptAction.Length > 0 && !session.WaitingForConfirmation) {
 
             InputAction action = Services.Context.Input.GetActionMap(session.PromptMap).GetAction(session.PromptAction);
             string label = InputLabels.For(action, helpLayout);
@@ -182,7 +230,49 @@ internal sealed class TutorialPage : MenuPage {
 
     }
     /// <summary>
-    /// 開始直後から左中段へ操作を一行ずつ縦に並べ、選択端末の接続・切断と配置の変化に合わせる。
+    /// 今のレッスンの名前・進み具合・説明の板・次へ進むボタンと、中央の大きな文字を反映する。
+    /// </summary>
+    /// <param name="current">練習の進捗</param>
+    /// <param name="text">説明の文字</param>
+    private void ShowLesson(TutorialSession current, TextRenderer text) {
+
+        if (panel is null || lessonNumber is null || lessonTitle is null || progress is null || advance is null || card is null) {
+
+            return;
+
+        }
+        card.Draw(current.Card, current.CardOpacity);
+        lessonNumber.Text = current.FreePractice ? string.Empty : $"Lesson {current.LessonNumber} / {current.LessonCount}";
+        lessonTitle.Text = current.LessonTitle;
+        GaugeLayout.SetRatio(progress, current.Progress);
+        progress.Visible = current.Progress > 0.0f;
+
+        // 中央に大きな文字を出している間と、説明のない間は板を出さない。
+        bool explaining = current.Message.Length > 0 && current.Card is null;
+        panel.Visible = explaining;
+        text.Visible = explaining;
+        if (text.Text != current.Message) {
+
+            text.Text = current.Message;
+            int lines = current.Message.Count(character => character == '\n') + 1;
+            text.Layout.SetSize(new Vector2(0.0f, lines * MessageLineHeight), text.GameObject.Scene!.LayoutBoard);
+
+        }
+        if (explaining && current.CanConfirm) {
+
+            InputAction action = Services.Context.Input.GetActionMap(current.PromptMap).GetAction(current.PromptAction);
+            advance.Show(action, helpLayout, elapsed);
+
+        }
+        else {
+
+            advance.Hide();
+
+        }
+
+    }
+    /// <summary>
+    /// 自由練習になってから左中段へ操作を一行ずつ縦に並べ、選択端末の接続・切断と配置の変化に合わせる。
     /// </summary>
     private void UpdateHelp() {
 
@@ -193,8 +283,10 @@ internal sealed class TutorialPage : MenuPage {
         }
         // 再接続用の選択情報と表示を分け、切断中はKeyboard/Mouseの案内へ戻す。
         GamepadLayout? layout = Services.Context.Input.SelectedGamepad is { Connected: true } gamepad ? gamepad.Layout : null;
-        // 終了案内は自由練習だけに出し、レッスン中のボタン案内と競合させない。
-        Canvas.SetActive("FinishHintBackground", session?.FreePractice == true);
+        // 操作一覧と終了案内は自由練習だけに出し、レッスン中の説明とボタン案内の邪魔をしない。
+        bool freePractice = session?.FreePractice == true;
+        Canvas.SetActive("HelpBackground", freePractice);
+        Canvas.SetActive("FinishHintBackground", freePractice);
         bool refresh = !helpInitialized || layout != helpLayout;
         if (finishHint is not null && refresh) {
 

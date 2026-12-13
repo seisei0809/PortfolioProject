@@ -29,7 +29,7 @@ internal sealed class PlayerStateFactory {
     /// <summary>
     /// Profileの表示設定を生成用に受け取る。
     /// </summary>
-    /// <param name = "presentations">State別の表示と表情</param>
+    /// <param name="presentations">State別の表示と表情</param>
     internal PlayerStateFactory(IReadOnlyDictionary<string, PlayerStatePresentation> presentations) {
 
         _presentations = presentations;
@@ -40,7 +40,7 @@ internal sealed class PlayerStateFactory {
     /// </summary>
     /// <typeparam name = "TState">生成するState型</typeparam>
     /// <typeparam name = "TArguments">開始時の引数型</typeparam>
-    /// <param name = "factory">Stateを生成する関数</param>
+    /// <param name="factory">Stateを生成する関数</param>
     internal void Register<TState, TArguments>(Func<TArguments, TState> factory)
         where TState : class, IState<PlayerStateLifetime> {
 
@@ -86,7 +86,7 @@ internal sealed class PlayerStateFactory {
     /// </summary>
     /// <typeparam name = "TState">生成するState型</typeparam>
     /// <typeparam name = "TArguments">開始時の引数型</typeparam>
-    /// <param name = "arguments">開始時に固定する値</param>
+    /// <param name="arguments">開始時に固定する値</param>
     /// <returns>生成したState</returns>
     internal TState Create<TState, TArguments>(TArguments arguments)
         where TState : class, IState<PlayerStateLifetime> {

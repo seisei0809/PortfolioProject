@@ -32,9 +32,9 @@ internal sealed class CameraCollisionSolver {
     /// <summary>
     /// 壁判定に使うRaycastと、壁の手前に残す距離を受け取る。
     /// </summary>
-    /// <param name = "raycast">壁判定に使うRaycast</param>
-    /// <param name = "collisionOffset">壁の手前に残す距離</param>
-    /// <param name = "returnSharpness">壁から離れた時に寄せた距離を戻す速さ</param>
+    /// <param name="raycast">壁判定に使うRaycast</param>
+    /// <param name="collisionOffset">壁の手前に残す距離</param>
+    /// <param name="returnSharpness">壁から離れた時に寄せた距離を戻す速さ</param>
     internal CameraCollisionSolver(Raycast raycast, float collisionOffset, float returnSharpness) {
 
         _raycast = raycast;
@@ -45,8 +45,8 @@ internal sealed class CameraCollisionSolver {
     /// <summary>
     /// 注視点からCameraの希望位置までに壁があれば、Hit位置の手前へ寄せる。
     /// </summary>
-    /// <param name = "pivot">Cameraの注視基準のWorld座標</param>
-    /// <param name = "desired">壁判定前のCameraのWorld座標</param>
+    /// <param name="pivot">Cameraの注視基準のWorld座標</param>
+    /// <param name="desired">壁判定前のCameraのWorld座標</param>
     /// <returns>壁判定後のCamera位置</returns>
     internal Vector3 Resolve(Vector3 pivot, Vector3 desired) {
 
@@ -69,9 +69,9 @@ internal sealed class CameraCollisionSolver {
     /// 注視点からCameraの希望位置までの壁で寄せる距離を、平滑化して決める。寄せる時は即座に、離れる時は設定した速さで戻す。
     /// 平滑化した距離は壁で許される距離より手前にしか寄らないため、Cameraは壁の外へ出ない。
     /// </summary>
-    /// <param name = "pivot">Cameraの注視基準のWorld座標</param>
-    /// <param name = "desired">壁判定前のCameraのWorld座標</param>
-    /// <param name = "deltaSeconds">このFrameで進める実時間の秒数</param>
+    /// <param name="pivot">Cameraの注視基準のWorld座標</param>
+    /// <param name="desired">壁判定前のCameraのWorld座標</param>
+    /// <param name="deltaSeconds">このFrameで進める実時間の秒数</param>
     /// <returns>壁判定と平滑化の後のCamera位置</returns>
     internal Vector3 ResolveSmoothed(Vector3 pivot, Vector3 desired, float deltaSeconds) {
 
@@ -96,10 +96,10 @@ internal sealed class CameraCollisionSolver {
     /// <summary>
     /// 指定した向きへ一定距離まで壁があるかを調べ、あれば壁までの距離を返す。
     /// </summary>
-    /// <param name = "origin">調べ始めるWorld座標</param>
-    /// <param name = "direction">調べる向き</param>
-    /// <param name = "reach">調べる最大距離</param>
-    /// <param name = "distance">壁までの距離。壁がなければ0</param>
+    /// <param name="origin">調べ始めるWorld座標</param>
+    /// <param name="direction">調べる向き</param>
+    /// <param name="reach">調べる最大距離</param>
+    /// <param name="distance">壁までの距離。壁がなければ0</param>
     /// <returns>壁に当たればtrue</returns>
     internal bool TryMeasure(Vector3 origin, Vector3 direction, float reach, out float distance) {
 

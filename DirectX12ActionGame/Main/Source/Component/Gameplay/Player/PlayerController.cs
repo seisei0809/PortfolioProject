@@ -15,7 +15,11 @@ public sealed class PlayerController : Character {
     /// </summary>
     [SerializeField]
     private GameObject? movementReference = null;
-
+    /// <summary>
+    /// 開始時の位置と向きを持つScene上の目印を保持する。
+    /// </summary>
+    [SerializeField]
+    private GameObject? spawnPoint = null;
 
     /// <summary>
     /// このCharacterが所有する行動と表示の生存期間を保持する。
@@ -75,6 +79,10 @@ public sealed class PlayerController : Character {
     /// 演出中に被弾・回避判定を止めるかを取得または設定する。trueの間はDamageを受けず、回避の成立も起きない。
     /// </summary>
     public bool ExternallyInvulnerable { get; set; }
+    /// <summary>
+    /// 倒れた時のDiedまでの画面の移り変わりを取得または設定する。nullなら既定（モノクロ化→暗転）。倒す側が倒す前に指定する。
+    /// </summary>
+    public DeathPresentation? DeathPresentation { get; set; }
 
     /// <summary>
     /// 死亡とTimeline無敵時間を判定する。
@@ -99,6 +107,18 @@ public sealed class PlayerController : Character {
     internal bool IsPoseFinished => _runtime?.IsPoseFinished ?? false;
 
     /// <summary>
+    /// 指定した属性の照明色を取得する。
+    /// </summary>
+    /// <param name="id">属性ID</param>
+    /// <returns>照明色のRGB</returns>
+    internal Vector3 GetElementLightColor(string id) {
+
+        float[] color = _profile.Elements.Get(id).LightColor;
+        return new Vector3(color[0], color[1], color[2]);
+
+    }
+
+    /// <summary>
     /// 出撃前の属性を確定する。戦闘入力による切り替えは受け付けない。
     /// </summary>
     /// <param name="id">選択した属性ID</param>
@@ -116,6 +136,12 @@ public sealed class PlayerController : Character {
     /// </summary>
     public override void Start() {
 
+        if (spawnPoint is { } point) {
+
+            GameObject.Transform.Position = (float[])point.Transform.Position.Clone();
+            GameObject.Transform.Rotation = (float[])point.Transform.Rotation.Clone();
+
+        }
         base.Start();
         _effects = new PlayerEffectSet(this, _profile.Visuals);
         _runtime = new PlayerRuntimeBuilder()
@@ -132,10 +158,17 @@ public sealed class PlayerController : Character {
     /// 操作の受け付けを切り替える。ロックすると進行中の行動を止めて待機へ戻し、解除すると通常の入力へ戻る。
     /// </summary>
     /// <param name="locked">操作を受け付けないか</param>
-    public void SetControlLocked(bool locked) {
+    public void SetControlLocked(bool locked) => SetControlLocked(locked, preserveAirborne: false);
+
+    /// <summary>
+    /// 操作を切り替え、空中の行動に引き継ぐ場合はジャンプと空中行動の使用履歴を保つ。
+    /// </summary>
+    /// <param name="locked">操作を受け付けないか</param>
+    /// <param name="preserveAirborne">ジャンプと空中行動の使用履歴を保つか</param>
+    internal void SetControlLocked(bool locked, bool preserveAirborne) {
 
         ControlLocked = locked;
-        _runtime?.SetInputLocked(ControlLocked || InputSuspended);
+        _runtime?.SetInputLocked(ControlLocked || InputSuspended, preserveAirborne);
 
     }
     /// <summary>
@@ -151,7 +184,7 @@ public sealed class PlayerController : Character {
     /// <summary>
     /// 行動時間の取得口とFrame更新を接続する。
     /// </summary>
-    /// <param name = "deltaSeconds">実時間</param>
+    /// <param name="deltaSeconds">実時間</param>
     public override void Update(float deltaSeconds) => _runtime?.Update(deltaSeconds, ConsumeHitStop);
     /// <summary>
     /// 描画直前の同期を委譲する。
@@ -189,7 +222,7 @@ public sealed class PlayerController : Character {
     /// <summary>
     /// 無効化で期間と表示を解除する。
     /// </summary>
-    /// <param name = "active">実効Active状態</param>
+    /// <param name="active">実効Active状態</param>
     protected override void OnActiveStateChanged(bool active) {
 
         base.OnActiveStateChanged(active);
@@ -205,22 +238,22 @@ public sealed class PlayerController : Character {
     /// <summary>
     /// 被弾通知を行動部品へ渡す。
     /// </summary>
-    /// <param name = "damage">被弾情報</param>
+    /// <param name="damage">被弾情報</param>
     protected override void OnDamaged(DamageInfo damage) => _runtime?.OnDamaged(damage);
     /// <summary>
     /// 回避成立候補を行動部品へ渡す。
     /// </summary>
-    /// <param name = "attacker">攻撃者</param>
+    /// <param name="attacker">攻撃者</param>
     protected override void OnAttackEvaded(Character attacker) => _runtime?.OnAttackEvaded(attacker);
     /// <summary>
     /// Hit Stopの再生停止を委譲する。
     /// </summary>
-    /// <param name = "stopped">停止中か</param>
+    /// <param name="stopped">停止中か</param>
     protected override void OnHitStopChanged(bool stopped) => _runtime?.SetPaused(stopped);
     /// <summary>
     /// 設定を読み、共通Character値を返す。
     /// </summary>
-    /// <param name = "profilePath">ProfileのPath</param>
+    /// <param name="profilePath">ProfileのPath</param>
     /// <returns>共通設定</returns>
     protected override CharacterSettings LoadSettings(string profilePath) {
 
@@ -251,7 +284,7 @@ public sealed class PlayerController : Character {
     /// <summary>
     /// 演出のために、行動の表情より優先する表情を指定または解除する。
     /// </summary>
-    /// <param name = "expression">face.expressionsに登録された表情id。解除する時はnull</param>
+    /// <param name="expression">face.expressionsに登録された表情id。解除する時はnull</param>
     internal void SetExpressionOverride(string? expression) => _runtime?.SetExpressionOverride(expression);
     /// <summary>
     /// Lock-on対象を直接決める。演出の後に、演出の前の対象へ戻すために使う。nullなら解除する。
@@ -261,10 +294,26 @@ public sealed class PlayerController : Character {
     /// <summary>
     /// 演出用のClipを一度再生し、次の行動まで終了した姿勢を保持する。
     /// </summary>
-    /// <param name = "clip">再生するClip名</param>
-    /// <param name = "loop">終了後も繰り返すか</param>
-    /// <param name = "speed">再生速度の倍率（1で通常速度）</param>
+    /// <param name="clip">再生するClip名</param>
+    /// <param name="loop">終了後も繰り返すか</param>
+    /// <param name="speed">再生速度の倍率（1で通常速度）</param>
     internal void PlayPose(string clip, bool loop = false, float speed = 1.0f) => _runtime?.PlayPose(clip, loop, speed);
+    /// <summary>
+    /// 台本の合図に従って演出用のClipを再生する。
+    /// </summary>
+    /// <param name="cue">Clipの再生条件と開始位置</param>
+    /// <param name="time">現在の台本時刻</param>
+    /// <param name="seek">合図の始点から指定時刻までの姿勢を直接表示するか</param>
+    internal void PlayCinematicPose(CinematicAnimationCue cue, float time, bool seek = false) => _runtime?.PlayCinematicPose(cue, time, seek);
+    /// <summary>
+    /// 時間グループの変更を、描画前の演出用アニメーションへ即時反映する。
+    /// </summary>
+    internal void RefreshAnimationTimeScale() => _runtime?.RefreshAnimationTimeScale();
+    /// <summary>
+    /// 演出用に再生中のClipの再生速度だけを変える。
+    /// </summary>
+    /// <param name="speed">再生速度</param>
+    internal void SetPoseSpeed(float speed) => _runtime?.SetPoseSpeed(speed);
     /// <summary>
     /// 既存Clipの指定時刻の構えを演出用に保持する。
     /// </summary>
@@ -276,6 +325,41 @@ public sealed class PlayerController : Character {
     /// </summary>
     /// <param name="active">演出の制御中か</param>
     internal void SetCinematicPose(bool active) => _runtime?.SetCinematicPose(active);
+    /// <summary>
+    /// 足元の妖精を出して滞空する処理を、空中攻撃や回避と同じ部品で切り替える。
+    /// </summary>
+    /// <param name="active">足場を出すか</param>
+    internal void SetAirPlatform(bool active) => _runtime?.SetAirPlatform(active);
+    /// <summary>
+    /// 周りを飛ぶ妖精を出すか隠す。演出の間だけ隠し、戻す時は元の位置へ置き直す。
+    /// </summary>
+    /// <param name="visible">出すならtrue</param>
+    internal void SetCompanionsVisible(bool visible) {
+
+        if (_effects is null) {
+
+            return;
+
+        }
+
+        foreach (FairyCompanion fairy in _effects.Fairies) {
+
+            if (fairy.GameObject.Active == visible) {
+
+                continue;
+
+            }
+
+            fairy.GameObject.Active = visible;
+            if (visible) {
+
+                fairy.ResetPosition();
+
+            }
+
+        }
+
+    }
     /// <summary>
     /// 既存のジャスト回避の表示反応だけを再利用する。
     /// </summary>

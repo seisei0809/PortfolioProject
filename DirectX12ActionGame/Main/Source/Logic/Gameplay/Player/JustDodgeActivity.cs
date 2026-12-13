@@ -32,7 +32,7 @@ internal sealed class JustDodgeActivity {
     /// <summary>
     /// 完成した設定をコピーし、初期化待ちの参照を作らない。
     /// </summary>
-    /// <param name = "builder">検証済みの環境設定</param>
+    /// <param name="builder">検証済みの環境設定</param>
     private JustDodgeActivity(Builder builder) {
 
         _settings = BuilderValidation.Required(builder.Settings, nameof(builder.Settings));
@@ -76,7 +76,7 @@ internal sealed class JustDodgeActivity {
         /// <summary>
         /// 判定に使う設定を指定する。
         /// </summary>
-        /// <param name = "value">検証済みのProfile設定</param>
+        /// <param name="value">検証済みのProfile設定</param>
         /// <returns>このBuilder</returns>
         internal Builder WithSettings(PlayerJustDodgeSettings value) {
 
@@ -87,7 +87,7 @@ internal sealed class JustDodgeActivity {
         /// <summary>
         /// Sceneの時間管理を指定する。
         /// </summary>
-        /// <param name = "value">時間管理。未配置なら効果は非Active</param>
+        /// <param name="value">時間管理。未配置なら効果は非Active</param>
         /// <returns>このBuilder</returns>
         internal Builder WithWorld(WorldTime? value) {
 
@@ -98,7 +98,7 @@ internal sealed class JustDodgeActivity {
         /// <summary>
         /// Sceneの画面効果管理を指定する。
         /// </summary>
-        /// <param name = "value">画面効果。未配置なら効果は非Active</param>
+        /// <param name="value">画面効果。未配置なら効果は非Active</param>
         /// <returns>このBuilder</returns>
         internal Builder WithScreens(ScreenEffectController? value) {
 
@@ -109,7 +109,7 @@ internal sealed class JustDodgeActivity {
         /// <summary>
         /// 所有者の生存状態を指定する。
         /// </summary>
-        /// <param name = "value">生存状態の取得口</param>
+        /// <param name="value">生存状態の取得口</param>
         /// <returns>このBuilder</returns>
         internal Builder WithIsAlive(Func<bool> value) {
 

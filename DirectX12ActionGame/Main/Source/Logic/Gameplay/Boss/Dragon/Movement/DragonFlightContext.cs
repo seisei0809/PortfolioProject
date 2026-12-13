@@ -1,4 +1,4 @@
-﻿using System.Numerics;
+using System.Numerics;
 using Seisei3DActionGame.Rendering;
 
 namespace Seisei3DActionGame.Gameplay;
@@ -104,7 +104,7 @@ internal sealed class DragonFlightContext {
         _owner = owner;
         _random = random;
         Settings = settings;
-        Footing = new DragonFooting(settings);
+        Footing = new DragonFooting(settings, owner.LandingChecker);
         Footing.Settled += OnSettled;
         Footing.Leaving += OnLeaving;
         _machine = new StateMachine<DragonFlightContext>(this);
@@ -326,7 +326,7 @@ internal sealed class DragonFlightContext {
     /// </summary>
     /// <param name="owner">追跡するボス</param>
     /// <returns>相手が別の床にいる場合はtrue</returns>
-    internal bool TargetOutsideFloor(BossController owner) => Settings.Lanes.LaneAt(Radius(owner.Target.Position)) != Footing.Lane;
+    internal bool TargetOutsideFloor(BossController owner) => Footing.RegionAt(owner.Target.Position) != Footing.Lane;
     /// <summary>
     /// 中心から見た角度・半径・高さのWorld位置を返す。
     /// </summary>

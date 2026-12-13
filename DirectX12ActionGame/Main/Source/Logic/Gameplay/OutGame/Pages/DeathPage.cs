@@ -1,28 +1,14 @@
-﻿using Seisei3DActionGame.Rendering;
+﻿using Seisei3DActionGame.Gameplay;
+using Seisei3DActionGame.Rendering;
 
 namespace Seisei3DActionGame.Application;
 
 /// <summary>
-/// 死亡した戦闘を動かしたままモノクロ化と暗転を進め、黒いリザルトへ渡す。
+/// 倒れた後の画面の移り変わり（既定はモノクロ化→暗転、戦闘は動かしたまま）を進め、黒いリザルトへ渡す。
+/// 倒した側がプレイヤーへDeathPresentationを渡していれば、その画面効果・秒数・戦闘を止めるかに従う。
 /// </summary>
 internal sealed class DeathPage : MenuPage {
 
-    /// <summary>
-    /// 進捗指定で再生する画面効果のPack内Pathを保持する。
-    /// </summary>
-    private const string EffectPath = "ScreenEffects/Death.screen.json";
-    /// <summary>
-    /// グレーへ変わるまでの実時間の秒数を保持する。
-    /// </summary>
-    private const float MonochromeSeconds = 1.5f;
-    /// <summary>
-    /// グレーの戦闘画面を保持する実時間の秒数を保持する。
-    /// </summary>
-    private const float GrayHoldSeconds = 1.0f;
-    /// <summary>
-    /// グレーから黒へ変わる実時間の秒数を保持する。
-    /// </summary>
-    private const float BlackoutSeconds = 1.5f;
     /// <summary>
     /// この画面が開始した画面効果の解除先を保持する。
     /// </summary>
@@ -31,6 +17,10 @@ internal sealed class DeathPage : MenuPage {
     /// 死亡後に進んだ実時間を保持する。
     /// </summary>
     private float elapsed;
+    /// <summary>
+    /// 今回の画面の移り変わりを保持する。
+    /// </summary>
+    private DeathPresentation presentation = DeathPresentation.Default;
 
     /// <summary>
     /// 死亡した戦闘Sceneを維持する。
@@ -48,17 +38,24 @@ internal sealed class DeathPage : MenuPage {
 
     }
     /// <summary>
-    /// HUDを隠し、進行中の画面効果を解除して死亡用の進捗を初期化する。
+    /// HUDを隠し、進行中の画面効果を解除して、倒れたプレイヤーの移り変わりの進捗を初期化する。
     /// </summary>
     internal override void Enter() {
 
-        _ = Services.Router.Current ?? throw new InvalidOperationException("戦闘シーンが読み込まれていません。");
+        var scene = Services.Router.Current ?? throw new InvalidOperationException("戦闘シーンが読み込まれていません。");
         Services.SetBattleHud(false);
 
+        presentation = scene.GetComponents<PlayerController>().FirstOrDefault()?.DeathPresentation ?? DeathPresentation.Default;
         effects = Services.Context.ScreenEffects
             ?? throw new InvalidOperationException("共通の画面効果を利用できません。");
         effects.Stop();
-        effects.SetProgress(EffectPath, 0.0f);
+        effects.SetProgress(presentation.ScreenEffect, 0.0f);
+        // 指定があれば、画面が移り変わる間は戦闘を止める（倒れた瞬間で時間を止めた見せ方）。
+        if (presentation.FreezeBattle) {
+
+            Services.Context.SimulationPause.Set(this, true);
+
+        }
 
     }
     /// <summary>
@@ -69,12 +66,9 @@ internal sealed class DeathPage : MenuPage {
     internal override void Update(MenuInputFrame input, float deltaSeconds) {
 
         elapsed += deltaSeconds;
-        // 既存Effectの前半がモノクロ化、後半が暗転。中央の進捗を保持してグレーの間を作る。
-        float progress = elapsed < MonochromeSeconds
-            ? 0.5f * elapsed / MonochromeSeconds
-            : 0.5f + 0.5f * Math.Clamp((elapsed - MonochromeSeconds - GrayHoldSeconds) / BlackoutSeconds, 0.0f, 1.0f);
-        effects?.SetProgress(EffectPath, progress);
-        if (elapsed >= MonochromeSeconds + GrayHoldSeconds + BlackoutSeconds) {
+        // 画面効果の前半（モノクロ化・白くなる）と後半（暗転）の間に、前半の終わりの画面を保持する間を作る。
+        effects?.SetProgress(presentation.ScreenEffect, presentation.Progress(elapsed));
+        if (elapsed >= presentation.TotalSeconds) {
 
             Services.Navigate(FrontEndPage.Result);
 
@@ -82,11 +76,12 @@ internal sealed class DeathPage : MenuPage {
 
     }
     /// <summary>
-    /// この画面の効果だけを解除し、次のSceneへ色や暗転を残さない。
+    /// この画面の効果と戦闘の停止だけを解除し、次のSceneへ色や暗転を残さない。
     /// </summary>
     public override void Dispose() {
 
-        effects?.Stop(EffectPath);
+        effects?.Stop(presentation.ScreenEffect);
+        Services.Context.SimulationPause.Release(this);
         base.Dispose();
 
     }

@@ -33,7 +33,9 @@
             "hud-controller-playervitalshud",
             "hud-controller-bosshealthhud",
             "hud-controller-bossbreakhud",
-            "hud-controller-combathud"
+            "hud-controller-combathud",
+            "player-danger-vignette",
+            "hud-controller-playerdangervignette"
           ]
         }
       ]
@@ -1706,6 +1708,98 @@
         }
       ],
       "active": false
+    },
+    // 演出を飛ばせる間だけ右上の端に出す操作の案内（右揃え）
+    {
+      "id": "cinematic-skip-prompt",
+      "name": "CinematicSkipPrompt",
+      "components": [
+        {
+          "type": "RectTransform",
+          "anchorMin": [1, 0],
+          "anchorMax": [1, 0],
+          "pivot": [1, 0],
+          "position": [-32, 24],
+          "sizeDelta": [480, 34]
+        },
+        {
+          "type": "TextRenderer",
+          "font": "Fonts/Default.font.json",
+          "text": "",
+          "fontSize": 34,
+          "layer": 90,
+          "alignment": "Right",
+          "visible": false
+        }
+      ]
+    },
+    // 演出を飛ばしている間、早送りを隠す全画面の黒
+    {
+      "id": "cinematic-skip-fade",
+      "name": "CinematicSkipFade",
+      "components": [
+        {
+          "type": "RectTransform",
+          "anchorMin": [0, 0],
+          "anchorMax": [1, 1],
+          "pivot": [0, 0],
+          "position": [0, 0],
+          "sizeDelta": [0, 0]
+        },
+        {
+          "type": "SpriteRenderer",
+          "texture": "",
+          "color": [0, 0, 0, 0],
+          "layer": 240,
+          "visible": false
+        }
+      ]
+    },
+    // 演出のスキップの受付と案内・黒の表示
+    {
+      "id": "cinematic-skip-view",
+      "name": "CinematicSkipView",
+      "components": [
+        {
+          "type": "CinematicSkipView",
+          "prompt": "cinematic-skip-prompt",
+          "fade": "cinematic-skip-fade"
+        }
+      ]
+    },
+    // 体力が少ない時に画面の縁を赤くする縁取り（中央は透明）
+    {
+      "id": "player-danger-vignette",
+      "name": "PlayerDangerVignette",
+      "components": [
+        {
+          "type": "RectTransform",
+          "anchorMin": [0, 0],
+          "anchorMax": [1, 1],
+          "pivot": [0, 0],
+          "position": [0, 0],
+          "sizeDelta": [0, 0]
+        },
+        {
+          "type": "SpriteRenderer",
+          "texture": "Textures/UI/low_health_vignette.png",
+          "color": [1, 1, 1, 0],
+          "layer": 10,
+          "visible": false
+        }
+      ]
+    },
+    // 体力に応じて心音を切り替え、打点に合わせて縁取りを赤くする
+    {
+      "id": "hud-controller-playerdangervignette",
+      "name": "PlayerDangerVignetteController",
+      "components": [
+        {
+          "type": "PlayerDangerVignette",
+          "vignette": "player-danger-vignette",
+          "settings": "Characters/Player/DangerHeartbeat.json"
+        }
+      ]
     }
   ]
 }

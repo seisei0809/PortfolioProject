@@ -19,6 +19,11 @@ public sealed class StrikeTimelineEvent : TimelineEvent {
     /// </summary>
     public ImmutableList<float> Offset { get; init; } = [0.0f, 0.0f, 0.0f];
     /// <summary>
+    /// 判定の向きを、ボスの正面から水平に回す角度（度、正で右回り）を取得する。位置のOffsetは回す前の正面で決める。
+    /// 格子のように向きの違う線を並べる攻撃で使う。既定は0（ボスの正面）。
+    /// </summary>
+    public float Yaw { get; init; }
+    /// <summary>
     /// circle / fan：半径、ring：広がり切った時の半径（m）を取得する。
     /// </summary>
     public float Radius { get; init; }
@@ -71,6 +76,10 @@ public sealed class StrikeTimelineEvent : TimelineEvent {
     /// </summary>
     public float MaxHeight { get; init; } = 100.0f;
     /// <summary>
+    /// 判定を中心の高さからこの値だけ下へ伸ばす（m）。段差の下にいる相手にも当て、予兆も下の段へ映す。
+    /// </summary>
+    public float DepthBelow { get; init; }
+    /// <summary>
     /// 持続中、判定の中心をボスの位置と向きへ追従させるかを取得する。
     /// </summary>
     public bool Follow { get; init; }
@@ -78,6 +87,10 @@ public sealed class StrikeTimelineEvent : TimelineEvent {
     /// 予告開始時の相手の足元を地面へ投影して記録し、その場を判定の基準にするかを取得する。
     /// </summary>
     public bool AtTarget { get; init; }
+    /// <summary>
+    /// atTargetの高さを、相手の足元の地面ではなくボスが戦う床の高さにするかを取得する。相手が浮石の上や空中にいても、XとZだけを使い床に置く。
+    /// </summary>
+    public bool OnFloor { get; init; }
     /// <summary>
     /// 判定開始時に、予告と同じ位置へ出すEffekseerのPathを取得する。空なら再生しない。
     /// </summary>

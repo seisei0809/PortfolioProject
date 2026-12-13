@@ -67,7 +67,7 @@ internal abstract class PlayerState : IState<PlayerStateLifetime> {
     /// <summary>
     /// Profileの表示設定を保持する。
     /// </summary>
-    /// <param name = "presentation">この状態の表示・表情の設定</param>
+    /// <param name="presentation">この状態の表示・表情の設定</param>
     protected PlayerState(PlayerStatePresentation presentation) {
 
         Presentation = presentation;
@@ -77,18 +77,18 @@ internal abstract class PlayerState : IState<PlayerStateLifetime> {
     /// <summary>
     /// 状態へ入った時の初期化を行う。
     /// </summary>
-    /// <param name = "owner">状態が行動を実行するPlayerの共通Lifetime</param>
+    /// <param name="owner">状態が行動を実行するPlayerの共通Lifetime</param>
     public abstract void Enter(PlayerStateLifetime owner);
     /// <summary>
     /// 状態中の1Frame分の更新と遷移判定を行う。
     /// </summary>
-    /// <param name = "owner">状態が行動を実行するPlayerの共通Lifetime</param>
-    /// <param name = "deltaSeconds">このFrameで進める実時間の秒数</param>
+    /// <param name="owner">状態が行動を実行するPlayerの共通Lifetime</param>
+    /// <param name="deltaSeconds">このFrameで進める実時間の秒数</param>
     public abstract void Tick(PlayerStateLifetime owner, float deltaSeconds);
     /// <summary>
     /// 状態から抜ける時の後始末を行う。
     /// </summary>
-    /// <param name = "owner">状態が行動を実行するPlayerの共通Lifetime</param>
+    /// <param name="owner">状態が行動を実行するPlayerの共通Lifetime</param>
     public abstract void Exit(PlayerStateLifetime owner);
 
 }

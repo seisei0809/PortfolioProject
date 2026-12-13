@@ -63,9 +63,9 @@ internal sealed class FairyVolley {
     /// <summary>
     /// 妖精が1体到着した時の命中処理へ、相手と位置を入れて渡す。
     /// </summary>
-    /// <param name = "target">命中させる相手</param>
-    /// <param name = "position">命中位置のWorld座標</param>
-    /// <param name = "isLast">この発射の中で最後の妖精か</param>
+    /// <param name="target">命中させる相手</param>
+    /// <param name="position">命中位置のWorld座標</param>
+    /// <param name="isLast">この発射の中で最後の妖精か</param>
     public void Arrive(Character? target, Vector3 position,
         bool isLast) => Resolver.Resolve(Template with { Target = target, Position = position, IsLast = isLast });
 

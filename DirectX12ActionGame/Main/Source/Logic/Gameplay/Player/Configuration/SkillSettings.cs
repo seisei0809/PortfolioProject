@@ -37,16 +37,16 @@ public abstract class SkillSettings {
     /// <summary>
     /// 表情名と、この設定が持つイベントの表情参照を検証する。
     /// </summary>
-    /// <param name = "face">Morphを合成して表情とまばたきを適用する部品</param>
-    /// <param name = "path">検証結果に添えるJSONの設定Path</param>
+    /// <param name="face">Morphを合成して表情とまばたきを適用する部品</param>
+    /// <param name="path">検証結果に添えるJSONの設定Path</param>
     public virtual void ValidateExpressions(FaceSettings face, string path) {
 
     }
     /// <summary>
     /// 共通の参照と数値の有限性を検証する。
     /// </summary>
-    /// <param name = "path">検証結果に添えるJSONの設定Path</param>
-    /// <param name = "damage">Playerの攻撃Damage設定</param>
+    /// <param name="path">検証結果に添えるJSONの設定Path</param>
+    /// <param name="damage">Playerの攻撃Damage設定</param>
     public virtual void Validate(string path, PlayerDamageSettings damage) {
 
         SettingsValidation.NotNull(Break, path + ".break", "崩し量の設定を指定してください。");

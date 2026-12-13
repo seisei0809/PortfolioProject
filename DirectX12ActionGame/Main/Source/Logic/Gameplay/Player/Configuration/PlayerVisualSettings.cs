@@ -38,7 +38,7 @@ public sealed class PlayerVisualSettings : IValidatable {
     /// <summary>
     /// 複製元・個数と共通行動に必要な表示枠を検証する。
     /// </summary>
-    /// <param name = "path">設定のPath</param>
+    /// <param name="path">設定のPath</param>
     public void Validate(string path) {
 
         SettingsValidation.Text(AirPlatformGroup, path + ".airPlatformGroup");

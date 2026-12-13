@@ -43,6 +43,12 @@ internal sealed class CinematicTimeWarp {
             if (time <= to.Time) {
 
                 CinematicSpeedKey from = _keys[i - 1];
+                if (from.Speed == to.Speed) {
+
+                    return from.Speed;
+
+                }
+
                 float span = to.Time - from.Time;
                 float t = span > 0.0f ? (time - from.Time) / span : 1.0f;
                 return float.Lerp(from.Speed, to.Speed, t);

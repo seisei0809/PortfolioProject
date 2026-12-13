@@ -1,4 +1,4 @@
-using System.Numerics;
+﻿using System.Numerics;
 using Seisei3DActionGame.Framework;
 using Seisei3DActionGame.Rendering;
 using Seisei3DActionGame.Assets;
@@ -34,7 +34,7 @@ internal sealed class PlayerFrameUpdate {
     /// <summary>
     /// Composition Rootで完成した部品を受け取る。
     /// </summary>
-    /// <param name = "parts">更新する部品の集合</param>
+    /// <param name="parts">更新する部品の集合</param>
     internal PlayerFrameUpdate(PlayerRuntimeParts parts) {
 
         _parts = parts;
@@ -46,8 +46,8 @@ internal sealed class PlayerFrameUpdate {
     /// <summary>
     /// 入力、行動、重力、表示の順序だけを調整する。
     /// </summary>
-    /// <param name = "deltaSeconds">実時間</param>
-    /// <param name = "consumeHitStop">Hit Stopを除いた行動時間の取得口</param>
+    /// <param name="deltaSeconds">実時間</param>
+    /// <param name="consumeHitStop">Hit Stopを除いた行動時間の取得口</param>
     internal void Update(float deltaSeconds, Func<float, float> consumeHitStop) {
 
         if (!_parts.Animator.IsReady) {
@@ -101,7 +101,7 @@ internal sealed class PlayerFrameUpdate {
         }
         _parts.LockOn.Validate(_parts.Actor.Position);
 
-        _parts.Animator.TimeScale = CinematicPose ? 1.0f : _parts.Actor.TimeScale;
+        _parts.Animator.TimeScale = _parts.Actor.TimeScale;
         float actionDelta = consumeHitStop(deltaSeconds * _parts.Actor.TimeScale);
         _parts.Combo.Update(actionDelta);
         _parts.Airborne.ObserveGround(_parts.Actor.Motor.IsGrounded && !_parts.Airborne.Active, actionDelta);
@@ -117,20 +117,20 @@ internal sealed class PlayerFrameUpdate {
 
         }
         _parts.Actor.Motor.StepVertical(actionDelta);
+        // 段を上った時に見た目だけ残した高さの差を、決まった速さで0へ戻す。
+        _parts.Actor.Motor.UpdatePresentation(actionDelta);
         PlayerAirState.ResolveLanding(_parts.ActionContext);
 
         _parts.Platform?.MoveTo(_parts.Actor.Position - Vector3.UnitY * _parts.Profile.Jump.PlatformDepth);
         _parts.Stamina.Update(deltaSeconds);
         _parts.Skills.Update(deltaSeconds, _parts.Elements.Current.Id, announce: !InputLocked);
         float[] scale = _parts.Actor.GameObject.Transform.Scale;
-        _parts.Grounding.PreserveVerticalOffset = _parts.Airborne.Active;
-        if (!CinematicPose) {
-
-            _parts.Grounding.Apply(motor: _parts.Actor.Motor, footOffset: _parts.Actor.FootOffset,
-                scale: new Vector3(scale[0], scale[1], scale[2]),
-                displayYaw: _parts.Actor.GameObject.Transform.Rotation[1], deltaSeconds: deltaSeconds);
-
-        }
+        // 演出の専用ポーズ中も、Clipの原点の水平の動きは毎Frame打ち消す（止めると演出に入る直前のずれが残り、
+        // 演出が置き直した向きへ回って、足元を基準に撮るカットで体が横へずれて見える）。高さは演出の動きを崩さないよう保つ。
+        _parts.Grounding.PreserveVerticalOffset = _parts.Airborne.Active || CinematicPose;
+        _parts.Grounding.Apply(motor: _parts.Actor.Motor, footOffset: _parts.Actor.FootOffset,
+            scale: new Vector3(scale[0], scale[1], scale[2]),
+            displayYaw: _parts.Actor.GameObject.Transform.Rotation[1], deltaSeconds: deltaSeconds);
         _parts.Presentation.Update(deltaSeconds);
 
     }

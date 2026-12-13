@@ -40,11 +40,11 @@ internal sealed class CameraOrbitInput {
     /// <summary>
     /// 調整値と入力Actionを受け取り、初期距離を範囲内へ丸めて保持する。
     /// </summary>
-    /// <param name = "settings">Orbit・Zoomの調整値</param>
-    /// <param name = "look">Right StickのLook Action</param>
-    /// <param name = "zoom">ZoomのAction</param>
-    /// <param name = "readMouse">このFrameのMouse移動量を返す処理。Cursor解放中は0を返す</param>
-    /// <param name = "initialDistance">通常時の初期距離</param>
+    /// <param name="settings">Orbit・Zoomの調整値</param>
+    /// <param name="look">Right StickのLook Action</param>
+    /// <param name="zoom">ZoomのAction</param>
+    /// <param name="readMouse">このFrameのMouse移動量を返す処理。Cursor解放中は0を返す</param>
+    /// <param name="initialDistance">通常時の初期距離</param>
     internal CameraOrbitInput(CameraOrbitSettings settings, InputAction look, InputAction zoom, Func<Vector2> readMouse,
         float initialDistance) {
 
@@ -58,14 +58,14 @@ internal sealed class CameraOrbitInput {
     /// <summary>
     /// Pitchを通常時の上下限へ丸める。
     /// </summary>
-    /// <param name = "pitch">丸める前のPitch（degree）</param>
+    /// <param name="pitch">丸める前のPitch（degree）</param>
     /// <returns>上下限の範囲内のPitch（degree）</returns>
     internal float ClampPitch(float pitch) => Math.Clamp(pitch, _settings.MinPitch, _settings.MaxPitch);
     /// <summary>
     /// ZoomとMouse / Right Stickの回転を1Frame分読む。Lock-on中は距離だけ変え、向きは読まない。
     /// </summary>
-    /// <param name = "deltaSeconds">このFrameで進める実時間の秒数</param>
-    /// <param name = "lockedOn">Lock-on中ならtrue</param>
+    /// <param name="deltaSeconds">このFrameで進める実時間の秒数</param>
+    /// <param name="lockedOn">Lock-on中ならtrue</param>
     internal void Read(float deltaSeconds, bool lockedOn) {
 
         Distance = Math.Clamp(Distance + _zoom.ReadValue<float>() * _settings.ZoomSpeed * deltaSeconds,

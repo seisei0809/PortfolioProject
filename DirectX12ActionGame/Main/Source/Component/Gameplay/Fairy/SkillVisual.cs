@@ -73,7 +73,7 @@ public sealed class SkillVisual : Component, IAssetPreparation {
     /// <summary>
     /// 指定位置で表示を始める。
     /// </summary>
-    /// <param name = "position">表示するWorld位置</param>
+    /// <param name="position">表示するWorld位置</param>
     public void Show(Vector3 position) {
 
         MoveTo(position);
@@ -117,7 +117,7 @@ public sealed class SkillVisual : Component, IAssetPreparation {
     /// <summary>
     /// 表示位置を動かす。
     /// </summary>
-    /// <param name = "position">World位置</param>
+    /// <param name="position">World位置</param>
     public void MoveTo(Vector3 position) {
 
         float[] values = GameObject.Transform.Position;
@@ -129,7 +129,7 @@ public sealed class SkillVisual : Component, IAssetPreparation {
     /// <summary>
     /// 表示位置を中心に、見た目の大きさを変える。
     /// </summary>
-    /// <param name = "scale">倍率（1で元の大きさ）</param>
+    /// <param name="scale">倍率（1で元の大きさ）</param>
     public void SetScale(float scale) {
 
         _emitter?.SetScale(scale);
@@ -138,7 +138,7 @@ public sealed class SkillVisual : Component, IAssetPreparation {
     /// <summary>
     /// 見た目のEffectを差し替える。同じEffectなら何もしない。
     /// </summary>
-    /// <param name = "effectPath">Effect JSONのPack内Path</param>
+    /// <param name="effectPath">Effect JSONのPack内Path</param>
     public void SetEffect(string effectPath) {
 
         _emitter?.SetEffect(effectPath);
@@ -160,7 +160,7 @@ public sealed class SkillVisual : Component, IAssetPreparation {
     /// <summary>
     /// Effectへ状態切り替えのFlagを送る。表示中でなければ送らない。
     /// </summary>
-    /// <param name = "flag">Flag名</param>
+    /// <param name="flag">Flag名</param>
     public void SendFlag(string flag) {
 
         if (IsShown && _emitter?.IsPlaying == true) {

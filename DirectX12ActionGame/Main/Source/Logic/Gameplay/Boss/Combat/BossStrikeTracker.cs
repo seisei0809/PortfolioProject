@@ -51,7 +51,9 @@ internal sealed class BossStrikeTracker {
         // 判定の確定位置をそのまま使い、予告と炎の位置を別々に計算しない。
         if (value.StartEffect.Length > 0) {
 
-            _owner.Effects.Spawn(value.StartEffect, volume.Origin, scale: value.StartEffectScale, speed: _owner.Timeline.Speed);
+            // 向きのある判定（直線・扇）に合わせ、効果も判定の向きへ回す。
+            _owner.Effects.Spawn(value.StartEffect, volume.Origin, new Vector3(0.0f, GameMath.YawDegreesOf(volume.Forward), 0.0f),
+                value.StartEffectScale, speed: _owner.Timeline.Speed);
 
         }
 
@@ -59,7 +61,7 @@ internal sealed class BossStrikeTracker {
         HitShape shape = HitShapeRegistry.Create(value);
         BossAttackCollider collider = new(_owner.CombatColliders, shape);
         // 最初の移動も掃引できるよう、発火した位置を先に記録する。
-        collider.Update(shape, volume, value.MaxHeight);
+        collider.Update(shape, volume, value.MaxHeight, value.DepthBelow);
         _active.Add(new ActiveStrike(value, shape, volume.Origin, volume.Forward, visual, collider));
 
     }
@@ -80,7 +82,7 @@ internal sealed class BossStrikeTracker {
         StrikeVolume volume = new(origin, forward, 0.0f, SourceOrigin: origin);
         HitShape shape = HitShapeRegistry.Create(value);
         BossAttackCollider collider = new(_owner.CombatColliders, shape);
-        collider.Update(shape, volume, value.MaxHeight);
+        collider.Update(shape, volume, value.MaxHeight, value.DepthBelow);
         ActiveStrike strike = new(value, shape, origin, forward, null, collider) { Fixed = true };
         if (value.Duration == 0.0f) {
 
@@ -122,7 +124,7 @@ internal sealed class BossStrikeTracker {
                 deltaSeconds / strike.Event.Duration), _owner.Position - strike.Origin, strike.Forward);
             StrikeVolume volume = new(strike.Origin, strike.Forward, progress, previous, strike.Fixed ? strike.Origin : ResolveOrigin(strike.Event));
             strike.Visual?.Update(volume, 1.0f);
-            strike.Collider.Update(strike.Shape, volume, strike.Event.MaxHeight);
+            strike.Collider.Update(strike.Shape, volume, strike.Event.MaxHeight, strike.Event.DepthBelow);
             Resolve(strike, volume);
             strike.Elapsed += deltaSeconds;
             if (strike.Elapsed > strike.Event.Duration) {
@@ -157,7 +159,7 @@ internal sealed class BossStrikeTracker {
     /// </summary>
     /// <param name="value">strikeイベント</param>
     /// <returns>判定の中心の足元のWorld位置</returns>
-    private Vector3 ResolveOrigin(StrikeTimelineEvent value) {
+    internal Vector3 ResolveOrigin(StrikeTimelineEvent value) {
 
         Vector3 forward = _owner.Forward;
         Vector3 right = GameMath.RightOf(forward);

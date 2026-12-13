@@ -31,7 +31,7 @@ internal sealed class PlayerHeavyChargeVisuals {
     /// <summary>
     /// 検証済みBuilderの値を、このPlayerHeavyChargeVisualsへ固定する。
     /// </summary>
-    /// <param name = "builder">必須項目を確認した構築設定</param>
+    /// <param name="builder">必須項目を確認した構築設定</param>
     private PlayerHeavyChargeVisuals(Builder builder) {
 
         SkillVisual? visual = builder.Visual;
@@ -151,7 +151,7 @@ internal sealed class PlayerHeavyChargeVisuals {
         /// <summary>
         /// この行動が表示するScene Visualを指定する。
         /// </summary>
-        /// <param name = "value">この行動が表示するScene Visual</param>
+        /// <param name="value">この行動が表示するScene Visual</param>
         /// <returns>このBuilder</returns>
         public Builder WithVisual(SkillVisual? value) {
 
@@ -162,7 +162,7 @@ internal sealed class PlayerHeavyChargeVisuals {
         /// <summary>
         /// 検証済みAssetの設定を指定する。
         /// </summary>
-        /// <param name = "value">検証済みAssetの設定</param>
+        /// <param name="value">検証済みAssetの設定</param>
         /// <returns>このBuilder</returns>
         public Builder WithSettings(PlayerHeavyChargeSettings value) {
 
@@ -173,7 +173,7 @@ internal sealed class PlayerHeavyChargeVisuals {
         /// <summary>
         /// World空間の発生位置を指定する。
         /// </summary>
-        /// <param name = "value">World空間の発生位置</param>
+        /// <param name="value">World空間の発生位置</param>
         /// <returns>このBuilder</returns>
         public Builder WithPosition(Func<Vector3> value) {
 
@@ -184,7 +184,7 @@ internal sealed class PlayerHeavyChargeVisuals {
         /// <summary>
         /// Timelineイベントを登録Handlerへ配信する実行口を指定する。
         /// </summary>
-        /// <param name = "value">Timelineイベントを登録Handlerへ配信する実行口</param>
+        /// <param name="value">Timelineイベントを登録Handlerへ配信する実行口</param>
         /// <returns>このBuilder</returns>
         public Builder WithDispatcher(TimelineEventDispatcher value) {
 
@@ -195,7 +195,7 @@ internal sealed class PlayerHeavyChargeVisuals {
         /// <summary>
         /// 指定PathのParticleを発生位置へ作る関数を指定する。
         /// </summary>
-        /// <param name = "value">指定PathのParticleを発生位置へ作る関数</param>
+        /// <param name="value">指定PathのParticleを発生位置へ作る関数</param>
         /// <returns>このBuilder</returns>
         public Builder WithSpawn(Action<string, Vector3> value) {
 

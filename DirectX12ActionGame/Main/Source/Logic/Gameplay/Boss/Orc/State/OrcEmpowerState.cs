@@ -73,6 +73,7 @@ internal sealed class OrcEmpowerState : IOrcBossState {
     /// <param name="deltaSeconds">このFrameで進める秒数</param>
     public void Tick(OrcBossController owner, float deltaSeconds) {
 
+        owner.CinematicSkip.Offer();
         _elapsed += deltaSeconds;
         // 同じ合図で一度だけ気・衝撃波・引きのカメラを開始し、段階ごとの見た目を選ぶ。
         if (!IsReleased && _elapsed >= owner.Empower.ReleaseSeconds) {

@@ -30,7 +30,7 @@ public sealed class AudioSource : Component {
     [SerializeField]
     private bool spatial = false;
     /// <summary>
-    /// Gainを保持する。
+    /// 音量の倍率を保持する。
     /// </summary>
     [SerializeField]
     private float gain = 1.0f;
@@ -40,7 +40,7 @@ public sealed class AudioSource : Component {
     [SerializeField]
     private AudioBus bus = AudioBus.Effects;
     /// <summary>
-    /// Pitchを保持する。
+    /// 再生の速さと音の高さの倍率を保持する。
     /// </summary>
     [SerializeField]
     private float pitch = 1.0f;
@@ -93,7 +93,7 @@ public sealed class AudioSource : Component {
     /// <summary>
     /// 毎Frameの状態更新処理を行う。
     /// </summary>
-    /// <param name = "deltaSeconds">前Frameからの経過秒数</param>
+    /// <param name="deltaSeconds">前Frameからの経過秒数</param>
     public override void Update(float deltaSeconds) {
 
         if (_nativeSource is null) {

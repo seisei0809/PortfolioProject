@@ -17,7 +17,7 @@ internal sealed class CharacterHitStop {
     /// <summary>
     /// Hit Stopを開始する。すでに止まっている場合は長い方を残す。
     /// </summary>
-    /// <param name = "seconds">継続する時間の秒数</param>
+    /// <param name="seconds">継続する時間の秒数</param>
     /// <returns>止まっていなかった状態から止まり始めた時はtrue</returns>
     internal bool Apply(float seconds) {
 
@@ -35,8 +35,8 @@ internal sealed class CharacterHitStop {
     /// <summary>
     /// Hit Stopの残り時間を消費し、このFrameに行動を進める秒数を返す。
     /// </summary>
-    /// <param name = "deltaSeconds">このFrameで進める実時間の秒数</param>
-    /// <param name = "ended">このFrameで止まりが終わった時はtrue</param>
+    /// <param name="deltaSeconds">このFrameで進める実時間の秒数</param>
+    /// <param name="ended">このFrameで止まりが終わった時はtrue</param>
     /// <returns>Hit Stop中は0、それ以外は経過秒数</returns>
     internal float Consume(float deltaSeconds, out bool ended) {
 

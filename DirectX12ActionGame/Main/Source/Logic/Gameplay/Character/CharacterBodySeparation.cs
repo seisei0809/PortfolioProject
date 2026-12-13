@@ -15,7 +15,7 @@ internal static class CharacterBodySeparation {
     /// <summary>
     /// 指定したCharacterを、生きている他のCharacterとの重なり分だけ水平に離す。両方のCharacterが同じ処理をする。
     /// </summary>
-    /// <param name = "self">押し出されるCharacter</param>
+    /// <param name="self">押し出されるCharacter</param>
     internal static void Separate(Character self) {
 
         if (!self.BodySeparationEnabled || self.PhasedOut || self.Settings.BodyRadius <= 0.0f || !self.IsAlive || self.Settings.Kinematic) {

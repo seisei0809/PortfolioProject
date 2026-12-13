@@ -113,7 +113,8 @@ internal sealed class BossAreaTracker {
     /// ボスの移動と旋回の後に予兆の位置を更新する。
     /// </summary>
     /// <param name="time">Timelineの現在時刻</param>
-    internal void Tick(float time) {
+    /// <param name="drawTelegraphs">位置の確定と一緒に予兆を描画するか</param>
+    internal void Tick(float time, bool drawTelegraphs = true) {
 
         foreach (AreaEntry entry in _entries) {
 
@@ -130,13 +131,24 @@ internal sealed class BossAreaTracker {
 
                 Character target = _owner.Target;
                 Vector3 foot = target.Position;
-                float searchDistance = Math.Max(0.0f, foot.Y - _owner.Position.Y) + target.Settings.GroundSnapDistance;
-                foot.Y = target.Motor.ProbeGroundHeight(searchDistance) ?? _owner.Position.Y;
+                if (strike.OnFloor) {
+
+                    foot.Y = _owner.StrikeFloorHeight
+                        ?? throw new InvalidOperationException("onFloorの判定には、ボスが戦う床の高さが必要です。");
+
+                }
+                else {
+
+                    float searchDistance = Math.Max(0.0f, foot.Y - _owner.Position.Y) + target.Settings.GroundSnapDistance;
+                    foot.Y = target.Motor.ProbeGroundHeight(searchDistance) ?? _owner.Position.Y;
+
+                }
+
                 entry.TargetFoot = foot;
 
             }
 
-            if (time >= strike.Time) {
+            if (!drawTelegraphs || time >= strike.Time) {
 
                 entry.Visual?.Dispose();
                 entry.Visual = null;
@@ -166,6 +178,14 @@ internal sealed class BossAreaTracker {
         return Resolve(strike, entry?.Forward ?? _owner.Forward, entry?.TargetFoot ?? _owner.Position);
 
     }
+    /// <summary>
+    /// 判定が出る時刻の予測位置と、移動で広がる場合の最大範囲を返す。
+    /// </summary>
+    /// <param name="strike">範囲を求める判定</param>
+    /// <param name="time">Timelineの現在時刻</param>
+    /// <returns>予兆と同じ位置・向き・進行度</returns>
+    internal StrikeVolume PredictStrike(StrikeTimelineEvent strike, float time) =>
+        ResolvePredicted(_entries.First(entry => ReferenceEquals(entry.Definition, strike)), time);
     /// <summary>
     /// 種類の登録から判定形に対応する表示を生成する。
     /// </summary>
@@ -234,7 +254,9 @@ internal sealed class BossAreaTracker {
 
         Vector3 right = GameMath.RightOf(forward);
         Vector3 origin = foot + right * strike.Offset[0] + Vector3.UnitY * strike.Offset[1] + forward * strike.Offset[2];
-        return new StrikeVolume(origin, forward, 0.0f);
+        Vector3 facing = strike.Yaw == 0.0f ? forward
+            : Vector3.Normalize(Vector3.Transform(forward, Quaternion.CreateFromAxisAngle(Vector3.UnitY, GameMath.DegreesToRadians(strike.Yaw))));
+        return new StrikeVolume(origin, facing, 0.0f);
 
     }
     /// <summary>

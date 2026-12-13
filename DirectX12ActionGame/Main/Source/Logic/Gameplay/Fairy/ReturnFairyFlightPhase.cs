@@ -28,9 +28,9 @@ internal sealed class ReturnFairyFlightPhase : IFairyFlightPhase {
     /// <summary>
     /// 帰りの曲線の始点・制御点・秒数を受け取る。
     /// </summary>
-    /// <param name = "from">帰りの曲線の始点</param>
-    /// <param name = "control">帰りの曲線の制御点</param>
-    /// <param name = "seconds">帰りの所要秒数</param>
+    /// <param name="from">帰りの曲線の始点</param>
+    /// <param name="control">帰りの曲線の制御点</param>
+    /// <param name="seconds">帰りの所要秒数</param>
     internal ReturnFairyFlightPhase(Vector3 from, Vector3 control, float seconds) {
 
         _from = from;
@@ -42,9 +42,9 @@ internal sealed class ReturnFairyFlightPhase : IFairyFlightPhase {
     /// <summary>
     /// 帰りの曲線を進め、終わると周回へ戻る。
     /// </summary>
-    /// <param name = "body">妖精の位置と区間の切り替えを扱う窓口</param>
-    /// <param name = "home">周回位置</param>
-    /// <param name = "deltaSeconds">経過秒数（帰りは経過時刻で進める）</param>
+    /// <param name="body">妖精の位置と区間の切り替えを扱う窓口</param>
+    /// <param name="home">周回位置</param>
+    /// <param name="deltaSeconds">経過秒数（帰りは経過時刻で進める）</param>
     public void Tick(IFairyFlightBody body, Vector3 home, float deltaSeconds) {
 
         float k = Math.Clamp(body.PhaseElapsed / _seconds, 0.0f, 1.0f);

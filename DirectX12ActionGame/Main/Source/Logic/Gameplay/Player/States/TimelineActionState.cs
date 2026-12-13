@@ -70,7 +70,7 @@ internal abstract class TimelineActionState : PlayerState {
     /// <summary>
     /// 検証済みの依存と開始値を、このTimelineActionStateへ固定する。
     /// </summary>
-    /// <param name = "dependencies">Builderが検証して渡す依存と開始値</param>
+    /// <param name="dependencies">Builderが検証して渡す依存と開始値</param>
     protected TimelineActionState(TimelineActionDependencies dependencies) : base(dependencies.Presentation) {
 
         _animation = dependencies.Animation;
@@ -88,7 +88,7 @@ internal abstract class TimelineActionState : PlayerState {
     /// <summary>
     /// 向き・再生倍率・行動固有の開始処理からTimelineを始める。
     /// </summary>
-    /// <param name = "owner">状態が行動を実行するPlayerの共通Lifetime</param>
+    /// <param name="owner">状態が行動を実行するPlayerの共通Lifetime</param>
     public override void Enter(PlayerStateLifetime owner) {
 
         _startedOnGround = _motion.Motor.IsGrounded;
@@ -103,8 +103,8 @@ internal abstract class TimelineActionState : PlayerState {
     /// <summary>
     /// 共通の時間窓を進め、行動固有の前後処理を挟む。
     /// </summary>
-    /// <param name = "owner">状態が行動を実行するPlayerの共通Lifetime</param>
-    /// <param name = "deltaSeconds">このFrameで進める実時間の秒数</param>
+    /// <param name="owner">状態が行動を実行するPlayerの共通Lifetime</param>
+    /// <param name="deltaSeconds">このFrameで進める実時間の秒数</param>
     public override void Tick(PlayerStateLifetime owner, float deltaSeconds) {
 
         if (deltaSeconds <= 0.0f) {
@@ -170,26 +170,26 @@ internal abstract class TimelineActionState : PlayerState {
     /// <summary>
     /// 共通のTimelineを終了する。
     /// </summary>
-    /// <param name = "owner">状態が行動を実行するPlayerの共通Lifetime</param>
+    /// <param name="owner">状態が行動を実行するPlayerの共通Lifetime</param>
     public override void Exit(PlayerStateLifetime owner) => _timelinePlayer.Stop();
 
     /// <summary>
     /// 開始時の倍率を決める。
     /// </summary>
-    /// <param name = "owner">状態が行動を実行するPlayerの共通Lifetime</param>
+    /// <param name="owner">状態が行動を実行するPlayerの共通Lifetime</param>
     /// <returns>再生倍率</returns>
     protected virtual float PlaybackRate(PlayerStateLifetime owner) => 1.0f;
     /// <summary>
     /// 開始時の向きを決める。
     /// </summary>
-    /// <param name = "owner">状態が行動を実行するPlayerの共通Lifetime</param>
+    /// <param name="owner">状態が行動を実行するPlayerの共通Lifetime</param>
     protected virtual void FaceOnEnter(PlayerStateLifetime owner) {
 
     }
     /// <summary>
     /// 行動固有の開始処理を行う。
     /// </summary>
-    /// <param name = "owner">状態が行動を実行するPlayerの共通Lifetime</param>
+    /// <param name="owner">状態が行動を実行するPlayerの共通Lifetime</param>
     protected virtual void BeginAction(PlayerStateLifetime owner) {
 
         if (AllowsPlatformMovement) {
@@ -207,32 +207,32 @@ internal abstract class TimelineActionState : PlayerState {
     /// <summary>
     /// 進行前の行動固有処理を行い、このFrameの時間窓の進め方を決める。
     /// </summary>
-    /// <param name = "owner">状態が行動を実行するPlayerの共通Lifetime</param>
-    /// <param name = "actionDelta">Hit Stopと時間倍率を適用した行動の秒数</param>
-    /// <param name = "deltaSeconds">このFrameで進める実時間の秒数</param>
+    /// <param name="owner">状態が行動を実行するPlayerの共通Lifetime</param>
+    /// <param name="actionDelta">Hit Stopと時間倍率を適用した行動の秒数</param>
+    /// <param name="deltaSeconds">このFrameで進める実時間の秒数</param>
     /// <returns>このFrameの時間窓の進め方</returns>
     protected virtual TimelineFrame BeforeAdvance(PlayerStateLifetime owner, float actionDelta,
         ref float deltaSeconds) => TimelineFrame.Advance;
     /// <summary>
     /// 進行後の行動固有処理を行う。
     /// </summary>
-    /// <param name = "owner">状態が行動を実行するPlayerの共通Lifetime</param>
-    /// <param name = "reachedHold">このFrameの進行で構えの保持へ入ったか</param>
+    /// <param name="owner">状態が行動を実行するPlayerの共通Lifetime</param>
+    /// <param name="reachedHold">このFrameの進行で構えの保持へ入ったか</param>
     /// <returns>このFrameの残りを停止するか</returns>
     protected virtual bool AfterAdvance(PlayerStateLifetime owner, bool reachedHold) => false;
     /// <summary>
     /// 発火したイベントを実行する。
     /// </summary>
-    /// <param name = "owner">状態が行動を実行するPlayerの共通Lifetime</param>
-    /// <param name = "timelineEvent">実行する時刻付きイベント定義</param>
+    /// <param name="owner">状態が行動を実行するPlayerの共通Lifetime</param>
+    /// <param name="timelineEvent">実行する時刻付きイベント定義</param>
     protected virtual void Dispatch(PlayerStateLifetime owner,
         TimelineEvent timelineEvent) => _events.Dispatch(new TimelineDispatch() { TimelineEvent = timelineEvent, Target = _target });
     /// <summary>
     /// 移動窓の距離を適用する。
     /// </summary>
-    /// <param name = "owner">状態が行動を実行するPlayerの共通Lifetime</param>
-    /// <param name = "window">Timelineで有効な攻撃判定窓</param>
-    /// <param name = "distance">配置または距離判定に使う長さ</param>
+    /// <param name="owner">状態が行動を実行するPlayerの共通Lifetime</param>
+    /// <param name="window">Timelineで有効な攻撃判定窓</param>
+    /// <param name="distance">配置または距離判定に使う長さ</param>
     protected void ApplyMove(PlayerStateLifetime owner, TimelineWindow? window, float distance) {
 
         if ((_motion.Motor.SuspendGravity && !AllowsPlatformMovement) || MathF.Abs(distance) <= float.Epsilon) {
@@ -273,7 +273,7 @@ internal abstract class TimelineActionState : PlayerState {
     /// <summary>
     /// 共通の取消窓を処理する。
     /// </summary>
-    /// <param name = "owner">状態が行動を実行するPlayerの共通Lifetime</param>
+    /// <param name="owner">状態が行動を実行するPlayerの共通Lifetime</param>
     /// <returns>状態を切り替えたか</returns>
     private bool TryCancel(PlayerStateLifetime owner) {
 

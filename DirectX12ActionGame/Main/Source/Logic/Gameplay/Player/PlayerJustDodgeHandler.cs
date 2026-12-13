@@ -22,7 +22,7 @@ internal sealed class PlayerJustDodgeHandler {
     /// <summary>
     /// 構築済みの演出部品と反応の一覧を受け取る。
     /// </summary>
-    /// <param name = "builder">検証済みの構築設定</param>
+    /// <param name="builder">検証済みの構築設定</param>
     private PlayerJustDodgeHandler(Builder builder) {
 
         _activity = builder.Activity;
@@ -33,7 +33,7 @@ internal sealed class PlayerJustDodgeHandler {
     /// <summary>
     /// 空間の展開中は再成立を拒否し、未展開の時だけすべての反応を適用する。
     /// </summary>
-    /// <param name = "attacker">回避に成功した攻撃者</param>
+    /// <param name="attacker">回避に成功した攻撃者</param>
     /// <returns>新たに成立した場合はtrue。展開中はfalse</returns>
     internal bool TryTrigger(Character attacker) {
 
@@ -55,7 +55,7 @@ internal sealed class PlayerJustDodgeHandler {
     /// <summary>
     /// 演出だけを残す反応を適用する。自動回避の表示で使う。
     /// </summary>
-    /// <param name = "attacker">回避に関係する攻撃者</param>
+    /// <param name="attacker">回避に関係する攻撃者</param>
     internal void TriggerPresentation(Character attacker) {
 
         foreach (IJustDodgeReaction reaction in _reactions.Where(reaction => reaction.PresentationOnly)) {
@@ -96,7 +96,7 @@ internal sealed class PlayerJustDodgeHandler {
         /// <summary>
         /// 成立判定と演出解除を担当する部品を指定する。Playerの他の部品と同じ判定を共有するため、呼び出し側で1つだけ作る。
         /// </summary>
-        /// <param name = "value">成立判定と演出解除を担当する部品</param>
+        /// <param name="value">成立判定と演出解除を担当する部品</param>
         /// <returns>このBuilder</returns>
         public Builder WithActivity(JustDodgeActivity value) {
 
@@ -107,7 +107,7 @@ internal sealed class PlayerJustDodgeHandler {
         /// <summary>
         /// 成立時に適用する反応の一覧を指定する。
         /// </summary>
-        /// <param name = "value">成立時に適用する反応の一覧</param>
+        /// <param name="value">成立時に適用する反応の一覧</param>
         /// <returns>このBuilder</returns>
         public Builder WithReactions(IReadOnlyList<IJustDodgeReaction> value) {
 

@@ -6,6 +6,14 @@
 internal sealed class DoubleJumpTutorialLesson : AirTutorialLesson {
 
     /// <summary>
+    /// 始める前に大きく出す練習の名前を取得する。
+    /// </summary>
+    internal override string Title => "二段ジャンプしてみよう";
+    /// <summary>
+    /// 名前の後に、止めて読ませる説明を取得する。
+    /// </summary>
+    internal override string Explanation => "ジャンプ中にもう一度押すと\n空中でもう一段ジャンプできます";
+    /// <summary>
     /// 空中で出す案内を取得する。
     /// </summary>
     protected override string Message => "空中でもう一度押すと二段ジャンプできます";

@@ -29,12 +29,12 @@
       "music": "dragon_battle"
     },
     {
-      "id": "stage-3",
-      "name": "ComingSoon...",
-      "scene": "",
-      "difficulty": "C",
-      "preview": "",
-      "music": ""
+      "id": "demon-castle",
+      "name": "魔王城",
+      "scene": "Scenes/DemonCastle.scene.json",
+      "difficulty": "S",
+      "preview": "demon-castle",
+      "music": "demon_castle_battle1"
     }
   ],
   "elementPanel": {

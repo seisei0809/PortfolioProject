@@ -20,9 +20,9 @@ internal sealed class HoverFairyFlightPhase : IFairyFlightPhase {
     /// <summary>
     /// 周回位置へ追従する。
     /// </summary>
-    /// <param name = "body">妖精の位置と区間の切り替えを扱う窓口</param>
-    /// <param name = "home">周回位置</param>
-    /// <param name = "deltaSeconds">経過秒数</param>
+    /// <param name="body">妖精の位置と区間の切り替えを扱う窓口</param>
+    /// <param name="home">周回位置</param>
+    /// <param name="deltaSeconds">経過秒数</param>
     public void Tick(IFairyFlightBody body, Vector3 home, float deltaSeconds) {
 
         body.Follow(home, deltaSeconds);

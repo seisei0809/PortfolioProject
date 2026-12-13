@@ -11,7 +11,7 @@
     "windupTimeline": "Timelines/Boss/Orc/LeapStart.json",
     "flightSeconds": 1.1,
     "apexHeight": 8,
-    "edgeMargin": 1,
+    "edgeMargin": 2,
     "animationSpeed": 1,
     "waveEffect": "Effekseer/Boss/Orc/boss_flying_slash.efkefc",
     "waveScale": 2.5,

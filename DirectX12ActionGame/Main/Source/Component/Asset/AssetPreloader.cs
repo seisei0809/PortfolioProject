@@ -222,7 +222,7 @@ public sealed class AssetPreloader : Component {
 
     }
     /// <summary>
-    /// Progressを取得する。
+    /// 読み込みの進み（0〜1）を取得する。
     /// </summary>
     public float Progress => TotalCount == 0 ? 1.0f : (float)LoadedCount / TotalCount;
     /// <summary>
@@ -376,7 +376,7 @@ public sealed class AssetPreloader : Component {
     /// <summary>
     /// Main Threadの準備をロード進捗へ登録する。
     /// </summary>
-    /// <param name = "preparation">所有元が解放する準備処理</param>
+    /// <param name="preparation">所有元が解放する準備処理</param>
     public void RegisterPreparation(IAssetPreparation preparation) {
 
         ArgumentValidation.NotNull(preparation);
@@ -495,7 +495,7 @@ public sealed class AssetPreloader : Component {
     /// <summary>
     /// 毎Frameの状態更新処理を行う。
     /// </summary>
-    /// <param name = "deltaSeconds">前Frameからの経過秒数</param>
+    /// <param name="deltaSeconds">前Frameからの経過秒数</param>
     public override void Update(float deltaSeconds) {
 
         if (Failure is not null) {

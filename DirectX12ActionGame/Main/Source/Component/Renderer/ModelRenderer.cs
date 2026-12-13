@@ -1,4 +1,4 @@
-using System.Numerics;
+﻿using System.Numerics;
 using Seisei3DActionGame.Framework;
 using Seisei3DActionGame.Native;
 
@@ -35,10 +35,16 @@ public abstract class ModelRenderer : Component, IScenePreparation {
     [SerializeField]
     private bool staticTransform = false;
     /// <summary>
-    /// このModelの不透明面へ投影デカールを重ねるかを保持する。
+    /// このModelの属するレイヤー（GameLayers、当たり判定と共通の表）を保持する。設定では名前の配列で書ける（例：["Prop"]）。
+    /// 描画パイプラインがレイヤーで分けて描く段（GameRenderPipelineではPropとEnvironment）に入ると、その段の深度に含まれ、デカールを受け、遮られた人物のシルエットの基準になる。
     /// </summary>
     [SerializeField]
-    private bool receivesDecals = true;
+    private LayerMask layers = GameLayers.Environment;
+    /// <summary>
+    /// このModelが平行光源の影を落とすかを保持する。屋内を覆う屋根などはfalseにする。
+    /// </summary>
+    [SerializeField]
+    private bool castsShadows = true;
     /// <summary>
     /// 0ならAsset設定を使い、正値なら元座標をmへ変換する倍率を保持する。
     /// </summary>
@@ -49,6 +55,10 @@ public abstract class ModelRenderer : Component, IScenePreparation {
     /// Native Modelを保持する。
     /// </summary>
     private NativeModel? _nativeModel;
+    /// <summary>
+    /// このModelのパス（本体と重ねて描くパス）の一覧を保持する。最初に使った時に作る。
+    /// </summary>
+    private ModelPassSet? _passes;
     /// <summary>
     /// Legacy Materialを保持する。
     /// </summary>
@@ -90,20 +100,63 @@ public abstract class ModelRenderer : Component, IScenePreparation {
 
     }
     /// <summary>
-    /// 投影デカールを受けるかを取得または設定する。透過面は元から投影対象外。
+    /// 属するレイヤー（GameLayers）を取得または設定する。
     /// </summary>
-    public bool ReceivesDecals {
+    public LayerMask Layers {
 
-        get => receivesDecals;
+        get => layers;
         set {
 
-            if (receivesDecals == value) {
+            if (layers == value) {
 
                 return;
 
             }
-            _nativeModel?.SetReceivesDecals(value);
-            receivesDecals = value;
+            layers = value;
+            _nativeModel?.SetLayers(value);
+
+        }
+
+    }
+    /// <summary>
+    /// 平行光源の影を落とすかを取得または設定する。
+    /// </summary>
+    public bool CastsShadows {
+
+        get => castsShadows;
+        set {
+
+            if (castsShadows == value) {
+
+                return;
+
+            }
+            _nativeModel?.SetCastsShadows(value);
+            castsShadows = value;
+
+        }
+
+    }
+    /// <summary>
+    /// このModelのパス（番号0の本体と、同じ姿勢のまま重ねて描くパス）の一覧を取得する。
+    /// 本体のMaterial・描画層・描く順番・色の上書きはPasses.Main、輪郭・強調・シルエットなどはPasses.Add()で借りたパスで設定する。
+    /// </summary>
+    public ModelPassSet Passes {
+
+        get {
+
+            if (_passes is null) {
+
+                // 描画側のModelが先にできていれば、作った一覧をすぐつなぐ（後から使い始めた部品の変更も描画側へ届く）。
+                _passes = new ModelPassSet(() => Core, UsesSkinning);
+                if (_nativeModel is not null) {
+
+                    _passes.Attach(_nativeModel);
+
+                }
+
+            }
+            return _passes;
 
         }
 
@@ -132,7 +185,7 @@ public abstract class ModelRenderer : Component, IScenePreparation {
     /// </summary>
     protected virtual bool UsesSkinning => false;
     /// <summary>
-    /// Uses Morph Targetsを取得する。
+    /// Morph Target付きで読み込むかを取得する。
     /// </summary>
     protected virtual bool UsesMorphTargets => false;
     /// <summary>
@@ -179,7 +232,7 @@ public abstract class ModelRenderer : Component, IScenePreparation {
     /// <summary>
     /// 毎Frameの状態更新処理を行う。
     /// </summary>
-    /// <param name = "deltaSeconds">前Frameからの経過秒数</param>
+    /// <param name="deltaSeconds">前Frameからの経過秒数</param>
     public override void Update(float deltaSeconds) {
 
         if (_nativeModel is not null) {
@@ -208,7 +261,10 @@ public abstract class ModelRenderer : Component, IScenePreparation {
         _nativeModel = Core.CreateModel(new ModelCreation() { ConfigAssetPath = model, InstanceName = GameObject.Name,
             Transform = GameObject.Transform, InitialAnimation = InitialAnimation, UseInstancing = instancing,
             UseSkinning = UsesSkinning, UseMorphTargets = UsesMorphTargets, UseSway = UsesSway, SourceUnitScale = sourceUnitScale });
-        _nativeModel.SetReceivesDecals(receivesDecals);
+        _nativeModel.SetLayers(layers);
+        _nativeModel.SetCastsShadows(castsShadows);
+        // 生成前に設定したパスの値をまとめて渡す。
+        _passes?.Attach(_nativeModel);
         // 旧SchemaのMaterial PropertyはMaterial Slot 0として扱う。
         if (_legacyMaterial is not null) {
 
@@ -281,7 +337,7 @@ public abstract class ModelRenderer : Component, IScenePreparation {
     /// 現在このModel Slotへ割り当てている共有Materialを取得する。
     /// nullはModel Asset既定Materialを使用していることを表す。
     /// </summary>
-    /// <param name = "materialSlot">0始まりのModel Material Slot</param>
+    /// <param name="materialSlot">0始まりのModel Material Slot</param>
     /// <returns>Runtime差し替えまたはScene設定の共有Material。既定Materialならnull</returns>
     public Rendering.Material? GetMaterial(int materialSlot) {
 
@@ -305,8 +361,8 @@ public abstract class ModelRenderer : Component, IScenePreparation {
     /// 指定Model SlotへMaterialを差し替える。AssetManagerから取得したMaterialは共有Objectなので、
     /// Material.SetTexture/SetFloat等の変更は同じMaterialを参照する他Modelにも反映される。
     /// </summary>
-    /// <param name = "materialSlot">0始まりのModel Material Slot</param>
-    /// <param name = "material">割り当てる共有Material</param>
+    /// <param name="materialSlot">0始まりのModel Material Slot</param>
+    /// <param name="material">割り当てる共有Material</param>
     public void SetMaterial(int materialSlot, Rendering.Material material) {
 
         ArgumentValidation.Nonnegative(materialSlot);
@@ -330,7 +386,7 @@ public abstract class ModelRenderer : Component, IScenePreparation {
     /// <summary>
     /// 指定Model SlotのRuntime/Scene Material差し替えを解除し、Model Asset既定Materialへ戻す。
     /// </summary>
-    /// <param name = "materialSlot">0始まりのModel Material Slot</param>
+    /// <param name="materialSlot">0始まりのModel Material Slot</param>
     public void ResetMaterial(int materialSlot) {
 
         ArgumentValidation.Nonnegative(materialSlot);
@@ -340,41 +396,9 @@ public abstract class ModelRenderer : Component, IScenePreparation {
 
     }
     /// <summary>
-    /// 非Instanced Modelの描画層を設定する。
-    /// </summary>
-    /// <param name = "renderLayer">Sceneまたは画面効果後</param>
-    public void SetRenderLayer(ModelRenderLayer renderLayer) => RequireNativeModel().SetRenderLayer(renderLayer);
-    /// <summary>
-    /// 全SlotのMaterialを共有Resourceで上書きする。nullで解除する。
-    /// </summary>
-    /// <param name = "material">使用するMaterial</param>
-    public void SetMaterialForAllSlots(Rendering.Material? material) => RequireNativeModel().SetMaterialForAllSlots(material?.Bind(Core));
-    /// <summary>
-    /// 元Slot名で、このInstanceの描画だけを除外する。空配列で解除する。
-    /// </summary>
-    /// <param name = "slots">非表示にする元Slot名</param>
-    public void SetHiddenSourceSlots(IReadOnlyList<string> slots) {
-
-        ArgumentValidation.NotNull(slots);
-        if (slots.Any(slot => string.IsNullOrWhiteSpace(slot) || slot.Contains('\0'))) {
-
-            throw new ArgumentException("非表示にするスロット名は空にせず、NUL文字を含めないでください。", nameof(slots));
-
-        }
-
-        RequireNativeModel().SetHiddenSourceSlots(slots);
-
-    }
-    /// <summary>
-    /// Instance固有の色と合成を設定する。
-    /// </summary>
-    /// <param name = "tint">RGBとAlpha倍率</param>
-    /// <param name = "blendMode">合成方法</param>
-    public void SetTintOverride(Vector4 tint, MaterialBlendMode blendMode) => RequireNativeModel().SetTintOverride(tint, blendMode);
-    /// <summary>
     /// 共有Model Assetから物理・SwayなしのPose固定用Instanceを作る。
     /// </summary>
-    /// <param name = "name">Instanceの識別名</param>
+    /// <param name="name">Instanceの識別名</param>
     /// <returns>呼び出し側が所有する非表示Snapshot</returns>
     public ModelPoseSnapshot CreateModelPoseSnapshot(string name) {
 
@@ -383,7 +407,7 @@ public abstract class ModelRenderer : Component, IScenePreparation {
             Transform = GameObject.Transform, InitialAnimation = null, UseInstancing = false,
             UseSkinning = UsesSkinning, UseMorphTargets = UsesMorphTargets, UseSway = false, SourceUnitScale = sourceUnitScale });
         snapshot.SetEnabled(false);
-        snapshot.SetReceivesDecals(receivesDecals);
+        snapshot.SetLayers(layers);
         // 既定素材は同じAssetから共有し、SceneとRuntimeのSlot指定もSnapshotへ引き継ぐ。
         foreach (int slot in Enumerable.Range(0, Math.Max(1, _resolvedMaterials.Count)).Concat(_runtimeMaterialOverrides.Keys).Distinct()) {
 
@@ -440,7 +464,7 @@ public abstract class ModelRenderer : Component, IScenePreparation {
 
     }
     /// <summary>
-    /// Load Debug Statusを取得する。
+    /// Debug表示に出す、ModelとTextureの読み込みの状態を取得する。
     /// </summary>
     internal string GetLoadDebugStatus() {
 
@@ -491,7 +515,7 @@ public abstract class ModelRenderer : Component, IScenePreparation {
     /// <summary>
     /// Materialを解決する。
     /// </summary>
-    /// <param name = "materialPath">materialのLogical PathまたはFile Path</param>
+    /// <param name="materialPath">materialのLogical PathまたはFile Path</param>
     private Rendering.Material? ResolveMaterial(string? materialPath) {
 
         if (string.IsNullOrWhiteSpace(materialPath)) {
@@ -513,7 +537,7 @@ public abstract class ModelRenderer : Component, IScenePreparation {
     /// <summary>
     /// Materialが参照する全Textureの非同期準備が完了したか確認する。
     /// </summary>
-    /// <param name = "material">割り当てまたは更新するMaterial Resource</param>
+    /// <param name="material">割り当てまたは更新するMaterial Resource</param>
     /// <returns>条件を満たす場合はtrueを返す。</returns>
     private bool AreMaterialTexturesLoaded(Rendering.Material? material) {
 
@@ -537,9 +561,9 @@ public abstract class ModelRenderer : Component, IScenePreparation {
 
     }
     /// <summary>
-    /// Material Texture Load Failedの場合に例外を送出する。
+    /// MaterialのTextureの読み込みに失敗していれば例外にする。
     /// </summary>
-    /// <param name = "material">割り当てまたは更新するMaterial Resource</param>
+    /// <param name="material">割り当てまたは更新するMaterial Resource</param>
     private void ThrowIfMaterialTextureLoadFailed(Rendering.Material? material) {
 
         if (material is null) {
@@ -558,8 +582,8 @@ public abstract class ModelRenderer : Component, IScenePreparation {
     /// <summary>
     /// Materialが参照するTextureのLoad状態を診断表示へ追加する。
     /// </summary>
-    /// <param name = "states">解析または診断対象のState一覧</param>
-    /// <param name = "material">割り当てまたは更新するMaterial Resource</param>
+    /// <param name="states">解析または診断対象のState一覧</param>
+    /// <param name="material">割り当てまたは更新するMaterial Resource</param>
     private void AppendMaterialTextureStates(List<string> states, Rendering.Material? material) {
 
         if (material is null) {

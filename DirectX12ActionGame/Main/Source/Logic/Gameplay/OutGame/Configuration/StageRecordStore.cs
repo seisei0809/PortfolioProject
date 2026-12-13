@@ -9,7 +9,7 @@ internal sealed class StageRecordStore {
     /// <summary>
     /// ゲーム名キーの読み書き先を保持する。
     /// </summary>
-    private readonly RegistryUserData data;
+    private readonly UserDataStorage data;
     /// <summary>
     /// ステージと属性ごとの確定済み記録を保持する。
     /// </summary>
@@ -19,12 +19,12 @@ internal sealed class StageRecordStore {
     /// レジストリの保存先を受け取り、検証済みの記録を読む。
     /// </summary>
     /// <param name="data">ユーザー用レジストリの保存先</param>
-    internal StageRecordStore(RegistryUserData data) {
+    internal StageRecordStore(UserDataStorage data) {
 
         this.data = data;
         try {
 
-            records = data.Read(RegistryUserData.RecordsValue) is byte[] binary ? StageRecordsBinaryCodec.Decode(binary) : [];
+            records = data.Read(UserDataStorage.RecordsValue) is byte[] binary ? StageRecordsBinaryCodec.Decode(binary) : [];
             if (records.Values.Any(items => items is null || items.Values.Any(item => item is null || !float.IsFinite(item.Seconds) || item.Seconds <= 0))) {
 
                 records.Clear();
@@ -72,7 +72,7 @@ internal sealed class StageRecordStore {
         try {
 
             // 書き込み成功後にだけ、画面へ返す記録も確定する。
-            data.Write(RegistryUserData.RecordsValue, StageRecordsBinaryCodec.Encode(updated));
+            data.Write(UserDataStorage.RecordsValue, StageRecordsBinaryCodec.Encode(updated));
             records[stage] = items;
             return true;
 
@@ -95,7 +95,7 @@ internal sealed class StageRecordStore {
 
         try {
 
-            data.Delete(RegistryUserData.RecordsValue);
+            data.Delete(UserDataStorage.RecordsValue);
             records.Clear();
             return true;
 

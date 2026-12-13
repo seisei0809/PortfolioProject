@@ -63,7 +63,7 @@ internal sealed class FlyingSlashBossAttack : BossAttack {
         _cast = ActionTimeline.Load(owner.AssetManager, settings.Timeline);
         _wave = FlyingSlashWave.FindWave(_cast);
         _slash = new FlyingSlashWave(owner, _settings, _wave);
-        SettingsValidation.Require(_settings.EdgeMargin < owner.Motor.ArenaRadius, settings.Id + ".edgeMargin",
+        SettingsValidation.Require(_settings.EdgeMargin < owner.Stage.PlacementRadius, settings.Id + ".edgeMargin",
             "ボス戦の領域の半径内に収めてください。");
 
     }
@@ -95,14 +95,15 @@ internal sealed class FlyingSlashBossAttack : BossAttack {
     internal override void Enter() {
 
         Vector3 from = Owner.Position;
-        Vector3 away = -GameMath.Flat(Owner.Target.Position);
+        Vector3 center = Owner.Stage.CenterPosition;
+        Vector3 away = GameMath.Flat(center - Owner.Target.Position);
         if (away.LengthSquared() < float.Epsilon) {
 
             away = -Owner.Forward;
 
         }
-        float radius = Owner.Motor.ArenaRadius - _settings.EdgeMargin;
-        Vector3 landing = Vector3.Normalize(away) * radius;
+        float radius = Owner.Stage.PlacementRadius - _settings.EdgeMargin;
+        Vector3 landing = center + Vector3.Normalize(away) * radius;
         landing.Y = Owner.Motor.ProbeGroundHeight(ParabolicHop.GroundProbeDistance) ?? from.Y;
         _hop = new ParabolicHop(from, landing, _settings.ApexHeight, _settings.FlightSeconds);
         Owner.Timeline.Start(_windup, _settings.AnimationSpeed);

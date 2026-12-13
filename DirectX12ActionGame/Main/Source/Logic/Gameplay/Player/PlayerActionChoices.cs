@@ -50,15 +50,15 @@ internal readonly record struct PlayerActionChoices {
     /// <summary>
     /// Timelineの取消窓で使う。ジャンプは許可せず、回避→スキル→攻撃の順で判定する。
     /// </summary>
-    /// <param name = "window">取消窓を判定するTimelineの再生口</param>
-    /// <param name = "allowsSkill">この行動がスキルへの取消を許可するか</param>
+    /// <param name="window">取消窓を判定するTimelineの再生口</param>
+    /// <param name="allowsSkill">この行動がスキルへの取消を許可するか</param>
     /// <returns>取消窓用の許可内容</returns>
     internal static PlayerActionChoices Timeline(ActionTimelinePlayer window, bool allowsSkill) => new() { Jump = false,
         Dodge = true, Skill = allowsSkill, Attack = true, DodgeFirst = true, CancelWindow = window };
     /// <summary>
     /// 回避だけを許可する。窓を指定した時は取消窓を通った時だけ回避する。
     /// </summary>
-    /// <param name = "window">取消窓を判定するTimelineの再生口。窓を使わない行動はnull</param>
+    /// <param name="window">取消窓を判定するTimelineの再生口。窓を使わない行動はnull</param>
     /// <returns>回避だけの許可内容</returns>
     internal static PlayerActionChoices DodgeOnly(ActionTimelinePlayer? window) => new() { Jump = false, Dodge = true,
         Skill = false, Attack = false, DodgeFirst = true, CancelWindow = window };

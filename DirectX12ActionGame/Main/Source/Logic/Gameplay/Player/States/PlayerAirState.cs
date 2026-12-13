@@ -86,7 +86,7 @@ internal sealed class PlayerAirState : PlayerState {
     /// <summary>
     /// 検証済みの依存と開始段階を、このPlayerAirStateへ固定する。
     /// </summary>
-    /// <param name = "builder">必須項目を確認した構築設定</param>
+    /// <param name="builder">必須項目を確認した構築設定</param>
     private PlayerAirState(Builder builder) : base(builder.Presentation) {
 
         _actions = builder.Actions;
@@ -101,7 +101,7 @@ internal sealed class PlayerAirState : PlayerState {
     /// <summary>
     /// 動作に対応するClipを先頭から再生する。
     /// </summary>
-    /// <param name = "owner">状態が行動を実行するPlayerの共通Lifetime</param>
+    /// <param name="owner">状態が行動を実行するPlayerの共通Lifetime</param>
     public override void Enter(PlayerStateLifetime owner) {
 
         _elapsed = 0.0f;
@@ -122,8 +122,8 @@ internal sealed class PlayerAirState : PlayerState {
     /// <summary>
     /// 踏み切り、二段目、空中移動と空中攻撃を処理する。着地硬直は操作で即座に抜ける。
     /// </summary>
-    /// <param name = "owner">状態が行動を実行するPlayerの共通Lifetime</param>
-    /// <param name = "deltaSeconds">このFrameで進める実時間の秒数</param>
+    /// <param name="owner">状態が行動を実行するPlayerの共通Lifetime</param>
+    /// <param name="deltaSeconds">このFrameで進める実時間の秒数</param>
     public override void Tick(PlayerStateLifetime owner, float deltaSeconds) {
 
         if (deltaSeconds <= 0.0f) {
@@ -199,7 +199,7 @@ internal sealed class PlayerAirState : PlayerState {
     /// <summary>
     /// 次の状態へClipの切り替えを委ねる。
     /// </summary>
-    /// <param name = "owner">状態が行動を実行するPlayerの共通Lifetime</param>
+    /// <param name="owner">状態が行動を実行するPlayerの共通Lifetime</param>
     public override void Exit(PlayerStateLifetime owner) {
 
     }
@@ -207,7 +207,7 @@ internal sealed class PlayerAirState : PlayerState {
     /// <summary>
     /// 接地している時、空中の足場と使用履歴を整理し、空中状態からなら着地Clipへ切り替える。踏み切りの予備動作中は着地として扱わない。
     /// </summary>
-    /// <param name = "context">行動の条件・遷移・空中足場をまとめた実行部品</param>
+    /// <param name="context">行動の条件・遷移・空中足場をまとめた実行部品</param>
     internal static void ResolveLanding(PlayerActionContext context) {
 
         if (!context.Motor.IsGrounded || !context.Airborne.Active || context.Airborne.PlatformActive) {
@@ -302,7 +302,7 @@ internal sealed class PlayerAirState : PlayerState {
         /// <summary>
         /// 入力意図を状態遷移へ変換する行動契約を指定する。
         /// </summary>
-        /// <param name = "value">入力意図を状態遷移へ変換する行動契約</param>
+        /// <param name="value">入力意図を状態遷移へ変換する行動契約</param>
         /// <returns>このBuilder</returns>
         public Builder WithActions(PlayerActionCoordinator value) {
 
@@ -313,7 +313,7 @@ internal sealed class PlayerAirState : PlayerState {
         /// <summary>
         /// 上昇・落下・空中回数とClipの設定を指定する。
         /// </summary>
-        /// <param name = "value">上昇・落下・空中回数とClipの設定</param>
+        /// <param name="value">上昇・落下・空中回数とClipの設定</param>
         /// <returns>このBuilder</returns>
         public Builder WithJumpSettings(PlayerJumpSettings value) {
 
@@ -324,7 +324,7 @@ internal sealed class PlayerAirState : PlayerState {
         /// <summary>
         /// 位置・向き・速度を扱う移動契約を指定する。
         /// </summary>
-        /// <param name = "value">位置・向き・速度を扱う移動契約</param>
+        /// <param name="value">位置・向き・速度を扱う移動契約</param>
         /// <returns>このBuilder</returns>
         public Builder WithMotion(PlayerMotion value) {
 
@@ -335,7 +335,7 @@ internal sealed class PlayerAirState : PlayerState {
         /// <summary>
         /// Clipを再生するAnimation契約を指定する。
         /// </summary>
-        /// <param name = "value">Clipを再生するAnimation契約</param>
+        /// <param name="value">Clipを再生するAnimation契約</param>
         /// <returns>このBuilder</returns>
         public Builder WithAnimation(PlayerAnimator value) {
 
@@ -346,7 +346,7 @@ internal sealed class PlayerAirState : PlayerState {
         /// <summary>
         /// 表示名・表情または描画部品の所有者を指定する。
         /// </summary>
-        /// <param name = "value">表示名・表情または描画部品の所有者</param>
+        /// <param name="value">表示名・表情または描画部品の所有者</param>
         /// <returns>このBuilder</returns>
         public Builder WithPresentation(PlayerStatePresentation value) {
 
@@ -357,7 +357,7 @@ internal sealed class PlayerAirState : PlayerState {
         /// <summary>
         /// 開始する空中動作の段階を指定する。
         /// </summary>
-        /// <param name = "value">開始する空中動作の段階</param>
+        /// <param name="value">開始する空中動作の段階</param>
         /// <returns>このBuilder</returns>
         public Builder WithPhase(AirPhase value) {
 
@@ -399,8 +399,8 @@ internal sealed class PlayerAirState : PlayerState {
         /// <summary>
         /// PlayerAirStateの生成手順を、型付き開始引数と一緒に登録する。
         /// </summary>
-        /// <param name = "states">生成関数と表示設定の登録先</param>
-        /// <param name = "parts">登録時だけ参照する解決済み実行部品</param>
+        /// <param name="states">生成関数と表示設定の登録先</param>
+        /// <param name="parts">登録時だけ参照する解決済み実行部品</param>
         internal static void Register(PlayerStateFactory states, PlayerStateServices parts) {
 
             // 必要な部品だけをBuilderへ渡し、遷移ごとの開始段階を状態に固定する。

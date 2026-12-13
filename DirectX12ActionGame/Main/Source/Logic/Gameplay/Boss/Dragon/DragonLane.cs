@@ -18,10 +18,6 @@ public sealed class DragonLane {
     /// </summary>
     public float Top { get; set; }
     /// <summary>
-    /// この回廊を回すGameObjectの名前を取得または設定する。
-    /// </summary>
-    public string Platform { get; set; } = "";
-    /// <summary>
     /// 回廊の幅の中央の半径（m）を取得する。
     /// </summary>
     internal float Middle => (Inner + Outer) * 0.5f;

@@ -71,7 +71,7 @@ public sealed class MouseController : Component {
     /// EscapeでCursorを解放し、Game画面内のClickで再び固定・非表示にする。
     /// Debug UI表示中はPanel操作を優先して再Captureしない。
     /// </summary>
-    /// <param name = "deltaSeconds">前Frameからの経過秒数</param>
+    /// <param name="deltaSeconds">前Frameからの経過秒数</param>
     public override void Update(float deltaSeconds) {
 
         // Escapeは画面の戻る・終了に使わず、他アプリを操作するための解放だけに使う。

@@ -27,5 +27,7 @@
   "drainScalePerFailure": 0.75,
   "drainMinimumPerSecond": 0.1,
   "pressGain": 0.07,
-  "bossRecoverRatio": 0.08
+  "bossRecoverRatio": 0.08,
+  "winSound": "orc_ground_burst",
+  "loseSound": "orc_ground_hit"
 }

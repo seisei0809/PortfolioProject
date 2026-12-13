@@ -25,7 +25,7 @@ public sealed class PlayerFairySettings : IValidatable {
     /// <summary>
     /// この設定の必須値と範囲を検証する。
     /// </summary>
-    /// <param name = "path">設定のPath</param>
+    /// <param name="path">設定のPath</param>
     public void Validate(string path) {
 
         Number(value: Reach, path: path + ".reach", inclusiveMinimum: false);

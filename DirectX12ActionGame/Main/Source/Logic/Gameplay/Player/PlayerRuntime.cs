@@ -88,7 +88,7 @@ internal sealed class PlayerRuntime : IDisposable {
     /// <summary>
     /// 完成した部品を受け取り、更新と被弾の窓口を組み立てる。
     /// </summary>
-    /// <param name = "parts">Composition Rootで完成した部品</param>
+    /// <param name="parts">Composition Rootで完成した部品</param>
     internal PlayerRuntime(PlayerRuntimeParts parts) {
 
         _parts = parts;
@@ -115,7 +115,8 @@ internal sealed class PlayerRuntime : IDisposable {
     /// 演出中の入力ロックを切り替える。ロックする時は、進行中の行動を止めて地上の待機へ戻す。
     /// </summary>
     /// <param name="locked">入力を受け付けないか</param>
-    internal void SetInputLocked(bool locked) {
+    /// <param name="preserveAirborne">ジャンプと空中行動の使用履歴を保つか</param>
+    internal void SetInputLocked(bool locked, bool preserveAirborne = false) {
 
         _frames.InputLocked = locked;
         if (!locked || !IsReady) {
@@ -124,16 +125,34 @@ internal sealed class PlayerRuntime : IDisposable {
 
         }
 
-        StopActionState();
+        StopActionState(preserveAirborne);
         _parts.Timeline.Stop();
         _parts.Actions.EnterLocomotion();
 
     }
     /// <summary>
+    /// 空中攻撃や回避で使う足場と重力を切り替える。
+    /// </summary>
+    /// <param name="active">足場を出すか</param>
+    internal void SetAirPlatform(bool active) {
+
+        if (active) {
+
+            _parts.Actions.ShowAirPlatform();
+
+        }
+        else {
+
+            _parts.Actions.EndAirPlatform();
+
+        }
+
+    }
+    /// <summary>
     /// 更新部品へこのFrameの実時間とHit Stopを渡す。
     /// </summary>
-    /// <param name = "deltaSeconds">実時間の秒数</param>
-    /// <param name = "consumeHitStop">Hit Stopを差し引く関数</param>
+    /// <param name="deltaSeconds">実時間の秒数</param>
+    /// <param name="consumeHitStop">Hit Stopを差し引く関数</param>
     internal void Update(float deltaSeconds, Func<float, float> consumeHitStop) => _frames.Update(deltaSeconds, consumeHitStop);
     /// <summary>
     /// 描画直前の表示同期を行う。
@@ -164,17 +183,17 @@ internal sealed class PlayerRuntime : IDisposable {
     /// <summary>
     /// 受けたDamageを被弾応答へ渡す。
     /// </summary>
-    /// <param name = "damage">受けたDamage</param>
+    /// <param name="damage">受けたDamage</param>
     internal void OnDamaged(DamageInfo damage) => _damage.OnDamaged(damage);
     /// <summary>
     /// 回避した攻撃者を被弾応答へ渡す。
     /// </summary>
-    /// <param name = "attacker">回避した相手</param>
+    /// <param name="attacker">回避した相手</param>
     internal void OnAttackEvaded(Character attacker) => _damage.OnAttackEvaded(attacker);
     /// <summary>
     /// 演出のために、行動の表情より優先する表情を指定または解除する。
     /// </summary>
-    /// <param name = "expression">face.expressionsに登録された表情id。解除する時はnull</param>
+    /// <param name="expression">face.expressionsに登録された表情id。解除する時はnull</param>
     internal void SetExpressionOverride(string? expression) => _parts.Presentation.Expressions.SetOverride(expression);
     /// <summary>
     /// Lock-on対象を直接決める。演出の後に、演出の前の対象へ戻すために使う。nullなら解除する。
@@ -184,11 +203,40 @@ internal sealed class PlayerRuntime : IDisposable {
     /// <summary>
     /// 演出用のClipを一度再生し、終了した姿勢を保持する。
     /// </summary>
-    /// <param name = "clip">再生するClip名</param>
-    /// <param name = "loop">終了後も繰り返すか</param>
-    /// <param name = "speed">再生速度の倍率（1で通常速度）</param>
+    /// <param name="clip">再生するClip名</param>
+    /// <param name="loop">終了後も繰り返すか</param>
+    /// <param name="speed">再生速度の倍率（1で通常速度）</param>
     internal void PlayPose(string clip, bool loop = false,
         float speed = 1.0f) => _parts.Animator.Play(new AnimationPlayback() { Clip = clip, Loop = loop, Restart = true, Speed = speed });
+    /// <summary>
+    /// 台本の途中開始の指定を、合図を通過してからの経過も含めて再生位置に反映する。
+    /// </summary>
+    /// <param name="cue">Clipの再生条件と開始位置</param>
+    /// <param name="time">現在の台本時刻</param>
+    /// <param name="seek">合図の始点から指定時刻までの再生位置を直接求めるか</param>
+    internal void PlayCinematicPose(CinematicAnimationCue cue, float time, bool seek = false) {
+
+        // 先頭からの再生では通常のブレンドを保ち、途中開始の時だけ台本の姿勢へ合わせる。
+        if (!seek && cue.StartTime <= 0.0f) {
+
+            PlayPose(cue.Clip, cue.Loop, cue.Speed);
+            return;
+
+        }
+
+        float seconds = cue.StartTime + (time - cue.Time) * cue.Speed;
+        _parts.Animator.PlayFrom(new AnimationPlayback { Clip = cue.Clip, Loop = cue.Loop, Speed = cue.Speed, Restart = seek }, seconds);
+
+    }
+    /// <summary>
+    /// 演出の合図で変更した時間グループをAnimatorへ渡す。
+    /// </summary>
+    internal void RefreshAnimationTimeScale() => _parts.Animator.TimeScale = _parts.Actor.TimeScale;
+    /// <summary>
+    /// 演出用に再生中のClipの再生速度だけを変える。
+    /// </summary>
+    /// <param name="speed">再生速度</param>
+    internal void SetPoseSpeed(float speed) => _parts.Animator.SetSpeed(speed);
     /// <summary>
     /// 既存Clipの指定時刻の構えを演出用に保持する。
     /// </summary>
@@ -241,7 +289,7 @@ internal sealed class PlayerRuntime : IDisposable {
     /// <summary>
     /// Hit Stopに合わせてClipを一時停止する。
     /// </summary>
-    /// <param name = "stopped">停止中か</param>
+    /// <param name="stopped">停止中か</param>
     internal void SetPaused(bool stopped) => _parts.Animator.SetPaused(stopped);
     /// <summary>
     /// 再戦で操作と行動の履歴を戻す。
@@ -269,13 +317,18 @@ internal sealed class PlayerRuntime : IDisposable {
     /// <summary>
     /// 進行中の行動・入力・コンボ・空中の状態を止める。地上の待機への移動と時間停止は呼び出し元が行う。
     /// </summary>
-    private void StopActionState() {
+    /// <param name="preserveAirborne">ジャンプと空中行動の使用履歴を保つか</param>
+    private void StopActionState(bool preserveAirborne = false) {
 
         ClearPresentation();
         _parts.Machine.Stop();
         _parts.Input.Clear();
         _parts.Combo.Reset();
-        _parts.Airborne.Reset();
+        if (!preserveAirborne) {
+
+            _parts.Airborne.Reset();
+
+        }
         _parts.ActionContext.StopHorizontalMotion();
         _parts.Actions.EndAirPlatform();
 

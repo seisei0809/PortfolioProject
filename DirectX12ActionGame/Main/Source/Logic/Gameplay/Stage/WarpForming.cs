@@ -51,7 +51,7 @@ internal sealed class WarpForming {
     internal void Begin(Vector3 feet) {
 
         Update(0.0f, feet, 0.0f);
-        _target.SetMaterialForAllSlots(_material);
+        _target.Passes.Main.Material = _material;
 
     }
     /// <summary>
@@ -73,6 +73,10 @@ internal sealed class WarpForming {
     /// <summary>
     /// 体を元のMaterialへ戻す。
     /// </summary>
-    internal void End() => _target.SetMaterialForAllSlots(null);
+    internal void End() => _target.Passes.Main.Material = null;
+    /// <summary>
+    /// 描き出しの境目が届く、足元からの高さ（m）を取得する。
+    /// </summary>
+    internal float Height => _settings.Height;
 
 }

@@ -37,7 +37,7 @@ internal sealed class BossWalkLocomotion : BossLocomotion {
 
         _walking = false;
         _approachSeconds = 0.0f;
-        PlayClip(owner, owner.Profile.Model.IdleClip, 1.0f);
+        PlayClip(owner, owner.IdleClip, 1.0f);
 
     }
     /// <summary>
@@ -68,7 +68,7 @@ internal sealed class BossWalkLocomotion : BossLocomotion {
     internal override void Approach(BossController owner, float deltaSeconds, float distance, float angle) {
 
         BossMovementSettings movement = owner.Profile.Movement;
-        bool canWalk = angle <= WalkAngleLimit && distance > movement.StopDistance;
+        bool canWalk = owner.Phase.WalkSpeed > 0.0f && angle <= WalkAngleLimit && distance > movement.StopDistance;
         SetWalking(owner, canWalk);
         if (!canWalk) {
 
@@ -97,7 +97,7 @@ internal sealed class BossWalkLocomotion : BossLocomotion {
 
         _walking = walking;
         float speed = walking ? owner.Phase.WalkSpeed / owner.Profile.Movement.WalkClipSpeed : 1.0f;
-        PlayClip(owner, walking ? owner.Profile.Model.WalkClip : owner.Profile.Model.IdleClip, speed);
+        PlayClip(owner, walking ? owner.WalkClip : owner.IdleClip, speed);
 
     }
     /// <summary>

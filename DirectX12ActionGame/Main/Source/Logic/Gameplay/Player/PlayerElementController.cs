@@ -42,7 +42,7 @@ internal sealed class PlayerElementController {
     /// <summary>
     /// 検証済みBuilderの値を、このPlayerElementControllerへ固定する。
     /// </summary>
-    /// <param name = "builder">必須項目を確認した構築設定</param>
+    /// <param name="builder">必須項目を確認した構築設定</param>
     private PlayerElementController(Builder builder) {
 
         PlayerProfile profile = builder.Profile;
@@ -67,7 +67,7 @@ internal sealed class PlayerElementController {
     /// <summary>
     /// 現在の属性を更新し、表示と最大スタミナを同期する。
     /// </summary>
-    /// <param name = "id">登録対象を識別するID</param>
+    /// <param name="id">登録対象を識別するID</param>
     internal void Set(string id) {
 
         Current = _definitions.Get(id);
@@ -123,7 +123,7 @@ internal sealed class PlayerElementController {
         /// <summary>
         /// 検証済みAssetの設定を指定する。
         /// </summary>
-        /// <param name = "value">検証済みAssetの設定</param>
+        /// <param name="value">検証済みAssetの設定</param>
         /// <returns>このBuilder</returns>
         public Builder WithProfile(PlayerProfile value) {
 
@@ -134,7 +134,7 @@ internal sealed class PlayerElementController {
         /// <summary>
         /// Profile参照を検証してTimelineを読み込む関数を指定する。
         /// </summary>
-        /// <param name = "value">Profile参照を検証してTimelineを読み込む関数</param>
+        /// <param name="value">Profile参照を検証してTimelineを読み込む関数</param>
         /// <returns>このBuilder</returns>
         public Builder WithLoad(Func<string, ActionTimeline> value) {
 
@@ -145,7 +145,7 @@ internal sealed class PlayerElementController {
         /// <summary>
         /// このPlayerを所有者とする妖精の一覧を指定する。
         /// </summary>
-        /// <param name = "value">このPlayerを所有者とする妖精の一覧</param>
+        /// <param name="value">このPlayerを所有者とする妖精の一覧</param>
         /// <returns>このBuilder</returns>
         public Builder WithFairies(FairyCompanion[] value) {
 
@@ -156,7 +156,7 @@ internal sealed class PlayerElementController {
         /// <summary>
         /// 属性別の最大値と回避消費を管理するスタミナを指定する。
         /// </summary>
-        /// <param name = "value">属性別の最大値と回避消費を管理するスタミナ</param>
+        /// <param name="value">属性別の最大値と回避消費を管理するスタミナ</param>
         /// <returns>このBuilder</returns>
         public Builder WithStamina(PlayerStamina value) {
 

@@ -78,7 +78,7 @@ public sealed class PlayerJumpSettings : IValidatable {
     /// <summary>
     /// 必須項目と有限の数値範囲を検証する。
     /// </summary>
-    /// <param name = "path">エラー表示用Profile Path</param>
+    /// <param name="path">エラー表示用Profile Path</param>
     public void Validate(string path) {
 
         // 数値の単独範囲と、踏切がClip内に収まる条件を別々に検証する。

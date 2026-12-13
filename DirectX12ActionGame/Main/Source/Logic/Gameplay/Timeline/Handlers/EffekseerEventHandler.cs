@@ -13,8 +13,8 @@ internal sealed class EffekseerEventHandler : TimelineEventHandler<EffekseerTime
     /// <summary>
     /// 値を検証する。
     /// </summary>
-    /// <param name = "value">検証・実行するTimelineイベント</param>
-    /// <param name = "path">検証結果に添えるJSONの設定Path</param>
+    /// <param name="value">検証・実行するTimelineイベント</param>
+    /// <param name="path">検証結果に添えるJSONの設定Path</param>
     protected override void ValidateData(EffekseerTimelineEvent value, string path) {
 
         RequireFinite(path, ("scale", value.Scale), ("speed", value.Speed), ("lifetime", value.Lifetime));
@@ -43,8 +43,8 @@ internal sealed class EffekseerEventHandler : TimelineEventHandler<EffekseerTime
     /// <summary>
     /// 登録されたサービスへ実行を委譲する。
     /// </summary>
-    /// <param name = "context">Timelineイベントの実行文脈（所有者・演出サービス・発火情報）</param>
-    /// <param name = "value">検証・実行するTimelineイベント</param>
+    /// <param name="context">Timelineイベントの実行文脈（所有者・演出サービス・発火情報）</param>
+    /// <param name="value">検証・実行するTimelineイベント</param>
     protected override void ExecuteData(TimelineEventContext context, EffekseerTimelineEvent value) {
 
         System.Numerics.Vector3 position = TimelineEffectPlacement.Position(context.Owner, value, context.Target);

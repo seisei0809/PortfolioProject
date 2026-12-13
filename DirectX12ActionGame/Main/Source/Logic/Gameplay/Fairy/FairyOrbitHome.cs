@@ -29,7 +29,7 @@ internal sealed class FairyOrbitHome : IFairyHome {
     /// <summary>
     /// Playerの周りの周回位置を求める。
     /// </summary>
-    /// <param name = "input">時刻・所有者の位置と向き・周回の調整値</param>
+    /// <param name="input">時刻・所有者の位置と向き・周回の調整値</param>
     /// <returns>周回位置</returns>
     public Vector3 Evaluate(FairyHomeInput input) {
 

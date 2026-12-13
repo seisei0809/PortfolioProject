@@ -34,7 +34,7 @@ public sealed class TimeStopStageSettings : IValidatable {
     /// <summary>
     /// Path・寸法・秒数の欠落と不正値を拒否する。
     /// </summary>
-    /// <param name = "path">設定のPath</param>
+    /// <param name="path">設定のPath</param>
     public void Validate(string path) {
 
         SettingsValidation.Text(Material, $"{path}.material");

@@ -17,15 +17,15 @@ internal static class SkillFactory {
     /// <summary>
     /// 登録された設定型を取得する。
     /// </summary>
-    /// <param name = "type">スキルの種類名（JSONのtype）</param>
+    /// <param name="type">スキルの種類名（JSONのtype）</param>
     /// <returns>派生設定型</returns>
     internal static Type SettingsType(string type) => s_settings.TryGetValue(type,
         out Type? result) ? result : throw new InvalidDataException($"未登録のスキル形式です: {type}。指定できる値: {string.Join(", ", s_settings.Keys)}");
     /// <summary>
     /// 登録された生成Strategyでスキルを作る。
     /// </summary>
-    /// <param name = "context">スキルが使う実行文脈</param>
-    /// <param name = "settings">読み込み時に検証した行動または描画の設定</param>
+    /// <param name="context">スキルが使う実行文脈</param>
+    /// <param name="settings">読み込み時に検証した行動または描画の設定</param>
     /// <returns>独立スキル</returns>
     internal static PlayerSkill Create(PlayerSkillContext context,
         SkillSettings settings) => s_factories.TryGetValue(settings.Type,
@@ -35,8 +35,8 @@ internal static class SkillFactory {
     /// スキルの設定型と生成関数を同じIDで登録する。
     /// </summary>
     /// <typeparam name = "TSettings">検証と読込に使う設定型</typeparam>
-    /// <param name = "id">JSONのtype識別子</param>
-    /// <param name = "factory">型付き設定から生成する関数</param>
+    /// <param name="id">JSONのtype識別子</param>
+    /// <param name="factory">型付き設定から生成する関数</param>
     internal static void Register<TSettings>(string id, Func<PlayerSkillContext, TSettings, PlayerSkill> factory)
         where TSettings : SkillSettings {
 

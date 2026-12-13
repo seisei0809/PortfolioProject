@@ -8,9 +8,9 @@ internal sealed class PositionBindingDebuff : PositionHoldDebuff {
     /// <summary>
     /// 付与者・定義・位置拘束を受け取る。
     /// </summary>
-    /// <param name = "source">付与元</param>
-    /// <param name = "definition">デバフの定義</param>
-    /// <param name = "hold">このデバフが所有する位置拘束</param>
+    /// <param name="source">付与元</param>
+    /// <param name="definition">デバフの定義</param>
+    /// <param name="hold">このデバフが所有する位置拘束</param>
     internal PositionBindingDebuff(object source, DebuffDefinition definition,
         PositionHold hold) : base(source, definition, hold) {
 

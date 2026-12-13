@@ -25,14 +25,14 @@ public sealed class PlayerStatePresentation {
     /// <summary>
     /// 設定されたPhaseを取得する。未設定なら既定値を使う。
     /// </summary>
-    /// <param name = "phase">Phase名</param>
+    /// <param name="phase">Phase名</param>
     /// <returns>Phaseの表示設定</returns>
     internal PlayerStatePresentation For(string phase) => Variants.GetValueOrDefault(phase, this);
     /// <summary>
     /// 表示と表情の参照を読み込み時に検証する。
     /// </summary>
-    /// <param name = "face">表情設定</param>
-    /// <param name = "path">設定Path</param>
+    /// <param name="face">表情設定</param>
+    /// <param name="path">設定Path</param>
     internal void Validate(FaceSettings face, string path) {
 
         SettingsValidation.Text(DisplayName, path + ".displayName");

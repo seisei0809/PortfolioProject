@@ -1,3 +1,5 @@
+using System.Numerics;
+using Seisei3DActionGame.Debugging;
 using Seisei3DActionGame.Framework;
 using Seisei3DActionGame.Rendering;
 
@@ -33,6 +35,10 @@ public sealed class SurfaceDecalEffect : Component {
     /// 発生時の再生速度。Timelineの速度を跡の寿命とフェードにも反映する。
     /// </summary>
     private float playbackSpeed;
+    /// <summary>
+    /// 床から見た投影姿勢を、軸が直交しない場合も保てる行列として保持する。
+    /// </summary>
+    private Matrix4x4 local;
 
     /// <summary>
     /// 寿命または親の破棄で表示が終わったかを取得する。
@@ -45,7 +51,8 @@ public sealed class SurfaceDecalEffect : Component {
     /// <param name="source">準備済みの共有素材</param>
     /// <param name="actor">時計を合わせる効果の持ち主</param>
     /// <param name="speed">発生元の再生速度。0なら停止</param>
-    internal void Configure(SurfaceDecalSettings definition, Material source, Character? actor, float speed) {
+    /// <param name="localTransform">床から見た投影姿勢</param>
+    internal void Configure(SurfaceDecalSettings definition, Material source, Character? actor, float speed, Matrix4x4 localTransform) {
 
         if (IsRuntimeStarted) {
 
@@ -56,6 +63,7 @@ public sealed class SurfaceDecalEffect : Component {
         material = source;
         owner = actor;
         playbackSpeed = speed;
+        local = localTransform;
 
     }
     /// <summary>
@@ -77,7 +85,7 @@ public sealed class SurfaceDecalEffect : Component {
     /// <param name="deltaSeconds">Sceneの停止と時間倍率を反映した秒数</param>
     public override void Update(float deltaSeconds) {
 
-        if (decal is null || settings is null || Context.SimulationPaused) {
+        if (Finished || decal is null || settings is null || Context.SimulationPaused) {
 
             return;
 
@@ -95,9 +103,18 @@ public sealed class SurfaceDecalEffect : Component {
     /// </summary>
     public override void Render() {
 
-        if (decal is not null && !Finished) {
+        if (decal is null || Finished || GameObject.Parent is not { } ground) {
 
-            TransformHierarchy.Apply(TransformHierarchy.World(GameObject), decal.Transform);
+            return;
+
+        }
+        // 相対行列に含まれる斜めの拡縮は、床を合成してWorldへ戻した後で評価する。
+        if (!TransformHierarchy.TryApply(local * TransformHierarchy.World(ground), decal.Transform)
+            || decal.Transform.Scale.Any(value => value < 0.001f)) {
+
+            Debug.Log($"床の姿勢から投影箱を作れないため、ひび割れの表示を終了しました。床: {ground.Name}");
+            Finished = true;
+            decal.Visible = false;
 
         }
 

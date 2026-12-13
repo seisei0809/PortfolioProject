@@ -46,17 +46,17 @@ public sealed class Rigidbody : Component {
     [SerializeField]
     private bool speculativeCcd = false;
     /// <summary>
-    /// Solver Position Iteration数を保持する。
+    /// 位置の解決を何回繰り返すかを保持する。
     /// </summary>
     [SerializeField]
     private uint solverPositionIterations = 4;
     /// <summary>
-    /// Solver Velocity Iteration数を保持する。
+    /// 速度の解決を何回繰り返すかを保持する。
     /// </summary>
     [SerializeField]
     private uint solverVelocityIterations = 1;
     /// <summary>
-    /// Maximum Depenetration Velocityを保持する。
+    /// めり込みを押し戻す速さの上限（m/秒）を保持する。
     /// </summary>
     [SerializeField]
     private float maximumDepenetrationVelocity = 0.0f;
@@ -117,7 +117,7 @@ public sealed class Rigidbody : Component {
     /// <summary>
     /// 毎Frameの状態更新処理を行う。
     /// </summary>
-    /// <param name = "deltaSeconds">前Frameからの経過秒数</param>
+    /// <param name="deltaSeconds">前Frameからの経過秒数</param>
     public override void Update(float deltaSeconds) {
 
         if (_nativeBody is null) {
@@ -144,7 +144,7 @@ public sealed class Rigidbody : Component {
     /// <summary>
     /// 通常Update後に必要な同期処理を行う。
     /// </summary>
-    /// <param name = "deltaSeconds">前Frameからの経過秒数</param>
+    /// <param name="deltaSeconds">前Frameからの経過秒数</param>
     public override void LateUpdate(float deltaSeconds) {
 
         if (_nativeBody is not null && bodyType == PhysicsBodyType.Dynamic) {
@@ -176,7 +176,7 @@ public sealed class Rigidbody : Component {
     /// <summary>
     /// Overlappingかどうかを確認する。
     /// </summary>
-    /// <param name = "other">重なりを判定する相手Rigidbody</param>
+    /// <param name="other">重なりを判定する相手Rigidbody</param>
     /// <returns>条件を満たす場合はtrueを返す。</returns>
     public bool IsOverlapping(Rigidbody other) {
 
@@ -187,7 +187,7 @@ public sealed class Rigidbody : Component {
     /// <summary>
     /// Linear Velocityを設定する。
     /// </summary>
-    /// <param name = "velocity">PhysicsまたはAudioへ適用する速度</param>
+    /// <param name="velocity">PhysicsまたはAudioへ適用する速度</param>
     public void SetLinearVelocity(Vector3 velocity) {
 
         RequireDynamicBody().SetLinearVelocity(velocity);
@@ -196,12 +196,12 @@ public sealed class Rigidbody : Component {
     /// <summary>
     /// Linear Velocityを取得する。
     /// </summary>
-    /// <returns>現在状態から求めたベクトル値を返す。</returns>
+    /// <returns>今の速度（m/秒）</returns>
     public Vector3 GetLinearVelocity() => RequireDynamicBody().GetLinearVelocity();
     /// <summary>
     /// Impulseを追加する。
     /// </summary>
-    /// <param name = "impulse">Dynamic Bodyへ加えるImpulse</param>
+    /// <param name="impulse">Dynamic Bodyへ加えるImpulse</param>
     public void AddImpulse(Vector3 impulse) {
 
         RequireDynamicBody().AddImpulse(impulse);
@@ -297,7 +297,7 @@ public sealed class Rigidbody : Component {
     /// <summary>
     /// 現在のRigidbodyとCollider設定からNative Physics Body Dataを生成する。
     /// </summary>
-    /// <param name = "collider">同一GameObjectへ設定されているCollider</param>
+    /// <param name="collider">同一GameObjectへ設定されているCollider</param>
     /// <returns>Nativeへ渡すPhysics Body Data</returns>
     private CorePhysicsBodyData CreateNativeData(PhysicsCollider collider) {
 
@@ -346,8 +346,8 @@ public sealed class Rigidbody : Component {
     /// <summary>
     /// 2つのNative Physics Body Dataが同じRuntime設定かを比較する。
     /// </summary>
-    /// <param name = "left">比較元Data</param>
-    /// <param name = "right">比較先Data</param>
+    /// <param name="left">比較元Data</param>
+    /// <param name="right">比較先Data</param>
     /// <returns>すべてのRuntime設定が一致する場合はtrue</returns>
     private static bool NativeDataEquals(in CorePhysicsBodyData left,
         in CorePhysicsBodyData right) => left.bodyType == right.bodyType
@@ -379,8 +379,8 @@ public sealed class Rigidbody : Component {
     /// <summary>
     /// 三角形メッシュの読込元が同じ領域を指しているかを比較する。
     /// </summary>
-    /// <param name = "left">比較元Data</param>
-    /// <param name = "right">比較先Data</param>
+    /// <param name="left">比較元Data</param>
+    /// <param name="right">比較先Data</param>
     /// <returns>同じ読込元を指す場合はtrue</returns>
     private static unsafe bool SameMeshAssetPath(in CorePhysicsBodyData left, in CorePhysicsBodyData right) => left.meshAssetPathUtf8 == right.meshAssetPathUtf8;
     /// <summary>

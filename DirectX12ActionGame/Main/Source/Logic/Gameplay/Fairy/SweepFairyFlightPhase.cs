@@ -28,8 +28,8 @@ internal sealed class SweepFairyFlightPhase : IFairyFlightPhase {
     /// <summary>
     /// 横薙ぎの軌跡と、払いの起点を受け取る。
     /// </summary>
-    /// <param name = "flight">弧と判定を持つ横薙ぎの軌跡</param>
-    /// <param name = "from">払いを始める時の妖精の位置</param>
+    /// <param name="flight">弧と判定を持つ横薙ぎの軌跡</param>
+    /// <param name="from">払いを始める時の妖精の位置</param>
     internal SweepFairyFlightPhase(SweepFairyFlight flight, Vector3 from) {
 
         _flight = flight;
@@ -40,9 +40,9 @@ internal sealed class SweepFairyFlightPhase : IFairyFlightPhase {
     /// <summary>
     /// 手元から弧の始点へ集まり、弧の上を進めて爪の接触を判定する。終わると帰還へ移る。
     /// </summary>
-    /// <param name = "body">妖精の位置と区間の切り替えを扱う窓口</param>
-    /// <param name = "home">周回位置</param>
-    /// <param name = "deltaSeconds">経過秒数（払いは経過時刻で進める）</param>
+    /// <param name="body">妖精の位置と区間の切り替えを扱う窓口</param>
+    /// <param name="home">周回位置</param>
+    /// <param name="deltaSeconds">経過秒数（払いは経過時刻で進める）</param>
     public void Tick(IFairyFlightBody body, Vector3 home, float deltaSeconds) {
 
         float elapsed = body.PhaseElapsed;

@@ -24,6 +24,11 @@ public sealed class StaticModelInstances : Component {
     /// </summary>
     [SerializeField]
     private bool staticTransform = true;
+    /// <summary>
+    /// 配置で指定しない時に使う、配置群の属するレイヤーを保持する（GameLayers）。
+    /// </summary>
+    [SerializeField]
+    private LayerMask layers = GameLayers.Environment;
 
     /// <summary>
     /// この部品が生成したScene Objectを保持する。
@@ -62,7 +67,7 @@ public sealed class StaticModelInstances : Component {
             instance.AddComponent<StaticModelRenderer>(renderer => {
 
                 renderer.StaticTransform = staticTransform;
-                renderer.ReceivesDecals = placement.ReceivesDecals;
+                renderer.Layers = placement.Layers ?? layers;
                 // 不透明InstancingのBufferは固定World用なので、動かす配置は通常の個別描画へ分ける。
                 renderer.ConfigureAsset(placement.Model, placement.Materials, useInstancing: staticTransform);
 

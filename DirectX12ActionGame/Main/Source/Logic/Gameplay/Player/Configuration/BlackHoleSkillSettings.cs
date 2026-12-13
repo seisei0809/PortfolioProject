@@ -1,4 +1,4 @@
-namespace Seisei3DActionGame.Gameplay;
+﻿namespace Seisei3DActionGame.Gameplay;
 
 /// <summary>
 /// 紫影のスキル。ブラックホールを前方に置き、範囲内の敵を引き寄せて継続Damageを与える。 置く位置はLock-on中ならその敵の水平位置、Lock-onしていなければ正面へ distanceWithoutLockOn だけ離した地点（高さは足元から height）で、Arenaの内側へ収める。
@@ -38,9 +38,9 @@ public sealed class BlackHoleSkillSettings : SkillSettings {
     /// </summary>
     public required float Height { get; set; }
     /// <summary>
-    /// 置く地点をArenaの縁から内側へ離す距離（m）を取得または設定する。
+    /// Lock-on対象との間の壁などに当たった時、当たった面から手前へ戻す距離（m）を取得または設定する。
     /// </summary>
-    public required float ArenaMargin { get; set; }
+    public required float WallMargin { get; set; }
     /// <summary>
     /// 現れてから崩れるまでの秒数を取得または設定する。
     /// </summary>
@@ -105,7 +105,7 @@ public sealed class BlackHoleSkillSettings : SkillSettings {
     /// <summary>
     /// 中心からの水平距離に応じた引き寄せ速度を求める。縁で PullSpeedEdge、中心で PullSpeedCenter になる。
     /// </summary>
-    /// <param name = "distance">配置または距離判定に使う長さ</param>
+    /// <param name="distance">配置または距離判定に使う長さ</param>
     /// <returns>引き寄せ速度（m/s）</returns>
     public float PullSpeedAt(float distance) {
 
@@ -116,8 +116,8 @@ public sealed class BlackHoleSkillSettings : SkillSettings {
     /// <summary>
     /// 型付きの数値・参照・イベントと必要なDamageを検証する。
     /// </summary>
-    /// <param name = "path">検証結果に添えるJSONの設定Path</param>
-    /// <param name = "damage">Playerの攻撃Damage設定</param>
+    /// <param name="path">検証結果に添えるJSONの設定Path</param>
+    /// <param name="damage">Playerの攻撃Damage設定</param>
     public override void Validate(string path, PlayerDamageSettings damage) {
 
         base.Validate(path, damage);
@@ -125,7 +125,7 @@ public sealed class BlackHoleSkillSettings : SkillSettings {
         SettingsValidation.Finite(GenerateTime, path + ".generateTime");
         SettingsValidation.Finite(DistanceWithoutLockOn, path + ".distanceWithoutLockOn");
         SettingsValidation.Finite(Height, path + ".height");
-        SettingsValidation.Finite(ArenaMargin, path + ".arenaMargin");
+        SettingsValidation.Finite(WallMargin, path + ".wallMargin");
         SettingsValidation.Finite(Duration, path + ".duration");
         SettingsValidation.Finite(Cooldown, path + ".cooldown");
         SettingsValidation.Finite(Radius, path + ".radius");
@@ -146,7 +146,7 @@ public sealed class BlackHoleSkillSettings : SkillSettings {
         SettingsValidation.Require(GenerateTime >= 0.0f, path + ".generateTime", "0以上の数値を指定してください。");
         SettingsValidation.Require(GenerateTime <= CastSeconds, path + ".generateTime", "castSeconds以下を指定してください。");
         SettingsValidation.Require(DistanceWithoutLockOn >= 0.0f, path + ".distanceWithoutLockOn", "0以上の数値を指定してください。");
-        SettingsValidation.Require(ArenaMargin >= 0.0f, path + ".arenaMargin", "0以上の数値を指定してください。");
+        SettingsValidation.Require(WallMargin >= 0.0f, path + ".wallMargin", "0以上の数値を指定してください。");
         SettingsValidation.Require(Duration > 0.0f, path + ".duration", "正の数値を指定してください。");
         SettingsValidation.Require(Cooldown >= 0.0f, path + ".cooldown", "0以上の数値を指定してください。");
         SettingsValidation.Require(Radius > 0.0f, path + ".radius", "正の数値を指定してください。");

@@ -1,4 +1,4 @@
-using System.Numerics;
+﻿using System.Numerics;
 using Seisei3DActionGame.Data;
 using Seisei3DActionGame.Framework;
 using Seisei3DActionGame.Native;
@@ -142,6 +142,12 @@ public sealed class PlayerWarpIntro : Component {
 
             }
             Begin(loaded, controller, forming);
+
+        }
+        // 黒帯の登場演出の間だけ飛ばせる。落下後の呼び直しは短いので飛ばさない。
+        if (cinematic) {
+
+            Context.CinematicSkip.Offer();
 
         }
         elapsed += deltaSeconds;

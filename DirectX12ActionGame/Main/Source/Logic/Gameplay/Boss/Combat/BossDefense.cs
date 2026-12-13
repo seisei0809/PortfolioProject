@@ -48,13 +48,9 @@ internal sealed class BossDefense {
     /// </summary>
     internal float BreakRatio => BreakGauge / _settings.BreakMaximum;
     /// <summary>
-    /// 崩れている最中かを取得する。この間はダメージを増やし、ゲージも溜めない。
+    /// 崩れている最中かを取得する。この間は動かなくなるだけで、受けるダメージは変えない。ゲージも溜めない。
     /// </summary>
     internal bool IsBroken { get; private set; }
-    /// <summary>
-    /// 現在受けるダメージの倍率を取得する。
-    /// </summary>
-    internal float DamageMultiplier => IsBroken ? _settings.BreakDamageMultiplier : 1.0f;
     /// <summary>
     /// 設定を受け取って初期化する。
     /// </summary>
@@ -68,11 +64,10 @@ internal sealed class BossDefense {
     /// 被弾を累積し、怯むかBreakするかを返す。崩れている間は何も起きない。
     /// </summary>
     /// <param name="damage">受けたダメージ</param>
-    /// <param name="telegraphing">攻撃の予兆中に受けたか</param>
-    /// <param name="breakMultiplier">近距離・空中などの補正による、Breakゲージの溜まりへの倍率</param>
+    /// <param name="breakMultiplier">攻撃ごとのBreak量の倍率（強攻撃の溜め切りなど）</param>
     /// <param name="fixedGain">補正を受けない固定ゲージ量。nullなら通常の計算</param>
     /// <returns>ボスに起きる反応</returns>
-    internal BossDamageOutcome Receive(float damage, bool telegraphing, float breakMultiplier = 1.0f, float? fixedGain = null) {
+    internal BossDamageOutcome Receive(float damage, float breakMultiplier = 1.0f, float? fixedGain = null) {
 
         _sinceDamage = 0.0f;
         if (IsBroken) {
@@ -81,7 +76,7 @@ internal sealed class BossDefense {
 
         }
 
-        float gain = fixedGain ?? damage * _settings.BreakPerDamage * (telegraphing ? _settings.BreakTelegraphMultiplier : 1.0f) * breakMultiplier;
+        float gain = fixedGain ?? damage * _settings.BreakPerDamage * breakMultiplier;
         BreakGauge = Math.Min(_settings.BreakMaximum, BreakGauge + gain);
         if (BreakGauge >= _settings.BreakMaximum) {
 
@@ -101,19 +96,16 @@ internal sealed class BossDefense {
 
     }
     /// <summary>
-    /// 時間で怯みの累積とBreakゲージを減らす。Playerが近くにいる間はBreakゲージが減らず、遠くにいると速く減る。
+    /// 時間で怯みの累積とBreakゲージを減らす。Breakゲージは最後に攻撃を受けてからbreakDecayDelay秒たつと、一定の速さで減り始める。
     /// </summary>
     /// <param name="deltaSeconds">このFrameで進める秒数</param>
-    /// <param name="distance">Playerとの水平距離</param>
-    /// <param name="pressure">距離と補正の設定</param>
-    internal void Update(float deltaSeconds, float distance, BossPressureSettings pressure) {
+    internal void Update(float deltaSeconds) {
 
         _sinceDamage += deltaSeconds;
         Armor = Math.Max(0.0f, Armor - _settings.ArmorDecayPerSecond * deltaSeconds);
         if (!IsBroken && _sinceDamage > _settings.BreakDecayDelay) {
 
-            float rate = distance <= pressure.BreakHoldDistance ? 0.0f : distance >= pressure.BreakFastDistance ? pressure.BreakFastDecayMultiplier : 1.0f;
-            BreakGauge = Math.Max(0.0f, BreakGauge - _settings.BreakDecayPerSecond * rate * deltaSeconds);
+            BreakGauge = Math.Max(0.0f, BreakGauge - _settings.BreakDecayPerSecond * deltaSeconds);
 
         }
 

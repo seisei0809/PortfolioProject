@@ -24,10 +24,6 @@ public sealed class BossDefenseSettings : IValidatable {
     /// </summary>
     public float BreakPerDamage { get; set; }
     /// <summary>
-    /// 攻撃の予兆中に受けたダメージで溜まるBreakゲージへ掛ける倍率を取得または設定する。
-    /// </summary>
-    public float BreakTelegraphMultiplier { get; set; } = 1.0f;
-    /// <summary>
     /// 最後にダメージを受けてからBreakゲージが減り始めるまでの秒数を取得または設定する。
     /// </summary>
     public float BreakDecayDelay { get; set; }
@@ -40,10 +36,6 @@ public sealed class BossDefenseSettings : IValidatable {
     /// </summary>
     public float BreakSeconds { get; set; }
     /// <summary>
-    /// Break中に受けるダメージの倍率を取得または設定する。
-    /// </summary>
-    public float BreakDamageMultiplier { get; set; } = 1.0f;
-    /// <summary>
     /// 値の範囲を検証する。
     /// </summary>
     /// <param name="path">設定元のPath</param>
@@ -53,11 +45,9 @@ public sealed class BossDefenseSettings : IValidatable {
         SettingsValidation.Number(ArmorDecayPerSecond, $"{path}.armorDecayPerSecond", 0.0f);
         SettingsValidation.Number(BreakMaximum, $"{path}.breakMaximum", 0.0f, float.PositiveInfinity, inclusiveMinimum: false);
         SettingsValidation.Number(BreakPerDamage, $"{path}.breakPerDamage", 0.0f);
-        SettingsValidation.Number(BreakTelegraphMultiplier, $"{path}.breakTelegraphMultiplier", 1.0f);
         SettingsValidation.Number(BreakDecayDelay, $"{path}.breakDecayDelay", 0.0f);
         SettingsValidation.Number(BreakDecayPerSecond, $"{path}.breakDecayPerSecond", 0.0f);
         SettingsValidation.Number(BreakSeconds, $"{path}.breakSeconds", 0.0f, float.PositiveInfinity, inclusiveMinimum: false);
-        SettingsValidation.Number(BreakDamageMultiplier, $"{path}.breakDamageMultiplier", 1.0f);
 
     }
 

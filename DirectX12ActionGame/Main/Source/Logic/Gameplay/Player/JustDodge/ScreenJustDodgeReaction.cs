@@ -29,9 +29,9 @@ internal sealed class ScreenJustDodgeReaction : IJustDodgeReaction {
     /// <summary>
     /// この反応の依存を受け取る。
     /// </summary>
-    /// <param name = "screens">screensの依存</param>
-    /// <param name = "settings">settingsの依存</param>
-    /// <param name = "subject">subjectの依存</param>
+    /// <param name="screens">screensの依存</param>
+    /// <param name="settings">settingsの依存</param>
+    /// <param name="subject">subjectの依存</param>
     internal ScreenJustDodgeReaction(ScreenEffectController? screens, PlayerJustDodgeSettings settings, GameObject subject) {
 
         _screens = screens;
@@ -43,7 +43,7 @@ internal sealed class ScreenJustDodgeReaction : IJustDodgeReaction {
     /// <summary>
     /// 成立通知へ反応する。
     /// </summary>
-    /// <param name = "attacker">回避した相手</param>
+    /// <param name="attacker">回避した相手</param>
     public void Apply(Character attacker) {
 
         if (_subject.GetComponent<Character>() is { } actor) {

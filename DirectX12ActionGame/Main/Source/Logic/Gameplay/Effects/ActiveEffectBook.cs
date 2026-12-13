@@ -19,8 +19,8 @@ internal sealed class ActiveEffectBook<TEntry> where TEntry : class {
     /// <summary>
     /// 上限に達している時は、一番古いEffectを止めて解放し、枠を空ける。
     /// </summary>
-    /// <param name = "maximum">同時に持てるEffectの上限</param>
-    /// <param name = "stopAndDispose">追い出すEffectを止めて解放する処理</param>
+    /// <param name="maximum">同時に持てるEffectの上限</param>
+    /// <param name="stopAndDispose">追い出すEffectを止めて解放する処理</param>
     internal void EvictOldestIfFull(int maximum, Action<TEntry> stopAndDispose) {
 
         if (_entries.Count < maximum) {
@@ -36,13 +36,13 @@ internal sealed class ActiveEffectBook<TEntry> where TEntry : class {
     /// <summary>
     /// 再生を始めたEffectを末尾へ加える。
     /// </summary>
-    /// <param name = "entry">加える再生中のEffect</param>
+    /// <param name="entry">加える再生中のEffect</param>
     internal void Add(TEntry entry) => _entries.Add(entry);
     /// <summary>
     /// 再生が終わったEffectを後ろから見て解放し、一覧から外す。
     /// </summary>
-    /// <param name = "isPlaying">そのEffectがまだ再生中かを返す処理</param>
-    /// <param name = "dispose">終わったEffectを解放する処理</param>
+    /// <param name="isPlaying">そのEffectがまだ再生中かを返す処理</param>
+    /// <param name="dispose">終わったEffectを解放する処理</param>
     internal void RemoveFinished(Func<TEntry, bool> isPlaying, Action<TEntry> dispose) {
 
         for (int index = _entries.Count - 1; index >= 0; --index) {
@@ -60,7 +60,7 @@ internal sealed class ActiveEffectBook<TEntry> where TEntry : class {
     /// <summary>
     /// 全てのEffectを古い順に解放し、一覧を空にする。
     /// </summary>
-    /// <param name = "stopAndDispose">Effectを止めて解放する処理</param>
+    /// <param name="stopAndDispose">Effectを止めて解放する処理</param>
     internal void Clear(Action<TEntry> stopAndDispose) {
 
         foreach (TEntry entry in _entries) {

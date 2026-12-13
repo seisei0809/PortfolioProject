@@ -23,6 +23,10 @@ internal sealed class OrbSkillTutorialLesson : TutorialLesson {
     private bool launched;
 
     /// <summary>
+    /// 練習の名前を取得する。大きく出す名前はスキルの練習全体で共通にする。
+    /// </summary>
+    internal override string Title => "スキルを使ってみよう";
+    /// <summary>
     /// あと一撃で充填される状態にして、実際の攻撃を促す。
     /// </summary>
     /// <param name="session">進行先</param>
@@ -31,7 +35,7 @@ internal sealed class OrbSkillTutorialLesson : TutorialLesson {
         OrbSkill skill = (OrbSkill)session.Actor.CurrentSkill;
         skill.SetGaugeRatio(0.95f);
         impact = skill.Projectile.HitSerial;
-        session.Prompt("蒼は攻撃を当てるとゲージがたまります\n敵を一度攻撃してみよう", "Attack");
+        session.Prompt("蒼は攻撃を当てるとゲージがたまります\n敵を一度攻撃してみよう", "Attack", "Move");
 
     }
     /// <summary>

@@ -25,7 +25,7 @@ internal sealed class PlayerAttackFeedback {
     /// <summary>
     /// 強攻撃なら同じ相手への妖精の命中演出をまとめる。
     /// </summary>
-    /// <param name = "heavy">強攻撃の段ならtrue</param>
+    /// <param name="heavy">強攻撃の段ならtrue</param>
     internal PlayerAttackFeedback(bool heavy) {
 
         OncePerTarget = heavy;
@@ -50,7 +50,7 @@ internal sealed class PlayerAttackFeedback {
     /// <summary>
     /// Damage受付後に命中演出の再生権を取る。通常攻撃は命中ごとに再生する。
     /// </summary>
-    /// <param name = "target">実際にDamageを受け付けた相手</param>
+    /// <param name="target">実際にDamageを受け付けた相手</param>
     /// <returns>この命中で演出を出す場合はtrue</returns>
     internal bool TryPresent(Character target) {
 
@@ -60,7 +60,7 @@ internal sealed class PlayerAttackFeedback {
     /// <summary>
     /// Timelineの命中イベントを1段・敵1体につき最初の妖精命中だけで再生する。
     /// </summary>
-    /// <param name = "target">実際にDamageを受け付けた相手</param>
+    /// <param name="target">実際にDamageを受け付けた相手</param>
     /// <returns>この段で初めて命中した相手ならtrue</returns>
     internal bool TryPresentTimelineEvents(Character target) {
 

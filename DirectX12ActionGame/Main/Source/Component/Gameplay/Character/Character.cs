@@ -1,4 +1,4 @@
-using Seisei3DActionGame.Rendering;
+﻿using Seisei3DActionGame.Rendering;
 using System.Numerics;
 using Seisei3DActionGame.Framework;
 using Seisei3DActionGame.Physics;
@@ -25,11 +25,6 @@ public abstract class Character : Component, IFocusTarget, ICombatant {
     /// </summary>
     [SerializeField]
     private GameObject? hitbox = null;
-    /// <summary>
-    /// AIや配置計算で使う行動範囲の半径（m）を保持する。0より大きければProfileのArena半径より優先する。移動座標は制限しない。
-    /// </summary>
-    [SerializeField]
-    private float arenaRadius = 0.0f;
 
     /// <summary>
     /// 1つの攻撃時間窓で命中済みのCharacterを保持する。同じ窓で二重に当てない。
@@ -119,7 +114,11 @@ public abstract class Character : Component, IFocusTarget, ICombatant {
     /// <summary>
     /// このCharacterの時間倍率を取得する。WorldTimeが無ければ1。状態・移動・Timeline・Hit Stop・Animationの進みへ掛ける。
     /// </summary>
-    public float TimeScale => _worldTime is null ? 1.0f : _worldTime.GetScale(Settings.TimeGroup);
+    public float TimeScale => _worldTime is null ? 1.0f : _worldTime.GetScale(TimeGroup);
+    /// <summary>
+    /// 行動と所有エフェクトの既定の時間グループを取得する。
+    /// </summary>
+    internal string TimeGroup => Settings.TimeGroup;
     /// <summary>
     /// 論理ForwardのXZ方向を取得する。
     /// </summary>
@@ -197,6 +196,10 @@ public abstract class Character : Component, IFocusTarget, ICombatant {
     /// </summary>
     internal CharacterHealth Health => _health ?? throw new InvalidOperationException("Characterは開始されていません。");
     /// <summary>
+    /// 同じGameObjectにある地形用のRaycastを取得する。なければnull。
+    /// </summary>
+    internal Raycast? TerrainRaycast { get; private set; }
+    /// <summary>
     /// 移動部品を取得する。
     /// </summary>
     internal CharacterMotor Motor => _motor ?? throw new InvalidOperationException("Characterは開始されていません。");
@@ -241,6 +244,7 @@ public abstract class Character : Component, IFocusTarget, ICombatant {
         _worldTime = Scene.GetComponents<WorldTime>().FirstOrDefault();
         // 同じGameObjectにRaycastがあれば足元の地面探しに使い、なければ重力を使わない。
         Raycast? groundRaycast = GameObject.GetComponent<Raycast>();
+        TerrainRaycast = groundRaycast;
         Func<Vector3, float, float?>? groundProbe = groundRaycast is null ? null : (origin,
             distance) => groundRaycast.Cast(origin, -Vector3.UnitY, distance, out RaycastHit hit) ? hit.Position.Y : null;
         _health = new CharacterHealth(_settings.MaximumHealth);
@@ -251,7 +255,6 @@ public abstract class Character : Component, IFocusTarget, ICombatant {
         _motor = new CharacterMotor.Builder()
             .WithTransform(GameObject.Transform)
             .WithModelForwardOffset(_settings.ModelForwardOffset)
-            .WithArenaRadius(arenaRadius > 0.0f ? arenaRadius : _settings.ArenaRadius)
             .WithGravity(_settings.Gravity)
             .WithFootOffset(_settings.FootOffset)
             .WithGroundProbe(groundProbe)
@@ -260,6 +263,7 @@ public abstract class Character : Component, IFocusTarget, ICombatant {
             .WithGroundSnapDistance(_settings.GroundSnapDistance)
             .WithProbeStartHeight(_settings.ProbeStartHeight)
             .Build();
+        _motor.SetFootprint(_settings.FootReach, _settings.StepHeight, _settings.StepSpeed);
         _initialPosition = _motor.Position;
         _initialYaw = _motor.Yaw;
         _colliders = new CharacterColliderRig(GameObject, hurtbox, hitbox);
@@ -287,7 +291,7 @@ public abstract class Character : Component, IFocusTarget, ICombatant {
     /// <summary>
     /// Physics Step後の重なりを読み、攻撃時間窓が有効なら命中を解決する。
     /// </summary>
-    /// <param name = "deltaSeconds">このFrameで進める実時間の秒数</param>
+    /// <param name="deltaSeconds">このFrameで進める実時間の秒数</param>
     public override void LateUpdate(float deltaSeconds) {
 
         Debuffs.Tick(deltaSeconds * TimeScale);
@@ -363,6 +367,17 @@ public abstract class Character : Component, IFocusTarget, ICombatant {
 
     }
     /// <summary>
+    /// 再戦で戻す位置と向きを変える。登場の演出で場所が変わった後の再戦を、演出の後の位置から始める時に使う。
+    /// </summary>
+    /// <param name="position">戻す論理World位置</param>
+    /// <param name="yaw">戻す論理Yaw（度）</param>
+    internal void SetRestartPoint(Vector3 position, float yaw) {
+
+        _initialPosition = position;
+        _initialYaw = yaw;
+
+    }
+    /// <summary>
     /// 破棄時に攻撃判定とデバフを止める。ColliderのGameObjectの寿命はSceneへ任せる。
     /// </summary>
     public override void OnDestroy() {
@@ -378,7 +393,7 @@ public abstract class Character : Component, IFocusTarget, ICombatant {
     /// <summary>
     /// 攻撃時間窓の基準Damageを求める。派生側はProfileから解決できる。
     /// </summary>
-    /// <param name = "window">Timelineで有効な攻撃判定窓</param>
+    /// <param name="window">Timelineで有効な攻撃判定窓</param>
     /// <returns>倍率を掛ける前の基準Damage</returns>
     protected virtual float ResolveHitDamage(TimelineWindow window) {
 
@@ -394,7 +409,7 @@ public abstract class Character : Component, IFocusTarget, ICombatant {
     /// <summary>
     /// Hit Stopの残り時間を消費し、このFrameに行動を進める秒数を返す。
     /// </summary>
-    /// <param name = "deltaSeconds">このFrameで進める実時間の秒数</param>
+    /// <param name="deltaSeconds">このFrameで進める実時間の秒数</param>
     /// <returns>Hit Stop中は0、それ以外は経過秒数</returns>
     protected float ConsumeHitStop(float deltaSeconds) {
 
@@ -411,7 +426,7 @@ public abstract class Character : Component, IFocusTarget, ICombatant {
     /// <summary>
     /// 攻撃判定を有効にする。異なる時間窓へ切り替わった時は命中履歴を消す。
     /// </summary>
-    /// <param name = "window">Timelineで有効な攻撃判定窓</param>
+    /// <param name="window">Timelineで有効な攻撃判定窓</param>
     protected void SetHitWindow(TimelineWindow? window) {
 
         if (ReferenceEquals(window, _activeHitWindow)) {
@@ -436,7 +451,7 @@ public abstract class Character : Component, IFocusTarget, ICombatant {
     /// <summary>
     /// Profile JSONを読み、共通の調整値を返す。派生Characterは自分専用の項目も同時に読んで保持する。
     /// </summary>
-    /// <param name = "profilePath">読み込むCharacter ProfileのAsset Path</param>
+    /// <param name="profilePath">読み込むCharacter ProfileのAsset Path</param>
     /// <returns>共通の調整値</returns>
     protected abstract CharacterSettings LoadSettings(string profilePath);
     /// <summary>
@@ -448,27 +463,27 @@ public abstract class Character : Component, IFocusTarget, ICombatant {
     /// <summary>
     /// 被弾時の状態遷移を派生側へ任せる。
     /// </summary>
-    /// <param name = "damage">受けたDamage情報</param>
+    /// <param name="damage">受けたDamage情報</param>
     protected abstract void OnDamaged(DamageInfo damage);
     /// <summary>
     /// 自分の攻撃が命中した時の演出を派生側へ任せる。
     /// </summary>
-    /// <param name = "target">今回の攻撃またはスキルの相手</param>
-    /// <param name = "window">Timelineで有効な攻撃判定窓</param>
+    /// <param name="target">今回の攻撃またはスキルの相手</param>
+    /// <param name="window">Timelineで有効な攻撃判定窓</param>
     protected virtual void OnHitLanded(Character target, TimelineWindow window) {
 
     }
     /// <summary>
     /// 攻撃判定に重なったが無敵で受けなかったことを派生側へ通知する。回避の成功判定に使う。
     /// </summary>
-    /// <param name = "attacker">攻撃を発生させたCharacter</param>
+    /// <param name="attacker">攻撃を発生させたCharacter</param>
     protected virtual void OnAttackEvaded(Character attacker) {
 
     }
     /// <summary>
     /// Hit Stopの開始・終了を派生側へ通知する。Animationの停止と再開に使う。
     /// </summary>
-    /// <param name = "stopped">HitStopで行動を止めるか</param>
+    /// <param name="stopped">HitStopで行動を止めるか</param>
     protected virtual void OnHitStopChanged(bool stopped) {
 
     }
@@ -514,7 +529,7 @@ public abstract class Character : Component, IFocusTarget, ICombatant {
     /// <summary>
     /// 共通のDamage契約でHPを減らし、派生側へ被弾を通知する。
     /// </summary>
-    /// <param name = "damage">受けたDamage情報</param>
+    /// <param name="damage">受けたDamage情報</param>
     /// <returns>Damageを受けた場合はtrue</returns>
     internal bool ReceiveDamage(DamageInfo damage) {
 
@@ -611,9 +626,27 @@ public abstract class Character : Component, IFocusTarget, ICombatant {
 
     }
     /// <summary>
+    /// 生きている間だけ、最大値を上限にHPを戻す。累計の被ダメージは減らさない。
+    /// </summary>
+    /// <param name="amount">戻すHP（0以上の有限値）</param>
+    internal void RecoverHealth(float amount) {
+
+        if (!float.IsFinite(amount) || amount < 0.0f) {
+
+            throw new ArgumentOutOfRangeException(nameof(amount), "戻すHPには0以上の有限値を指定してください。");
+
+        }
+        if (IsAlive) {
+
+            Health.Set(Health.Current + amount);
+
+        }
+
+    }
+    /// <summary>
     /// 指定した点から、このCharacterの被弾形状の最寄り点までの3次元距離を求める。高さの差も距離に含める。形状が使えない時はAimPointまでの距離を返す。
     /// </summary>
-    /// <param name = "point">距離を測るWorld座標</param>
+    /// <param name="point">距離を測るWorld座標</param>
     /// <returns>被弾形状の表面までの距離。形状の内側なら0</returns>
     internal float DistanceToHurtShape(Vector3 point) {
 
@@ -645,7 +678,7 @@ public abstract class Character : Component, IFocusTarget, ICombatant {
     /// <summary>
     /// Hit Stopを開始する。止まり始めた時だけ派生側へ通知する。
     /// </summary>
-    /// <param name = "seconds">継続する時間の秒数</param>
+    /// <param name="seconds">継続する時間の秒数</param>
     private void ApplyHitStop(float seconds) {
 
         if (_hitStop.Apply(seconds)) {
@@ -658,7 +691,7 @@ public abstract class Character : Component, IFocusTarget, ICombatant {
     /// <summary>
     /// 演出などから、この相手にHit Stopを掛ける。
     /// </summary>
-    /// <param name = "seconds">止める秒数</param>
+    /// <param name="seconds">止める秒数</param>
     internal void StartHitStop(float seconds) => ApplyHitStop(seconds);
 
 }

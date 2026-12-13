@@ -15,9 +15,9 @@ internal interface IFairyFlightPhase {
     /// <summary>
     /// この区間の飛行を進める。
     /// </summary>
-    /// <param name = "body">妖精の位置と区間の切り替えを扱う窓口</param>
-    /// <param name = "home">周回位置</param>
-    /// <param name = "deltaSeconds">経過秒数</param>
+    /// <param name="body">妖精の位置と区間の切り替えを扱う窓口</param>
+    /// <param name="home">周回位置</param>
+    /// <param name="deltaSeconds">経過秒数</param>
     void Tick(IFairyFlightBody body, Vector3 home, float deltaSeconds);
 
     /// <summary>

@@ -53,7 +53,7 @@ public sealed class GameManager : Component {
     /// <summary>
     /// Escape 1回でCursorを解放し、短時間の2回押しで旧SceneのGameを終了する。
     /// </summary>
-    /// <param name = "deltaSeconds">前Frameからの経過秒数</param>
+    /// <param name="deltaSeconds">前Frameからの経過秒数</param>
     public override void Update(float deltaSeconds) {
 
         if (exit is null || !exit.WasPressedThisFrame()) {

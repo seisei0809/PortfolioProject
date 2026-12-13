@@ -23,7 +23,7 @@ internal static class FairyActionRegistry {
     /// <summary>
     /// 新しい妖精の行動を登録し、空IDと重複を拒否する。
     /// </summary>
-    /// <param name = "action">登録する行動Strategy</param>
+    /// <param name="action">登録する行動Strategy</param>
     internal static void Register(IFairyAction action) {
 
         SettingsValidation.Require(!string.IsNullOrWhiteSpace(action.Id) && s_actions.TryAdd(action.Id, action),
@@ -33,7 +33,7 @@ internal static class FairyActionRegistry {
     /// <summary>
     /// 行動IDに対応するStrategyを取得する。
     /// </summary>
-    /// <param name = "id">種類ID</param>
+    /// <param name="id">種類ID</param>
     /// <returns>登録済みStrategy</returns>
     internal static IFairyAction Get(string id) => s_actions.TryGetValue(id,
         out IFairyAction? action) ? action : throw new InvalidDataException($"未登録の妖精アクションです: {id}");

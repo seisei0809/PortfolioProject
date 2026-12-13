@@ -1,6 +1,11 @@
 {
   "name": "DefaultScene",
   "gameObjects": [
+    // Editor構成の調整画面：表示はImGuiが受け持つ空のグループ
+    {
+      "id": "menu-editor", "name": "EditorWorkshop", "active": false,
+      "components": [{ "type": "RectTransform", "anchorMin": [0, 0], "anchorMax": [1, 1], "pivot": [0, 0], "position": [0, 0], "sizeDelta": [0, 0] }, { "type": "GameObjectGroup", "objects": [] }]
+    },
     // 画面遷移とマウスの固定・解放を制御する共通の入口
     {
       "name": "Application",
@@ -66,11 +71,19 @@
                 "suffix": ".png"
               },
               {
-                "path": "Models",
+                "path": "Models/UnityChanSSU",
                 "suffix": ".png"
               },
               {
-                "path": "Effekseer",
+                "path": "Models/Forest",
+                "suffix": ".png"
+              },
+              {
+                "path": "Models/SkyTemple",
+                "suffix": ".png"
+              },
+              {
+                "path": "Models/DemonCastle",
                 "suffix": ".png"
               }
             ],
@@ -103,7 +116,7 @@
         }
       ]
     },
-    // 黒い背景と中央揃えのフレームレート表示
+    // 黒い背景と中央揃えのフレームレート表示（右下の端）
     {
       "id": "fps-hud",
       "active": false,
@@ -113,19 +126,19 @@
           "type": "RectTransform",
           "anchorMin": [
             1,
-            0
+            1
           ],
           "anchorMax": [
             1,
-            0
+            1
           ],
           "pivot": [
             1,
-            0
+            1
           ],
           "position": [
             -20,
-            14
+            -14
           ],
           "sizeDelta": [
             88,
@@ -9900,7 +9913,7 @@
           ],
           "position": [
             90,
-            490
+            470
           ],
           "sizeDelta": [
             1100,
@@ -10008,6 +10021,135 @@
         }
       ]
     },
+    // 勝利リザルト：属性選択へボタンの背景
+    {
+      "id": "menu-result/Victory.Elements.Background",
+      "name": "result.Victory.Elements.Background",
+      "components": [
+        {
+          "type": "RectTransform",
+          "anchorMin": [
+            0,
+            0
+          ],
+          "anchorMax": [
+            0,
+            0
+          ],
+          "pivot": [
+            0,
+            0
+          ],
+          "position": [
+            90,
+            528
+          ],
+          "sizeDelta": [
+            1100,
+            52
+          ],
+          "parent": "menu-result"
+        },
+        {
+          "type": "SpriteRenderer",
+          "color": [
+            1,
+            1,
+            1,
+            0
+          ],
+          "layer": 100,
+          "texture": ""
+        }
+      ]
+    },
+    // 勝利リザルト：属性選択へボタンの選択を示す下線
+    {
+      "id": "menu-result/Victory.Elements.Line",
+      "name": "result.Victory.Elements.Line",
+      "components": [
+        {
+          "type": "RectTransform",
+          "anchorMin": [
+            0,
+            1
+          ],
+          "anchorMax": [
+            1,
+            1
+          ],
+          "pivot": [
+            0,
+            0
+          ],
+          "position": [
+            0,
+            -2
+          ],
+          "sizeDelta": [
+            0,
+            2
+          ],
+          "parent": "menu-result/Victory.Elements.Background"
+        },
+        {
+          "type": "SpriteRenderer",
+          "color": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "layer": 100,
+          "texture": ""
+        }
+      ]
+    },
+    // 勝利リザルト：属性選択へボタンの表示文字
+    {
+      "id": "menu-result/Victory.Elements.Label",
+      "name": "result.Victory.Elements.Label",
+      "components": [
+        {
+          "type": "RectTransform",
+          "anchorMin": [
+            0,
+            0.5
+          ],
+          "anchorMax": [
+            1,
+            0.5
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "position": [
+            0.0,
+            -6.0
+          ],
+          "sizeDelta": [
+            0,
+            26.0
+          ],
+          "parent": "menu-result/Victory.Elements.Background"
+        },
+        {
+          "type": "TextRenderer",
+          "text": "属性選択へ",
+          "fontSize": 26,
+          "alignment": "Center",
+          "color": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "layer": 110,
+          "font": "Fonts/Default.font.json"
+        }
+      ]
+    },
     // 勝利リザルト：ステージ選択へボタンの背景
     {
       "id": "menu-result/Victory.Stages.Background",
@@ -10029,7 +10171,7 @@
           ],
           "position": [
             90,
-            550
+            586
           ],
           "sizeDelta": [
             1100,
@@ -10158,7 +10300,7 @@
           ],
           "position": [
             90,
-            610
+            644
           ],
           "sizeDelta": [
             1100,
@@ -10395,6 +10537,135 @@
         }
       ]
     },
+    // 敗北リザルト：属性選択へボタンの背景
+    {
+      "id": "menu-result/Death.Elements.Background",
+      "name": "result.Death.Elements.Background",
+      "components": [
+        {
+          "type": "RectTransform",
+          "anchorMin": [
+            0,
+            0
+          ],
+          "anchorMax": [
+            0,
+            0
+          ],
+          "pivot": [
+            0,
+            0
+          ],
+          "position": [
+            90,
+            465
+          ],
+          "sizeDelta": [
+            1100,
+            52
+          ],
+          "parent": "menu-result"
+        },
+        {
+          "type": "SpriteRenderer",
+          "color": [
+            1,
+            1,
+            1,
+            0
+          ],
+          "layer": 100,
+          "texture": ""
+        }
+      ]
+    },
+    // 敗北リザルト：属性選択へボタンの選択を示す下線
+    {
+      "id": "menu-result/Death.Elements.Line",
+      "name": "result.Death.Elements.Line",
+      "components": [
+        {
+          "type": "RectTransform",
+          "anchorMin": [
+            0,
+            1
+          ],
+          "anchorMax": [
+            1,
+            1
+          ],
+          "pivot": [
+            0,
+            0
+          ],
+          "position": [
+            0,
+            -2
+          ],
+          "sizeDelta": [
+            0,
+            2
+          ],
+          "parent": "menu-result/Death.Elements.Background"
+        },
+        {
+          "type": "SpriteRenderer",
+          "color": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "layer": 100,
+          "texture": ""
+        }
+      ]
+    },
+    // 敗北リザルト：属性選択へボタンの表示文字
+    {
+      "id": "menu-result/Death.Elements.Label",
+      "name": "result.Death.Elements.Label",
+      "components": [
+        {
+          "type": "RectTransform",
+          "anchorMin": [
+            0,
+            0.5
+          ],
+          "anchorMax": [
+            1,
+            0.5
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "position": [
+            0.0,
+            -6.0
+          ],
+          "sizeDelta": [
+            0,
+            26.0
+          ],
+          "parent": "menu-result/Death.Elements.Background"
+        },
+        {
+          "type": "TextRenderer",
+          "text": "属性選択へ",
+          "fontSize": 26,
+          "alignment": "Center",
+          "color": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "layer": 110,
+          "font": "Fonts/Default.font.json"
+        }
+      ]
+    },
     // 敗北リザルト：ステージ選択へボタンの背景
     {
       "id": "menu-result/Death.Stages.Background",
@@ -10416,7 +10687,7 @@
           ],
           "position": [
             90,
-            465
+            535
           ],
           "sizeDelta": [
             1100,
@@ -10545,7 +10816,7 @@
           ],
           "position": [
             90,
-            535
+            605
           ],
           "sizeDelta": [
             1100,
@@ -10653,75 +10924,40 @@
         }
       ]
     },
-    // チュートリアル：練習課題の説明パネル
+    // チュートリアル：説明の板の下地
     {
       "id": "menu-tutorial/MessageBackground",
       "name": "tutorial.MessageBackground",
       "components": [
         {
           "type": "RectTransform",
-          "anchorMin": [
-            0,
-            0
-          ],
-          "anchorMax": [
-            0,
-            0
-          ],
-          "pivot": [
-            0,
-            0
-          ],
-          "position": [
-            190,
-            100
-          ],
-          "sizeDelta": [
-            900,
-            102
-          ],
+          "anchorMin": [0, 0],
+          "anchorMax": [0, 0],
+          "pivot": [0, 0],
+          "position": [240, 118],
+          "sizeDelta": [800, 126],
           "parent": "menu-tutorial"
         },
         {
           "type": "SpriteRenderer",
-          "color": [
-            0,
-            0,
-            0,
-            0.75
-          ],
+          "color": [0, 0, 0, 0.75],
           "layer": 210,
           "texture": ""
         }
       ]
     },
-    // チュートリアル：現在の練習課題
+    // チュートリアル：説明の文
     {
       "id": "menu-tutorial/Message",
       "name": "tutorial.Message",
       "components": [
         {
           "type": "RectTransform",
-          "anchorMin": [
-            0.5,
-            0.5
-          ],
-          "anchorMax": [
-            0.5,
-            0.5
-          ],
-          "pivot": [
-            0.5,
-            0.5
-          ],
-          "position": [
-            0,
-            -3
-          ],
-          "sizeDelta": [
-            0,
-            64
-          ],
+          "anchorMin": [0.5, 0.5],
+          "anchorMax": [0.5, 0.5],
+          "pivot": [0.5, 0.5],
+          "position": [0, -6],
+          "sizeDelta": [0, 66],
           "parent": "menu-tutorial/MessageBackground"
         },
         {
@@ -10729,13 +10965,315 @@
           "text": "",
           "fontSize": 26,
           "alignment": "Center",
-          "color": [
-            1,
-            1,
-            1,
-            1
-          ],
+          "color": [1, 1, 1, 1],
+          "layer": 212,
+          "font": "Fonts/Default.font.json"
+        }
+      ]
+    },
+    // チュートリアル：今のレッスンの帯
+    {
+      "id": "menu-tutorial/HeaderBackground",
+      "name": "tutorial.HeaderBackground",
+      "components": [
+        {
+          "type": "RectTransform",
+          "anchorMin": [0, 0],
+          "anchorMax": [0, 0],
+          "pivot": [0, 0],
+          "position": [240, 76],
+          "sizeDelta": [800, 40],
+          "parent": "menu-tutorial"
+        },
+        {
+          "type": "SpriteRenderer",
+          "color": [0, 0, 0, 0.75],
+          "layer": 210,
+          "texture": "Textures/UI/ui_band_fade.png"
+        }
+      ]
+    },
+    // チュートリアル：今のレッスンの番号
+    {
+      "id": "menu-tutorial/LessonNumber",
+      "name": "tutorial.LessonNumber",
+      "components": [
+        {
+          "type": "RectTransform",
+          "anchorMin": [0, 0.5],
+          "anchorMax": [0, 0.5],
+          "pivot": [0, 0.5],
+          "position": [190, -4],
+          "sizeDelta": [0, 18],
+          "parent": "menu-tutorial/HeaderBackground"
+        },
+        {
+          "type": "TextRenderer",
+          "text": "",
+          "fontSize": 18,
+          "alignment": "Left",
+          "color": [1, 0.85, 0.4, 1],
           "layer": 211,
+          "font": "Fonts/Default.font.json"
+        }
+      ]
+    },
+    // チュートリアル：今のレッスンの名前
+    {
+      "id": "menu-tutorial/LessonTitle",
+      "name": "tutorial.LessonTitle",
+      "components": [
+        {
+          "type": "RectTransform",
+          "anchorMin": [0, 0.5],
+          "anchorMax": [0, 0.5],
+          "pivot": [0, 0.5],
+          "position": [340, -5],
+          "sizeDelta": [0, 22],
+          "parent": "menu-tutorial/HeaderBackground"
+        },
+        {
+          "type": "TextRenderer",
+          "text": "",
+          "fontSize": 22,
+          "alignment": "Left",
+          "color": [1, 1, 1, 1],
+          "layer": 211,
+          "font": "Fonts/Default.font.json"
+        }
+      ]
+    },
+    // チュートリアル：レッスンの進み具合の下地
+    {
+      "id": "menu-tutorial/ProgressBack",
+      "name": "tutorial.ProgressBack",
+      "components": [
+        {
+          "type": "RectTransform",
+          "anchorMin": [0, 1],
+          "anchorMax": [0, 1],
+          "pivot": [0, 0],
+          "position": [190, -4],
+          "sizeDelta": [420, 3],
+          "parent": "menu-tutorial/HeaderBackground"
+        },
+        {
+          "type": "SpriteRenderer",
+          "color": [0.3, 0.3, 0.3, 0.9],
+          "layer": 211,
+          "texture": "Textures/UI/ui_capsule_thin_back.png"
+        }
+      ]
+    },
+    // チュートリアル：レッスンの進み具合
+    {
+      "id": "menu-tutorial/ProgressFill",
+      "name": "tutorial.ProgressFill",
+      "components": [
+        {
+          "type": "RectTransform",
+          "anchorMin": [0, 0],
+          "anchorMax": [1, 1],
+          "pivot": [0, 0],
+          "position": [0, 0],
+          "sizeDelta": [0, 0],
+          "parent": "menu-tutorial/ProgressBack"
+        },
+        {
+          "type": "SpriteRenderer",
+          "color": [1, 0.85, 0.4, 1],
+          "layer": 212,
+          "texture": "Textures/UI/ui_capsule_thin.png"
+        }
+      ]
+    },
+    // チュートリアル：次へ進むボタンの面
+    {
+      "id": "menu-tutorial/AdvanceKey",
+      "name": "tutorial.AdvanceKey",
+      "components": [
+        {
+          "type": "RectTransform",
+          "anchorMin": [1, 1],
+          "anchorMax": [1, 1],
+          "pivot": [1, 1],
+          "position": [-78, -14],
+          "sizeDelta": [28, 28],
+          "parent": "menu-tutorial/MessageBackground"
+        },
+        {
+          "type": "SpriteRenderer",
+          "color": [1, 1, 1, 1],
+          "layer": 212,
+          "texture": "Textures/UI/ui_emblem_disc.png",
+          "sliced": true,
+          "sliceBorders": [143, 143, 143, 143],
+          "pixelsPerUnit": 10.2
+        }
+      ]
+    },
+    // チュートリアル：次へ進むボタンの刻印
+    {
+      "id": "menu-tutorial/AdvanceLabel",
+      "name": "tutorial.AdvanceLabel",
+      "components": [
+        {
+          "type": "RectTransform",
+          "anchorMin": [0.5, 0.5],
+          "anchorMax": [0.5, 0.5],
+          "pivot": [0.5, 0.5],
+          "position": [0, -3],
+          "sizeDelta": [0, 17],
+          "parent": "menu-tutorial/AdvanceKey"
+        },
+        {
+          "type": "TextRenderer",
+          "text": "",
+          "fontSize": 17,
+          "alignment": "Center",
+          "color": [0, 0, 0, 1],
+          "layer": 213,
+          "font": "Fonts/Default.font.json"
+        }
+      ]
+    },
+    // チュートリアル：次への文字
+    {
+      "id": "menu-tutorial/AdvanceCaption",
+      "name": "tutorial.AdvanceCaption",
+      "components": [
+        {
+          "type": "RectTransform",
+          "anchorMin": [1, 1],
+          "anchorMax": [1, 1],
+          "pivot": [0, 1],
+          "position": [-70, -20],
+          "sizeDelta": [0, 18],
+          "parent": "menu-tutorial/MessageBackground"
+        },
+        {
+          "type": "TextRenderer",
+          "text": "次へ",
+          "fontSize": 18,
+          "alignment": "Left",
+          "color": [1, 1, 1, 1],
+          "layer": 212,
+          "font": "Fonts/Default.font.json"
+        }
+      ]
+    },
+    // チュートリアル：レッスン名の帯
+    {
+      "id": "menu-tutorial/CardBand",
+      "name": "tutorial.CardBand",
+      "components": [
+        {
+          "type": "RectTransform",
+          "anchorMin": [0.5, 0.5],
+          "anchorMax": [0.5, 0.5],
+          "pivot": [0.5, 0.5],
+          "position": [0, -40],
+          "sizeDelta": [1280, 170],
+          "parent": "menu-tutorial"
+        },
+        {
+          "type": "SpriteRenderer",
+          "color": [0, 0, 0, 0.85],
+          "layer": 216,
+          "texture": "Textures/UI/ui_band_fade.png"
+        }
+      ]
+    },
+    // チュートリアル：レッスン名の上の線
+    {
+      "id": "menu-tutorial/CardRuleTop",
+      "name": "tutorial.CardRuleTop",
+      "components": [
+        {
+          "type": "RectTransform",
+          "anchorMin": [0.5, 0],
+          "anchorMax": [0.5, 0],
+          "pivot": [0.5, 0.5],
+          "position": [0, 12],
+          "sizeDelta": [620, 3],
+          "parent": "menu-tutorial/CardBand"
+        },
+        {
+          "type": "SpriteRenderer",
+          "color": [1, 0.85, 0.4, 1],
+          "layer": 217,
+          "texture": "Textures/UI/ui_rule.png"
+        }
+      ]
+    },
+    // チュートリアル：レッスン名の下の線
+    {
+      "id": "menu-tutorial/CardRuleBottom",
+      "name": "tutorial.CardRuleBottom",
+      "components": [
+        {
+          "type": "RectTransform",
+          "anchorMin": [0.5, 1],
+          "anchorMax": [0.5, 1],
+          "pivot": [0.5, 0.5],
+          "position": [0, -12],
+          "sizeDelta": [620, 3],
+          "parent": "menu-tutorial/CardBand"
+        },
+        {
+          "type": "SpriteRenderer",
+          "color": [1, 0.85, 0.4, 1],
+          "layer": 217,
+          "texture": "Textures/UI/ui_rule.png"
+        }
+      ]
+    },
+    // チュートリアル：レッスンの番号
+    {
+      "id": "menu-tutorial/CardCaption",
+      "name": "tutorial.CardCaption",
+      "components": [
+        {
+          "type": "RectTransform",
+          "anchorMin": [0.5, 0],
+          "anchorMax": [0.5, 0],
+          "pivot": [0, 0],
+          "position": [0, 28],
+          "sizeDelta": [0, 28],
+          "parent": "menu-tutorial/CardBand"
+        },
+        {
+          "type": "TextRenderer",
+          "text": "",
+          "fontSize": 28,
+          "alignment": "Center",
+          "color": [1, 0.85, 0.4, 1],
+          "layer": 217,
+          "font": "Fonts/Default.font.json"
+        }
+      ]
+    },
+    // チュートリアル：レッスンの名前
+    {
+      "id": "menu-tutorial/CardTitle",
+      "name": "tutorial.CardTitle",
+      "components": [
+        {
+          "type": "RectTransform",
+          "anchorMin": [0.5, 0],
+          "anchorMax": [0.5, 0],
+          "pivot": [0, 0],
+          "position": [0, 72],
+          "sizeDelta": [0, 52],
+          "parent": "menu-tutorial/CardBand"
+        },
+        {
+          "type": "TextRenderer",
+          "text": "",
+          "fontSize": 52,
+          "alignment": "Center",
+          "color": [1, 1, 1, 1],
+          "layer": 217,
           "font": "Fonts/Default.font.json"
         }
       ]
@@ -10801,10 +11339,7 @@
             0,
             0.5
           ],
-          "position": [
-            20,
-            20
-          ],
+          "position": [20, 58],
           "sizeDelta": [
             330,
             338
@@ -13216,6 +13751,9 @@
             "menu-result/Victory.Restart.Background",
             "menu-result/Victory.Restart.Line",
             "menu-result/Victory.Restart.Label",
+            "menu-result/Victory.Elements.Background",
+            "menu-result/Victory.Elements.Line",
+            "menu-result/Victory.Elements.Label",
             "menu-result/Victory.Stages.Background",
             "menu-result/Victory.Stages.Line",
             "menu-result/Victory.Stages.Label",
@@ -13225,6 +13763,9 @@
             "menu-result/Death.Restart.Background",
             "menu-result/Death.Restart.Line",
             "menu-result/Death.Restart.Label",
+            "menu-result/Death.Elements.Background",
+            "menu-result/Death.Elements.Line",
+            "menu-result/Death.Elements.Label",
             "menu-result/Death.Stages.Background",
             "menu-result/Death.Stages.Line",
             "menu-result/Death.Stages.Label",
@@ -13285,6 +13826,19 @@
             "menu-tutorial/Prompt",
             "menu-tutorial/FinishHint",
             "menu-tutorial/FinishHintBackground",
+            "menu-tutorial/HeaderBackground",
+            "menu-tutorial/LessonNumber",
+            "menu-tutorial/LessonTitle",
+            "menu-tutorial/ProgressBack",
+            "menu-tutorial/ProgressFill",
+            "menu-tutorial/AdvanceKey",
+            "menu-tutorial/AdvanceLabel",
+            "menu-tutorial/AdvanceCaption",
+            "menu-tutorial/CardBand",
+            "menu-tutorial/CardRuleTop",
+            "menu-tutorial/CardRuleBottom",
+            "menu-tutorial/CardCaption",
+            "menu-tutorial/CardTitle",
             "menu-tutorial/SkillFocusShade"
           ]
         }
@@ -13739,6 +14293,261 @@
           ],
           "layer": 110,
           "font": "Fonts/Default.font.json"
+        }
+      ]
+    },
+    // チュートリアルの選択：左の暗幕
+    {
+      "id": "menu-tutorialchoice/Shade",
+      "name": "tutorialchoice.Shade",
+      "components": [
+        {
+          "type": "RectTransform",
+          "anchorMin": [0, 0],
+          "anchorMax": [0, 0],
+          "pivot": [0, 0],
+          "position": [0, 0],
+          "sizeDelta": [900, 720],
+          "parent": "menu-tutorialchoice"
+        },
+        {
+          "type": "SpriteRenderer",
+          "color": [1, 1, 1, 1],
+          "layer": 100,
+          "texture": "Textures/UI/menu_shade.png"
+        }
+      ]
+    },
+    // チュートリアルの選択：見出し
+    {
+      "id": "menu-tutorialchoice/Heading",
+      "name": "tutorialchoice.Heading",
+      "components": [
+        {
+          "type": "RectTransform",
+          "anchorMin": [0, 0],
+          "anchorMax": [0, 0],
+          "pivot": [0, 0],
+          "position": [64, 205],
+          "sizeDelta": [0, 38],
+          "parent": "menu-tutorialchoice"
+        },
+        {
+          "type": "TextRenderer",
+          "text": "チュートリアルを受けますか？",
+          "fontSize": 38,
+          "alignment": "Left",
+          "color": [1, 1, 1, 1],
+          "layer": 110,
+          "font": "Fonts/Default.font.json"
+        }
+      ]
+    },
+    // チュートリアルの選択：選んでいる項目の説明
+    {
+      "id": "menu-tutorialchoice/Description",
+      "name": "tutorialchoice.Description",
+      "components": [
+        {
+          "type": "RectTransform",
+          "anchorMin": [0, 0],
+          "anchorMax": [0, 0],
+          "pivot": [0, 0],
+          "position": [64, 300],
+          "sizeDelta": [0, 24],
+          "parent": "menu-tutorialchoice"
+        },
+        {
+          "type": "TextRenderer",
+          "text": "",
+          "fontSize": 24,
+          "alignment": "Left",
+          "color": [0.85, 0.85, 0.85, 1],
+          "layer": 110,
+          "font": "Fonts/Default.font.json"
+        }
+      ]
+    },
+    // チュートリアルの選択：受けるの背景
+    {
+      "id": "menu-tutorialchoice/Begin.Background",
+      "name": "tutorialchoice.Begin.Background",
+      "components": [
+        {
+          "type": "RectTransform",
+          "anchorMin": [0, 0],
+          "anchorMax": [0, 0],
+          "pivot": [0, 0],
+          "position": [64, 380],
+          "sizeDelta": [440, 52],
+          "parent": "menu-tutorialchoice"
+        },
+        {
+          "type": "SpriteRenderer",
+          "color": [1, 1, 1, 0],
+          "layer": 100,
+          "texture": ""
+        }
+      ]
+    },
+    // チュートリアルの選択：受けるの線
+    {
+      "id": "menu-tutorialchoice/Begin.Line",
+      "name": "tutorialchoice.Begin.Line",
+      "components": [
+        {
+          "type": "RectTransform",
+          "anchorMin": [0, 1],
+          "anchorMax": [1, 1],
+          "pivot": [0, 0],
+          "position": [0, -2],
+          "sizeDelta": [0, 2],
+          "parent": "menu-tutorialchoice/Begin.Background"
+        },
+        {
+          "type": "SpriteRenderer",
+          "color": [1, 1, 1, 1],
+          "layer": 100,
+          "texture": ""
+        }
+      ]
+    },
+    // チュートリアルの選択：受けるの文字
+    {
+      "id": "menu-tutorialchoice/Begin.Label",
+      "name": "tutorialchoice.Begin.Label",
+      "components": [
+        {
+          "type": "RectTransform",
+          "anchorMin": [0, 0.5],
+          "anchorMax": [1, 0.5],
+          "pivot": [0.5, 0.5],
+          "position": [18, -6],
+          "sizeDelta": [0, 26],
+          "parent": "menu-tutorialchoice/Begin.Background"
+        },
+        {
+          "type": "TextRenderer",
+          "text": "受ける",
+          "fontSize": 26,
+          "alignment": "Left",
+          "color": [1, 1, 1, 1],
+          "layer": 110,
+          "font": "Fonts/Default.font.json"
+        }
+      ]
+    },
+    // チュートリアルの選択：スキップの背景
+    {
+      "id": "menu-tutorialchoice/Skip.Background",
+      "name": "tutorialchoice.Skip.Background",
+      "components": [
+        {
+          "type": "RectTransform",
+          "anchorMin": [0, 0],
+          "anchorMax": [0, 0],
+          "pivot": [0, 0],
+          "position": [64, 455],
+          "sizeDelta": [440, 52],
+          "parent": "menu-tutorialchoice"
+        },
+        {
+          "type": "SpriteRenderer",
+          "color": [1, 1, 1, 0],
+          "layer": 100,
+          "texture": ""
+        }
+      ]
+    },
+    // チュートリアルの選択：スキップの線
+    {
+      "id": "menu-tutorialchoice/Skip.Line",
+      "name": "tutorialchoice.Skip.Line",
+      "components": [
+        {
+          "type": "RectTransform",
+          "anchorMin": [0, 1],
+          "anchorMax": [1, 1],
+          "pivot": [0, 0],
+          "position": [0, -2],
+          "sizeDelta": [0, 2],
+          "parent": "menu-tutorialchoice/Skip.Background"
+        },
+        {
+          "type": "SpriteRenderer",
+          "color": [1, 1, 1, 1],
+          "layer": 100,
+          "texture": ""
+        }
+      ]
+    },
+    // チュートリアルの選択：スキップの文字
+    {
+      "id": "menu-tutorialchoice/Skip.Label",
+      "name": "tutorialchoice.Skip.Label",
+      "components": [
+        {
+          "type": "RectTransform",
+          "anchorMin": [0, 0.5],
+          "anchorMax": [1, 0.5],
+          "pivot": [0.5, 0.5],
+          "position": [18, -6],
+          "sizeDelta": [0, 26],
+          "parent": "menu-tutorialchoice/Skip.Background"
+        },
+        {
+          "type": "TextRenderer",
+          "text": "スキップ",
+          "fontSize": 26,
+          "alignment": "Left",
+          "color": [1, 1, 1, 1],
+          "layer": 110,
+          "font": "Fonts/Default.font.json"
+        }
+      ]
+    },
+    // チュートリアルの選択：画面全体
+    {
+      "id": "menu-tutorialchoice",
+      "name": "Menu.tutorialchoice",
+      "active": false,
+      "components": [
+        {
+          "type": "RectTransform",
+          "anchorMin": [
+            0,
+            0
+          ],
+          "anchorMax": [
+            1,
+            1
+          ],
+          "pivot": [
+            0,
+            0
+          ],
+          "position": [
+            0,
+            0
+          ],
+          "sizeDelta": [
+            0,
+            0
+          ]
+        },
+        {
+          "type": "GameObjectGroup",
+          "objects": [
+            "menu-tutorialchoice/Shade",
+            "menu-tutorialchoice/Heading",
+            "menu-tutorialchoice/Description",
+            "menu-tutorialchoice/Begin.Background",
+            "menu-tutorialchoice/Begin.Line",
+            "menu-tutorialchoice/Begin.Label",
+            "menu-tutorialchoice/Skip.Background",
+            "menu-tutorialchoice/Skip.Line",
+            "menu-tutorialchoice/Skip.Label"
+          ]
         }
       ]
     },
@@ -14390,7 +15199,8 @@
           "preload": [
             "ScreenEffects/JustDodge.screen.json",
             "ScreenEffects/Boss/Orc/PhaseBreakFlash.screen.json",
-            "ScreenEffects/Death.screen.json"
+            "ScreenEffects/Death.screen.json",
+            "ScreenEffects/Boss/DemonKing/JudgmentDeath.screen.json"
           ]
         }
       ]

@@ -39,7 +39,7 @@ public abstract class PhysicsCollider : Component {
     [SerializeField]
     private float dynamicFriction = 0.5f;
     /// <summary>
-    /// Restitutionを保持する。
+    /// 跳ね返りの強さ（0〜1）を保持する。
     /// </summary>
     [SerializeField]
     private float restitution = 0.1f;
@@ -47,12 +47,12 @@ public abstract class PhysicsCollider : Component {
     /// Collision Layerを保持する。
     /// </summary>
     [SerializeField]
-    private uint collisionLayer = PhysicsCollisionLayers.Default;
+    private LayerMask collisionLayer = GameLayers.Environment;
     /// <summary>
     /// Collision Maskを保持する。
     /// </summary>
     [SerializeField]
-    private uint collisionMask = PhysicsCollisionLayers.All;
+    private LayerMask collisionMask = GameLayers.PhysicsAll;
     /// <summary>
     /// Collision Idを保持する。
     /// </summary>
@@ -65,7 +65,7 @@ public abstract class PhysicsCollider : Component {
     private uint ignoredCollisionIds = 0;
 
     /// <summary>
-    /// Sizeを取得する。
+    /// 形状の大きさ（m）を取得する。
     /// </summary>
     internal float[] Size => size;
     /// <summary>
@@ -89,7 +89,7 @@ public abstract class PhysicsCollider : Component {
     /// </summary>
     internal float DynamicFriction => dynamicFriction;
     /// <summary>
-    /// Restitutionを取得する。
+    /// 跳ね返りの強さ（0〜1）を取得する。
     /// </summary>
     internal float Restitution => restitution;
     /// <summary>
@@ -105,7 +105,7 @@ public abstract class PhysicsCollider : Component {
     /// </summary>
     internal uint CollisionId => collisionId;
     /// <summary>
-    /// Ignored Collision Idsを取得する。
+    /// 衝突させない相手のCollision IDの組を取得する。
     /// </summary>
     internal uint IgnoredCollisionIds => ignoredCollisionIds;
     /// <summary>
@@ -124,7 +124,7 @@ public abstract class PhysicsCollider : Component {
     /// <summary>
     /// 派生ColliderのShape既定Sizeを設定する。
     /// </summary>
-    /// <param name = "defaultSize">既定値として使用する3成分Size</param>
+    /// <param name="defaultSize">既定値として使用する3成分Size</param>
     protected void SetDefaultSize(float[] defaultSize) {
 
         ArgumentValidation.NotNull(defaultSize);
@@ -148,9 +148,9 @@ public abstract class PhysicsCollider : Component {
         SettingsValidation.Number(staticFriction, "PhysicsCollider.staticFriction", 0.0f);
         SettingsValidation.Number(dynamicFriction, "PhysicsCollider.dynamicFriction", 0.0f);
         SettingsValidation.Number(restitution, "PhysicsCollider.restitution", 0.0f, 1.0f);
-        SettingsValidation.Require(PhysicsCollisionLayers.IsValid(collisionLayer), "PhysicsCollider.collisionLayer",
+        SettingsValidation.Require(collisionLayer.IsPhysicsValid, "PhysicsCollider.collisionLayer",
             "ゲーム用レイヤーの範囲で指定してください。");
-        SettingsValidation.Require(PhysicsCollisionLayers.IsValid(collisionMask), "PhysicsCollider.collisionMask",
+        SettingsValidation.Require(collisionMask.IsPhysicsValid, "PhysicsCollider.collisionMask",
             "ゲーム用レイヤーの範囲で指定してください。");
 
     }

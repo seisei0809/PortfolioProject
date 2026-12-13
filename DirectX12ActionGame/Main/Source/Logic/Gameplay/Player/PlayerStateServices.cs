@@ -34,6 +34,10 @@ internal sealed record PlayerStateServices {
     /// </summary>
     internal required PlayerAttackActions AttackActions { get; init; }
     /// <summary>
+    /// 攻撃の途中で向きを操作する部品を取得または設定する。
+    /// </summary>
+    internal required PlayerAttackSteering AttackSteering { get; init; }
+    /// <summary>
     /// 強攻撃の構え時間・最大溜め・倍率の設定を保持する。
     /// </summary>
     internal required PlayerHeavyChargeSettings HeavyChargeSettings { get; init; }

@@ -103,8 +103,8 @@ internal sealed class CinematicShotCamera : ICameraDirector {
         float t = CinematicEasing.Apply(shot.Ease, (Time - shot.Start) / (shot.End - shot.Start));
         Vector3 eyeFrom = Resolve(shot.EyeFrom);
         Vector3 lookFrom = Resolve(shot.LookFrom);
-        Vector3 eye = Vector3.Lerp(eyeFrom, Resolve(shot.EyeTo), t);
-        Vector3 look = Vector3.Lerp(lookFrom, Resolve(shot.LookTo), t);
+        Vector3 eye = Along(eyeFrom, shot.EyePath, Resolve(shot.EyeTo), t);
+        Vector3 look = Along(lookFrom, shot.LookPath, Resolve(shot.LookTo), t);
         _heldSeconds = Time == _previousTime ? _heldSeconds + deltaSeconds : 0.0f;
         _previousTime = Time;
         if (shot.HoldPushDistance > 0.0f && _heldSeconds > 0.0f) {
@@ -142,6 +142,33 @@ internal sealed class CinematicShotCamera : ICameraDirector {
 
     }
 
+    /// <summary>
+    /// 始点から終点へ、通る点を経由して進んだ位置を求める。通る点がなければ直線、あれば各点を通る滑らかな曲線（一様なCatmull-Rom）。
+    /// </summary>
+    /// <param name="from">始点</param>
+    /// <param name="path">通る点の並び</param>
+    /// <param name="to">終点</param>
+    /// <param name="t">進んだ割合（0〜1）</param>
+    /// <returns>位置</returns>
+    private Vector3 Along(Vector3 from, List<CinematicShotPoint> path, Vector3 to, float t) {
+
+        if (path.Count == 0) {
+
+            return Vector3.Lerp(from, to, t);
+
+        }
+
+        // 区間の数は通る点の数＋1。端の区間は端の点を複製して接線を作る
+        int segments = path.Count + 1;
+        float scaled = Math.Clamp(t, 0.0f, 1.0f) * segments;
+        int index = Math.Min((int)scaled, segments - 1);
+        float local = scaled - index;
+        Vector3 Point(int i) => i <= 0 ? from : i > path.Count ? to : Resolve(path[i - 1]);
+        Vector3 p0 = Point(index - 1 < 0 ? 0 : index - 1), p1 = Point(index), p2 = Point(index + 1), p3 = Point(Math.Min(index + 2, segments));
+        float l2 = local * local, l3 = l2 * local;
+        return 0.5f * (2.0f * p1 + (p2 - p0) * local + (2.0f * p0 - 5.0f * p1 + 4.0f * p2 - p3) * l2 + (3.0f * p1 - p0 - 3.0f * p2 + p3) * l3);
+
+    }
     /// <summary>
     /// 基準とずれから、点のWorld位置を求める。
     /// </summary>

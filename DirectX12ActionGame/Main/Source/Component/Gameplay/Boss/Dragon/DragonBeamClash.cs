@@ -18,7 +18,7 @@ public sealed class DragonBeamClash : BossSequence<DragonBossController>, IBossQ
     /// <summary>
     /// 読み込んだ設定を保持する。
     /// </summary>
-    private DragonClashSettings? _settings;
+    private BeamClashSettings? _settings;
     /// <summary>
     /// QTEの状態を保持する。
     /// </summary>
@@ -31,8 +31,8 @@ public sealed class DragonBeamClash : BossSequence<DragonBossController>, IBossQ
     /// <summary>
     /// 共通のStateMachineへ渡すQTEの状態を取得する。
     /// </summary>
-    internal override IBossState State => _state ??= new DragonBeamClashState(Boss, Settings, DragonCinematicScript.Load(Boss.AssetManager, Settings.Intro),
-        DragonCinematicScript.Load(Boss.AssetManager, Settings.Loop));
+    internal override IBossState State => _state ??= new DragonBeamClashState(Boss, Settings, BossCinematicScript.Load(Boss.AssetManager, Settings.Intro),
+        BossCinematicScript.Load(Boss.AssetManager, Settings.Loop));
     /// <summary>
     /// 今のQTEの状態を取得する。まだ使っていなければnull。
     /// </summary>
@@ -41,6 +41,6 @@ public sealed class DragonBeamClash : BossSequence<DragonBossController>, IBossQ
     /// <summary>
     /// 読み込んだ設定を取得する。最初に使う時に読む。
     /// </summary>
-    private DragonClashSettings Settings => _settings ??= DragonClashSettings.Load(Boss.AssetManager, settings);
+    private BeamClashSettings Settings => _settings ??= BeamClashSettings.Load(Boss.AssetManager, settings);
 
 }

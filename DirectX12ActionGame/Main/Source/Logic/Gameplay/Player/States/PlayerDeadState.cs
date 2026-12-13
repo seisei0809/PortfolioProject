@@ -32,7 +32,7 @@ internal sealed class PlayerDeadState : PlayerState {
     /// <summary>
     /// 検証済みの依存を、このPlayerDeadStateへ固定する。
     /// </summary>
-    /// <param name = "builder">必須項目を確認した構築設定</param>
+    /// <param name="builder">必須項目を確認した構築設定</param>
     private PlayerDeadState(Builder builder) : base(builder.Presentation) {
 
         _animationSettings = builder.AnimationSettings;
@@ -44,7 +44,7 @@ internal sealed class PlayerDeadState : PlayerState {
     /// <summary>
     /// 死亡Animationを再生し、Lock-onを解除する。
     /// </summary>
-    /// <param name = "owner">状態が行動を実行するPlayerの共通Lifetime</param>
+    /// <param name="owner">状態が行動を実行するPlayerの共通Lifetime</param>
     public override void Enter(PlayerStateLifetime owner) {
 
         _finished = false;
@@ -55,8 +55,8 @@ internal sealed class PlayerDeadState : PlayerState {
     /// <summary>
     /// 死亡Clipの再生が終わったかを確認し、表情の切り替えに使う。
     /// </summary>
-    /// <param name = "owner">状態が行動を実行するPlayerの共通Lifetime</param>
-    /// <param name = "deltaSeconds">このFrameで進める実時間の秒数</param>
+    /// <param name="owner">状態が行動を実行するPlayerの共通Lifetime</param>
+    /// <param name="deltaSeconds">このFrameで進める実時間の秒数</param>
     public override void Tick(PlayerStateLifetime owner, float deltaSeconds) {
 
         _finished = _animation.IsFinished;
@@ -65,7 +65,7 @@ internal sealed class PlayerDeadState : PlayerState {
     /// <summary>
     /// 後始末はない。
     /// </summary>
-    /// <param name = "owner">状態が行動を実行するPlayerの共通Lifetime</param>
+    /// <param name="owner">状態が行動を実行するPlayerの共通Lifetime</param>
     public override void Exit(PlayerStateLifetime owner) {
 
     }
@@ -111,7 +111,7 @@ internal sealed class PlayerDeadState : PlayerState {
         /// <summary>
         /// Idle・Walk・Sprint・死亡Clipの設定を指定する。
         /// </summary>
-        /// <param name = "value">Idle・Walk・Sprint・死亡Clipの設定</param>
+        /// <param name="value">Idle・Walk・Sprint・死亡Clipの設定</param>
         /// <returns>このBuilder</returns>
         public Builder WithAnimationSettings(PlayerAnimationSettings value) {
 
@@ -122,7 +122,7 @@ internal sealed class PlayerDeadState : PlayerState {
         /// <summary>
         /// 射程内の相手とLock-onを解決する照準契約を指定する。
         /// </summary>
-        /// <param name = "value">射程内の相手とLock-onを解決する照準契約</param>
+        /// <param name="value">射程内の相手とLock-onを解決する照準契約</param>
         /// <returns>このBuilder</returns>
         public Builder WithTargeting(PlayerTargeting value) {
 
@@ -133,7 +133,7 @@ internal sealed class PlayerDeadState : PlayerState {
         /// <summary>
         /// Clipを再生するAnimation契約を指定する。
         /// </summary>
-        /// <param name = "value">Clipを再生するAnimation契約</param>
+        /// <param name="value">Clipを再生するAnimation契約</param>
         /// <returns>このBuilder</returns>
         public Builder WithAnimation(PlayerAnimator value) {
 
@@ -144,7 +144,7 @@ internal sealed class PlayerDeadState : PlayerState {
         /// <summary>
         /// 表示名・表情または描画部品の所有者を指定する。
         /// </summary>
-        /// <param name = "value">表示名・表情または描画部品の所有者</param>
+        /// <param name="value">表示名・表情または描画部品の所有者</param>
         /// <returns>このBuilder</returns>
         public Builder WithPresentation(PlayerStatePresentation value) {
 
@@ -171,8 +171,8 @@ internal sealed class PlayerDeadState : PlayerState {
         /// <summary>
         /// PlayerDeadStateの生成手順を、型付き開始引数と一緒に登録する。
         /// </summary>
-        /// <param name = "states">生成関数と表示設定の登録先</param>
-        /// <param name = "parts">登録時だけ参照する解決済み実行部品</param>
+        /// <param name="states">生成関数と表示設定の登録先</param>
+        /// <param name="parts">登録時だけ参照する解決済み実行部品</param>
         internal static void Register(PlayerStateFactory states, PlayerStateServices parts) {
 
             // 必要な部品だけをBuilderへ渡し、状態が保持する依存を固定する。

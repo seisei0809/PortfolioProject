@@ -4,13 +4,7 @@
   "thenAnimation": "EruptionChargeLoop",
   "thenAnimationTime": 1.0,
   "duration": 12.0,
-  "windows": [
-    {
-      "type": "telegraph",
-      "start": 0,
-      "end": 1.8
-    }
-  ],
+  "windows": [],
   "events": [
     {
       "type": "effekseer",

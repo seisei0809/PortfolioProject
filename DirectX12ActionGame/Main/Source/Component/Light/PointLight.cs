@@ -16,7 +16,7 @@ public sealed class PointLight : LightComponent {
     private float lightRange = 10.0f;
 
     /// <summary>
-    /// Rangeを取得する。
+    /// 光が届く距離（m）を取得する。
     /// </summary>
     protected override float Range => lightRange;
 

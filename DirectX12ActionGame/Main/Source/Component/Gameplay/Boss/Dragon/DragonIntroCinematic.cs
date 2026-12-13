@@ -44,7 +44,7 @@ public sealed class DragonIntroCinematic : Component {
     /// <summary>
     /// 台本の飛行経路を保持する。
     /// </summary>
-    private DragonFlightPath? path;
+    private CinematicPath? path;
     /// <summary>
     /// 台本の時間の速さの変化を保持する。
     /// </summary>
@@ -119,7 +119,7 @@ public sealed class DragonIntroCinematic : Component {
         SettingsValidation.Text(settings, "DragonIntroCinematic.settings");
         loaded = DataSerializer.Load<DragonIntroSettings>(Assets, settings);
         SettingsValidation.Part(loaded, settings);
-        path = new DragonFlightPath(loaded.Flight);
+        path = new CinematicPath(loaded.Flight);
         warpSpeed = new CinematicTimeWarp(loaded.TimeWarp);
         foreach (CinematicScreenCue cue in loaded.ScreenCues) {
 
@@ -150,6 +150,7 @@ public sealed class DragonIntroCinematic : Component {
         if (director is not null) {
 
             // 受け取る秒数は前のFrameで掛けたSceneの速さで既に伸び縮みしているので、そのまま台本の時計に足す
+            Context.CinematicSkip.Offer();
             float before = elapsed;
             elapsed += deltaSeconds;
             director.Time = elapsed;

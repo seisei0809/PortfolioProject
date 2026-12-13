@@ -12,11 +12,6 @@
       "turnSpeed": 200
     },
     {
-      "type": "telegraph",
-      "start": 0,
-      "end": 1.2
-    },
-    {
       "type": "superArmor",
       "start": 1.2,
       "end": 3.2
@@ -51,6 +46,7 @@
       "count": 40,
       "interval": 0.05,
       "sweepDegrees": 0,
+      "maxAimDegrees": 70,
       "aim": "boneReach",
       "speed": 26,
       "gravity": 8,

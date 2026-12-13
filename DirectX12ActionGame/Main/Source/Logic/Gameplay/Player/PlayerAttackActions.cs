@@ -45,7 +45,7 @@ internal sealed class PlayerAttackActions {
     /// <summary>
     /// 検証済みBuilderの値を、このPlayerAttackActionsへ固定する。
     /// </summary>
-    /// <param name = "builder">必須項目を確認した構築設定</param>
+    /// <param name="builder">必須項目を確認した構築設定</param>
     private PlayerAttackActions(Builder builder) {
 
         PlayerElementController elements = builder.Elements;
@@ -66,7 +66,7 @@ internal sealed class PlayerAttackActions {
     /// <summary>
     /// 発射時の属性・基準Damage・最大溜め倍率を固定する。
     /// </summary>
-    /// <param name = "heavy">強攻撃として扱うか</param>
+    /// <param name="heavy">強攻撃として扱うか</param>
     /// <returns>CreateSessionの処理結果</returns>
     public AttackSession CreateSession(bool heavy) {
 
@@ -79,8 +79,8 @@ internal sealed class PlayerAttackActions {
     /// 段ごとの受付を通過した命中を、開始属性のスキルへ通知する。
     /// </summary>
     /// <param name="session">開始属性を固定した攻撃情報</param>
-    /// <param name = "heavy">強攻撃か</param>
-    /// <param name = "target">命中対象</param>
+    /// <param name="heavy">強攻撃か</param>
+    /// <param name="target">命中対象</param>
     public void RegisterAttackHit(AttackSession session, bool heavy, Character target) {
 
         _skills.OnAttackHit(target, session.ElementId, heavy);
@@ -90,10 +90,10 @@ internal sealed class PlayerAttackActions {
     /// 開始属性に登録した通常または強攻撃の命中演出を実行する。
     /// </summary>
     /// <param name="session">開始属性を固定した攻撃情報</param>
-    /// <param name = "target">今回の攻撃またはスキルの相手</param>
-    /// <param name = "effectScale">今回のParticleの拡大倍率</param>
-    /// <param name = "attackDirection">発射時に固定したWorld空間の攻撃方向</param>
-    /// <param name = "heavy">強攻撃として扱うか</param>
+    /// <param name="target">今回の攻撃またはスキルの相手</param>
+    /// <param name="effectScale">今回のParticleの拡大倍率</param>
+    /// <param name="attackDirection">発射時に固定したWorld空間の攻撃方向</param>
+    /// <param name="heavy">強攻撃として扱うか</param>
     public void PlayElementHitEffects(AttackSession session, Character target, float effectScale = 1,
         Vector3? attackDirection = null, bool heavy = false) {
 
@@ -163,7 +163,7 @@ internal sealed class PlayerAttackActions {
         /// <summary>
         /// 現在属性と攻撃Timelineを管理する部品を指定する。
         /// </summary>
-        /// <param name = "value">現在属性と攻撃Timelineを管理する部品</param>
+        /// <param name="value">現在属性と攻撃Timelineを管理する部品</param>
         /// <returns>このBuilder</returns>
         public Builder WithElements(PlayerElementController value) {
 
@@ -174,7 +174,7 @@ internal sealed class PlayerAttackActions {
         /// <summary>
         /// 強攻撃の溜め時間・倍率・演出設定を指定する。
         /// </summary>
-        /// <param name = "value">強攻撃の溜め時間・倍率・演出設定</param>
+        /// <param name="value">強攻撃の溜め時間・倍率・演出設定</param>
         /// <returns>このBuilder</returns>
         public Builder WithCharge(PlayerHeavyChargeSettings value) {
 
@@ -185,7 +185,7 @@ internal sealed class PlayerAttackActions {
         /// <summary>
         /// Playerの攻撃Damage設定を指定する。
         /// </summary>
-        /// <param name = "value">Playerの攻撃Damage設定</param>
+        /// <param name="value">Playerの攻撃Damage設定</param>
         /// <returns>このBuilder</returns>
         public Builder WithDamage(PlayerDamageSettings value) {
 
@@ -196,7 +196,7 @@ internal sealed class PlayerAttackActions {
         /// <summary>
         /// 属性に対応するスキル実行部品を指定する。
         /// </summary>
-        /// <param name = "value">属性に対応するスキル実行部品</param>
+        /// <param name="value">属性に対応するスキル実行部品</param>
         /// <returns>このBuilder</returns>
         public Builder WithSkills(PlayerSkills value) {
 
@@ -207,7 +207,7 @@ internal sealed class PlayerAttackActions {
         /// <summary>
         /// Timelineイベントを登録Handlerへ配信する実行口を指定する。
         /// </summary>
-        /// <param name = "value">Timelineイベントを登録Handlerへ配信する実行口</param>
+        /// <param name="value">Timelineイベントを登録Handlerへ配信する実行口</param>
         /// <returns>このBuilder</returns>
         public Builder WithEvents(TimelineEventDispatcher value) {
 
@@ -218,7 +218,7 @@ internal sealed class PlayerAttackActions {
         /// <summary>
         /// 攻撃の通し番号を取得する関数を指定する。
         /// </summary>
-        /// <param name = "value">攻撃の通し番号を取得する関数</param>
+        /// <param name="value">攻撃の通し番号を取得する関数</param>
         /// <returns>このBuilder</returns>
         public Builder WithSerial(Func<int> value) {
 

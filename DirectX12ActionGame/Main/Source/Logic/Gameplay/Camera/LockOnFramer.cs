@@ -44,10 +44,10 @@ internal sealed class LockOnFramer {
     /// <summary>
     /// 調整値と判定の部品を受け取って保持する。
     /// </summary>
-    /// <param name = "settings">Lock-on構図の調整値</param>
-    /// <param name = "camera">付けられた位置補正へ問い合わせるカメラ</param>
-    /// <param name = "baseFieldOfView">演出を加える前の縦画角（度）</param>
-    /// <param name = "clientSize">描画領域の幅と高さ（ピクセル）を返す処理</param>
+    /// <param name="settings">Lock-on構図の調整値</param>
+    /// <param name="camera">付けられた位置補正へ問い合わせるカメラ</param>
+    /// <param name="baseFieldOfView">演出を加える前の縦画角（度）</param>
+    /// <param name="clientSize">描画領域の幅と高さ（ピクセル）を返す処理</param>
     internal LockOnFramer(LockOnSettings settings, Camera camera, float baseFieldOfView,
         Func<(uint Width, uint Height)> clientSize) {
 
@@ -68,15 +68,17 @@ internal sealed class LockOnFramer {
     /// <summary>
     /// Lock-on中のCameraの希望位置と向きを求める。敵が真上や真横にいる間は後ろ向きを保つ。
     /// </summary>
-    /// <param name = "pivot">Playerの注視基準のWorld座標</param>
-    /// <param name = "target">Lock-onしている敵</param>
-    /// <param name = "playerForward">Playerの正面の単位ベクトル。後ろ向きが決められない時だけ使う</param>
-    /// <param name = "deltaSeconds">このFrameで進める実時間の秒数</param>
+    /// <param name="pivot">Playerの注視基準のWorld座標</param>
+    /// <param name="target">Lock-onしている敵</param>
+    /// <param name="playerForward">Playerの正面の単位ベクトル。後ろ向きが決められない時だけ使う</param>
+    /// <param name="deltaSeconds">このFrameで進める実時間の秒数</param>
     /// <returns>Cameraの位置、Yaw、Pitch</returns>
     internal (Vector3 Position, float Yaw, float Pitch) Frame(Vector3 pivot, Character target, Vector3 playerForward, float deltaSeconds) {
 
-        Vector3 head = target.Position + Vector3.UnitY * target.Settings.HurtboxHeight * BodyHeightPerHurtbox;
-        return Frame(pivot, target.AimPoint, head, playerForward, deltaSeconds);
+        // 頭まで収めない相手は、狙い位置を上端として扱い、頭のための引きを求めない。
+        Vector3 head = target.Settings.LockOnFitsHead ? target.Position + Vector3.UnitY * target.Settings.HurtboxHeight * BodyHeightPerHurtbox
+            : target.AimPoint;
+        return Frame(pivot, target.AimPoint, head, playerForward, deltaSeconds, lowAngle: !target.Settings.LockOnFitsHead);
 
     }
     /// <summary>
@@ -87,9 +89,10 @@ internal sealed class LockOnFramer {
     /// <param name="head">画角へ収める対象の上端</param>
     /// <param name="playerForward">Playerの向き</param>
     /// <param name="deltaSeconds">経過秒数</param>
+    /// <param name="lowAngle">巨体を見上げる構図にするならtrue。後ろへ引いても高く上げない</param>
     /// <returns>Cameraの位置、Yaw、Pitch</returns>
     internal (Vector3 Position, float Yaw, float Pitch) Frame(Vector3 pivot, Vector3 aim, Vector3 head,
-        Vector3 playerForward, float deltaSeconds) {
+        Vector3 playerForward, float deltaSeconds, bool lowAngle = false) {
 
         Vector3 back = GameMath.Flat(pivot - aim);
         // 敵がほぼ真上や真横にいる間は向きが急に回らないよう、直前の後ろ向きを保つ。
@@ -104,16 +107,16 @@ internal sealed class LockOnFramer {
 
         }
 
-        return FrameLockOn(pivot, aim, _lockBack, head);
+        return FrameLockOn(pivot, aim, _lockBack, head, lowAngle);
 
     }
     /// <summary>
     /// 追従の途中でも、Playerが画角の内側に残るよう視線を寄せる。
     /// </summary>
-    /// <param name = "cameraPosition">Cameraの現在のWorld座標</param>
-    /// <param name = "pivot">Playerの注視基準のWorld座標</param>
-    /// <param name = "yaw">寄せる前のYaw（degree）</param>
-    /// <param name = "pitch">寄せる前のPitch（degree）</param>
+    /// <param name="cameraPosition">Cameraの現在のWorld座標</param>
+    /// <param name="pivot">Playerの注視基準のWorld座標</param>
+    /// <param name="yaw">寄せる前のYaw（degree）</param>
+    /// <param name="pitch">寄せる前のPitch（degree）</param>
     /// <returns>Playerが画角内へ残るよう寄せたYaw、Pitch（degree）</returns>
     internal (float Yaw, float Pitch) KeepPlayerInFrame(Vector3 cameraPosition, Vector3 pivot, float yaw, float pitch) {
 
@@ -133,17 +136,20 @@ internal sealed class LockOnFramer {
     /// Lock-on時のCameraの位置と向きを決める。敵が高く跳んでいる、遠い、または体が大きく近いなどでPlayerと敵が同じ画角へ収まらない時は、収まるまで後ろへ引いて上へ上げる。
     /// 壁が後ろにあって引けない時も上へ逃がさず、壁の手前で止める。人物の体との重なりでは視点を変えない。収まらない場合は、Playerが必ず画角の内側に残るよう視線を寄せる。
     /// </summary>
-    /// <param name = "pivot">Playerの注視基準のWorld座標</param>
-    /// <param name = "aim">敵の狙い位置のWorld座標</param>
-    /// <param name = "back">Playerから見て敵と反対側へ向く水平な単位ベクトル</param>
-    /// <param name = "head">画角へ収める対象の上端</param>
+    /// <param name="pivot">Playerの注視基準のWorld座標</param>
+    /// <param name="aim">敵の狙い位置のWorld座標</param>
+    /// <param name="back">Playerから見て敵と反対側へ向く水平な単位ベクトル</param>
+    /// <param name="head">画角へ収める対象の上端</param>
+    /// <param name="lowAngle">巨体を見上げる構図にするならtrue。後ろへ引いても高く上げない</param>
     /// <returns>Cameraの位置、Yaw、Pitch</returns>
-    private (Vector3 Position, float Yaw, float Pitch) FrameLockOn(Vector3 pivot, Vector3 aim, Vector3 back, Vector3 head) {
+    private (Vector3 Position, float Yaw, float Pitch) FrameLockOn(Vector3 pivot, Vector3 aim, Vector3 back, Vector3 head, bool lowAngle) {
 
         Vector3 right = GameMath.LeftOf(back);
         (float halfHorizontal, float halfVertical) = FrameHalfAngles();
         // 向きと構図は壁で縮める前の位置で決める。注視点まで寄った時の不定な方向を移動入力へ戻さない。
-        Vector3 PositionAt(float pull) => pivot + back * (_settings.Distance + pull) + right * _settings.Side + Vector3.UnitY * (_settings.Height + pull * _settings.HeightPerPull);
+        // 巨体を見上げる構図では、引いても高さを上げず、プレイヤーの近くの低い位置から相手を見上げる。
+        float heightPerPull = lowAngle ? 0.0f : _settings.HeightPerPull;
+        Vector3 PositionAt(float pull) => pivot + back * (_settings.Distance + pull) + right * _settings.Side + Vector3.UnitY * (_settings.Height + pull * heightPerPull);
         // Playerと敵の頭が画角からはみ出す時にtrue。はみ出しは視線を敵の狙い位置へ向けた時の角度で判定する。
         bool Bad(float pull) {
 
@@ -177,8 +183,8 @@ internal sealed class LockOnFramer {
     /// <summary>
     /// 条件を満たす最小の値を二分探索で求める。上限でも満たさなければ上限を返す。
     /// </summary>
-    /// <param name = "maximum">探索する上限</param>
-    /// <param name = "bad">trueなら条件を満たさない（引きが足りない）値を判定する関数</param>
+    /// <param name="maximum">探索する上限</param>
+    /// <param name="bad">trueなら条件を満たさない（引きが足りない）値を判定する関数</param>
     /// <returns>条件を満たす最小の値、または上限</returns>
     private static float SearchMinimum(float maximum, Func<float, bool> bad) {
 
@@ -218,8 +224,8 @@ internal sealed class LockOnFramer {
     /// <summary>
     /// Playerから見た敵の反対側の向きを、設定した最大の速さで新しい向きへ回す。
     /// </summary>
-    /// <param name = "next">新しい後ろ向きの水平な単位ベクトル</param>
-    /// <param name = "deltaSeconds">このFrameで進める実時間の秒数</param>
+    /// <param name="next">新しい後ろ向きの水平な単位ベクトル</param>
+    /// <param name="deltaSeconds">このFrameで進める実時間の秒数</param>
     /// <returns>回した後の後ろ向き</returns>
     private Vector3 TurnBack(Vector3 next, float deltaSeconds) {
 

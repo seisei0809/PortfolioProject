@@ -98,6 +98,42 @@
         }
       ]
     },
+    // 魔王城の背景を表示・非表示に切り替えるグループ
+    {
+      "name": "DemonCastlePreviewVariant",
+      "components": [
+        {
+          "type": "PreviewVariant",
+          "id": "demon-castle",
+          "objects": [
+            "preview-demon-castle-sky",
+            "preview-demon-castle-hall",
+            "preview-demon-castle-props",
+            "preview-demon-castle-intact",
+            "preview-demon-castle-sword",
+            "preview-demon-castle-door-left",
+            "preview-demon-castle-door-right",
+            "preview-demon-castle-ambient"
+          ],
+          "light": "preview-sun",
+          "lightRotation": [
+            40,
+            150,
+            0
+          ],
+          "lightColor": [
+            0.6,
+            0.55,
+            1
+          ],
+          "lightAmbient": [
+            1.0,
+            0.85,
+            1.1
+          ]
+        }
+      ]
+    },
     // 太陽に相当する平行光
     {
       "id": "preview-sun",
@@ -216,7 +252,7 @@
           "animation": "Idle",
           "morphTargets": true,
           "sway": true,
-          "receivesDecals": false
+          "layers": ["Character"]
         }
       ]
     },
@@ -247,7 +283,7 @@
           "model": "Models/OrcBoss/Model.json",
           "animation": "Idle",
           "morphTargets": false,
-          "receivesDecals": false
+          "layers": ["Character"]
         }
       ]
     },
@@ -560,6 +596,202 @@
         {
           "type": "RotatingPlatform",
           "degreesPerSecond": 4
+        }
+      ]
+    },
+    // 魔王城の背景の夜空と霧
+    {
+      "id": "preview-demon-castle-sky",
+      "name": "DemonCastlePreviewSky",
+      "components": [
+        {
+          "type": "SceneEnvironment",
+          "settings": "Environments/DemonCastle.environment.json"
+        }
+      ]
+    },
+    // 魔王城の本体（背景用）
+    {
+      "id": "preview-demon-castle-hall",
+      "name": "preview-demon-castle-hall",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "components": [
+        {
+          "type": "StaticModelRenderer",
+          "model": "Models/DemonCastle/DemonCastleHall.json",
+          "staticTransform": true
+        }
+      ]
+    },
+    // 魔王城の柱・手すり・燭台・玉座（背景用）
+    {
+      "id": "preview-demon-castle-props",
+      "name": "preview-demon-castle-props",
+      "transform": {
+        "position": [0, 0, 0],
+        "rotation": [0, 0, 0],
+        "scale": [1, 1, 1]
+      },
+      "components": [
+        {
+          "type": "StaticModelRenderer",
+          "model": "Models/DemonCastle/DemonCastleProps.json",
+          "staticTransform": true,
+          "layers": ["Prop"]
+        }
+      ]
+    },
+    // 魔王城の天井と周り（背景用）
+    {
+      "id": "preview-demon-castle-intact",
+      "name": "preview-demon-castle-intact",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "components": [
+        {
+          "type": "StaticModelRenderer",
+          "model": "Models/DemonCastle/DemonCastleIntact.json",
+          "staticTransform": true
+        }
+      ]
+    },
+    // 玉座の前に刺さった剣（背景用）
+    {
+      "id": "preview-demon-castle-sword",
+      "name": "preview-demon-castle-sword",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "components": [
+        {
+          "type": "StaticModelRenderer",
+          "model": "Models/DemonCastle/DemonCastlePlantedSword.json",
+          "staticTransform": true
+        }
+      ]
+    },
+    // 大扉の左（背景用）
+    {
+      "id": "preview-demon-castle-door-left",
+      "name": "preview-demon-castle-door-left",
+      "transform": {
+        "position": [
+          -5,
+          0,
+          -1.5
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "components": [
+        {
+          "type": "StaticModelRenderer",
+          "model": "Models/DemonCastle/DemonCastleDoorLeft.json",
+          "staticTransform": true
+        }
+      ]
+    },
+    // 大扉の右（背景用）
+    {
+      "id": "preview-demon-castle-door-right",
+      "name": "preview-demon-castle-door-right",
+      "transform": {
+        "position": [
+          5,
+          0,
+          -1.5
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "components": [
+        {
+          "type": "StaticModelRenderer",
+          "model": "Models/DemonCastle/DemonCastleDoorRight.json",
+          "staticTransform": true
+        }
+      ]
+    },
+    // 魔王城の背景に使う篝火の炎。背景表示では環境音を鳴らさない
+    {
+      "id": "preview-demon-castle-ambient",
+      "name": "preview-demon-castle-ambient",
+      "components": [
+        {
+          "type": "EffekseerSpawner",
+          "prewarm": true,
+          "preload": [
+            "Effekseer/Boss/DemonKing/demon_brazier_flame.efkefc",
+            "Effekseer/Boss/DemonKing/demon_throne_rift.efkefc"
+          ],
+          "maximumActive": 64
+        },
+        {
+          "type": "AmbientEffects",
+          "effects": "preview-demon-castle-ambient",
+          "settings": "Environments/DemonCastle/AmbientEffects.json",
+          "playSounds": false
         }
       ]
     }

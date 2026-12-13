@@ -73,10 +73,6 @@ internal sealed class BossBindings {
     /// </summary>
     internal required BossAreaDebugToggle AreaDebug { get; init; }
     /// <summary>
-    /// 被弾に掛ける補正ルールの一覧を取得する。
-    /// </summary>
-    internal required BossDamageRuleSet DamageRules { get; init; }
-    /// <summary>
     /// 状態を切り替える部品を取得する。
     /// </summary>
     internal required StateMachine<BossController> StateMachine { get; init; }

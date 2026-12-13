@@ -31,9 +31,9 @@ internal sealed class BurnStackTracker {
     /// <summary>
     /// 所有者・設定・解決済みの見た目へ接続する。
     /// </summary>
-    /// <param name = "owner">スキルが使う実行文脈</param>
-    /// <param name = "settings">読み込み時に検証した行動または描画の設定</param>
-    /// <param name = "visuals">配置または解除するVisualの一覧</param>
+    /// <param name="owner">スキルが使う実行文脈</param>
+    /// <param name="settings">読み込み時に検証した行動または描画の設定</param>
+    /// <param name="visuals">配置または解除するVisualの一覧</param>
     internal BurnStackTracker(PlayerSkillContext owner, BurnSkillSettings settings, IReadOnlyList<SkillVisual> visuals) {
 
         _owner = owner;
@@ -46,13 +46,13 @@ internal sealed class BurnStackTracker {
     /// <summary>
     /// 指定した敵に宿っている炎の数を取得する。
     /// </summary>
-    /// <param name = "target">今回の攻撃またはスキルの相手</param>
+    /// <param name="target">今回の攻撃またはスキルの相手</param>
     /// <returns>炎の数</returns>
     internal int BurnStacks(Character target) => target.Debuffs.Find<StackingDebuff>(this, _settings.Debuff.Id)?.Stacks ?? 0;
     /// <summary>
     /// 敵に宿った炎をまとめて爆発させる。炎がなければ何もしない。
     /// </summary>
-    /// <param name = "target">今回の攻撃またはスキルの相手</param>
+    /// <param name="target">今回の攻撃またはスキルの相手</param>
     /// <returns>爆発させた場合はtrue</returns>
     internal bool ExplodeBurn(Character? target) {
 
@@ -89,7 +89,7 @@ internal sealed class BurnStackTracker {
     /// <summary>
     /// 炎が宿っている生存中の敵を選ぶ。選択だけを行い、炎は消費しない。
     /// </summary>
-    /// <param name = "preferred">優先して命中候補にする対象</param>
+    /// <param name="preferred">優先して命中候補にする対象</param>
     /// <returns>爆発対象の敵。対象がいなければnull</returns>
     internal Character? FindBurnTarget(Character? preferred) {
 
@@ -105,8 +105,8 @@ internal sealed class BurnStackTracker {
     /// <summary>
     /// 敵に炎を宿す。最大数を超えた分は宿らない。
     /// </summary>
-    /// <param name = "target">今回の攻撃またはスキルの相手</param>
-    /// <param name = "count">取得または生成する個数</param>
+    /// <param name="target">今回の攻撃またはスキルの相手</param>
+    /// <param name="count">取得または生成する個数</param>
     internal void AddBurn(Character target, int count) {
 
         if (!target.IsCombatActive || count <= 0) {
@@ -125,7 +125,7 @@ internal sealed class BurnStackTracker {
     /// <summary>
     /// 経過時間を部品の状態へ反映する。
     /// </summary>
-    /// <param name = "deltaSeconds">このFrameで進める実時間の秒数</param>
+    /// <param name="deltaSeconds">このFrameで進める実時間の秒数</param>
     internal void Tick(float deltaSeconds) {
 
         _time += deltaSeconds;

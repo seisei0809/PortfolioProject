@@ -27,9 +27,9 @@ internal abstract class PositionHoldDebuff : CharacterDebuff {
     /// <summary>
     /// 付与者・定義・所有する位置拘束を受け取って保持する。
     /// </summary>
-    /// <param name = "source">付与元</param>
-    /// <param name = "definition">デバフの定義</param>
-    /// <param name = "hold">このデバフが所有する位置拘束</param>
+    /// <param name="source">付与元</param>
+    /// <param name="definition">デバフの定義</param>
+    /// <param name="hold">このデバフが所有する位置拘束</param>
     protected PositionHoldDebuff(object source, DebuffDefinition definition, PositionHold hold) : base(source, definition) {
 
         _hold = hold;

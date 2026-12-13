@@ -20,8 +20,8 @@ internal sealed class FairyJustDodgeReaction : IJustDodgeReaction {
     /// <summary>
     /// この反応の依存を受け取る。
     /// </summary>
-    /// <param name = "events">eventsの依存</param>
-    /// <param name = "dispatcher">dispatcherの依存</param>
+    /// <param name="events">eventsの依存</param>
+    /// <param name="dispatcher">dispatcherの依存</param>
     internal FairyJustDodgeReaction(IReadOnlyList<TimelineEvent> events, TimelineEventDispatcher dispatcher) {
 
         _events = events;
@@ -32,7 +32,7 @@ internal sealed class FairyJustDodgeReaction : IJustDodgeReaction {
     /// <summary>
     /// 成立通知へ反応する。
     /// </summary>
-    /// <param name = "attacker">回避した相手</param>
+    /// <param name="attacker">回避した相手</param>
     public void Apply(Character attacker) {
 
         foreach (TimelineEvent value in _events) {

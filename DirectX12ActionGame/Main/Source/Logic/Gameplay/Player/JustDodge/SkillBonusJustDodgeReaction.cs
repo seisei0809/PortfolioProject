@@ -20,8 +20,8 @@ internal sealed class SkillBonusJustDodgeReaction : IJustDodgeReaction {
     /// <summary>
     /// この反応の依存を受け取る。
     /// </summary>
-    /// <param name = "skills">skillsの依存</param>
-    /// <param name = "elements">elementsの依存</param>
+    /// <param name="skills">skillsの依存</param>
+    /// <param name="elements">elementsの依存</param>
     internal SkillBonusJustDodgeReaction(PlayerSkills skills, PlayerElementController elements) {
 
         _skills = skills;
@@ -32,7 +32,7 @@ internal sealed class SkillBonusJustDodgeReaction : IJustDodgeReaction {
     /// <summary>
     /// 成立通知へ反応する。
     /// </summary>
-    /// <param name = "attacker">回避した相手</param>
+    /// <param name="attacker">回避した相手</param>
     public void Apply(Character attacker) {
 
         _skills.OnJustDodge(attacker, _elements.Current.Id);

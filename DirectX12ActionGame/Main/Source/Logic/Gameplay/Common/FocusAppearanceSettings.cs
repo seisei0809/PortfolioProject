@@ -13,9 +13,9 @@ public sealed class FocusAppearanceSettings : IValidatable {
     /// </summary>
     public float[] OverlayOffsetsPixels { get; set; } = [];
     /// <summary>
-    /// 演出コピーをScene内または画面効果後へ描く層を取得または設定する。
+    /// 演出コピーをScene内または画面効果後へ描く時点を取得または設定する。
     /// </summary>
-    public ModelRenderLayer OverlayLayer { get; set; } = ModelRenderLayer.AfterPostProcess;
+    public ScreenLayer OverlayLayer { get; set; } = ScreenLayer.Overlay;
     /// <summary>
     /// 重ねるActor演出のMaterial Pathを取得または設定する。
     /// </summary>
@@ -31,7 +31,7 @@ public sealed class FocusAppearanceSettings : IValidatable {
     /// <summary>
     /// 表示色と参照先の欠落・不正値を拒否する。
     /// </summary>
-    /// <param name = "path">設定のPath</param>
+    /// <param name="path">設定のPath</param>
     public void Validate(string path) {
 
         SettingsValidation.NotNull(OverlayOffsetsPixels, $"{path}.overlayOffsetsPixels", "重ね合わせのオフセットを指定してください。");

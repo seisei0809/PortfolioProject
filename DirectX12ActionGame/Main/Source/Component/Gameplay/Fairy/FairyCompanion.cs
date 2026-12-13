@@ -126,6 +126,10 @@ public sealed class FairyCompanion : Component, ICombatRestartable, IFairyFlight
     /// 演出に一時的に所有されている間の飛行の権利を保持する。通常の飛行より優先する。
     /// </summary>
     private FairyCinematicFlight? _cinematic;
+    /// <summary>
+    /// 妖精の飛行と粒子の時間倍率を取得する。
+    /// </summary>
+    private WorldTime? _worldTime;
 
     /// <summary>
     /// 追従するPlayerのGameObjectを取得する。
@@ -191,6 +195,15 @@ public sealed class FairyCompanion : Component, ICombatRestartable, IFairyFlight
 
         _bound = new FairyOwnerBindings { Owner = owner.RequireComponent<Character>("FairyCompanion.ownerにはCharacterが必要です。") };
         _emitter = GameObject.GetComponent<ParticleEmitter>();
+        _worldTime = Scene.GetComponents<WorldTime>().FirstOrDefault();
+        // 粒子を再生し始める前に、所有者の周りの初期位置を確定する。
+        if (Bound.Owner.IsRuntimeReady) {
+
+            _position = HomePosition();
+            _initialized = true;
+            SyncTransformPosition();
+
+        }
         if (_pendingEffect is not null) {
 
             _emitter?.SetEffect(_pendingEffect);
@@ -213,7 +226,7 @@ public sealed class FairyCompanion : Component, ICombatRestartable, IFairyFlight
     /// <summary>
     /// 待機中は周回し、攻撃中は飛行区間に沿って動く。
     /// </summary>
-    /// <param name = "deltaSeconds">このFrameで進める実時間の秒数</param>
+    /// <param name="deltaSeconds">このFrameで進める実時間の秒数</param>
     public override void Update(float deltaSeconds) {
 
         if (_bound is not { } bound || !bound.Owner.IsRuntimeReady) {
@@ -223,6 +236,14 @@ public sealed class FairyCompanion : Component, ICombatRestartable, IFairyFlight
         }
 
         if (_cinematic is not null) {
+
+            return;
+
+        }
+
+        // 粒子の再生が止まっている間は、軌道と攻撃の予約も進めない。
+        deltaSeconds *= _worldTime?.GetScale(TimeGroups.Fairy) ?? 1.0f;
+        if (deltaSeconds <= 0.0f) {
 
             return;
 
@@ -250,16 +271,17 @@ public sealed class FairyCompanion : Component, ICombatRestartable, IFairyFlight
             BeginStrike(next);
 
         }
-        float[] position = GameObject.Transform.Position;
-        position[0] = _position.X;
-        position[1] = _position.Y;
-        position[2] = _position.Z;
+        SyncTransformPosition();
 
     }
     /// <summary>
+    /// 妖精の時間グループの倍率を粒子にも反映する。
+    /// </summary>
+    public override void PrePhysicsUpdate() => _emitter?.SetTimeScale(_worldTime?.GetScale(TimeGroups.Fairy) ?? 1.0f);
+    /// <summary>
     /// 見た目のEffectを属性に合わせて差し替える。
     /// </summary>
-    /// <param name = "effect">再生するParticle AssetのPath</param>
+    /// <param name="effect">再生するParticle AssetのPath</param>
     public void SetEffect(string effect) {
 
         if (_emitter is null) {
@@ -318,7 +340,7 @@ public sealed class FairyCompanion : Component, ICombatRestartable, IFairyFlight
     /// <summary>
     /// 飛行の軌跡を受け取り、現在の攻撃中なら次の発射として保持する。
     /// </summary>
-    /// <param name = "strike">この妖精の発射指示</param>
+    /// <param name="strike">この妖精の発射指示</param>
     internal void Strike(FairyStrike strike) {
 
         if (!CanAcceptStrike || strike.Flight.ArriveSeconds <= 0.0f || strike.DelaySeconds < 0.0f) {
@@ -361,20 +383,17 @@ public sealed class FairyCompanion : Component, ICombatRestartable, IFairyFlight
     /// <summary>
     /// 指定の演出が、この妖精の現在の所有者かを確認する。
     /// </summary>
-    /// <param name = "flight">確認する演出の所有権</param>
+    /// <param name="flight">確認する演出の所有権</param>
     /// <returns>現在の所有者ならtrue</returns>
     internal bool OwnsCinematic(FairyCinematicFlight flight) => _cinematic == flight;
     /// <summary>
     /// 演出の所有中に、位置を反映しEmitterを同じ個体へ追従させる。
     /// </summary>
-    /// <param name = "position">有限のWorld位置</param>
+    /// <param name="position">有限のWorld位置</param>
     internal void WriteCinematicPosition(Vector3 position) {
 
         _position = position;
-        float[] target = GameObject.Transform.Position;
-        target[0] = position.X;
-        target[1] = position.Y;
-        target[2] = position.Z;
+        SyncTransformPosition();
         GameObject.GetComponent<ParticleEmitter>()?.SynchronizePosition();
 
     }
@@ -391,8 +410,8 @@ public sealed class FairyCompanion : Component, ICombatRestartable, IFairyFlight
     /// <summary>
     /// 妖精を、Playerの周回ではなく接点の周りの周回へ切り替える。
     /// </summary>
-    /// <param name = "center">周回の中心のWorld位置</param>
-    /// <param name = "radiusScale">周回半径の倍率</param>
+    /// <param name="center">周回の中心のWorld位置</param>
+    /// <param name="radiusScale">周回半径の倍率</param>
     internal void GatherAround(Vector3 center, float radiusScale) {
 
         _gatherHome.Set(center, radiusScale);
@@ -402,10 +421,10 @@ public sealed class FairyCompanion : Component, ICombatRestartable, IFairyFlight
     /// <summary>
     /// 妖精を、出発点から接点へ流れ込んで戻る周回へ切り替える。
     /// </summary>
-    /// <param name = "origin">流れの出発点のWorld位置</param>
-    /// <param name = "contact">流れ込む先の接点のWorld位置</param>
-    /// <param name = "streamSeconds">1周にかける秒数</param>
-    /// <param name = "radiusScale">周回半径の倍率</param>
+    /// <param name="origin">流れの出発点のWorld位置</param>
+    /// <param name="contact">流れ込む先の接点のWorld位置</param>
+    /// <param name="streamSeconds">1周にかける秒数</param>
+    /// <param name="radiusScale">周回半径の倍率</param>
     internal void GatherIntoStream(Vector3 origin, Vector3 contact, float streamSeconds, float radiusScale) {
 
         _streamHome.Set(origin, contact, streamSeconds, radiusScale);
@@ -424,7 +443,7 @@ public sealed class FairyCompanion : Component, ICombatRestartable, IFairyFlight
     /// <summary>
     /// 飛行区間を切り替え、経過秒数を0へ戻す。
     /// </summary>
-    /// <param name = "phase">次に開始する妖精の飛行区間</param>
+    /// <param name="phase">次に開始する妖精の飛行区間</param>
     private void SwitchPhase(IFairyFlightPhase phase) {
 
         _phase = phase;
@@ -453,7 +472,7 @@ public sealed class FairyCompanion : Component, ICombatRestartable, IFairyFlight
     /// <summary>
     /// 軌跡の飛び出しを作り、その区間へ移る。Effectの発射Flagも送る。
     /// </summary>
-    /// <param name = "flight">飛び出す1体分の軌跡</param>
+    /// <param name="flight">飛び出す1体分の軌跡</param>
     private void LaunchFlight(IFairyFlight flight) {
 
         SwitchPhase(flight.Launch(this));
@@ -463,7 +482,7 @@ public sealed class FairyCompanion : Component, ICombatRestartable, IFairyFlight
     /// <summary>
     /// Effectへ状態切り替えのFlagを送る。Effectの差し替え直後で再生前なら送らない。
     /// </summary>
-    /// <param name = "flag">問い合わせるまたは変更する判定Flag</param>
+    /// <param name="flag">問い合わせるまたは変更する判定Flag</param>
     private void SendFlag(string flag) {
 
         if (!string.IsNullOrWhiteSpace(flag) && _emitter?.IsPlaying == true) {
@@ -491,6 +510,17 @@ public sealed class FairyCompanion : Component, ICombatRestartable, IFairyFlight
             }
         };
         return _home.Evaluate(input);
+
+    }
+    /// <summary>
+    /// 現在の飛行位置を粒子が参照するTransformへ反映する。
+    /// </summary>
+    private void SyncTransformPosition() {
+
+        float[] position = GameObject.Transform.Position;
+        position[0] = _position.X;
+        position[1] = _position.Y;
+        position[2] = _position.Z;
 
     }
 
@@ -525,7 +555,7 @@ public sealed class FairyCompanion : Component, ICombatRestartable, IFairyFlight
     /// <summary>
     /// 妖精のWorld位置を設定する。
     /// </summary>
-    /// <param name = "position">有限のWorld位置</param>
+    /// <param name="position">有限のWorld位置</param>
     void IFairyFlightBody.SetPosition(Vector3 position) {
 
         _position = position;
@@ -534,8 +564,8 @@ public sealed class FairyCompanion : Component, ICombatRestartable, IFairyFlight
     /// <summary>
     /// 周回位置へなめらかに近づける。流れ込み中は追従の遅れで折り返しが接点の手前になるため、短い時間で流れの経路そのものへ移し、以後は経路上に置く。
     /// </summary>
-    /// <param name = "home">妖精が帰還する待機位置</param>
-    /// <param name = "deltaSeconds">このFrameで進める実時間の秒数</param>
+    /// <param name="home">妖精が帰還する待機位置</param>
+    /// <param name="deltaSeconds">このFrameで進める実時間の秒数</param>
     void IFairyFlightBody.Follow(Vector3 home, float deltaSeconds) {
 
         float blend = GameMath.ExpBlend(followSharpness, deltaSeconds);
@@ -556,12 +586,12 @@ public sealed class FairyCompanion : Component, ICombatRestartable, IFairyFlight
     /// <summary>
     /// 飛行区間を切り替える。
     /// </summary>
-    /// <param name = "phase">次に開始する飛行区間</param>
+    /// <param name="phase">次に開始する飛行区間</param>
     void IFairyFlightBody.EnterPhase(IFairyFlightPhase phase) => SwitchPhase(phase);
     /// <summary>
     /// 待ちの後に、軌跡の発射区間へ入る。
     /// </summary>
-    /// <param name = "flight">発射する1体分の軌跡</param>
+    /// <param name="flight">発射する1体分の軌跡</param>
     void IFairyFlightBody.BeginFlight(IFairyFlight flight) => LaunchFlight(flight);
     /// <summary>
     /// 到着時のEffect Flagを送る。

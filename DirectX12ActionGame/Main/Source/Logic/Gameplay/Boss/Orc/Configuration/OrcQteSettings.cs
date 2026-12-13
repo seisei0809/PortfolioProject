@@ -44,6 +44,14 @@ public sealed class OrcQteSettings : IValidatable, IQteInputSettings {
     /// </summary>
     public float ShockwaveIntervalSeconds { get; set; }
     /// <summary>
+    /// 押し勝った瞬間の破裂の音のIDを取得または設定する。空文字なら鳴らさない。
+    /// </summary>
+    public string WinSound { get; set; } = string.Empty;
+    /// <summary>
+    /// 押し負けた瞬間の音のIDを取得または設定する。空文字なら鳴らさない。
+    /// </summary>
+    public string LoseSound { get; set; } = string.Empty;
+    /// <summary>
     /// 正しい入力が何回続くごとに、短いスローモーションを入れるかを取得または設定する。
     /// </summary>
     public int StreakSlowEvery { get; set; }
@@ -140,6 +148,8 @@ public sealed class OrcQteSettings : IValidatable, IQteInputSettings {
         SettingsValidation.Number(PulseDecayPerSecond, $"{path}.pulseDecayPerSecond", 0.0f, inclusiveMinimum: false);
         SettingsValidation.Number(ShockwaveIntervalSeconds, $"{path}.shockwaveIntervalSeconds", 0.0f,
             float.PositiveInfinity, inclusiveMinimum: false);
+        SettingsValidation.Require(WinSound is not null && LoseSound is not null, $"{path}.winSound",
+            "音のIDはnullにせず、鳴らさない場合は空文字を指定してください。");
         SettingsValidation.Require(StreakSlowEvery >= 1, $"{path}.streakSlowEvery", "1以上を指定してください。");
         SettingsValidation.Number(StreakSlowScale, $"{path}.streakSlowScale", 0.0f, 1.0f, inclusiveMinimum: false);
         SettingsValidation.Number(StreakSlowSeconds, $"{path}.streakSlowSeconds", 0.0f, float.PositiveInfinity, inclusiveMinimum: false);

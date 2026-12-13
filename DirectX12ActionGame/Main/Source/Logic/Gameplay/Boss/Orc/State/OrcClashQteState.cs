@@ -218,7 +218,7 @@ internal sealed class OrcClashQteState : IOrcBossState {
         GatherFairies(owner);
         _clashShot = new ClashCameraShot(owner.Encounter.ClashCamera, Bound.Model, () => _geometry.Contact(owner),
             () => ClashGeometry.BossHead(owner), () => ClashGeometry.PlayerHead(owner), _geometry.BossFoot,
-            owner.Target.Position, owner.Target.Motor.ArenaRadius);
+            owner.Target.Position, owner.Stage);
         owner.CameraRig?.SetDirector(_clashShot);
         _pose.Start(owner);
 
@@ -342,7 +342,9 @@ internal sealed class OrcClashQteState : IOrcBossState {
         _clashShot?.ShowResult();
         if (success) {
 
-            owner.Effects.Spawn(effects.Burst, _geometry.Contact(owner), scale: effects.SparksScale);
+            Vector3 contact = _geometry.Contact(owner);
+            owner.Effects.Spawn(effects.Burst, contact, scale: effects.SparksScale);
+            PlaySound(owner, owner.Encounter.Qte.WinSound, contact);
             owner.ClearEncounterEffects();
             // 勝ちは専用の連続演出へ渡す。古い結果Clipと死亡演出は重ねない。
             owner.EnterFinisher();
@@ -350,6 +352,7 @@ internal sealed class OrcClashQteState : IOrcBossState {
 
         }
 
+        PlaySound(owner, owner.Encounter.Qte.LoseSound, _geometry.Contact(owner));
         _step = QteStep.Lost;
         // Playerが倒れている時は、回復せず、死亡中の表情を上書きしない。
         if (owner.Target.IsAlive) {
@@ -361,6 +364,21 @@ internal sealed class OrcClashQteState : IOrcBossState {
         }
 
         owner.Timeline.Start(ActionTimeline.Load(owner.AssetManager, owner.Profile.Timelines.ClashWin));
+
+    }
+    /// <summary>
+    /// 音のIDが指定されていれば、指定位置から鳴らす。
+    /// </summary>
+    /// <param name="owner">ボス</param>
+    /// <param name="sound">音のID。空文字なら鳴らさない</param>
+    /// <param name="position">鳴らすWorld位置</param>
+    private static void PlaySound(OrcBossController owner, string sound, Vector3 position) {
+
+        if (sound.Length > 0) {
+
+            owner.Sounds?.Play(sound, position);
+
+        }
 
     }
     /// <summary>

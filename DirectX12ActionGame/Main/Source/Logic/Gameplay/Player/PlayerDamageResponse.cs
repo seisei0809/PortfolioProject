@@ -15,7 +15,7 @@ internal sealed class PlayerDamageResponse {
     /// <summary>
     /// 被弾と回避を接続する部品を受け取る。
     /// </summary>
-    /// <param name = "parts">生成・演出・状態遷移の部品</param>
+    /// <param name="parts">生成・演出・状態遷移の部品</param>
     internal PlayerDamageResponse(PlayerRuntimeParts parts) {
 
         _parts = parts;
@@ -24,7 +24,7 @@ internal sealed class PlayerDamageResponse {
     /// <summary>
     /// 被弾情報を新しいStateへ固定する。
     /// </summary>
-    /// <param name = "damage">被弾情報</param>
+    /// <param name="damage">被弾情報</param>
     internal void OnDamaged(DamageInfo damage) {
 
         if (!_parts.Actor.IsAlive) {
@@ -46,7 +46,7 @@ internal sealed class PlayerDamageResponse {
     /// <summary>
     /// 回避中の実命中から成立を配信し、固定方向へ跳ぶ。
     /// </summary>
-    /// <param name = "attacker">回避した相手</param>
+    /// <param name="attacker">回避した相手</param>
     internal void OnAttackEvaded(Character attacker) {
 
         if (_parts.Machine.Current is not PlayerState { AllowsJustDodge: true }) {

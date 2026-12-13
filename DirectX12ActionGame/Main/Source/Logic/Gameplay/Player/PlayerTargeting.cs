@@ -32,7 +32,7 @@ internal sealed class PlayerTargeting {
     /// <summary>
     /// 検証済みBuilderの値を、このPlayerTargetingへ固定する。
     /// </summary>
-    /// <param name = "builder">必須項目を確認した構築設定</param>
+    /// <param name="builder">必須項目を確認した構築設定</param>
     private PlayerTargeting(Builder builder) {
 
         PlayerMotion motion = builder.Motion;
@@ -49,7 +49,7 @@ internal sealed class PlayerTargeting {
     /// <summary>
     /// 被弾形状までの3次元距離が最も近い生きた敵を選択する。通常攻撃の妖精と同じ測り方をする。
     /// </summary>
-    /// <param name = "range">選択距離</param>
+    /// <param name="range">選択距離</param>
     /// <returns>対象。範囲外ならnull</returns>
     public Character? FindNearestEnemy(float range) {
 
@@ -122,7 +122,7 @@ internal sealed class PlayerTargeting {
         /// <summary>
         /// 位置・向き・速度を扱う移動契約を指定する。
         /// </summary>
-        /// <param name = "value">位置・向き・速度を扱う移動契約</param>
+        /// <param name="value">位置・向き・速度を扱う移動契約</param>
         /// <returns>このBuilder</returns>
         public Builder WithMotion(PlayerMotion value) {
 
@@ -133,7 +133,7 @@ internal sealed class PlayerTargeting {
         /// <summary>
         /// 行動と描画の基準となる所有者を指定する。
         /// </summary>
-        /// <param name = "value">行動と描画の基準となる所有者</param>
+        /// <param name="value">行動と描画の基準となる所有者</param>
         /// <returns>このBuilder</returns>
         public Builder WithActor(ICombatant value) {
 
@@ -144,7 +144,7 @@ internal sealed class PlayerTargeting {
         /// <summary>
         /// 現在のLock-on相手を保持する照準管理を指定する。
         /// </summary>
-        /// <param name = "value">現在のLock-on相手を保持する照準管理</param>
+        /// <param name="value">現在のLock-on相手を保持する照準管理</param>
         /// <returns>このBuilder</returns>
         public Builder WithLockOn(PlayerLockOn value) {
 
@@ -155,7 +155,7 @@ internal sealed class PlayerTargeting {
         /// <summary>
         /// Scene内の戦闘対象を登録する一覧を指定する。
         /// </summary>
-        /// <param name = "value">Scene内の戦闘対象を登録する一覧</param>
+        /// <param name="value">Scene内の戦闘対象を登録する一覧</param>
         /// <returns>このBuilder</returns>
         public Builder WithRegistry(CombatRegistry value) {
 

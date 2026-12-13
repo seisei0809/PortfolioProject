@@ -20,7 +20,7 @@ internal sealed class DragonSkyfallState : IBossState {
     /// <summary>
     /// シネマティックの台本を保持する。
     /// </summary>
-    private readonly DragonCinematicScript _script;
+    private readonly BossCinematicScript _script;
     /// <summary>
     /// 隕石の雨を保持する。
     /// </summary>
@@ -28,7 +28,7 @@ internal sealed class DragonSkyfallState : IBossState {
     /// <summary>
     /// 再生中のシネマティックを保持する。
     /// </summary>
-    private DragonCinematicPlayer? _cinematic;
+    private BossCinematicPlayer? _cinematic;
     /// <summary>
     /// 今の段階を保持する。
     /// </summary>
@@ -82,7 +82,7 @@ internal sealed class DragonSkyfallState : IBossState {
     /// <param name="settings">天墜の設定</param>
     /// <param name="script">シネマティックの台本</param>
     /// <param name="shower">隕石の雨</param>
-    internal DragonSkyfallState(DragonBossController dragon, DragonSkyfallSettings settings, DragonCinematicScript script, DragonMeteorShower shower) {
+    internal DragonSkyfallState(DragonBossController dragon, DragonSkyfallSettings settings, BossCinematicScript script, DragonMeteorShower shower) {
 
         _dragon = dragon;
 
@@ -115,8 +115,8 @@ internal sealed class DragonSkyfallState : IBossState {
         owner.Player.ExternallyInvulnerable = true;
         owner.Player.SetControlLocked(true);
         // 跳んでいる途中に演出が始まっても、回廊の隙間へ落ちないよう足場の上へ下ろす。
-        DragonCinematicFooting.Settle(owner, Vector3.Zero);
-        _cinematic = new DragonCinematicPlayer(owner, _script);
+        BossCinematicFooting.Settle(owner, Vector3.Zero);
+        _cinematic = new BossCinematicPlayer(owner, _script);
         _cinematic.Begin();
         _shower.Restart();
         _step = Step.Cinematic;

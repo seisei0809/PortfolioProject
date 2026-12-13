@@ -1,4 +1,4 @@
-﻿using System.Numerics;
+using System.Numerics;
 
 namespace Seisei3DActionGame.Gameplay;
 
@@ -97,7 +97,7 @@ internal sealed class DragonFlightLocomotion : BossLocomotion {
     /// <returns>候補に残す場合はtrue</returns>
     internal override bool AllowsAttack(BossController owner, BossAttackSettings attack) => !_context.SpinsAgainstTurn(attack)
         && (!_context.Settings.RingExcludedAttacks.Contains(attack.Id)
-        || !(_context.Settings.Lanes.LaneAt(_context.Radius(owner.Target.Position)) >= 0 || Footing.OnFloor && Footing.Lane >= 0));
+        || !(Footing.RegionAt(owner.Target.Position) >= 0 || Footing.OnFloor && Footing.Lane >= 0));
     /// <summary>
     /// 現在の段階を進め、地上では相手との向きと間合いを整える。
     /// </summary>

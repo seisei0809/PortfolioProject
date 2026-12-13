@@ -19,7 +19,7 @@ internal sealed class FairyCinematicFlight : IDisposable {
     /// <summary>
     /// 制御を取得した妖精を受け取る。
     /// </summary>
-    /// <param name = "owner">制御を取得した妖精</param>
+    /// <param name="owner">制御を取得した妖精</param>
     internal FairyCinematicFlight(FairyCompanion owner) {
 
         _owner = owner;
@@ -42,7 +42,7 @@ internal sealed class FairyCinematicFlight : IDisposable {
     /// <summary>
     /// 所有している間だけ位置を反映し、Emitterを同じ個体へ追従させる。
     /// </summary>
-    /// <param name = "position">有限のWorld位置</param>
+    /// <param name="position">有限のWorld位置</param>
     internal void MoveTo(Vector3 position) {
 
         if (!float.IsFinite(position.X) || !float.IsFinite(position.Y) || !float.IsFinite(position.Z)) {

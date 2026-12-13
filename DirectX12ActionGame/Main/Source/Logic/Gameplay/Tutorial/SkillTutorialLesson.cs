@@ -11,6 +11,14 @@ internal sealed class SkillTutorialLesson : TutorialLesson {
     private TutorialLesson? practice;
 
     /// <summary>
+    /// 始める前に大きく出す練習の名前を取得する。
+    /// </summary>
+    internal override string Title => "スキルを使ってみよう";
+    /// <summary>
+    /// 名前の後に、止めて読ませる説明を取得する。
+    /// </summary>
+    internal override string Explanation => "スキルは属性ごとに使い方が違います\n選んだ属性のスキルを練習します";
+    /// <summary>
     /// ロックオン練習の位置と対象を引き継ぐ。
     /// </summary>
     internal override bool PreservePlayerOnEntry => true;

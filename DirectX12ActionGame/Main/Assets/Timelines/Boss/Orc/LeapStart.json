@@ -10,11 +10,6 @@
       "turnSpeed": 300
     },
     {
-      "type": "telegraph",
-      "start": 0.0,
-      "end": 0.8667
-    },
-    {
       "type": "superArmor",
       "start": 0.0,
       "end": 0.8667

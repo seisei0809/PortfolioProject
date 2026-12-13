@@ -80,8 +80,8 @@ public sealed class RideSkillSettings : SkillSettings {
     /// <summary>
     /// 型付きの数値・参照・イベントと必要なDamageを検証する。
     /// </summary>
-    /// <param name = "path">検証結果に添えるJSONの設定Path</param>
-    /// <param name = "damage">Playerの攻撃Damage設定</param>
+    /// <param name="path">検証結果に添えるJSONの設定Path</param>
+    /// <param name="damage">Playerの攻撃Damage設定</param>
     public override void Validate(string path, PlayerDamageSettings damage) {
 
         base.Validate(path, damage);

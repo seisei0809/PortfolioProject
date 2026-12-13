@@ -45,7 +45,7 @@ internal sealed class FacePoseBlender {
     /// <summary>
     /// 設定を保持しneutralから始める。
     /// </summary>
-    /// <param name = "settings">読み込み時に検証した行動または描画の設定</param>
+    /// <param name="settings">読み込み時に検証した行動または描画の設定</param>
     internal FacePoseBlender(FaceSettings settings) {
 
         _settings = settings;
@@ -55,7 +55,7 @@ internal sealed class FacePoseBlender {
     /// <summary>
     /// 現在の表情から次の表情へ連続して切り替える。
     /// </summary>
-    /// <param name = "expression">face.expressionsに登録された表情id</param>
+    /// <param name="expression">face.expressionsに登録された表情id</param>
     internal void Request(string expression) {
 
         _settings.RequireExpression(expression, "face");
@@ -80,7 +80,7 @@ internal sealed class FacePoseBlender {
     /// <summary>
     /// 補間とまばたきを進め、最大8 Slotの合成値を返す。
     /// </summary>
-    /// <param name = "deltaSeconds">このFrameで進める実時間の秒数</param>
+    /// <param name="deltaSeconds">このFrameで進める実時間の秒数</param>
     /// <returns>このFrameのWeight</returns>
     internal IReadOnlyDictionary<string, float> Tick(float deltaSeconds) {
 
@@ -120,13 +120,13 @@ internal sealed class FacePoseBlender {
 
             if (BlinkWeight > 0) {
 
-                output[name] = MathF.Max(output.GetValueOrDefault(name), BlinkWeight);
+                output[name] = MathF.Max(output.GetValueOrDefault(name), BlinkWeight * _settings.BlinkWeights.GetValueOrDefault(name, 1.0f));
 
             }
 
         }
 
-        // 通常の切替はSchemaで8 Slot以内を保証する。途中の再割込みで3表情以上が重なる時だけ小さいWeightから除く。
+        // 1つの表情はSchemaで8 Slot以内を保証する。切り替えの途中に切替元・先・まばたきを合わせて8 Slotを超える時は、小さいWeightから除く。
         return output.OrderByDescending(w => w.Value).Take(8).ToDictionary();
 
     }

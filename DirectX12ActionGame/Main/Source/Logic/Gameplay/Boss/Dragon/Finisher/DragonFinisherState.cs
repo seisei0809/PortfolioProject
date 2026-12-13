@@ -20,7 +20,7 @@ internal sealed class DragonFinisherState : IBossState {
     /// <summary>
     /// 撃破の演出の台本を保持する。
     /// </summary>
-    private readonly DragonCinematicScript _script;
+    private readonly BossCinematicScript _script;
     /// <summary>
     /// 勝利の演出のTimelineを保持する。
     /// </summary>
@@ -44,7 +44,7 @@ internal sealed class DragonFinisherState : IBossState {
     /// <summary>
     /// 再生中の台本を保持する。
     /// </summary>
-    private DragonCinematicPlayer? _cinematic;
+    private BossCinematicPlayer? _cinematic;
     /// <summary>
     /// 勝利の演出を保持する。
     /// </summary>
@@ -99,7 +99,7 @@ internal sealed class DragonFinisherState : IBossState {
         _dragon = dragon;
 
         _settings = settings;
-        _script = DragonCinematicScript.Load(assets, settings.Cinematic);
+        _script = BossCinematicScript.Load(assets, settings.Cinematic);
         _victoryTimeline = PlayerVictoryTimeline.Load(assets, settings.VictoryTimeline);
         _inputAt = _script.MarkerTime(settings.InputMarker)
             ?? throw new InvalidDataException($"{settings.Cinematic}に合図{settings.InputMarker}がありません。");
@@ -136,7 +136,7 @@ internal sealed class DragonFinisherState : IBossState {
         player.SetCinematicPose(true);
         player.BodySeparationEnabled = false;
         owner.BodySeparationEnabled = false;
-        _cinematic = new DragonCinematicPlayer(owner, _script);
+        _cinematic = new BossCinematicPlayer(owner, _script);
         _cinematic.Begin();
         _companions = new DragonFinisherCompanions(owner, _settings.Swarm, _swarm.ReleaseTime);
         _breath = new DragonFinisherBreath(owner, _settings.Breath, _swarm.FirstImpact,

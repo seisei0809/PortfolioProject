@@ -15,26 +15,26 @@ public sealed class SpotLight : LightComponent {
     [SerializeField]
     private float lightRange = 10.0f;
     /// <summary>
-    /// Inner Cone Angleをdegree単位で保持する。
+    /// 最も明るい範囲の半角（度）を保持する。
     /// </summary>
     [SerializeField]
     private float innerAngle = 20.0f;
     /// <summary>
-    /// Outer Cone Angleをdegree単位で保持する。
+    /// 光が届く範囲の半角（度）を保持する。
     /// </summary>
     [SerializeField]
     private float outerAngle = 35.0f;
 
     /// <summary>
-    /// Rangeを取得する。
+    /// 光が届く距離（m）を取得する。
     /// </summary>
     protected override float Range => lightRange;
     /// <summary>
-    /// Inner Cone Angle Degreesを取得する。
+    /// 最も明るい範囲の半角（度）を取得する。
     /// </summary>
     protected override float InnerConeAngleDegrees => innerAngle;
     /// <summary>
-    /// Outer Cone Angle Degreesを取得する。
+    /// 光が届く範囲の半角（度）を取得する。
     /// </summary>
     protected override float OuterConeAngleDegrees => outerAngle;
 

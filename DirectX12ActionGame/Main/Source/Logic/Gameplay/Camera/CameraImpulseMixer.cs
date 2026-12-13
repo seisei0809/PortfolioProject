@@ -56,7 +56,7 @@ internal sealed class CameraImpulseMixer {
     /// <summary>
     /// Camera演出を再生中の一覧へ追加する。上限を超える時は最も古い演出を捨てる。
     /// </summary>
-    /// <param name = "timelineEvent">実行する時刻付きイベント定義</param>
+    /// <param name="timelineEvent">実行する時刻付きイベント定義</param>
     internal void Play(ICameraEventData timelineEvent) {
 
         ArgumentValidation.NotNull(timelineEvent);
@@ -83,10 +83,10 @@ internal sealed class CameraImpulseMixer {
     /// <summary>
     /// 再生中の演出を進め、位置Offsetと画角Offsetを合計する。
     /// </summary>
-    /// <param name = "deltaSeconds">このFrameで進める実時間の秒数</param>
-    /// <param name = "forward">World空間の正面単位方向</param>
-    /// <param name = "right">Cameraの右方向の単位ベクトル</param>
-    /// <param name = "fieldOfViewOffset">このFrameの縦画角の変化量（度）の出力先</param>
+    /// <param name="deltaSeconds">このFrameで進める実時間の秒数</param>
+    /// <param name="forward">World空間の正面単位方向</param>
+    /// <param name="right">Cameraの右方向の単位ベクトル</param>
+    /// <param name="fieldOfViewOffset">このFrameの縦画角の変化量（度）の出力先</param>
     /// <returns>合計した位置Offset</returns>
     internal Vector3 Evaluate(float deltaSeconds, Vector3 forward, Vector3 right, out float fieldOfViewOffset) {
 
@@ -147,7 +147,7 @@ internal sealed class CameraImpulseMixer {
         /// <summary>
         /// CameraImpulseをTimelineイベントから作る。
         /// </summary>
-        /// <param name = "timelineEvent">実行する時刻付きイベント定義</param>
+        /// <param name="timelineEvent">実行する時刻付きイベント定義</param>
         internal CameraImpulse(ICameraEventData timelineEvent) {
 
             Event = timelineEvent;

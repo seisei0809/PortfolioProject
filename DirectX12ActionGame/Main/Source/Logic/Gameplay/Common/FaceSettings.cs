@@ -20,6 +20,10 @@ public sealed class FaceSettings : IValidatable {
     /// </summary>
     public string[] BlinkMorph { get; set; } = [];
     /// <summary>
+    /// まばたきで閉じ切った時の、Morphごとの強さを取得または設定する（省略したMorphは1）。上まぶたと下まぶたを合わせて閉じる時に使う。
+    /// </summary>
+    public Dictionary<string, float> BlinkWeights { get; set; } = [];
+    /// <summary>
     /// まばたき間隔の最小・最大秒を取得または設定する。
     /// </summary>
     public float[] BlinkIntervalSeconds { get; set; } = [];
@@ -46,7 +50,7 @@ public sealed class FaceSettings : IValidatable {
     /// <summary>
     /// 表情と数値のSchemaを検証する。
     /// </summary>
-    /// <param name = "path">検証結果に添えるJSONの設定Path</param>
+    /// <param name="path">検証結果に添えるJSONの設定Path</param>
     public void Validate(string path) {
 
         SettingsValidation.NotNull(Expressions, path + ".expressions", "表情の設定を指定してください。");
@@ -81,15 +85,11 @@ public sealed class FaceSettings : IValidatable {
 
         }
 
-        // 切替元・先とまばたきの和集合が既存GPUの8 Slotに収まることを確認する。
-        foreach (Dictionary<string, float> from in Expressions.Values) {
+        // 切り替えの途中（fadeInSeconds）だけ8 Slotを超える組み合わせは、FacePoseBlenderが弱いWeightから外して描くので検証しない。
+        foreach ((string morph, float weight) in BlinkWeights) {
 
-            foreach (Dictionary<string, float> to in Expressions.Values) {
-
-                SettingsValidation.Require(from.Keys.Concat(to.Keys).Concat(BlinkMorph).Distinct().Count() <= 8, path,
-                    "表情の切り替えに使うモーフは、まばたきを含めて8個以下にしてください。");
-
-            }
+            SettingsValidation.Require(BlinkMorph.Contains(morph), path + ".blinkWeights", "blinkMorphに無いMorphは指定できません。");
+            SettingsValidation.Number(weight, path + ".blinkWeights." + morph, 0.0f, 1.0f);
 
         }
 
@@ -103,8 +103,8 @@ public sealed class FaceSettings : IValidatable {
     /// <summary>
     /// 指定した表情名が登録されていることを確認する。
     /// </summary>
-    /// <param name = "expression">face.expressionsに登録された表情id</param>
-    /// <param name = "path">検証結果に添えるJSONの設定Path</param>
+    /// <param name="expression">face.expressionsに登録された表情id</param>
+    /// <param name="path">検証結果に添えるJSONの設定Path</param>
     public void RequireExpression(string expression, string path) {
 
         if (!Expressions.ContainsKey(expression)) {
@@ -118,8 +118,8 @@ public sealed class FaceSettings : IValidatable {
     /// <summary>
     /// 実際にImportされたMorph名と全表情を照合する。
     /// </summary>
-    /// <param name = "names">Modelから取得したMorph名の一覧</param>
-    /// <param name = "path">検証結果に添えるJSONの設定Path</param>
+    /// <param name="names">Modelから取得したMorph名の一覧</param>
+    /// <param name="path">検証結果に添えるJSONの設定Path</param>
     public void ValidateMorphs(IReadOnlyCollection<string> names, string path) {
 
         foreach (string morph in Expressions.Values.SelectMany(w => w.Keys).Concat(BlinkMorph).Distinct()) {
@@ -136,8 +136,8 @@ public sealed class FaceSettings : IValidatable {
     /// <summary>
     /// イベントと到着時のイベントの表情参照を照合する。
     /// </summary>
-    /// <param name = "events">検証するTimelineイベントの一覧</param>
-    /// <param name = "path">検証結果に添えるJSONの設定Path</param>
+    /// <param name="events">検証するTimelineイベントの一覧</param>
+    /// <param name="path">検証結果に添えるJSONの設定Path</param>
     public void ValidateEvents(IEnumerable<TimelineEvent> events, string path) {
 
         foreach (TimelineEvent value in events) {

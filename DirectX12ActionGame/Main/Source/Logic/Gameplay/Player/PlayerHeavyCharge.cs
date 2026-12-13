@@ -21,7 +21,7 @@ internal sealed class PlayerHeavyCharge {
     /// <summary>
     /// 溜めを始める。ボタンを押していなければ溜めずに通常の強攻撃にする。
     /// </summary>
-    /// <param name = "held">開始時にボタンを押しているか</param>
+    /// <param name="held">開始時にボタンを押しているか</param>
     internal void Begin(bool held) {
 
         Phase = held ? HeavyChargePhase.WindUp : HeavyChargePhase.Idle;
@@ -32,7 +32,7 @@ internal sealed class PlayerHeavyCharge {
     /// <summary>
     /// 溜めの経過秒数を進める。
     /// </summary>
-    /// <param name = "deltaSeconds">行動の経過秒数</param>
+    /// <param name="deltaSeconds">行動の経過秒数</param>
     internal void Advance(float deltaSeconds) {
 
         if (Phase != HeavyChargePhase.Idle) {
@@ -61,7 +61,7 @@ internal sealed class PlayerHeavyCharge {
     /// <summary>
     /// 満タンになった最初の1回だけtrueを返す。溜めている最中だけ判定する。
     /// </summary>
-    /// <param name = "fullSeconds">満タンになる秒数</param>
+    /// <param name="fullSeconds">満タンになる秒数</param>
     /// <returns>この呼び出しで満タンになったことを通知する場合はtrue</returns>
     internal bool TryAnnounceFull(float fullSeconds) {
 
@@ -78,7 +78,7 @@ internal sealed class PlayerHeavyCharge {
     /// <summary>
     /// 満タンかを判定する。
     /// </summary>
-    /// <param name = "fullSeconds">満タンになる秒数</param>
+    /// <param name="fullSeconds">満タンになる秒数</param>
     /// <returns>満タンならtrue</returns>
     internal bool IsFull(float fullSeconds) => Elapsed >= fullSeconds;
 

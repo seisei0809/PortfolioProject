@@ -32,7 +32,7 @@ internal sealed class PlayerBlackHoleState : TimedSkillActionState {
     /// <summary>
     /// 検証済みの依存を、このPlayerBlackHoleStateへ固定する。
     /// </summary>
-    /// <param name = "builder">必須項目を確認した構築設定</param>
+    /// <param name="builder">必須項目を確認した構築設定</param>
     private PlayerBlackHoleState(Builder builder) : base(builder.Actions, builder.Animation, builder.Input, builder.Presentation) {
 
         _motion = builder.Motion;
@@ -112,7 +112,7 @@ internal sealed class PlayerBlackHoleState : TimedSkillActionState {
         /// <summary>
         /// 属性に対応するスキル実行部品を指定する。
         /// </summary>
-        /// <param name = "value">属性に対応するスキル実行部品</param>
+        /// <param name="value">属性に対応するスキル実行部品</param>
         /// <returns>このBuilder</returns>
         public Builder WithSkill(BlackHoleSkill value) {
 
@@ -123,7 +123,7 @@ internal sealed class PlayerBlackHoleState : TimedSkillActionState {
         /// <summary>
         /// 入力意図を状態遷移へ変換する行動契約を指定する。
         /// </summary>
-        /// <param name = "value">入力意図を状態遷移へ変換する行動契約</param>
+        /// <param name="value">入力意図を状態遷移へ変換する行動契約</param>
         /// <returns>このBuilder</returns>
         public Builder WithActions(PlayerActionCoordinator value) {
 
@@ -134,7 +134,7 @@ internal sealed class PlayerBlackHoleState : TimedSkillActionState {
         /// <summary>
         /// 位置・向き・速度を扱う移動契約を指定する。
         /// </summary>
-        /// <param name = "value">位置・向き・速度を扱う移動契約</param>
+        /// <param name="value">位置・向き・速度を扱う移動契約</param>
         /// <returns>このBuilder</returns>
         public Builder WithMotion(PlayerMotion value) {
 
@@ -145,7 +145,7 @@ internal sealed class PlayerBlackHoleState : TimedSkillActionState {
         /// <summary>
         /// Clipを再生するAnimation契約を指定する。
         /// </summary>
-        /// <param name = "value">Clipを再生するAnimation契約</param>
+        /// <param name="value">Clipを再生するAnimation契約</param>
         /// <returns>このBuilder</returns>
         public Builder WithAnimation(PlayerAnimator value) {
 
@@ -156,7 +156,7 @@ internal sealed class PlayerBlackHoleState : TimedSkillActionState {
         /// <summary>
         /// 先行入力と移動意図を読み取る入力契約を指定する。
         /// </summary>
-        /// <param name = "value">先行入力と移動意図を読み取る入力契約</param>
+        /// <param name="value">先行入力と移動意図を読み取る入力契約</param>
         /// <returns>このBuilder</returns>
         public Builder WithInput(PlayerInputReader value) {
 
@@ -167,7 +167,7 @@ internal sealed class PlayerBlackHoleState : TimedSkillActionState {
         /// <summary>
         /// 表示名・表情または描画部品の所有者を指定する。
         /// </summary>
-        /// <param name = "value">表示名・表情または描画部品の所有者</param>
+        /// <param name="value">表示名・表情または描画部品の所有者</param>
         /// <returns>このBuilder</returns>
         public Builder WithPresentation(PlayerStatePresentation value) {
 
@@ -196,8 +196,8 @@ internal sealed class PlayerBlackHoleState : TimedSkillActionState {
         /// <summary>
         /// PlayerBlackHoleStateの生成手順を、型付き開始引数と一緒に登録する。
         /// </summary>
-        /// <param name = "states">生成関数と表示設定の登録先</param>
-        /// <param name = "parts">登録時だけ参照する解決済み実行部品</param>
+        /// <param name="states">生成関数と表示設定の登録先</param>
+        /// <param name="parts">登録時だけ参照する解決済み実行部品</param>
         internal static void Register(PlayerStateFactory states, PlayerStateServices parts) {
 
             // 必要な部品だけをBuilderへ渡し、状態が保持する依存を固定する。

@@ -18,15 +18,15 @@ internal sealed class DragonBeamClashState : IBossState {
     /// <summary>
     /// せめぎあいの設定を保持する。
     /// </summary>
-    private readonly DragonClashSettings _settings;
+    private readonly BeamClashSettings _settings;
     /// <summary>
     /// 導入の台本を保持する。
     /// </summary>
-    private readonly DragonCinematicScript _intro;
+    private readonly BossCinematicScript _intro;
     /// <summary>
     /// 押し合いの間に繰り返すカメラのショットを保持する。
     /// </summary>
-    private readonly DragonCinematicScript _loop;
+    private readonly BossCinematicScript _loop;
     /// <summary>
     /// 今の段階を保持する。
     /// </summary>
@@ -34,7 +34,7 @@ internal sealed class DragonBeamClashState : IBossState {
     /// <summary>
     /// 導入の再生を保持する。
     /// </summary>
-    private DragonCinematicPlayer? _cinematic;
+    private BossCinematicPlayer? _cinematic;
     /// <summary>
     /// 押し合いの間のカメラを保持する。
     /// </summary>
@@ -50,11 +50,11 @@ internal sealed class DragonBeamClashState : IBossState {
     /// <summary>
     /// 火の息の流れを保持する。
     /// </summary>
-    private DragonBeamStream<EffekseerInstance>? _fire;
+    private BeamClashStream<EffekseerInstance>? _fire;
     /// <summary>
     /// 妖精の光線の流れを保持する。
     /// </summary>
-    private DragonBeamStream<NativeParticleEffect>? _fairies;
+    private BeamClashStream<NativeParticleEffect>? _fairies;
     /// <summary>
     /// 口元の炎を保持する。
     /// </summary>
@@ -79,6 +79,10 @@ internal sealed class DragonBeamClashState : IBossState {
     /// 表示しているぶつかる点の割合を保持する。ゲージへ滑らかに追い付かせる。
     /// </summary>
     private float _contactRatio;
+    /// <summary>
+    /// 次に押し合いの音を鳴らすまでの残り秒数を保持する。
+    /// </summary>
+    private float _beatCountdown;
     /// <summary>
     /// これまでに押し負けた回数を保持する。押し戻しの速さに使う。
     /// </summary>
@@ -139,7 +143,7 @@ internal sealed class DragonBeamClashState : IBossState {
     /// <param name="settings">せめぎあいの設定</param>
     /// <param name="intro">導入の台本</param>
     /// <param name="loop">押し合いの間のカメラのショット</param>
-    internal DragonBeamClashState(DragonBossController dragon, DragonClashSettings settings, DragonCinematicScript intro, DragonCinematicScript loop) {
+    internal DragonBeamClashState(DragonBossController dragon, BeamClashSettings settings, BossCinematicScript intro, BossCinematicScript loop) {
 
         _dragon = dragon;
 
@@ -170,10 +174,10 @@ internal sealed class DragonBeamClashState : IBossState {
         owner.BodySeparationEnabled = false;
         // 跳んでいる途中でも、足場の上へ下ろしてから構えさせる。回廊の隙間の上なら中央側の足場へ移す。
         _frameOrigin = _dragon.Footing.FloorCenter;
-        DragonCinematicFooting.Settle(owner, _frameOrigin);
+        BossCinematicFooting.Settle(owner, _frameOrigin);
         _frameForward = GameMath.FlatDirection(owner.Position - _frameOrigin, 1.0e-3f, player.Forward);
         player.Motor.FaceImmediately(_frameForward);
-        _cinematic = new DragonCinematicPlayer(owner, _intro);
+        _cinematic = new BossCinematicPlayer(owner, _intro);
         _cinematic.Begin(_frameForward, _frameOrigin);
         _step = Step.Intro;
         _elapsed = 0.0f;
@@ -286,22 +290,22 @@ internal sealed class DragonBeamClashState : IBossState {
         player.SetCinematicPose(true);
         player.PlayPose(_settings.PlayerClip);
         player.SetExpressionOverride("fierce");
-        owner.Animator.Play(new AnimationPlayback() { Clip = _settings.DragonClip, Restart = true, Loop = true, Speed = 1.0f });
+        owner.Animator.Play(new AnimationPlayback() { Clip = _settings.BossClip, Restart = true, Loop = true, Speed = 1.0f });
         _model = new ClashModel(_failures);
         _input = QteInputRegistry.Create(_settings);
         _input.Prepare(_model);
         _model.BeginIntro(_settings.IntroSeconds);
         owner.Clash = _model;
-        string element = DragonCinematicPlayer.ElementName(player.Element);
+        string element = BossCinematicPlayer.ElementName(player.Element);
         string fairy = _settings.FairyEffect.Replace("{Element}", element, StringComparison.Ordinal);
         Vector3 mouth = Mouth(owner);
         Vector3 hand = Hand(owner);
         _mouth = owner.Effects.Spawn(_settings.MouthEffect, mouth);
         _contact = owner.Effects.Spawn(_settings.ContactEffect, Contact(owner), Vector3.Zero, _settings.ContactScale);
         _hand = owner.CreateCinematicParticle(_settings.HandEffect.Replace("{Element}", element, StringComparison.Ordinal), hand);
-        _fire = new DragonBeamStream<EffekseerInstance>(at => owner.Effects.Spawn(_settings.FireEffect, at, Vector3.Zero, _settings.FireScale),
+        _fire = new BeamClashStream<EffekseerInstance>(at => owner.Effects.Spawn(_settings.FireEffect, at, Vector3.Zero, _settings.FireScale),
             (item, at) => owner.Effects.Move(item, at), item => owner.Effects.Stop(item), _settings.FireInterval, _settings.FireSpeed);
-        _fairies = new DragonBeamStream<NativeParticleEffect>(at => {
+        _fairies = new BeamClashStream<NativeParticleEffect>(at => {
 
             NativeParticleEffect particle = owner.CreateCinematicParticle(fairy, at);
             particle.SetScale(_settings.FairyScale);
@@ -310,7 +314,8 @@ internal sealed class DragonBeamClashState : IBossState {
         }, (item, at) => item.SetPosition(at.X, at.Y, at.Z), item => item.Dispose(), _settings.FairyInterval, _settings.FairySpeed);
         _camera = new CinematicShotCamera(_loop.Shots, () => (player.Position, player.Forward), () => (owner.Position, owner.Forward), Anchor);
         owner.CameraRig?.SetDirector(_camera);
-        owner.Sounds?.Play("qte_clash_loop", Contact(owner));
+        PlaySound(owner, _settings.ClashSound, Contact(owner));
+        _beatCountdown = _settings.BeatSeconds;
 
     }
     /// <summary>
@@ -326,6 +331,7 @@ internal sealed class DragonBeamClashState : IBossState {
 
         }
 
+        TickBeat(owner, delta);
         ClashInput input = _dragon.ClashInputReader.Read();
         _model.Gamepad = input.Gamepad;
         _model.Advance(delta, _settings.PulseDecayPerSecond);
@@ -377,6 +383,7 @@ internal sealed class DragonBeamClashState : IBossState {
     private void Win(BossController owner) {
 
         owner.Effects.Spawn(_settings.BlastEffect, Mouth(owner), Vector3.Zero, _settings.WinBlastScale);
+        PlaySound(owner, _settings.WinSound, Mouth(owner));
         _failures = 0;
         owner.ClearEncounterEffects();
         owner.EnterFinisher();
@@ -391,6 +398,7 @@ internal sealed class DragonBeamClashState : IBossState {
         Vector3 blast = owner.Player.AimPoint;
         StopVisuals(owner);
         owner.Effects.Spawn(_settings.BlastEffect, blast, Vector3.Zero, 1.0f);
+        PlaySound(owner, _settings.LoseSound, blast);
         if (owner.Target.IsAlive) {
 
             _failures++;
@@ -422,6 +430,45 @@ internal sealed class DragonBeamClashState : IBossState {
 
     }
     /// <summary>
+    /// 押し合いの間、設定した間隔でぶつかる点から音を鳴らす。遅れたFrameでも1回だけ鳴らし、余りを次の間隔へ渡す。
+    /// </summary>
+    /// <param name="owner">ボス</param>
+    /// <param name="delta">このFrameの実時間の秒数</param>
+    private void TickBeat(BossController owner, float delta) {
+
+        if (_settings.BeatSound.Length == 0) {
+
+            return;
+
+        }
+
+        _beatCountdown -= delta;
+        if (_beatCountdown > 0.0f) {
+
+            return;
+
+        }
+
+        PlaySound(owner, _settings.BeatSound, Contact(owner));
+        _beatCountdown = Math.Max(_beatCountdown + _settings.BeatSeconds, 0.0f);
+
+    }
+    /// <summary>
+    /// 音のIDが指定されていれば、指定位置から鳴らす。
+    /// </summary>
+    /// <param name="owner">ボス</param>
+    /// <param name="sound">音のID。空文字なら鳴らさない</param>
+    /// <param name="position">鳴らすWorld位置</param>
+    private static void PlaySound(BossController owner, string sound, Vector3 position) {
+
+        if (sound.Length > 0) {
+
+            owner.Sounds?.Play(sound, position);
+
+        }
+
+    }
+    /// <summary>
     /// 光線・口元・手元・ぶつかる点の表示を止める。
     /// </summary>
     /// <param name="owner">ボス</param>
@@ -444,14 +491,14 @@ internal sealed class DragonBeamClashState : IBossState {
     /// </summary>
     /// <param name="owner">ボス</param>
     /// <returns>口のWorld位置</returns>
-    private Vector3 Mouth(BossController owner) => DragonCinematicStage.Local(EffekseerSpawner.TryGetBoneWorldPosition(owner, _settings.MouthBone,
+    private Vector3 Mouth(BossController owner) => BossCinematicStage.Local(EffekseerSpawner.TryGetBoneWorldPosition(owner, _settings.MouthBone,
         out Vector3 bone) ? bone : owner.AimPoint, owner.Forward, _settings.MouthOffset);
     /// <summary>
     /// プレイヤーの手の位置を返す。
     /// </summary>
     /// <param name="owner">ボス</param>
     /// <returns>手のWorld位置</returns>
-    private Vector3 Hand(BossController owner) => DragonCinematicStage.Local(EffekseerSpawner.TryGetBoneWorldPosition(owner.Player, _settings.HandBone,
+    private Vector3 Hand(BossController owner) => BossCinematicStage.Local(EffekseerSpawner.TryGetBoneWorldPosition(owner.Player, _settings.HandBone,
         out Vector3 bone) ? bone : owner.Player.AimPoint, owner.Player.Forward, _settings.HandOffset);
     /// <summary>
     /// 手から口までの、今のぶつかる点を返す。

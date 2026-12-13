@@ -9,7 +9,7 @@ internal static class FocusMaterialValidation {
     /// <summary>
     /// 時間・粒度・輪郭・色の不正値をShaderへ渡さない。
     /// </summary>
-    /// <param name = "material">検証するMaterial</param>
+    /// <param name="material">検証するMaterial</param>
     internal static void Validate(Material material) {
 
         foreach (string name in new[] {

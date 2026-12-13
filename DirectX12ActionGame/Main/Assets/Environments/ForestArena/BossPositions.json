@@ -1,4 +1,6 @@
 {
+  "center": [0, 0],
+  "placementRadius": 22,
   "leapPoints": [
     [
       0,

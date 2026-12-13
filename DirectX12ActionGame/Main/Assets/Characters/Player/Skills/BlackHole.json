@@ -24,7 +24,7 @@
   "generateTime": 0.37,
   "distanceWithoutLockOn": 2,
   "height": 2.2,
-  "arenaMargin": 1,
+  "wallMargin": 1,
   "duration": 5,
   "cooldown": 12,
   "radius": 8,

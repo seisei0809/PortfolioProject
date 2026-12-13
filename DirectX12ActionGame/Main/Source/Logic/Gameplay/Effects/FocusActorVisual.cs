@@ -1,4 +1,5 @@
-﻿using System.Numerics;
+﻿using Seisei3DActionGame.Gameplay;
+using System.Numerics;
 
 namespace Seisei3DActionGame.Rendering;
 
@@ -27,14 +28,14 @@ internal sealed class FocusActorVisual : IDisposable {
     /// <summary>
     /// 検証済みBuilderの値を、このFocusActorVisualへ固定する。
     /// </summary>
-    /// <param name = "builder">必須項目を確認した構築設定</param>
+    /// <param name="builder">必須項目を確認した構築設定</param>
     private FocusActorVisual(Builder builder) {
 
         ModelRenderer source = builder.Source;
         bool restoreBody = builder.RestoreBody;
         IReadOnlyList<string> retainedSlots = builder.RetainedSlots;
         float[] offsets = builder.Offsets;
-        ModelRenderLayer overlayLayer = builder.OverlayLayer;
+        ScreenLayer overlayLayer = builder.OverlayLayer;
         Material material = builder.Material;
         _offsets = (float[])offsets.Clone();
         _camera = source.GameObject.Scene?.GetComponents<Camera>().FirstOrDefault();
@@ -44,8 +45,8 @@ internal sealed class FocusActorVisual : IDisposable {
 
                 // 元の合成を維持し、Bloomが必要なSlotはSceneの完成済み表示を残す。
                 _body = source.CreateModelPoseSnapshot("TimeStopBody");
-                _body.SetRenderLayer(ModelRenderLayer.AfterPostProcess);
-                _body.SetHiddenSourceSlots(retainedSlots);
+                _body.Passes.Main.SetScreenLayer(ScreenLayer.Overlay);
+                _body.Passes.Main.SetHiddenSourceSlots(retainedSlots);
 
             }
 
@@ -54,8 +55,8 @@ internal sealed class FocusActorVisual : IDisposable {
                 ModelPoseSnapshot overlay = source.CreateModelPoseSnapshot("TimeStopAppearance");
                 _overlays.Add(overlay);
                 // SceneならParticleより前に合成し、手前の粒が後描画で覆われないようにする。
-                overlay.SetRenderLayer(overlayLayer);
-                overlay.SetMaterialForAllSlots(material);
+                overlay.Passes.Main.SetScreenLayer(overlayLayer);
+                overlay.Passes.Main.Material = material;
 
             }
 
@@ -88,7 +89,7 @@ internal sealed class FocusActorVisual : IDisposable {
     /// <summary>
     /// 本体のPoseと各演出の画面上の横ずれを同期する。
     /// </summary>
-    /// <param name = "source">取得元</param>
+    /// <param name="source">取得元</param>
     internal void CaptureFrom(ModelRenderer source) {
 
         _body?.CaptureFrom(source);
@@ -105,7 +106,7 @@ internal sealed class FocusActorVisual : IDisposable {
     /// <summary>
     /// Resourceを維持したまま本体と演出を同時に切り替える。
     /// </summary>
-    /// <param name = "enabled">表示状態</param>
+    /// <param name="enabled">表示状態</param>
     internal void SetEnabled(bool enabled) {
 
         _body?.SetEnabled(enabled);
@@ -141,7 +142,7 @@ internal sealed class FocusActorVisual : IDisposable {
         /// <summary>
         /// 描画コピーを合成するRender Layerを保持する。
         /// </summary>
-        private ModelRenderLayer? _overlayLayer;
+        private ScreenLayer? _overlayLayer;
         /// <summary>
         /// 描画に適用するMaterialを保持する。
         /// </summary>
@@ -166,7 +167,7 @@ internal sealed class FocusActorVisual : IDisposable {
         /// <summary>
         /// 描画コピーを合成するRender Layerを保持する。
         /// </summary>
-        internal ModelRenderLayer OverlayLayer => _overlayLayer ?? throw new InvalidOperationException("初期化前の表示層へアクセスした。");
+        internal ScreenLayer OverlayLayer => _overlayLayer ?? throw new InvalidOperationException("初期化前の表示層へアクセスした。");
         /// <summary>
         /// 描画コピーへ適用する共有Materialを保持する。
         /// </summary>
@@ -175,7 +176,7 @@ internal sealed class FocusActorVisual : IDisposable {
         /// <summary>
         /// 行動と描画の基準となる所有者を指定する。
         /// </summary>
-        /// <param name = "value">行動と描画の基準となる所有者</param>
+        /// <param name="value">行動と描画の基準となる所有者</param>
         /// <returns>このBuilder</returns>
         public Builder WithSource(ModelRenderer value) {
 
@@ -186,7 +187,7 @@ internal sealed class FocusActorVisual : IDisposable {
         /// <summary>
         /// 元の面も描画コピーとして復元するかを指定する。
         /// </summary>
-        /// <param name = "value">元の面も描画コピーとして復元するか</param>
+        /// <param name="value">元の面も描画コピーとして復元するか</param>
         /// <returns>このBuilder</returns>
         public Builder WithRestoreBody(bool value) {
 
@@ -198,7 +199,7 @@ internal sealed class FocusActorVisual : IDisposable {
         /// <summary>
         /// 元ModelでScene描画を残すMaterial Slot名を指定する。
         /// </summary>
-        /// <param name = "value">元ModelでScene描画を残すMaterial Slot名</param>
+        /// <param name="value">元ModelでScene描画を残すMaterial Slot名</param>
         /// <returns>このBuilder</returns>
         public Builder WithRetainedSlots(IReadOnlyList<string> value) {
 
@@ -209,7 +210,7 @@ internal sealed class FocusActorVisual : IDisposable {
         /// <summary>
         /// 画面上でコピーを横へずらすPixel距離を指定する。
         /// </summary>
-        /// <param name = "value">画面上でコピーを横へずらすPixel距離</param>
+        /// <param name="value">画面上でコピーを横へずらすPixel距離</param>
         /// <returns>このBuilder</returns>
         public Builder WithOffsets(float[] value) {
 
@@ -220,9 +221,9 @@ internal sealed class FocusActorVisual : IDisposable {
         /// <summary>
         /// 描画コピーを合成するRender Layerを指定する。
         /// </summary>
-        /// <param name = "value">描画コピーを合成するRender Layer</param>
+        /// <param name="value">描画コピーを合成するRender Layer</param>
         /// <returns>このBuilder</returns>
-        public Builder WithOverlayLayer(ModelRenderLayer value) {
+        public Builder WithOverlayLayer(ScreenLayer value) {
 
             _overlayLayer = value;
             return this;
@@ -231,7 +232,7 @@ internal sealed class FocusActorVisual : IDisposable {
         /// <summary>
         /// 描画コピーへ適用する共有Materialを指定する。
         /// </summary>
-        /// <param name = "value">描画コピーへ適用する共有Material</param>
+        /// <param name="value">描画コピーへ適用する共有Material</param>
         /// <returns>このBuilder</returns>
         public Builder WithMaterial(Material value) {
 

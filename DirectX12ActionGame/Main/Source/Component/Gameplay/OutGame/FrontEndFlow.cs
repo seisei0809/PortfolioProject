@@ -83,6 +83,12 @@ public sealed class FrontEndFlow : Component {
     /// </summary>
     private bool? gameplayEnabled;
 
+#if EDITOR
+    /// <summary>
+    /// 開発画面へ、既存のScene遷移と選択の窓口を渡す。
+    /// </summary>
+    internal FrontEndServices? DevelopmentServices => services;
+#endif
     /// <summary>
     /// 保存済み設定に応じたFPSの表示可否を取得する。
     /// </summary>
@@ -112,11 +118,16 @@ public sealed class FrontEndFlow : Component {
         services.Settings.Apply(Context);
         pages = new Dictionary<FrontEndPage, Func<MenuPage>> {
 
+            #if EDITOR
+            [FrontEndPage.Workshop] = () => new EditorWorkshopPage(services),
+            [FrontEndPage.CinematicWorkshop] = () => new EditorWorkshopPage(services, cinematic: true),
+#endif
             [FrontEndPage.Loading] = () => new LoadingPage(services),
             [FrontEndPage.Title] = () => new TitlePage(services),
             [FrontEndPage.Controls] = () => new ControlsPage(services),
             [FrontEndPage.Tutorial] = () => new TutorialPage(services),
             [FrontEndPage.TutorialFinish] = () => new TutorialFinishPage(services),
+            [FrontEndPage.TutorialChoice] = () => new TutorialChoicePage(services),
             [FrontEndPage.Stages] = () => new StageSelectPage(services),
             [FrontEndPage.Elements] = () => new ElementSelectPage(services),
             [FrontEndPage.Battle] = () => new BattlePage(services),
@@ -190,7 +201,11 @@ public sealed class FrontEndFlow : Component {
             else if (preloader.IsLoaded) {
 
                 services.BootComplete = true;
+#if EDITOR
+                Navigate(FrontEndPage.Workshop);
+#else
                 Navigate(FrontEndPage.Title);
+#endif
 
             }
             page?.Update(default, deltaSeconds);
@@ -234,10 +249,13 @@ public sealed class FrontEndFlow : Component {
         bool captureFrame = Core.CursorLocked && cursor is { AllowsGameplayMouse: false };
         bool cinematic = page?.IsCinematic == true;
         bool gameplay = !cinematic && (services.CurrentPage is FrontEndPage.Battle or FrontEndPage.Tutorial) && inputGuard <= 0.0f && !captureFrame;
+#if EDITOR
+        gameplay |= services.CurrentPage == FrontEndPage.Workshop && Core.CursorLocked && !captureFrame;
+#endif
         SetGameplayInput(gameplay);
         if (frame.Settings && !cinematic && services.CurrentPage is not (FrontEndPage.Loading or FrontEndPage.Settings or FrontEndPage.Pause or FrontEndPage.PauseControls
                 or FrontEndPage.LeaveBattle or FrontEndPage.LeaveBattleToStages or FrontEndPage.LeaveBattleToElements or FrontEndPage.ConfirmRestart
-                or FrontEndPage.TutorialFinish or FrontEndPage.DeleteData or FrontEndPage.Error or FrontEndPage.Death or FrontEndPage.Result)) {
+                or FrontEndPage.TutorialFinish or FrontEndPage.TutorialChoice or FrontEndPage.DeleteData or FrontEndPage.Error or FrontEndPage.Death or FrontEndPage.Result)) {
 
             // どの画面でもメニューを出す。プレイ中は全項目、それ以外は戻る・設定・操作方法だけ。
             services.OpenMenu(services.CurrentPage is FrontEndPage.Battle or FrontEndPage.Tutorial ? MenuItems.Gameplay : MenuItems.Basic);
@@ -313,7 +331,7 @@ public sealed class FrontEndFlow : Component {
         services.CurrentPage = id;
         Context.SimulationPause.Set(this,
             id is FrontEndPage.Loading or FrontEndPage.LeaveBattle or FrontEndPage.LeaveBattleToStages or FrontEndPage.LeaveBattleToElements or FrontEndPage.ConfirmRestart
-                or FrontEndPage.TutorialFinish or FrontEndPage.DeleteData or FrontEndPage.Result);
+                or FrontEndPage.TutorialFinish or FrontEndPage.TutorialChoice or FrontEndPage.DeleteData or FrontEndPage.Result);
         inputGuard = 0.15f;
         SetGameplayInput(false);
         fadeAmount = page.FadeIn ? 1.0f : 0.0f;

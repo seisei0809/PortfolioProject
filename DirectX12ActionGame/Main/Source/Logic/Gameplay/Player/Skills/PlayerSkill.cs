@@ -34,8 +34,8 @@ internal abstract class PlayerSkill {
     /// <summary>
     /// 識別子と必要な機能を保持する。
     /// </summary>
-    /// <param name = "id">登録対象を識別するID</param>
-    /// <param name = "context">スキルが使う実行文脈</param>
+    /// <param name="id">登録対象を識別するID</param>
+    /// <param name="context">スキルが使う実行文脈</param>
     protected PlayerSkill(string id, PlayerSkillContext context) {
 
         Id = id;
@@ -57,7 +57,7 @@ internal abstract class PlayerSkill {
     /// <summary>
     /// 発射済みの部品と再使用待ちを更新する。
     /// </summary>
-    /// <param name = "deltaSeconds">このFrameで進める実時間の秒数</param>
+    /// <param name="deltaSeconds">このFrameで進める実時間の秒数</param>
     internal abstract void Tick(float deltaSeconds);
     /// <summary>
     /// 状態と見た目を初期化する。
@@ -84,30 +84,30 @@ internal abstract class PlayerSkill {
     /// <summary>
     /// 攻撃の段の命中を受ける。
     /// </summary>
-    /// <param name = "target">今回の攻撃またはスキルの相手</param>
-    /// <param name = "heavy">強攻撃として扱うか</param>
-    /// <param name = "isAttackElement">命中した段がこのスキルの属性か</param>
+    /// <param name="target">今回の攻撃またはスキルの相手</param>
+    /// <param name="heavy">強攻撃として扱うか</param>
+    /// <param name="isAttackElement">命中した段がこのスキルの属性か</param>
     internal virtual void OnAttackHit(Character target, bool heavy, bool isAttackElement) {
 
     }
     /// <summary>
     /// ジャスト回避の成立を受ける。
     /// </summary>
-    /// <param name = "attacker">攻撃を発生させたCharacter</param>
-    /// <param name = "isCurrentElement">このスキルの属性が現在選択中か</param>
+    /// <param name="attacker">攻撃を発生させたCharacter</param>
+    /// <param name="isCurrentElement">このスキルの属性が現在選択中か</param>
     internal virtual void OnJustDodge(Character attacker, bool isCurrentElement) {
 
     }
     /// <summary>
     /// 命中対象に対する追加のDamage倍率を取得する。
     /// </summary>
-    /// <param name = "target">今回の攻撃またはスキルの相手</param>
+    /// <param name="target">今回の攻撃またはスキルの相手</param>
     /// <returns>追加倍率</returns>
     internal virtual float DamageMultiplier(Character target) => 1.0f;
     /// <summary>
     /// 対象へ宿った効果の数を取得する。
     /// </summary>
-    /// <param name = "target">今回の攻撃またはスキルの相手</param>
+    /// <param name="target">今回の攻撃またはスキルの相手</param>
     /// <returns>宿った効果の数</returns>
     internal virtual int CountStacks(Character target) => 0;
 

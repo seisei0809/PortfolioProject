@@ -20,7 +20,7 @@ internal sealed class OutFairyFlightPhase : IFairyFlightPhase {
     /// <summary>
     /// 曲線と到着通知を受け取る。
     /// </summary>
-    /// <param name = "curve">開始済みの曲線と到着通知</param>
+    /// <param name="curve">開始済みの曲線と到着通知</param>
     internal OutFairyFlightPhase(BezierFlight curve) {
 
         _curve = curve;
@@ -30,9 +30,9 @@ internal sealed class OutFairyFlightPhase : IFairyFlightPhase {
     /// <summary>
     /// 曲線の経過から位置を求める。
     /// </summary>
-    /// <param name = "body">妖精の位置と区間の切り替えを扱う窓口</param>
-    /// <param name = "home">周回位置（突撃中は使わない）</param>
-    /// <param name = "deltaSeconds">経過秒数（突撃中は使わない）</param>
+    /// <param name="body">妖精の位置と区間の切り替えを扱う窓口</param>
+    /// <param name="home">周回位置（突撃中は使わない）</param>
+    /// <param name="deltaSeconds">経過秒数（突撃中は使わない）</param>
     public void Tick(IFairyFlightBody body, Vector3 home, float deltaSeconds) {
 
         body.SetPosition(_curve.Sample(body.PhaseElapsed));

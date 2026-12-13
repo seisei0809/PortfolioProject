@@ -8,7 +8,7 @@ internal static class EaseCurves {
     /// <summary>
     /// 最初に速く進み、終わりに向けて緩む2次のEase Outの値を求める。
     /// </summary>
-    /// <param name = "t">進み具合（0から1）</param>
+    /// <param name="t">進み具合（0から1）</param>
     /// <returns>曲線の値（0から1）</returns>
     internal static float EaseOutQuadratic(float t) => 1.0f - (1.0f - t) * (1.0f - t);
     /// <summary>

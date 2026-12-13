@@ -1,4 +1,4 @@
-﻿using Seisei3DActionGame.Framework;
+using Seisei3DActionGame.Framework;
 
 namespace Seisei3DActionGame.Gameplay;
 
@@ -25,6 +25,12 @@ public sealed class DragonBossController : BossController {
     private string groundHitReact = string.Empty;
 
     /// <summary>
+    /// 着地可能な床をSceneから渡すチェッカーの参照を保持する。
+    /// </summary>
+    [SerializeField]
+    private GameObject? landingChecker = null;
+
+    /// <summary>
     /// 読み込んだ飛び方の設定を保持する。
     /// </summary>
     private DragonFlightSettings _flight = new();
@@ -46,6 +52,10 @@ public sealed class DragonBossController : BossController {
     /// </summary>
     private DragonFlightLocomotion? _flightLocomotion;
 
+    /// <summary>
+    /// Sceneから渡された着地点チェッカーを取得する。
+    /// </summary>
+    internal BossLandingChecker LandingChecker => landingChecker.RequireComponent<BossLandingChecker>("DragonBossController.landingCheckerに着地点チェッカーを指定してください。");
     /// <summary>
     /// ステージの床と回廊の配置を取得する。
     /// </summary>
@@ -150,9 +160,13 @@ public sealed class DragonBossController : BossController {
 
     }
     /// <summary>
+    /// 状態をまたいで残る攻撃の予告・効果・音を解除する。
+    /// </summary>
+    internal void StopPersistentAttacks() => _caldera?.Dispose();
+    /// <summary>
     /// 再戦時に中央の危険地帯を初期化する。
     /// </summary>
-    protected override void OnBossReset() => _caldera?.Dispose();
+    protected override void OnBossReset() => StopPersistentAttacks();
     /// <summary>
     /// 無効化したボスが効果や予告を残さないようにする。
     /// </summary>

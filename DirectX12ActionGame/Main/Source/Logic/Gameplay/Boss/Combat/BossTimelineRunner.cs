@@ -27,6 +27,14 @@ internal sealed class BossTimelineRunner {
     /// </summary>
     private float _endTime;
     /// <summary>
+    /// 発火したキーを受け取る処理を保持する。
+    /// </summary>
+    private Action<TimelineEvent>? _onEvent;
+    /// <summary>
+    /// 予兆の描画を範囲管理に任せるかを保持する。
+    /// </summary>
+    private bool _drawTelegraphs;
+    /// <summary>
     /// 一度FBXに無いと分かったClip名と、その代用Clip名を保持する。以後の再生は例外を通さずに代用する。
     /// </summary>
     private readonly Dictionary<string, string> _substitutedClips = new(StringComparer.Ordinal);
@@ -40,9 +48,9 @@ internal sealed class BossTimelineRunner {
     /// </summary>
     internal ActionTimeline? Current => _player.Timeline;
     /// <summary>
-    /// 予兆の時間窓の中かを取得する。
+    /// 武器を振っている区間か取得する。
     /// </summary>
-    internal bool IsTelegraphing => _player.Active(TimelineWindowType.Telegraph) is not null;
+    internal bool IsWeaponTrail => _player.Active(TimelineWindowType.WeaponTrail) is not null;
     /// <summary>
     /// 被弾で動作を中断しない時間窓の中かを取得する。
     /// </summary>
@@ -80,14 +88,24 @@ internal sealed class BossTimelineRunner {
     /// <param name="timeline">再生するTimeline</param>
     /// <param name="speed">Timelineとアニメーションの再生速度の倍率</param>
     /// <param name="attackTailSeconds">攻撃の最後の判定後に残す秒数。未指定なら全尺</param>
-    internal void Start(ActionTimeline timeline, float speed = 1.0f, float? attackTailSeconds = null) {
+    /// <param name="onEvent">キーの通知先。省略するとボスのDispatcherへ渡す</param>
+    /// <param name="drawTelegraphs">攻撃の予兆を描画するか</param>
+    internal void Start(ActionTimeline timeline, float speed = 1.0f, float? attackTailSeconds = null,
+        Action<TimelineEvent>? onEvent = null, bool drawTelegraphs = true) {
 
+        if (timeline.KeepFacingOnStart) {
+
+            _owner.Motor.KeepVisibleFacing();
+
+        }
         Speed = speed;
         _endTime = EndTime(timeline, attackTailSeconds);
+        _onEvent = onEvent ?? Dispatch;
+        _drawTelegraphs = drawTelegraphs;
         _owner.Areas.Begin(timeline);
         PlayClip(timeline, speed);
-        _player.Start(timeline, Fire);
-        _owner.Areas.Tick(0.0f);
+        _player.Start(timeline, _pendingEvents.Add);
+        PublishEvents();
 
     }
     /// <summary>
@@ -146,12 +164,7 @@ internal sealed class BossTimelineRunner {
         }
 
         // 予兆・判定・演出はすべて今回の踏み込みと旋回後の姿勢から発生させる。
-        _owner.Areas.Tick(_player.Time);
-        foreach (TimelineEvent timelineEvent in _pendingEvents) {
-
-            Fire(timelineEvent);
-
-        }
+        PublishEvents();
 
         return _player.IsFinished || _player.Time >= _endTime;
 
@@ -163,6 +176,7 @@ internal sealed class BossTimelineRunner {
 
         _player.Stop();
         _pendingEvents.Clear();
+        _onEvent = null;
         _owner.Areas.Clear();
 
     }
@@ -224,14 +238,39 @@ internal sealed class BossTimelineRunner {
     /// <param name="clip">再生するClip名</param>
     /// <param name="timeline">再生ループと速度の元になるTimeline</param>
     /// <param name="speed">再生速度の倍率</param>
-    private void PlayAnimation(string clip, ActionTimeline timeline,
-        float speed) => _owner.Animator.Play(new AnimationPlayback() { Clip = clip, Restart = true,
-        Loop = timeline.AnimationLoop, Speed = timeline.AnimationSpeed * speed });
+    private void PlayAnimation(string clip, ActionTimeline timeline, float speed) {
+
+        AnimationPlayback playback = new() { Clip = clip, Restart = true, Loop = timeline.AnimationLoop, Speed = timeline.AnimationSpeed * speed };
+        // Clipの途中から使う技は、指定の秒数から再生する。
+        if (timeline.AnimationStart > 0.0f) {
+
+            _owner.Animator.PlayFrom(playback, timeline.AnimationStart);
+            return;
+
+        }
+        _owner.Animator.Play(playback);
+
+    }
     /// <summary>
     /// 発火したイベントをボスのDispatcherへ渡す。
     /// </summary>
     /// <param name="timelineEvent">発火したイベント</param>
-    private void Fire(TimelineEvent timelineEvent) => _owner.Dispatcher.Dispatch(new TimelineDispatch() { TimelineEvent = timelineEvent,
+    internal void Dispatch(TimelineEvent timelineEvent) => _owner.Dispatcher.Dispatch(new TimelineDispatch() { TimelineEvent = timelineEvent,
         Target = _owner.Target, PlaybackSpeed = Speed });
+
+    /// <summary>
+    /// 判定の起点を確定してから、その時刻を通過したキーを通知する。
+    /// </summary>
+    private void PublishEvents() {
+
+        _owner.Areas.Tick(_player.Time, _drawTelegraphs);
+        foreach (TimelineEvent timelineEvent in _pendingEvents) {
+
+            _onEvent?.Invoke(timelineEvent);
+
+        }
+        _pendingEvents.Clear();
+
+    }
 
 }

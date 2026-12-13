@@ -10,17 +10,17 @@ namespace Seisei3DActionGame.Physics;
 public sealed class Raycast : Component {
 
     /// <summary>
-    /// Query Collision Layerを保持する。
+    /// このRayのCollision Layerを保持する。
     /// </summary>
     [SerializeField]
-    private uint collisionLayer = PhysicsCollisionLayers.Default;
+    private LayerMask collisionLayer = GameLayers.Environment;
     /// <summary>
-    /// Query Collision Maskを保持する。
+    /// Rayが当たる相手のLayerの組を保持する。
     /// </summary>
     [SerializeField]
-    private uint collisionMask = PhysicsCollisionLayers.All;
+    private LayerMask collisionMask = GameLayers.PhysicsAll;
     /// <summary>
-    /// Query Collision IDを保持する。
+    /// 当てない相手を選ぶためのCollision IDを保持する。
     /// </summary>
     [SerializeField]
     private uint collisionId = 0;
@@ -64,10 +64,10 @@ public sealed class Raycast : Component {
     /// 指定OriginからDirectionへRayを発射し、最も近いBlocking Hitを返す。
     /// RayのOrigin / Direction / Distanceは呼出し側Componentが1本ごとに指定する。
     /// </summary>
-    /// <param name = "origin">レイの始点</param>
-    /// <param name = "direction">Ray Direction。内部でNormalizeする。</param>
-    /// <param name = "distance">レイが届く最大距離</param>
-    /// <param name = "hit">Hit時のPosition、Normal、Distance、Collision ID</param>
+    /// <param name="origin">レイの始点</param>
+    /// <param name="direction">Ray Direction。内部でNormalizeする。</param>
+    /// <param name="distance">レイが届く最大距離</param>
+    /// <param name="hit">Hit時のPosition、Normal、Distance、Collision ID</param>
     /// <returns>Hitした場合はtrueを返す。</returns>
     public bool Cast(Vector3 origin, Vector3 direction, float distance, out RaycastHit hit) {
 
@@ -78,9 +78,9 @@ public sealed class Raycast : Component {
 
         }
 
-        SettingsValidation.Require(PhysicsCollisionLayers.IsValid(collisionLayer), "Raycast.collisionLayer",
+        SettingsValidation.Require(collisionLayer.IsPhysicsValid, "Raycast.collisionLayer",
             "ゲーム用レイヤーの範囲で指定してください。");
-        SettingsValidation.Require(PhysicsCollisionLayers.IsValid(collisionMask), "Raycast.collisionMask", "ゲーム用レイヤーの範囲で指定してください。");
+        SettingsValidation.Require(collisionMask.IsPhysicsValid, "Raycast.collisionMask", "ゲーム用レイヤーの範囲で指定してください。");
 
         float directionLengthSquared = direction.LengthSquared();
         if (!float.IsFinite(directionLengthSquared) || directionLengthSquared <= float.Epsilon) {
@@ -102,7 +102,7 @@ public sealed class Raycast : Component {
     /// <summary>
     /// Vector3の全成分が有限値かを判定する。
     /// </summary>
-    /// <param name = "value">確認するVector</param>
+    /// <param name="value">確認するVector</param>
     /// <returns>全成分が有限値ならtrueを返す。</returns>
     private static bool IsFinite(Vector3 value) => float.IsFinite(value.X) && float.IsFinite(value.Y) && float.IsFinite(value.Z);
 

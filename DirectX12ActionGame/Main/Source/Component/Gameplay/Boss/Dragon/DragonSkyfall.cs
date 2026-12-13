@@ -41,7 +41,7 @@ public sealed class DragonSkyfall : BossSequence<DragonBossController>, IBossPha
     private DragonSkyfallState CreateState() {
 
         DragonSkyfallSettings loaded = DragonSkyfallSettings.Load(Assets, settings);
-        DragonCinematicScript script = DragonCinematicScript.Load(Assets, loaded.Cinematic);
+        BossCinematicScript script = BossCinematicScript.Load(Assets, loaded.Cinematic);
         DragonMeteorShower shower = new(Boss, DragonMeteorSettings.Load(Assets, loaded.Meteors), Boss.Lanes, new Random());
         return new DragonSkyfallState(Boss, loaded, script, shower);
 

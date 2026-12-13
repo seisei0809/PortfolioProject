@@ -6,6 +6,14 @@
 internal sealed class AirDodgeTutorialLesson : AirTutorialLesson {
 
     /// <summary>
+    /// 始める前に大きく出す練習の名前を取得する。
+    /// </summary>
+    internal override string Title => "空中で回避してみよう";
+    /// <summary>
+    /// 名前の後に、止めて読ませる説明を取得する。
+    /// </summary>
+    internal override string Explanation => "回避は空中でも使えます";
+    /// <summary>
     /// 空中で出す案内を取得する。
     /// </summary>
     protected override string Message => "空中でも回避で移動できます";

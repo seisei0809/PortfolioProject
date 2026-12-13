@@ -65,7 +65,7 @@ internal sealed class FairyStreamHome : IFairyHome {
     /// <summary>
     /// 流れの周期の位置を求める。妖精ごとの位相をずらし、接点へ入る時刻を揃えない。
     /// </summary>
-    /// <param name = "input">時刻・所有者の位置と向き・周回の調整値</param>
+    /// <param name="input">時刻・所有者の位置と向き・周回の調整値</param>
     /// <returns>この妖精の今の位置</returns>
     public Vector3 Evaluate(FairyHomeInput input) {
 
@@ -88,10 +88,10 @@ internal sealed class FairyStreamHome : IFairyHome {
     /// <summary>
     /// 出発点・接点・1周の秒数・半径の倍率を設定する。
     /// </summary>
-    /// <param name = "origin">流れの出発点のWorld位置</param>
-    /// <param name = "contact">流れ込む先の接点のWorld位置</param>
-    /// <param name = "streamSeconds">1周にかける秒数</param>
-    /// <param name = "radiusScale">周回半径の倍率</param>
+    /// <param name="origin">流れの出発点のWorld位置</param>
+    /// <param name="contact">流れ込む先の接点のWorld位置</param>
+    /// <param name="streamSeconds">1周にかける秒数</param>
+    /// <param name="radiusScale">周回半径の倍率</param>
     internal void Set(Vector3 origin, Vector3 contact, float streamSeconds, float radiusScale) {
 
         _origin = origin;

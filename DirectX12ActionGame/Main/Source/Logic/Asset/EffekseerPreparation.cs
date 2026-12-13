@@ -17,8 +17,8 @@ internal sealed class EffekseerPreparation : IAssetPreparation {
     /// <summary>
     /// EffekseerPreparationを初期化する。
     /// </summary>
-    /// <param name = "assets">読込先のAssetManager</param>
-    /// <param name = "path">Pack内のEffect File Path</param>
+    /// <param name="assets">読込先のAssetManager</param>
+    /// <param name="path">Pack内のEffect File Path</param>
     internal EffekseerPreparation(AssetManager assets, string path) {
 
         _assets = assets;

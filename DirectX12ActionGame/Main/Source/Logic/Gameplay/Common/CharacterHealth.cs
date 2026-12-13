@@ -20,7 +20,7 @@ internal sealed class CharacterHealth {
     /// <summary>
     /// CharacterHealthを最大HPで初期化する。
     /// </summary>
-    /// <param name = "maximum">最大HP</param>
+    /// <param name="maximum">最大HP</param>
     internal CharacterHealth(float maximum) {
 
         if (!float.IsFinite(maximum) || maximum <= 0.0f) {
@@ -36,7 +36,7 @@ internal sealed class CharacterHealth {
     /// <summary>
     /// Damageを減算する。HPは0未満にしない。
     /// </summary>
-    /// <param name = "damage">0以上のDamage</param>
+    /// <param name="damage">0以上のDamage</param>
     /// <returns>残りHPを上限として実際に減った量</returns>
     internal float ApplyDamage(float damage) {
 

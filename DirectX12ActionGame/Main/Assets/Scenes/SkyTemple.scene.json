@@ -1,6 +1,31 @@
 {
   "name": "SkyTemple",
   "gameObjects": [
+    // 着地できる床の実参照を渡し、実際の接地点と足場を調べる部品
+    {
+      "id": "boss-landing-checker",
+      "name": "BossLandingChecker",
+      "components": [
+        {
+          "type": "Raycast",
+          "collisionLayer": 1,
+          "collisionMask": 1,
+          "hitStatic": true,
+          "hitDynamic": true,
+          "hitTriggers": false
+        },
+        {
+          "type": "BossLandingChecker",
+          "surfaces": [
+            "sky-temple-center",
+            "sky-temple-ring-inner",
+            "sky-temple-ring-middle",
+            "sky-temple-ring-outer"
+          ],
+          "searchRadius": 16
+        }
+      ]
+    },
     // 床の材質に対応する足音の設定
     {
       "name": "FootstepSurface",
@@ -151,7 +176,7 @@
         {
           "type": "RiggedModelRenderer",
           "model": "Models/UnityChanSSU/Model.json",
-          "receivesDecals": false,
+          "layers": ["Character"],
           "animation": "Idle",
           "morphTargets": true,
           "sway": true
@@ -167,11 +192,13 @@
           "hitDynamic": false
         },
         {
+          "type": "OccludedSilhouette"
+        },
+        {
           "type": "PlayerController",
           "profile": "Characters/Player.profile.json",
           "movementReference": "main-camera",
-          "hurtbox": "player-hurtbox",
-          "arenaRadius": 47.2
+          "hurtbox": "player-hurtbox"
         },
         {
           "type": "CharacterFootsteps"
@@ -593,11 +620,16 @@
         {
           "type": "RiggedModelRenderer",
           "model": "Models/Boss/Dragon/Dragon.json",
-          "receivesDecals": false,
+          "layers": ["Character"],
           "animation": "Hover"
         },
         {
+          "type": "OccludedSilhouette",
+          "player": "player"
+        },
+        {
           "type": "DragonBossController",
+          "landingChecker": "boss-landing-checker",
           "profile": "Characters/Dragon.profile.json",
           "target": "player",
           "cameraRig": "main-camera",
@@ -748,7 +780,7 @@
             "Materials/SkyTemple/CloudSea.material.json"
           ],
           "staticTransform": true,
-          "receivesDecals": false
+          "layers": ["Sky"]
         },
         {
           "type": "CloudLayer"
@@ -784,7 +816,7 @@
             "Materials/SkyTemple/CloudSea.material.json"
           ],
           "staticTransform": true,
-          "receivesDecals": false
+          "layers": ["Sky"]
         },
         {
           "type": "CloudLayer"
@@ -820,7 +852,7 @@
             "Materials/SkyTemple/CloudSeaFloor.material.json"
           ],
           "staticTransform": true,
-          "receivesDecals": false
+          "layers": ["Sky"]
         },
         {
           "type": "CloudLayer"
@@ -856,7 +888,7 @@
             "Materials/SkyTemple/CloudVeil.material.json"
           ],
           "staticTransform": true,
-          "receivesDecals": false
+          "layers": ["Sky"]
         },
         {
           "type": "CloudLayer"
@@ -892,7 +924,7 @@
             "Materials/SkyTemple/CloudVeil.material.json"
           ],
           "staticTransform": true,
-          "receivesDecals": false
+          "layers": ["Sky"]
         },
         {
           "type": "CloudLayer"
@@ -928,7 +960,7 @@
             "Materials/SkyTemple/CloudHigh.material.json"
           ],
           "staticTransform": true,
-          "receivesDecals": false
+          "layers": ["Sky"]
         },
         {
           "type": "CloudLayer"
@@ -964,7 +996,7 @@
             "Materials/SkyTemple/CloudHigh.material.json"
           ],
           "staticTransform": true,
-          "receivesDecals": false
+          "layers": ["Sky"]
         },
         {
           "type": "CloudLayer"

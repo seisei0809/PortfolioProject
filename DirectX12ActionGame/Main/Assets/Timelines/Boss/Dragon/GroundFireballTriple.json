@@ -4,13 +4,7 @@
   "thenAnimation": "GroundIdle",
   "thenAnimationTime": 1.6,
   "duration": 1.67,
-  "windows": [
-    {
-      "type": "telegraph",
-      "start": 0,
-      "end": 0.83
-    }
-  ],
+  "windows": [],
   "events": [
     {
       "type": "effekseer",
@@ -46,6 +40,7 @@
       "count": 3,
       "interval": 0.1,
       "sweepDegrees": 32,
+      "maxAimDegrees": 70,
       "aim": "target",
       "leadSeconds": 0.2,
       "speed": 14,

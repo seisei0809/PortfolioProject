@@ -38,7 +38,7 @@ public sealed class ParticleEmitter : Component {
     /// </summary>
     private NativeParticleEffect? _nativeEffect;
     /// <summary>
-    /// Textureを保持する。
+    /// 粒のTextureを上書きする時のPathを保持する。nullなら定義のまま。
     /// </summary>
     private string? _texture;
     /// <summary>
@@ -116,7 +116,7 @@ public sealed class ParticleEmitter : Component {
     /// <summary>
     /// 毎Frameの状態更新処理を行う。
     /// </summary>
-    /// <param name = "deltaSeconds">前Frameからの経過秒数</param>
+    /// <param name="deltaSeconds">前Frameからの経過秒数</param>
     public override void Update(float deltaSeconds) {
 
         if (_nativeEffect is null && _texture is not null) {
@@ -144,7 +144,7 @@ public sealed class ParticleEmitter : Component {
     /// <summary>
     /// 通常Update後に必要な同期処理を行う。
     /// </summary>
-    /// <param name = "deltaSeconds">前Frameからの経過秒数</param>
+    /// <param name="deltaSeconds">前Frameからの経過秒数</param>
     public override void LateUpdate(float deltaSeconds) {
 
         // Particleの終了状態はCore.Updateで確定するため、
@@ -201,7 +201,7 @@ public sealed class ParticleEmitter : Component {
     /// <summary>
     /// 再生するEffectを差し替える。再生中または再生待ちだった場合は、新しいEffectで再生し直す。
     /// </summary>
-    /// <param name = "effectPath">Effect JSONのPack内Path</param>
+    /// <param name="effectPath">Effect JSONのPack内Path</param>
     public void SetEffect(string effectPath) {
 
         if (string.Equals(effect, effectPath, StringComparison.OrdinalIgnoreCase)) {
@@ -226,10 +226,10 @@ public sealed class ParticleEmitter : Component {
 
     }
     /// <summary>
-    /// Flagを設定する。
+    /// エフェクトのStateを切り替えるFlagを設定する。
     /// </summary>
-    /// <param name = "name">Particle State Machineで更新するFlag名</param>
-    /// <param name = "value">Particle Flagへ設定するbool値</param>
+    /// <param name="name">Particle State Machineで更新するFlag名</param>
+    /// <param name="value">Particle Flagへ設定するbool値</param>
     public void SetFlag(string name, bool value) {
 
         NativeParticleEffect effect = RequireNativeEffect();
@@ -239,7 +239,7 @@ public sealed class ParticleEmitter : Component {
     /// <summary>
     /// GameObject位置を中心に、広がりと粒の大きさへ掛ける倍率を設定する。
     /// </summary>
-    /// <param name = "scale">倍率（0より大きい値）</param>
+    /// <param name="scale">倍率（0より大きい値）</param>
     public void SetScale(float scale) {
 
         if (!(scale > 0.0f) || !float.IsFinite(scale)) {
@@ -255,7 +255,7 @@ public sealed class ParticleEmitter : Component {
     /// <summary>
     /// 本体とTrailをInstance位置の周りで回転する。再生し直した場合も引き継ぐ。
     /// </summary>
-    /// <param name = "rotation">X・Y・ZのEuler角、度。全成分に有限値が必要</param>
+    /// <param name="rotation">X・Y・ZのEuler角、度。全成分に有限値が必要</param>
     public void SetRotation(Vector3 rotation) {
 
         if (!float.IsFinite(rotation.X) || !float.IsFinite(rotation.Y) || !float.IsFinite(rotation.Z)) {
@@ -271,12 +271,18 @@ public sealed class ParticleEmitter : Component {
     /// <summary>
     /// このEmitterだけの時間倍率を設定する。再生し直した場合も引き継ぐ。
     /// </summary>
-    /// <param name = "timeScale">時間倍率（0で停止、1で通常速度）</param>
+    /// <param name="timeScale">時間倍率（0で停止、1で通常速度）</param>
     public void SetTimeScale(float timeScale) {
 
         if (!(timeScale >= 0.0f) || !float.IsFinite(timeScale)) {
 
             throw new ArgumentOutOfRangeException(nameof(timeScale), "指定された値が許容範囲外です。");
+
+        }
+
+        if (_timeScale == timeScale) {
+
+            return;
 
         }
 
@@ -325,7 +331,7 @@ public sealed class ParticleEmitter : Component {
     /// <summary>
     /// Effect JSONの存在を確認し、使うTextureの読み込みを要求する。
     /// </summary>
-    /// <param name = "effectPath">Effect JSONのPack内Path</param>
+    /// <param name="effectPath">Effect JSONのPack内Path</param>
     private void ResolveEffect(string effectPath) {
 
         if (string.IsNullOrWhiteSpace(effectPath)) {

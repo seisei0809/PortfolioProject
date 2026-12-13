@@ -32,8 +32,8 @@ internal sealed class PlayerModelGrounding {
     /// <summary>
     /// PlayerModelGroundingを読み取り先と設定で初期化する。
     /// </summary>
-    /// <param name = "renderer">Rootの位置を読むModel Renderer</param>
-    /// <param name = "settings">素材の共通接地面とRootの設定</param>
+    /// <param name="renderer">Rootの位置を読むModel Renderer</param>
+    /// <param name="settings">素材の共通接地面とRootの設定</param>
     internal PlayerModelGrounding(RiggedModelRenderer renderer, PlayerGroundingSettings settings) {
 
         _renderer = renderer ?? throw new ArgumentNullException(nameof(renderer), "参照にはnullを指定できません。");
@@ -43,11 +43,11 @@ internal sealed class PlayerModelGrounding {
     /// <summary>
     /// 素材の共通接地面とModel Scaleから、論理位置に対する表示原点を求める。
     /// </summary>
-    /// <param name = "motor">Motor</param>
-    /// <param name = "footOffset">Model原点から足元までの高さ</param>
-    /// <param name = "scale">表示するModelのScale</param>
-    /// <param name = "displayYaw">Model表示のY回転角度</param>
-    /// <param name = "deltaSeconds">このFrameで進める実時間の秒数</param>
+    /// <param name="motor">Motor</param>
+    /// <param name="footOffset">Model原点から足元までの高さ</param>
+    /// <param name="scale">表示するModelのScale</param>
+    /// <param name="displayYaw">Model表示のY回転角度</param>
+    /// <param name="deltaSeconds">このFrameで進める実時間の秒数</param>
     internal void Apply(CharacterMotor motor, float footOffset, Vector3 scale, float displayYaw, float deltaSeconds) {
 
         if (!_renderer.IsReady) {

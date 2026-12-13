@@ -46,8 +46,8 @@ internal sealed class PlayerAirborne {
     /// <summary>
     /// 接地の猶予時間を更新する。
     /// </summary>
-    /// <param name = "grounded">地面に立っているか</param>
-    /// <param name = "deltaSeconds">行動の経過秒数</param>
+    /// <param name="grounded">地面に立っているか</param>
+    /// <param name="deltaSeconds">行動の経過秒数</param>
     internal void ObserveGround(bool grounded, float deltaSeconds) {
 
         SinceGrounded = grounded ? 0.0f : SinceGrounded + deltaSeconds;
@@ -56,7 +56,7 @@ internal sealed class PlayerAirborne {
     /// <summary>
     /// 地上または二段目のジャンプを開始する。
     /// </summary>
-    /// <param name = "first">地上ジャンプならtrue</param>
+    /// <param name="first">地上ジャンプならtrue</param>
     internal void BeginJump(bool first) {
 
         Active = true;
@@ -97,13 +97,13 @@ internal sealed class PlayerAirborne {
     /// <summary>
     /// 空中回避をあと1回使えるかを、状態を変えずに確認する。回数の判定はここだけに置く。
     /// </summary>
-    /// <param name = "limit">1回のジャンプで使える空中回避の回数</param>
+    /// <param name="limit">1回のジャンプで使える空中回避の回数</param>
     /// <returns>空中にいて回数が残っている場合はtrue</returns>
     internal bool CanDodge(int limit) => Active && AirDodgesUsed < limit;
     /// <summary>
     /// 空中回避を1回使えるかを確認して、使えるなら数えて足場を有効にする。ジャンプ（二段目を含む）ごとに回数が戻る。
     /// </summary>
-    /// <param name = "limit">1回のジャンプで使える空中回避の回数</param>
+    /// <param name="limit">1回のジャンプで使える空中回避の回数</param>
     /// <returns>使えて数えた場合はtrue</returns>
     internal bool TryBeginDodge(int limit) {
 

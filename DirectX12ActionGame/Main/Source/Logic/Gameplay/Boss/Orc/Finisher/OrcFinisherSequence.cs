@@ -1,4 +1,4 @@
-namespace Seisei3DActionGame.Gameplay;
+﻿namespace Seisei3DActionGame.Gameplay;
 
 /// <summary>
 /// 段階ごとの担当を順に接続し、どの出口でも演出の所有権を返す。最後の決めPoseは再戦などの解放まで保持する。
@@ -42,6 +42,10 @@ internal sealed class OrcFinisherSequence : IDisposable {
     /// 決めの瞬間を見せ、勝利表示のためにボスのHPを0へ確定してよいかを取得する。
     /// </summary>
     internal bool PeaceShown => !_disposed && _victory.PeaceShown;
+    /// <summary>
+    /// 入力待ちと勝利の構えを除く、飛ばしてよい段階かを取得する。
+    /// </summary>
+    internal bool Skippable => !_disposed && _steps.Current is not null and not FinishInputStep and not FinishVictoryStep;
     /// <summary>
     /// 各担当を短い順序一覧へ接続する。
     /// </summary>

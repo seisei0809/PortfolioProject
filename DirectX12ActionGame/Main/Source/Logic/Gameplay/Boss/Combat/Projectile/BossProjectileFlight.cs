@@ -111,7 +111,7 @@ internal sealed class BossProjectileFlight {
 
         foreach (Character target in CombatRegistry.For(_owner.Scene).Characters) {
 
-            if (target.Team != _owner.Team && target.IsCombatActive && target.DistanceToHurtShape(to) <= value.Radius) {
+            if (target.Team != _owner.Team && target.IsCombatActive && Touches(target, to, value)) {
 
                 return to;
 
@@ -121,6 +121,35 @@ internal sealed class BossProjectileFlight {
 
         projectile.Position = to;
         return projectile.Age >= value.Lifetime ? to : null;
+
+    }
+    /// <summary>
+    /// 弾の位置が相手の被弾形状に触れているかを調べる。縦の長さを持つ弾は、中心を挟む縦の線の上を半径の間隔で調べる。
+    /// </summary>
+    /// <param name="target">相手</param>
+    /// <param name="center">弾の中心</param>
+    /// <param name="value">弾の設定</param>
+    /// <returns>触れていればtrue</returns>
+    private static bool Touches(Character target, Vector3 center, ProjectileTimelineEvent value) {
+
+        if (value.HitHeight <= 0.0f) {
+
+            return target.DistanceToHurtShape(center) <= value.Radius;
+
+        }
+
+        int steps = Math.Max(1, (int)MathF.Ceiling(value.HitHeight / Math.Max(value.Radius, 0.1f)));
+        for (int i = 0; i <= steps; i++) {
+
+            Vector3 point = center + Vector3.UnitY * (value.HitHeight * (i / (float)steps - 0.5f));
+            if (target.DistanceToHurtShape(point) <= value.Radius) {
+
+                return true;
+
+            }
+
+        }
+        return false;
 
     }
     /// <summary>

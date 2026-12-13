@@ -19,7 +19,7 @@ internal sealed class PlayerLockOn {
     /// <summary>
     /// PlayerLockOnを距離設定で初期化する。
     /// </summary>
-    /// <param name = "settings">Lock-onの距離設定</param>
+    /// <param name="settings">Lock-onの距離設定</param>
     internal PlayerLockOn(PlayerLockOnSettings settings) {
 
         _settings = settings ?? throw new ArgumentNullException(nameof(settings), "参照にはnullを指定できません。");
@@ -28,9 +28,9 @@ internal sealed class PlayerLockOn {
     /// <summary>
     /// Lock-onを切り替える。Lock中なら解除し、未Lockなら最適な候補を選ぶ。
     /// </summary>
-    /// <param name = "candidates">Scene内のLock-on候補</param>
-    /// <param name = "origin">Playerの位置</param>
-    /// <param name = "viewForward">CameraのForward。画面中央に近い敵を優先する</param>
+    /// <param name="candidates">Scene内のLock-on候補</param>
+    /// <param name="origin">Playerの位置</param>
+    /// <param name="viewForward">CameraのForward。画面中央に近い敵を優先する</param>
     internal void Toggle(IEnumerable<LockOnTarget> candidates, Vector3 origin, Vector3 viewForward) {
 
         Target = Target is null ? FindBest(candidates: candidates, origin: origin, forward: viewForward, range: _settings.Range) : null;
@@ -39,7 +39,7 @@ internal sealed class PlayerLockOn {
     /// <summary>
     /// 対象の死亡・無効化を確認し、解除距離が指定されている場合だけ距離も調べる。
     /// </summary>
-    /// <param name = "origin">Playerの位置</param>
+    /// <param name="origin">Playerの位置</param>
     internal void Validate(Vector3 origin) {
 
         if (Target is not null && (!Target.IsTargetable || (_settings.BreakRange is float limit && Vector3.Distance(origin,
@@ -53,9 +53,9 @@ internal sealed class PlayerLockOn {
     /// <summary>
     /// 攻撃開始時に向く相手を求める。Lock中は対象、未Lock時は近くの敵を自動で選ぶ。
     /// </summary>
-    /// <param name = "candidates">Scene内のLock-on候補</param>
-    /// <param name = "origin">Playerの位置</param>
-    /// <param name = "preferredDirection">入力方向、または現在のForward</param>
+    /// <param name="candidates">Scene内のLock-on候補</param>
+    /// <param name="origin">Playerの位置</param>
+    /// <param name="preferredDirection">入力方向、または現在のForward</param>
     /// <returns>向く相手。いなければnull</returns>
     internal Character? FindAttackTarget(IEnumerable<LockOnTarget> candidates, Vector3 origin, Vector3 preferredDirection) {
 
@@ -71,11 +71,11 @@ internal sealed class PlayerLockOn {
     /// <summary>
     /// Lock-on中の相手を優先し、未Lock時は水平の射程と左右の許容角に入る相手を射撃対象に選ぶ。
     /// </summary>
-    /// <param name = "candidates">Candidates</param>
-    /// <param name = "origin">Rayまたは照準検索を始めるWorld位置</param>
-    /// <param name = "forward">World空間の正面単位方向</param>
-    /// <param name = "range">対象検索に使う最大距離</param>
-    /// <param name = "coneDegrees">正面から左右それぞれに許容する水平角（度）。上下の角度は制限しない</param>
+    /// <param name="candidates">Candidates</param>
+    /// <param name="origin">Rayまたは照準検索を始めるWorld位置</param>
+    /// <param name="forward">World空間の正面単位方向</param>
+    /// <param name="range">対象検索に使う最大距離</param>
+    /// <param name="coneDegrees">正面から左右それぞれに許容する水平角（度）。上下の角度は制限しない</param>
     /// <returns>射撃対象。条件に入る相手がいなければnull</returns>
     internal Character? FindShotTarget(IEnumerable<LockOnTarget> candidates, Vector3 origin, Vector3 forward,
         float range, float coneDegrees) {
@@ -133,10 +133,10 @@ internal sealed class PlayerLockOn {
     /// <summary>
     /// 指定位置と向きから候補の距離・正面度を比較して選ぶ。
     /// </summary>
-    /// <param name = "candidates">Candidates</param>
-    /// <param name = "origin">Rayまたは照準検索を始めるWorld位置</param>
-    /// <param name = "forward">World空間の正面単位方向</param>
-    /// <param name = "range">対象検索に使う最大距離</param>
+    /// <param name="candidates">Candidates</param>
+    /// <param name="origin">Rayまたは照準検索を始めるWorld位置</param>
+    /// <param name="forward">World空間の正面単位方向</param>
+    /// <param name="range">対象検索に使う最大距離</param>
     /// <returns>FindBestの処理結果</returns>
     private LockOnTarget? FindBest(IEnumerable<LockOnTarget> candidates, Vector3 origin, Vector3 forward, float range) {
 

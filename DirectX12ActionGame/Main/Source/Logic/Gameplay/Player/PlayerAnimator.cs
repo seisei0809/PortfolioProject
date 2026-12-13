@@ -92,10 +92,10 @@ internal sealed class PlayerAnimator {
     /// <summary>
     /// PlayerAnimatorをRendererと代用Clipで初期化する。
     /// </summary>
-    /// <param name = "renderer">PoseまたはAnimationを操作するModel Renderer</param>
-    /// <param name = "fallbackClip">行動Clipがないときに再生する登録済みClip</param>
-    /// <param name = "crossfadeSeconds">Animation切替時の補間秒数</param>
-    /// <param name = "finishedCrossfadeSeconds">再生し終えたClipから切り替える時の補間秒数。nullならcrossfadeSecondsと同じ</param>
+    /// <param name="renderer">PoseまたはAnimationを操作するModel Renderer</param>
+    /// <param name="fallbackClip">行動Clipがないときに再生する登録済みClip</param>
+    /// <param name="crossfadeSeconds">Animation切替時の補間秒数</param>
+    /// <param name="finishedCrossfadeSeconds">再生し終えたClipから切り替える時の補間秒数。nullならcrossfadeSecondsと同じ</param>
     internal PlayerAnimator(RiggedModelRenderer renderer, string fallbackClip, float crossfadeSeconds, float? finishedCrossfadeSeconds = null) {
 
         _crossfadeSeconds = crossfadeSeconds;
@@ -109,7 +109,7 @@ internal sealed class PlayerAnimator {
     /// <summary>
     /// ClipとLoop・速度・再開条件をAnimation表示へ渡す。
     /// </summary>
-    /// <param name = "request">呼び出し時に固定した実行情報</param>
+    /// <param name="request">呼び出し時に固定した実行情報</param>
     public void Play(AnimationPlayback request) {
 
         string clip = request.Clip;
@@ -165,7 +165,7 @@ internal sealed class PlayerAnimator {
     /// <summary>
     /// 現在のClipの再生倍率だけを変える。
     /// </summary>
-    /// <param name = "speed">Clipの基準速度に掛ける再生倍率</param>
+    /// <param name="speed">Clipの基準速度に掛ける再生倍率</param>
     public void SetSpeed(float speed) {
 
         _speed = speed;
@@ -176,7 +176,21 @@ internal sealed class PlayerAnimator {
         }
 
     }
+    /// <summary>
+    /// Clipの指定位置から再生する。同じClipであれば再生速度を切り替えてから位置を合わせる。
+    /// </summary>
+    /// <param name="request">Clipの再生条件</param>
+    /// <param name="seconds">Clip先頭からの実秒数</param>
+    internal void PlayFrom(AnimationPlayback request, float seconds) {
 
+        if (IsReady) {
+
+            Play(request);
+            _renderer.SetAnimationTime(seconds);
+
+        }
+
+    }
     /// <summary>
     /// 既存Clipの一姿勢を指定秒から取り出して保持する。
     /// </summary>
@@ -192,7 +206,7 @@ internal sealed class PlayerAnimator {
     /// <summary>
     /// Hit Stopの開始・終了に合わせてAnimationを止める、または再開する。
     /// </summary>
-    /// <param name = "paused">Animationの時間更新を止めるか</param>
+    /// <param name="paused">Animationの時間更新を止めるか</param>
     internal void SetPaused(bool paused) {
 
         _paused = paused;

@@ -14,6 +14,14 @@ internal abstract class TutorialLesson {
     /// </summary>
     internal virtual bool PreservePlayerOnEntry => false;
     /// <summary>
+    /// 始める前に大きく出す練習の名前を取得する。
+    /// </summary>
+    internal abstract string Title { get; }
+    /// <summary>
+    /// 名前の後に、止めて読ませる説明を取得する。空文字なら説明せずに始める。
+    /// </summary>
+    internal virtual string Explanation => string.Empty;
+    /// <summary>
     /// 必要な操作と案内を設定する。
     /// </summary>
     /// <param name="session">操作と時間の接続先</param>

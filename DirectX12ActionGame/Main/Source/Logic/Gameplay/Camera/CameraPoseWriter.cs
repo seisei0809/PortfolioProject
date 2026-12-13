@@ -24,7 +24,7 @@ internal sealed class CameraPoseWriter {
     /// <summary>
     /// 戦闘中の画角の範囲を適用する描画カメラを受け取る。
     /// </summary>
-    /// <param name = "camera">画角を書き込む描画Camera</param>
+    /// <param name="camera">画角を書き込む描画Camera</param>
     internal CameraPoseWriter(Camera camera) {
 
         _camera = camera;
@@ -33,10 +33,10 @@ internal sealed class CameraPoseWriter {
     /// <summary>
     /// 位置と向きをTransformへ、画角を範囲内へ丸めてCameraへ書き込む。
     /// </summary>
-    /// <param name = "position">書き込むCameraのWorld座標</param>
-    /// <param name = "pitch">書き込むPitch（degree）</param>
-    /// <param name = "yaw">書き込むYaw（degree）</param>
-    /// <param name = "fieldOfView">書き込む縦画角（度）。範囲外は丸める</param>
+    /// <param name="position">書き込むCameraのWorld座標</param>
+    /// <param name="pitch">書き込むPitch（degree）</param>
+    /// <param name="yaw">書き込むYaw（degree）</param>
+    /// <param name="fieldOfView">書き込む縦画角（度）。範囲外は丸める</param>
     internal void Write(Vector3 position, float pitch, float yaw, float fieldOfView) {
 
         _camera.SetPose(position, pitch, yaw, Math.Clamp(fieldOfView, MinFieldOfView, MaxFieldOfView));

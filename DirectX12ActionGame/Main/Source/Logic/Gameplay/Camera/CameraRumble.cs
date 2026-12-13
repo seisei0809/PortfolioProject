@@ -5,10 +5,10 @@ namespace Seisei3DActionGame.Gameplay;
 /// <summary>
 /// カメラの振動を Gamepad の振動へ変える設定。
 /// </summary>
-/// <param name = "Enabled">振動させる場合はtrue</param>
-/// <param name = "MinimumAmplitude">この揺れの振幅（m）未満は振動させず、ここから強さを立ち上げる値</param>
-/// <param name = "FullAmplitude">この揺れの振幅（m）で振動の強さが最大（1）になる値</param>
-/// <param name = "HighRatio">高周波モーターの強さを低周波モーターの強さに掛ける割合</param>
+/// <param name="Enabled">振動させる場合はtrue</param>
+/// <param name="MinimumAmplitude">この揺れの振幅（m）未満は振動させず、ここから強さを立ち上げる値</param>
+/// <param name="FullAmplitude">この揺れの振幅（m）で振動の強さが最大（1）になる値</param>
+/// <param name="HighRatio">高周波モーターの強さを低周波モーターの強さに掛ける割合</param>
 internal readonly record struct CameraRumbleSettings(bool Enabled, float MinimumAmplitude, float FullAmplitude, float HighRatio);
 
 /// <summary>

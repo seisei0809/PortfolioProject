@@ -23,13 +23,21 @@ internal sealed class ComboTutorialLesson : TutorialLesson {
     private bool observed;
 
     /// <summary>
+    /// 始める前に大きく出す練習の名前を取得する。
+    /// </summary>
+    internal override string Title => "攻撃をつなげてみよう";
+    /// <summary>
+    /// 名前の後に、止めて読ませる説明を取得する。
+    /// </summary>
+    internal override string Explanation => "通常攻撃と強攻撃はつなげられます\n攻撃の途中で次のボタンを押すとつながります";
+    /// <summary>
     /// 最初の通常攻撃を待つ。
     /// </summary>
     /// <param name="session">進行先</param>
     internal override void Begin(TutorialSession session) {
 
         serial = session.Snapshot.AttackSerial;
-        session.Prompt("通常攻撃と強攻撃はつなげられます\nまず通常攻撃を出そう", actions[0]);
+        session.Prompt("まず通常攻撃を出そう", actions[0]);
 
     }
     /// <summary>

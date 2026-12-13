@@ -62,10 +62,10 @@ internal sealed class DragonFooting {
     /// 配置と接地の定義から、床の検索窓口を作る。
     /// </summary>
     /// <param name="settings">配置と接地の設定</param>
-    internal DragonFooting(DragonFlightSettings settings) {
+    internal DragonFooting(DragonFlightSettings settings, BossLandingChecker checker) {
 
         _settings = settings;
-        _floors = new DragonFloorResolver(settings);
+        _floors = new DragonFloorResolver(settings, checker);
         Floor = settings.Landing.FloorHeight;
 
     }
@@ -111,8 +111,7 @@ internal sealed class DragonFooting {
 
         UpdateScale(owner);
         Floor = floor;
-        Vector2 offset = new Vector2(owner.Position.X, owner.Position.Z) - new Vector2(_settings.Lanes.Center[0], _settings.Lanes.Center[1]);
-        Lane = _settings.Lanes.LaneAt(offset.Length());
+        Lane = _floors.RegionAt(owner.Position);
         Platform = _floors.Platform(owner, Lane);
         Perched = perched;
         OnFloor = true;
@@ -174,6 +173,12 @@ internal sealed class DragonFooting {
         Platform = point.Platform;
 
     }
+    /// <summary>
+    /// 指定位置を支える床の番号を返す。床がなければint.MinValue。
+    /// </summary>
+    /// <param name="position">調べるWorld位置</param>
+    /// <returns>中央は-1、それ以外は参照順に0からの番号</returns>
+    internal int RegionAt(Vector3 position) => _floors.RegionAt(position);
     /// <summary>
     /// 回廊の上で必要になった時に、回転する部品を一度だけ取得する。
     /// </summary>

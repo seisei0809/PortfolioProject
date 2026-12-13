@@ -527,5 +527,495 @@
     "gain": 1.0,
     "minimumInterval": 0.1,
     "referenceDistance": 60
+  },
+  "demon_castle_battle1": {
+    "path": "Audio/BGM/DemonCastle/demon_castle_battle1.mp3",
+    "voices": 1,
+    "loop": true,
+    "music": true,
+    "gain": 1.0
+  },
+  "demon_castle_battle2": {
+    "path": "Audio/BGM/DemonCastle/demon_castle_battle2.mp3",
+    "voices": 1,
+    "loop": true,
+    "music": true,
+    "gain": 1.0
+  },
+  "demon_castle_battle3": {
+    "path": "Audio/BGM/DemonCastle/demon_castle_battle3.mp3",
+    "voices": 1,
+    "loop": true,
+    "music": true,
+    "gain": 1.0
+  },
+  "demon_castle_battle4": {
+    "path": "Audio/BGM/DemonCastle/demon_castle_battle4.mp3",
+    "voices": 1,
+    "loop": true,
+    "music": true,
+    "gain": 1.0
+  },
+  "awaken_blade_cut1": {
+    "path": "Audio/SE/Character/Player/Awaken/awaken_blade_cut1.mp3",
+    "voices": 3,
+    "loop": false,
+    "music": false,
+    "gain": 1.0
+  },
+  "awaken_blade_cut2": {
+    "path": "Audio/SE/Character/Player/Awaken/awaken_blade_cut2.mp3",
+    "voices": 3,
+    "loop": false,
+    "music": false,
+    "gain": 1.0
+  },
+  "awaken_blade_hit": {
+    "path": "Audio/SE/Character/Player/Awaken/awaken_blade_hit.mp3",
+    "voices": 3,
+    "loop": false,
+    "music": false,
+    "gain": 4.0,
+    "spatial": false
+  },
+  "awaken_blade_ready": {
+    "path": "Audio/SE/Character/Player/Awaken/awaken_blade_ready.mp3",
+    "voices": 3,
+    "loop": false,
+    "music": false,
+    "gain": 1.0
+  },
+  "awaken_blade_swing": {
+    "path": "Audio/SE/Character/Player/Awaken/awaken_blade_swing.mp3",
+    "voices": 3,
+    "loop": false,
+    "music": false,
+    "gain": 4.0,
+    "spatial": false
+  },
+  "demon_castle_ceiling_break": {
+    "path": "Audio/SE/Stage/DemonCastle/demon_castle_ceiling_break.mp3",
+    "voices": 3,
+    "loop": false,
+    "music": false,
+    "gain": 1.0,
+    "spatial": true,
+    "referenceDistance": 35.0,
+    "maximumDistance": 100.0,
+    "rolloffFactor": 0.5
+  },
+  "demon_castle_door_open": {
+    "path": "Audio/SE/Stage/DemonCastle/demon_castle_door_open.mp3",
+    "voices": 3,
+    "loop": false,
+    "music": false,
+    "gain": 1.0,
+    "spatial": true,
+    "referenceDistance": 35.0,
+    "maximumDistance": 100.0,
+    "rolloffFactor": 0.5
+  },
+  "demon_castle_fire_loop": {
+    "path": "Audio/SE/Stage/DemonCastle/demon_castle_fire_loop.mp3",
+    "voices": 38,
+    "loop": true,
+    "music": false,
+    "gain": 1.0,
+    "spatial": true,
+    "referenceDistance": 1.0,
+    "maximumDistance": 20.0,
+    "rolloffFactor": 1.0
+  },
+  "demon_castle_glyph_trace": {
+    "path": "Audio/SE/Stage/DemonCastle/demon_castle_glyph_trace.mp3",
+    "voices": 3,
+    "loop": false,
+    "music": false,
+    "gain": 1.0,
+    "spatial": true,
+    "referenceDistance": 35.0,
+    "maximumDistance": 100.0,
+    "rolloffFactor": 0.5
+  },
+  "demon_god_beam_hit": {
+    "path": "Audio/SE/Character/Boss/DemonGod/demon_god_beam_hit.mp3",
+    "voices": 3,
+    "loop": false,
+    "music": false,
+    "gain": 1.0,
+    "spatial": true,
+    "referenceDistance": 35.0,
+    "maximumDistance": 100.0,
+    "rolloffFactor": 0.5,
+    "minimumInterval": 0.15
+  },
+  "demon_god_beam_loop": {
+    "path": "Audio/SE/Character/Boss/DemonGod/demon_god_beam_loop.mp3",
+    "voices": 2,
+    "loop": true,
+    "music": false,
+    "gain": 1.0,
+    "spatial": true,
+    "referenceDistance": 35.0,
+    "maximumDistance": 100.0,
+    "rolloffFactor": 0.5
+  },
+  "demon_god_clash": {
+    "path": "Audio/SE/Character/Boss/DemonGod/demon_god_clash.mp3",
+    "voices": 3,
+    "loop": false,
+    "music": false,
+    "gain": 1.0,
+    "spatial": true,
+    "referenceDistance": 35.0,
+    "maximumDistance": 100.0,
+    "rolloffFactor": 0.5
+  },
+  "demon_god_halo_shatter": {
+    "path": "Audio/SE/Character/Boss/DemonGod/demon_god_halo_shatter.mp3",
+    "voices": 3,
+    "loop": false,
+    "music": false,
+    "gain": 1.0,
+    "spatial": true,
+    "referenceDistance": 35.0,
+    "maximumDistance": 100.0,
+    "rolloffFactor": 0.5
+  },
+  "demon_god_heal": {
+    "path": "Audio/SE/Character/Boss/DemonGod/demon_god_heal.mp3",
+    "voices": 3,
+    "loop": false,
+    "music": false,
+    "gain": 1.0,
+    "spatial": true,
+    "referenceDistance": 35.0,
+    "maximumDistance": 100.0,
+    "rolloffFactor": 0.5
+  },
+  "demon_god_judgment_charge_loop": {
+    "path": "Audio/SE/Character/Boss/DemonGod/demon_god_judgment_charge_loop.mp3",
+    "voices": 1,
+    "loop": true,
+    "music": false,
+    "gain": 1.0,
+    "spatial": true,
+    "referenceDistance": 35.0,
+    "maximumDistance": 100.0,
+    "rolloffFactor": 0.5
+  },
+  "demon_god_judgment_hit": {
+    "path": "Audio/SE/Character/Boss/DemonGod/demon_god_judgment_hit.mp3",
+    "voices": 3,
+    "loop": false,
+    "music": false,
+    "gain": 1.0,
+    "spatial": true,
+    "referenceDistance": 35.0,
+    "maximumDistance": 100.0,
+    "rolloffFactor": 0.5
+  },
+  "demon_god_lattice_strike": {
+    "path": "Audio/SE/Character/Boss/DemonGod/demon_god_lattice_strike.mp3",
+    "voices": 3,
+    "loop": false,
+    "music": false,
+    "gain": 1.0,
+    "spatial": true,
+    "referenceDistance": 35.0,
+    "maximumDistance": 100.0,
+    "rolloffFactor": 0.5
+  },
+  "demon_god_lattice_warn": {
+    "path": "Audio/SE/Character/Boss/DemonGod/demon_god_lattice_warn.mp3",
+    "voices": 3,
+    "loop": false,
+    "music": false,
+    "gain": 1.0,
+    "spatial": true,
+    "referenceDistance": 35.0,
+    "maximumDistance": 100.0,
+    "rolloffFactor": 0.5
+  },
+  "demon_god_light_charge": {
+    "path": "Audio/SE/Character/Boss/DemonGod/demon_god_light_charge.mp3",
+    "voices": 3,
+    "loop": false,
+    "music": false,
+    "gain": 1.0,
+    "spatial": true,
+    "referenceDistance": 35.0,
+    "maximumDistance": 100.0,
+    "rolloffFactor": 0.5
+  },
+  "demon_god_light_hit": {
+    "path": "Audio/SE/Character/Boss/DemonGod/demon_god_light_hit.mp3",
+    "voices": 3,
+    "loop": false,
+    "music": false,
+    "gain": 1.0,
+    "spatial": true,
+    "referenceDistance": 35.0,
+    "maximumDistance": 100.0,
+    "rolloffFactor": 0.5,
+    "minimumInterval": 0.05
+  },
+  "demon_god_light_shot": {
+    "path": "Audio/SE/Character/Boss/DemonGod/demon_god_light_shot.mp3",
+    "voices": 3,
+    "loop": false,
+    "music": false,
+    "gain": 1.0,
+    "spatial": true,
+    "referenceDistance": 35.0,
+    "maximumDistance": 100.0,
+    "rolloffFactor": 0.5,
+    "minimumInterval": 0.05
+  },
+  "demon_god_spear_hit": {
+    "path": "Audio/SE/Character/Boss/DemonGod/demon_god_spear_hit.mp3",
+    "voices": 3,
+    "loop": false,
+    "music": false,
+    "gain": 1.0,
+    "spatial": true,
+    "referenceDistance": 35.0,
+    "maximumDistance": 100.0,
+    "rolloffFactor": 0.5
+  },
+  "demon_god_spear_throw": {
+    "path": "Audio/SE/Character/Boss/DemonGod/demon_god_spear_throw.mp3",
+    "voices": 3,
+    "loop": false,
+    "music": false,
+    "gain": 1.0,
+    "spatial": true,
+    "referenceDistance": 35.0,
+    "maximumDistance": 100.0,
+    "rolloffFactor": 0.5
+  },
+  "demon_god_vanish": {
+    "path": "Audio/SE/Character/Boss/DemonGod/demon_god_vanish.mp3",
+    "voices": 3,
+    "loop": false,
+    "music": false,
+    "gain": 1.0,
+    "spatial": true,
+    "referenceDistance": 35.0,
+    "maximumDistance": 100.0,
+    "rolloffFactor": 0.5
+  },
+  "demon_king_armor_move": {
+    "path": "Audio/SE/Character/Boss/DemonKing/demon_king_armor_move.mp3",
+    "voices": 3,
+    "loop": false,
+    "music": false,
+    "gain": 1.0,
+    "spatial": true,
+    "referenceDistance": 35.0,
+    "maximumDistance": 100.0,
+    "rolloffFactor": 0.5
+  },
+  "demon_king_awaken": {
+    "path": "Audio/SE/Character/Boss/DemonKing/demon_king_awaken.mp3",
+    "voices": 3,
+    "loop": false,
+    "music": false,
+    "gain": 1.0,
+    "spatial": true,
+    "referenceDistance": 35.0,
+    "maximumDistance": 100.0,
+    "rolloffFactor": 0.5
+  },
+  "demon_king_break": {
+    "path": "Audio/SE/Character/Boss/DemonKing/demon_king_break.mp3",
+    "voices": 3,
+    "loop": false,
+    "music": false,
+    "gain": 1.0,
+    "spatial": true,
+    "referenceDistance": 35.0,
+    "maximumDistance": 100.0,
+    "rolloffFactor": 0.5
+  },
+  "demon_king_dark_charge": {
+    "path": "Audio/SE/Character/Boss/DemonKing/demon_king_dark_charge.mp3",
+    "voices": 3,
+    "loop": false,
+    "music": false,
+    "gain": 1.0,
+    "spatial": true,
+    "referenceDistance": 35.0,
+    "maximumDistance": 100.0,
+    "rolloffFactor": 0.5
+  },
+  "demon_king_dark_hit": {
+    "path": "Audio/SE/Character/Boss/DemonKing/demon_king_dark_hit.mp3",
+    "voices": 3,
+    "loop": false,
+    "music": false,
+    "gain": 1.0,
+    "spatial": true,
+    "referenceDistance": 35.0,
+    "maximumDistance": 100.0,
+    "rolloffFactor": 0.5,
+    "minimumInterval": 0.05
+  },
+  "demon_king_dark_pillar": {
+    "path": "Audio/SE/Character/Boss/DemonKing/demon_king_dark_pillar.mp3",
+    "voices": 3,
+    "loop": false,
+    "music": false,
+    "gain": 1.0,
+    "spatial": true,
+    "referenceDistance": 35.0,
+    "maximumDistance": 100.0,
+    "rolloffFactor": 0.5
+  },
+  "demon_king_dark_shot": {
+    "path": "Audio/SE/Character/Boss/DemonKing/demon_king_dark_shot.mp3",
+    "voices": 3,
+    "loop": false,
+    "music": false,
+    "gain": 1.0,
+    "spatial": true,
+    "referenceDistance": 35.0,
+    "maximumDistance": 100.0,
+    "rolloffFactor": 0.5,
+    "minimumInterval": 0.07
+  },
+  "demon_king_fall": {
+    "path": "Audio/SE/Character/Boss/DemonKing/demon_king_fall.mp3",
+    "voices": 3,
+    "loop": false,
+    "music": false,
+    "gain": 1.0,
+    "spatial": true,
+    "referenceDistance": 35.0,
+    "maximumDistance": 100.0,
+    "rolloffFactor": 0.5
+  },
+  "demon_king_fist_swing": {
+    "path": "Audio/SE/Character/Boss/DemonKing/demon_king_fist_swing.mp3",
+    "voices": 3,
+    "loop": false,
+    "music": false,
+    "gain": 1.0,
+    "spatial": true,
+    "referenceDistance": 35.0,
+    "maximumDistance": 100.0,
+    "rolloffFactor": 0.5
+  },
+  "demon_king_glyph_strike": {
+    "path": "Audio/SE/Character/Boss/DemonKing/demon_king_glyph_strike.mp3",
+    "voices": 3,
+    "loop": false,
+    "music": false,
+    "gain": 1.0,
+    "spatial": true,
+    "referenceDistance": 35.0,
+    "maximumDistance": 100.0,
+    "rolloffFactor": 0.5
+  },
+  "demon_king_ground_hit": {
+    "path": "Audio/SE/Character/Boss/DemonKing/demon_king_ground_hit.mp3",
+    "voices": 3,
+    "loop": false,
+    "music": false,
+    "gain": 1.0,
+    "spatial": true,
+    "referenceDistance": 35.0,
+    "maximumDistance": 100.0,
+    "rolloffFactor": 0.5
+  },
+  "demon_king_step": {
+    "path": "Audio/SE/Character/Boss/DemonKing/demon_king_step.mp3",
+    "voices": 3,
+    "loop": false,
+    "music": false,
+    "gain": 1.0,
+    "spatial": true,
+    "referenceDistance": 35.0,
+    "maximumDistance": 100.0,
+    "rolloffFactor": 0.5
+  },
+  "demon_king_sword_clash": {
+    "path": "Audio/SE/Character/Boss/DemonKing/demon_king_sword_clash.mp3",
+    "voices": 3,
+    "loop": false,
+    "music": false,
+    "gain": 1.0,
+    "spatial": true,
+    "referenceDistance": 35.0,
+    "maximumDistance": 100.0,
+    "rolloffFactor": 0.5
+  },
+  "demon_king_sword_draw": {
+    "path": "Audio/SE/Character/Boss/DemonKing/demon_king_sword_draw.mp3",
+    "voices": 3,
+    "loop": false,
+    "music": false,
+    "gain": 1.0,
+    "spatial": true,
+    "referenceDistance": 35.0,
+    "maximumDistance": 100.0,
+    "rolloffFactor": 0.5
+  },
+  "demon_king_sword_plant": {
+    "path": "Audio/SE/Character/Boss/DemonKing/demon_king_sword_plant.mp3",
+    "voices": 3,
+    "loop": false,
+    "music": false,
+    "gain": 1.0,
+    "spatial": true,
+    "referenceDistance": 35.0,
+    "maximumDistance": 100.0,
+    "rolloffFactor": 0.5
+  },
+  "demon_king_sword_swing": {
+    "path": "Audio/SE/Character/Boss/DemonKing/demon_king_sword_swing.mp3",
+    "voices": 3,
+    "loop": false,
+    "music": false,
+    "gain": 1.0,
+    "spatial": true,
+    "referenceDistance": 35.0,
+    "maximumDistance": 100.0,
+    "rolloffFactor": 0.5
+  },
+  "player_awaken_eyes": {
+    "path": "Audio/SE/Character/Player/Awaken/player_awaken_eyes.mp3",
+    "voices": 3,
+    "loop": false,
+    "music": false,
+    "gain": 1.0
+  },
+  "player_awaken_pose": {
+    "path": "Audio/SE/Character/Player/Awaken/player_awaken_pose.mp3",
+    "voices": 3,
+    "loop": false,
+    "music": false,
+    "gain": 1.0
+  },
+  "player_awaken_release": {
+    "path": "Audio/SE/Character/Player/Awaken/player_awaken_release.mp3",
+    "voices": 3,
+    "loop": false,
+    "music": false,
+    "gain": 1.0
+  },
+  "player_danger_loop1": {
+    "path": "Audio/SE/Character/Player/Status/player_danger_loop1.mp3",
+    "voices": 1,
+    "loop": true,
+    "music": false,
+    "gain": 1.0
+  },
+  "player_danger_loop2": {
+    "path": "Audio/SE/Character/Player/Status/player_danger_loop2.mp3",
+    "voices": 1,
+    "loop": true,
+    "music": false,
+    "gain": 1.0
   }
 }

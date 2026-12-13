@@ -34,7 +34,7 @@
       0.17
     ],
     "effect": "Effects/Boss/Dragon/Finisher/DragonFinisherFlight{Element}.json",
-    "hitEffect": "Effects/Boss/Dragon/Finisher/DragonFunnelHit{Element}.json",
+    "hitEffect": "Effects/Cinematic/FunnelHit{Element}.json",
     "scale": 1.6,
     "sourceOffset": [
       0,

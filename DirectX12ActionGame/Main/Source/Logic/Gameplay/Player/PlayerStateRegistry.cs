@@ -17,8 +17,8 @@ internal static class PlayerStateRegistry {
     /// <summary>
     /// 各StateのBuilderへ登録を委譲し、生成手順を各State側に置く。
     /// </summary>
-    /// <param name = "states">生成関数の登録先</param>
-    /// <param name = "parts">完成した実行部品</param>
+    /// <param name="states">生成関数の登録先</param>
+    /// <param name="parts">完成した実行部品</param>
     internal static void Register(PlayerStateFactory states, PlayerStateServices parts) {
 
         AttackState.Builder.Register(states, parts);

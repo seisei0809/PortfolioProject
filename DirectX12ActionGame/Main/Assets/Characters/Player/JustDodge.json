@@ -16,7 +16,9 @@
     "seconds": 2.0,
     "easeSeconds": 0.3,
     "exemptGroups": [
-      "player"
+      "player",
+      "fairy",
+      "cinematic"
     ]
   }
 }

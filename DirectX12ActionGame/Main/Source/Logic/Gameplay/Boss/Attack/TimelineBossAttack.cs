@@ -24,7 +24,8 @@ internal sealed class TimelineBossAttack : BossAttack {
     /// <summary>
     /// Timelineを先頭から再生する。
     /// </summary>
-    internal override void Enter() => Owner.Timeline.Start(_timeline, Owner.Phase.SpeedScale, Owner.Phase.AttackTailSeconds);
+    internal override void Enter() => Owner.Timeline.Start(_timeline, Owner.Phase.SpeedScale * Settings.TimelineSpeedScale,
+        Owner.Phase.AttackTailSeconds);
     /// <summary>
     /// Timelineを進める。
     /// </summary>

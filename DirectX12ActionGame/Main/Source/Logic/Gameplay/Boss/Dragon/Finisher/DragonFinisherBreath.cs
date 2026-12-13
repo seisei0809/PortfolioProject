@@ -11,7 +11,7 @@ internal sealed class DragonFinisherBreath : IDisposable {
     /// <summary>
     /// 炎の流れを所有する。
     /// </summary>
-    private readonly DragonBeamStream<EffekseerInstance> _stream;
+    private readonly BeamClashStream<EffekseerInstance> _stream;
     /// <summary>
     /// ブレスの設定を保持する。
     /// </summary>
@@ -36,7 +36,7 @@ internal sealed class DragonFinisherBreath : IDisposable {
 
         _settings = settings;
         _window = (start, end);
-        _stream = new DragonBeamStream<EffekseerInstance>(
+        _stream = new BeamClashStream<EffekseerInstance>(
             position => owner.Effects.Spawn(settings.Effect, position, Vector3.Zero, settings.Scale),
             (effect, position) => owner.Effects.Move(effect, position, Vector3.Zero),
             effect => owner.Effects.Stop(effect), settings.Interval, settings.Speed);

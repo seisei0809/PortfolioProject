@@ -95,7 +95,7 @@ public sealed class ElementDefinition {
     /// <summary>
     /// 通常攻撃とスキルが共有する射程を解決する。属性のAimRangeが0なら共通fairy.reachを使う。
     /// </summary>
-    /// <param name = "commonReach">属性が指定しない時に使う共通のfairy.reach（m）</param>
+    /// <param name="commonReach">属性が指定しない時に使う共通のfairy.reach（m）</param>
     /// <returns>この属性の妖精が届く3次元距離（m）</returns>
     public float ResolveAimRange(float commonReach) {
 
@@ -105,8 +105,8 @@ public sealed class ElementDefinition {
     /// <summary>
     /// 属性の補正・入力・イベントを検証する。
     /// </summary>
-    /// <param name = "path">検証結果に添えるJSONの設定Path</param>
-    /// <param name = "damage">Playerの攻撃Damage設定</param>
+    /// <param name="path">検証結果に添えるJSONの設定Path</param>
+    /// <param name="damage">Playerの攻撃Damage設定</param>
     public void Validate(string path, PlayerDamageSettings damage) {
 
         SettingsValidation.Require(UsageDifficulty is "C" or "B" or "A" or "S", $"{path}/{Id}.usageDifficulty", "C、B、A、Sのいずれかを指定してください。");

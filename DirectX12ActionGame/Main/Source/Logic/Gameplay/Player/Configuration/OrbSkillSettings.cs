@@ -120,15 +120,15 @@ public sealed class OrbSkillSettings : SkillSettings {
     /// <summary>
     /// 溜めた割合から玉の大きさの倍率を求める。最大未満は線形、最大では跳ね上がった値になる。
     /// </summary>
-    /// <param name = "ratio">最大値に対する現在値の割合</param>
+    /// <param name="ratio">最大値に対する現在値の割合</param>
     /// <returns>大きさの倍率</returns>
     public float ScaleAt(float ratio) => ratio >= 1.0f ? FullScale : MinimumScale + (ChargedScale - MinimumScale) * Math.Clamp(ratio,
         0.0f, 1.0f);
     /// <summary>
     /// 型付きの数値とイベントとDamageを検証する。
     /// </summary>
-    /// <param name = "path">検証結果に添えるJSONの設定Path</param>
-    /// <param name = "damage">Playerの攻撃Damage設定</param>
+    /// <param name="path">検証結果に添えるJSONの設定Path</param>
+    /// <param name="damage">Playerの攻撃Damage設定</param>
     public override void Validate(string path, PlayerDamageSettings damage) {
 
         base.Validate(path, damage);
@@ -203,8 +203,8 @@ public sealed class OrbSkillSettings : SkillSettings {
     /// <summary>
     /// このスキルが持つイベントの表情参照を検証する。
     /// </summary>
-    /// <param name = "face">Morphを合成して表情とまばたきを適用する部品</param>
-    /// <param name = "path">検証結果に添えるJSONの設定Path</param>
+    /// <param name="face">Morphを合成して表情とまばたきを適用する部品</param>
+    /// <param name="path">検証結果に添えるJSONの設定Path</param>
     public override void ValidateExpressions(FaceSettings face, string path) {
 
         base.ValidateExpressions(face, path);

@@ -14,7 +14,7 @@ public sealed class PlayerDamageSettings : IValidatable {
     /// <summary>
     /// 通常・強攻撃の基準値の範囲を検証する。
     /// </summary>
-    /// <param name = "logicalPath">Packから読むAssetの相対Path</param>
+    /// <param name="logicalPath">Packから読むAssetの相対Path</param>
     public void Validate(string logicalPath) {
 
         SettingsValidation.Require(Attacks is { Count: > 0 }, $"{logicalPath}.attacks", "空でない攻撃ダメージの一覧を指定してください。");
@@ -34,7 +34,7 @@ public sealed class PlayerDamageSettings : IValidatable {
     /// <summary>
     /// 名前に対応する攻撃の基準値を返す。未登録の名前は設定エラーにする。
     /// </summary>
-    /// <param name = "key">設定辞書を参照する識別キー</param>
+    /// <param name="key">設定辞書を参照する識別キー</param>
     /// <returns>1段の基準Damage</returns>
     internal PlayerAttackDamageSettings Attack(string key) {
 
@@ -48,8 +48,8 @@ public sealed class PlayerDamageSettings : IValidatable {
     /// <summary>
     /// Player用Timelineが、数値の直書きではなくProfileの登録済みキーを参照しているか検証する。
     /// </summary>
-    /// <param name = "timeline">開始する行動のTimeline定義</param>
-    /// <param name = "logicalPath">Packから読むAssetの相対Path</param>
+    /// <param name="timeline">開始する行動のTimeline定義</param>
+    /// <param name="logicalPath">Packから読むAssetの相対Path</param>
     internal void ValidateTimeline(ActionTimeline timeline, string logicalPath) {
 
         // PlayerのDamageは妖精だけが与える。敵用の近接窓をPlayerへ戻さない。
@@ -63,8 +63,8 @@ public sealed class PlayerDamageSettings : IValidatable {
     /// <summary>
     /// 妖精イベントと締めイベントのDamage参照を再帰的に検証する。
     /// </summary>
-    /// <param name = "events">検証するTimelineイベントの一覧</param>
-    /// <param name = "logicalPath">Packから読むAssetの相対Path</param>
+    /// <param name="events">検証するTimelineイベントの一覧</param>
+    /// <param name="logicalPath">Packから読むAssetの相対Path</param>
     internal void ValidateEvents(IEnumerable<TimelineEvent> events, string logicalPath) {
 
         foreach (TimelineEvent timelineEvent in events) {

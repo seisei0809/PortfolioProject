@@ -13,13 +13,13 @@ internal interface IFairyFlight {
     /// <summary>
     /// 発射指示を受けた時点の位置と向きを固定する。待ちのある発射は飛び出すまでの間にPlayerが動いても、この時の値を使う。
     /// </summary>
-    /// <param name = "body">妖精の位置と所有者の状態を扱う窓口</param>
+    /// <param name="body">妖精の位置と所有者の状態を扱う窓口</param>
     void Prepare(IFairyFlightBody body);
 
     /// <summary>
     /// 飛び出す区間を作って返す。現在位置から飛び始める。
     /// </summary>
-    /// <param name = "body">妖精の位置と所有者の状態を扱う窓口</param>
+    /// <param name="body">妖精の位置と所有者の状態を扱う窓口</param>
     /// <returns>飛行の区間</returns>
     IFairyFlightPhase Launch(IFairyFlightBody body);
 

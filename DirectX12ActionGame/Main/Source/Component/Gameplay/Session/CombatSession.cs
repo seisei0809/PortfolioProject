@@ -41,7 +41,7 @@ public sealed class CombatSession : Component {
     /// <summary>
     /// 各状態の計測可否を読み、通常戦闘とQTE入力中の時間・勝敗を確定する。
     /// </summary>
-    /// <param name = "deltaSeconds">このFrameで進める実時間の秒数</param>
+    /// <param name="deltaSeconds">このFrameで進める実時間の秒数</param>
     public override void Update(float deltaSeconds) {
 
         if (_bound is not { } bound) {
@@ -59,7 +59,7 @@ public sealed class CombatSession : Component {
 
         // 演出中の計測可否は各状態が答える。操作できる入力待ちも除き、QTEの入力時間は含める。
         if (bound.Player.IsAlive && (bound.Bosses.Length > 0
-            ? bound.Bosses.All(boss => boss.CountsBattleTime)
+            ? bound.Bosses.Where(boss => boss.GameObject.ActiveInHierarchy).All(boss => boss.CountsBattleTime)
             : bound.Player is not PlayerController { ControlLocked: true })) {
 
             ElapsedSeconds += deltaSeconds;

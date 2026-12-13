@@ -43,7 +43,7 @@ internal sealed class PlayerRuntimeBuilder {
     /// <summary>
     /// Playerの共通Characterを指定する。
     /// </summary>
-    /// <param name = "value">Playerの共通Character</param>
+    /// <param name="value">Playerの共通Character</param>
     /// <returns>このBuilder</returns>
     internal PlayerRuntimeBuilder WithActor(Character value) {
 
@@ -54,7 +54,7 @@ internal sealed class PlayerRuntimeBuilder {
     /// <summary>
     /// 検証済みPlayer Profileを指定する。
     /// </summary>
-    /// <param name = "value">検証済みPlayer Profile</param>
+    /// <param name="value">検証済みPlayer Profile</param>
     /// <returns>このBuilder</returns>
     internal PlayerRuntimeBuilder WithProfile(PlayerProfile value) {
 
@@ -65,7 +65,7 @@ internal sealed class PlayerRuntimeBuilder {
     /// <summary>
     /// Engineサービスを指定する。
     /// </summary>
-    /// <param name = "value">Engineサービス</param>
+    /// <param name="value">Engineサービス</param>
     /// <returns>このBuilder</returns>
     internal PlayerRuntimeBuilder WithContext(GameContext value) {
 
@@ -76,7 +76,7 @@ internal sealed class PlayerRuntimeBuilder {
     /// <summary>
     /// 移動基準のCamera GameObjectを指定する。
     /// </summary>
-    /// <param name = "value">移動基準のCamera GameObject</param>
+    /// <param name="value">移動基準のCamera GameObject</param>
     /// <returns>このBuilder</returns>
     internal PlayerRuntimeBuilder WithMovementReference(GameObject? value) {
 
@@ -87,7 +87,7 @@ internal sealed class PlayerRuntimeBuilder {
     /// <summary>
     /// プレイヤーが生成した表示一式を指定する。
     /// </summary>
-    /// <param name = "value">この所有者だけの表示一式</param>
+    /// <param name="value">この所有者だけの表示一式</param>
     /// <returns>このBuilder</returns>
     internal PlayerRuntimeBuilder WithVisuals(PlayerEffectSet value) {
 
@@ -98,7 +98,7 @@ internal sealed class PlayerRuntimeBuilder {
     /// <summary>
     /// 所有者の有効状態の取得口を指定する。
     /// </summary>
-    /// <param name = "value">所有者の有効状態の取得口</param>
+    /// <param name="value">所有者の有効状態の取得口</param>
     /// <returns>このBuilder</returns>
     internal PlayerRuntimeBuilder WithIsActive(Func<bool> value) {
 
@@ -300,6 +300,7 @@ internal sealed class PlayerRuntimeBuilder {
         PlayerStateRegistry.Register(states, new PlayerStateServices { Motion = motion, Animator = animator,
             InputReader = input, Airborne = airborne, Targeting = targeting,
             ActionCoordinator = actions, AttackActions = attack, HeavyChargeVisuals = charge,
+            AttackSteering = new PlayerAttackSteering(motion, input, targeting, profile.Movement, profile.Jump),
             ActionTimelinePlayer = timeline, TimelineEventDispatcher = dispatcher, MovementSettings = profile.Movement,
             AnimationSettings = profile.Animations, JumpSettings = profile.Jump,
             HitReactionSettings = profile.HitReaction, HeavyChargeSettings = profile.HeavyCharge, Stamina = stamina, });
@@ -386,9 +387,9 @@ internal sealed class PlayerRuntimeBuilder {
     /// <summary>
     /// PlayerのDamageと表情参照を検証したTimelineを読み込む。
     /// </summary>
-    /// <param name = "profile">Profile設定</param>
-    /// <param name = "assets">Asset取得口</param>
-    /// <param name = "path">TimelineのPath</param>
+    /// <param name="profile">Profile設定</param>
+    /// <param name="assets">Asset取得口</param>
+    /// <param name="path">TimelineのPath</param>
     /// <returns>検証済みTimeline</returns>
     private static ActionTimeline LoadTimeline(PlayerProfile profile, AssetManager assets, string path) {
 

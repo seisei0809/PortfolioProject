@@ -31,9 +31,9 @@ internal sealed class FaceController {
     /// <summary>
     /// Rendererと表情の定義を接続する。
     /// </summary>
-    /// <param name = "renderer">PoseまたはAnimationを操作するModel Renderer</param>
-    /// <param name = "settings">読み込み時に検証した行動または描画の設定</param>
-    /// <param name = "sourceName">エラーへ表示する設定元のPath</param>
+    /// <param name="renderer">PoseまたはAnimationを操作するModel Renderer</param>
+    /// <param name="settings">読み込み時に検証した行動または描画の設定</param>
+    /// <param name="sourceName">エラーへ表示する設定元のPath</param>
     internal FaceController(RiggedModelRenderer renderer, FaceSettings settings, string sourceName) {
 
         _renderer = renderer;
@@ -45,12 +45,12 @@ internal sealed class FaceController {
     /// <summary>
     /// イベントの要求を表示用の補間へ渡す。
     /// </summary>
-    /// <param name = "request">発生元と優先度を含む表情要求</param>
+    /// <param name="request">発生元と優先度を含む表情要求</param>
     internal void OnExpressionRequested(ExpressionRequest request) => _blender.Request(request.Expression);
     /// <summary>
     /// Model準備完了後に名前を検証し、Morph合成を実時間で更新する。
     /// </summary>
-    /// <param name = "deltaSeconds">このFrameで進める実時間の秒数</param>
+    /// <param name="deltaSeconds">このFrameで進める実時間の秒数</param>
     internal void Update(float deltaSeconds) {
 
         if (!_renderer.IsReady) {

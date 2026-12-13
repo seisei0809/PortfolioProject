@@ -6,11 +6,6 @@
   "duration": 2.0,
   "windows": [
     {
-      "type": "telegraph",
-      "start": 0,
-      "end": 0.5
-    },
-    {
       "type": "move",
       "start": 0.5,
       "end": 1.27,
@@ -52,6 +47,7 @@
       "count": 1,
       "interval": 0,
       "sweepDegrees": 0,
+      "maxAimDegrees": 70,
       "aim": "target",
       "leadSeconds": 0.0,
       "speed": 22,

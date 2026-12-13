@@ -109,7 +109,7 @@
     },
     {
       "time": 1.2,
-      "effect": "Effects/Boss/Dragon/Finisher/DragonSphereFairy{Element}.json",
+      "effect": "Effects/Cinematic/SphereFairy{Element}.json",
       "anchor": "playerBone",
       "offset": [
         0,

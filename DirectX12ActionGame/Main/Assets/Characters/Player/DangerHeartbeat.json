@@ -1,0 +1,17 @@
+{
+  "warningRatio": 0.5,
+  "criticalRatio": 0.3,
+  "warningOpacity": 0.06,
+  "criticalOpacityReferenceRatio": 0.35,
+  "maximumOpacity": 0.6,
+  "warning": {
+    "cue": "player_danger_loop1",
+    "lengthSeconds": 3.818,
+    "peaks": [0.09, 1.05, 2.01, 2.97]
+  },
+  "critical": {
+    "cue": "player_danger_loop2",
+    "lengthSeconds": 3.2,
+    "peaks": [0.07, 0.87, 1.67, 2.47]
+  }
+}

@@ -40,13 +40,13 @@ internal sealed class CombatRegistry {
     /// <summary>
     /// Sceneの登録表を取得する。
     /// </summary>
-    /// <param name = "scene">部品を検索または登録するScene</param>
+    /// <param name="scene">部品を検索または登録するScene</param>
     /// <returns>同じSceneで共有する登録表</returns>
     internal static CombatRegistry For(Scene scene) => s_registries.GetValue(scene, _ => new CombatRegistry());
     /// <summary>
     /// Actorを登録する。
     /// </summary>
-    /// <param name = "character">戦闘の登録対象Character</param>
+    /// <param name="character">戦闘の登録対象Character</param>
     internal void Add(Character character) {
 
         if (!_characters.Contains(character)) {
@@ -59,12 +59,12 @@ internal sealed class CombatRegistry {
     /// <summary>
     /// Actorを登録解除する。
     /// </summary>
-    /// <param name = "character">戦闘の登録対象Character</param>
+    /// <param name="character">戦闘の登録対象Character</param>
     internal void Remove(Character character) => _characters.Remove(character);
     /// <summary>
     /// Lock-on対象を登録する。
     /// </summary>
-    /// <param name = "target">今回の攻撃またはスキルの相手</param>
+    /// <param name="target">今回の攻撃またはスキルの相手</param>
     internal void Add(LockOnTarget target) {
 
         if (!_targets.Contains(target)) {
@@ -77,12 +77,12 @@ internal sealed class CombatRegistry {
     /// <summary>
     /// Lock-on対象を登録解除する。
     /// </summary>
-    /// <param name = "target">今回の攻撃またはスキルの相手</param>
+    /// <param name="target">今回の攻撃またはスキルの相手</param>
     internal void Remove(LockOnTarget target) => _targets.Remove(target);
     /// <summary>
     /// 再戦時に戻す部品を、RestartOrderの位置へ登録する。同じ順序の中では後から登録したものを後ろに置く。
     /// </summary>
-    /// <param name = "restartable">再戦時に戻す部品</param>
+    /// <param name="restartable">再戦時に戻す部品</param>
     internal void AddRestartable(ICombatRestartable restartable) {
 
         if (_restartables.Contains(restartable)) {
@@ -107,7 +107,7 @@ internal sealed class CombatRegistry {
     /// <summary>
     /// 再戦時に戻す部品の登録を解除する。
     /// </summary>
-    /// <param name = "restartable">解除する部品</param>
+    /// <param name="restartable">解除する部品</param>
     internal void RemoveRestartable(ICombatRestartable restartable) => _restartables.Remove(restartable);
 
 }

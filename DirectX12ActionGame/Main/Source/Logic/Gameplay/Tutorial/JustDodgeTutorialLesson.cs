@@ -21,6 +21,14 @@ internal sealed class JustDodgeTutorialLesson : TutorialLesson {
     private bool explained;
 
     /// <summary>
+    /// 始める前に大きく出す練習の名前を取得する。
+    /// </summary>
+    internal override string Title => "ジャスト回避を決めよう";
+    /// <summary>
+    /// 名前の後に、止めて読ませる説明を取得する。
+    /// </summary>
+    internal override string Explanation => "敵の攻撃が当たる瞬間に回避すると\nジャスト回避になります";
+    /// <summary>
     /// 相手を召喚し、円の内側にある緑の目印へ案内する。
     /// </summary>
     /// <param name="session">進行先</param>

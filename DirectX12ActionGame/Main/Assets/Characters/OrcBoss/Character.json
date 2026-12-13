@@ -2,7 +2,6 @@
   "team": 1,
   "maximumHealth": 9000,
   "modelForwardOffset": 180,
-  "arenaRadius": 0,
   "gravity": 20,
   "footOffset": 0,
   "aimHeight": 3,
@@ -13,6 +12,9 @@
   "timeGroup": "enemy",
   "groundSnapDistance": 0.5,
   "probeStartHeight": 1,
+  "stepHeight": 0.6,
+  "footReach": 0.8,
+  "stepSpeed": 2.4,
   "bodyPushRatio": 0.5,
   "kinematic": true,
   "combatColliders": {

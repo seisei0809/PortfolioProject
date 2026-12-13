@@ -4,13 +4,7 @@
   "thenAnimation": "GroundIdle",
   "thenAnimationTime": 1.75,
   "duration": 1.8,
-  "windows": [
-    {
-      "type": "telegraph",
-      "start": 0,
-      "end": 0.53
-    }
-  ],
+  "windows": [],
   "events": [
     {
       "type": "sound",

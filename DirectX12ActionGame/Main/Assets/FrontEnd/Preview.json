@@ -264,5 +264,36 @@
         "fov": 55
       }
     ]
+  },
+  {
+    "id": "demon-castle",
+    "variant": "demon-castle",
+    "showPlayer": false,
+    "shots": [
+      {
+        "seconds": 30,
+        "eyeStart": [
+          0,
+          2.0,
+          -13
+        ],
+        "eyeEnd": [
+          0,
+          2.0,
+          -13
+        ],
+        "lookStart": [
+          0,
+          9,
+          -1.5
+        ],
+        "lookEnd": [
+          0,
+          9,
+          -1.5
+        ],
+        "fov": 55
+      }
+    ]
   }
 ]

@@ -15,10 +15,14 @@ internal sealed class BurnSkillTutorialLesson : TutorialLesson {
     private float elapsed;
 
     /// <summary>
+    /// 練習の名前を取得する。大きく出す名前はスキルの練習全体で共通にする。
+    /// </summary>
+    internal override string Title => "スキルを使ってみよう";
+    /// <summary>
     /// 実際の攻撃で最初の蓄積を付ける。
     /// </summary>
     /// <param name="session">進行先</param>
-    internal override void Begin(TutorialSession session) => session.Prompt("熱は攻撃を当てると敵に炎がたまります\n敵を一度攻撃してみよう", "Attack");
+    internal override void Begin(TutorialSession session) => session.Prompt("熱は攻撃を当てると敵に炎がたまります\n敵を一度攻撃してみよう", "Attack", "Move");
     /// <summary>
     /// 蓄積後も攻撃を許可し、スキルを使うまで案内を残す。
     /// </summary>
@@ -40,7 +44,7 @@ internal sealed class BurnSkillTutorialLesson : TutorialLesson {
             case Phase.ExplainUse:
                 phase = Phase.WaitUse;
                 session.FocusSkillGauge = false;
-                session.Guide("追加で攻撃しても、そのままスキルを使ってもOK", "Skill", "Attack", "Skill");
+                session.Guide("追加で攻撃しても、そのままスキルを使ってもOK", "Skill", "Attack", "Skill", "Move");
                 break;
             case Phase.WaitUse:
                 if (stacks == 0) {

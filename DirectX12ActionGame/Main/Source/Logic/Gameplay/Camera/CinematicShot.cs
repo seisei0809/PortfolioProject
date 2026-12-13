@@ -33,6 +33,14 @@ public sealed class CinematicShot : IValidatable {
     /// </summary>
     public CinematicShotPoint LookTo { get; set; } = new();
     /// <summary>
+    /// 視点が始点と終点の間で通る点の並びを取得する。空なら直線で動く。あれば始点・通る点・終点を滑らかな曲線（Catmull-Rom）でつなぐ。
+    /// </summary>
+    public List<CinematicShotPoint> EyePath { get; set; } = [];
+    /// <summary>
+    /// 注視点が始点と終点の間で通る点の並びを取得する。空なら直線で動く。
+    /// </summary>
+    public List<CinematicShotPoint> LookPath { get; set; } = [];
+    /// <summary>
     /// 開始時の縦画角（度）を取得する。
     /// </summary>
     public float FieldOfViewFrom { get; set; } = 50.0f;
@@ -90,6 +98,18 @@ public sealed class CinematicShot : IValidatable {
         SettingsValidation.Part(EyeTo, path + ".eyeTo");
         SettingsValidation.Part(LookFrom, path + ".lookFrom");
         SettingsValidation.Part(LookTo, path + ".lookTo");
+        for (int i = 0; i < EyePath.Count; i++) {
+
+            SettingsValidation.Part(EyePath[i], $"{path}.eyePath[{i}]");
+
+        }
+
+        for (int i = 0; i < LookPath.Count; i++) {
+
+            SettingsValidation.Part(LookPath[i], $"{path}.lookPath[{i}]");
+
+        }
+
         SettingsValidation.Number(FieldOfViewFrom, path + ".fieldOfViewFrom", 1, 170);
         SettingsValidation.Number(FieldOfViewTo, path + ".fieldOfViewTo", 1, 170);
         SettingsValidation.Number(ShakeAmplitude, path + ".shakeAmplitude");

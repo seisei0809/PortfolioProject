@@ -51,7 +51,7 @@ internal sealed class HeavyAttackState : AttackState {
     /// <summary>
     /// 検証済みの依存を、このHeavyAttackStateへ固定する。
     /// </summary>
-    /// <param name = "builder">必須項目を確認した構築設定</param>
+    /// <param name="builder">必須項目を確認した構築設定</param>
     private HeavyAttackState(Builder builder) : base(builder.ToAttackDependencies()) {
 
         _chargeSettings = builder.ChargeSettings;
@@ -63,7 +63,7 @@ internal sealed class HeavyAttackState : AttackState {
     /// <summary>
     /// この状態の溜めとTimelineを終了する。
     /// </summary>
-    /// <param name = "owner">状態が行動を実行するPlayerの共通Lifetime</param>
+    /// <param name="owner">状態が行動を実行するPlayerの共通Lifetime</param>
     public override void Exit(PlayerStateLifetime owner) {
 
         _charge.End();
@@ -75,7 +75,7 @@ internal sealed class HeavyAttackState : AttackState {
     /// <summary>
     /// 構えから溜める準備をする。
     /// </summary>
-    /// <param name = "owner">状態が行動を実行するPlayerの共通Lifetime</param>
+    /// <param name="owner">状態が行動を実行するPlayerの共通Lifetime</param>
     protected override void BeginAction(PlayerStateLifetime owner) {
 
         base.BeginAction(owner);
@@ -85,12 +85,13 @@ internal sealed class HeavyAttackState : AttackState {
     /// <summary>
     /// 構え・保持・解放をTimelineの進行前に処理する。
     /// </summary>
-    /// <param name = "owner">状態が行動を実行するPlayerの共通Lifetime</param>
-    /// <param name = "actionDelta">Hit Stopと時間倍率を適用した行動の秒数</param>
-    /// <param name = "deltaSeconds">このFrameで進める実時間の秒数</param>
+    /// <param name="owner">状態が行動を実行するPlayerの共通Lifetime</param>
+    /// <param name="actionDelta">Hit Stopと時間倍率を適用した行動の秒数</param>
+    /// <param name="deltaSeconds">このFrameで進める実時間の秒数</param>
     /// <returns>このFrameの時間窓の進め方</returns>
     protected override TimelineFrame BeforeAdvance(PlayerStateLifetime owner, float actionDelta, ref float deltaSeconds) {
 
+        base.BeforeAdvance(owner, actionDelta, ref deltaSeconds);
         ActionTimelinePlayer player = _timelinePlayer;
         PlayerHeavyChargeSettings settings = _chargeSettings;
         if (_charge.Phase == HeavyChargePhase.Idle) {
@@ -149,8 +150,8 @@ internal sealed class HeavyAttackState : AttackState {
     /// <summary>
     /// 構えへ到達した時だけAnimationとTimelineを保持する。
     /// </summary>
-    /// <param name = "owner">状態が行動を実行するPlayerの共通Lifetime</param>
-    /// <param name = "reachedHold">このFrameの進行で構えの保持へ入ったか</param>
+    /// <param name="owner">状態が行動を実行するPlayerの共通Lifetime</param>
+    /// <param name="reachedHold">このFrameの進行で構えの保持へ入ったか</param>
     /// <returns>残りの取消処理を止めるか</returns>
     protected override bool AfterAdvance(PlayerStateLifetime owner, bool reachedHold) {
 
@@ -168,15 +169,15 @@ internal sealed class HeavyAttackState : AttackState {
     }
 
     /// <summary>
-    /// 溜めている間、その場で止まったままLock-on中の敵（いなければ攻撃の向き先）を向く。
+    /// 溜めている間、その場で止まったままLock-on中の敵（いなければ攻撃の向き先）を向く。途中で向きを操作したら、その向きのまま待つ。
     /// </summary>
-    /// <param name = "owner">状態が行動を実行するPlayerの共通Lifetime</param>
-    private void HoldInPlace(PlayerStateLifetime owner) => _motion.FaceToward(_targeting.LockOnTarget?.Character ?? _target);
+    /// <param name="owner">状態が行動を実行するPlayerの共通Lifetime</param>
+    private void HoldInPlace(PlayerStateLifetime owner) => _motion.FaceToward(_targeting.LockOnTarget?.Character ?? (Steered ? null : AimTarget));
     /// <summary>
     /// 溜めを終え、止めていたAnimationを再開する。満タンなら強攻撃を大きくする。
     /// </summary>
-    /// <param name = "owner">状態が行動を実行するPlayerの共通Lifetime</param>
-    /// <param name = "settings">読み込み時に検証した行動または描画の設定</param>
+    /// <param name="owner">状態が行動を実行するPlayerの共通Lifetime</param>
+    /// <param name="settings">読み込み時に検証した行動または描画の設定</param>
     private void ReleaseCharge(PlayerStateLifetime owner, PlayerHeavyChargeSettings settings) {
 
         _bound = new SessionBound { Session = Bound.Session.WithFullCharge(full: _charge.IsFull(Bound.Session.HeavyChargeFullSeconds),
@@ -189,7 +190,7 @@ internal sealed class HeavyAttackState : AttackState {
 
             foreach (TimelineEvent releaseEvent in settings.ReleaseEvents) {
 
-                _events.Dispatch(new TimelineDispatch() { TimelineEvent = releaseEvent, Target = _target });
+                _events.Dispatch(new TimelineDispatch() { TimelineEvent = releaseEvent, Target = AimTarget });
 
             }
 
@@ -251,6 +252,10 @@ internal sealed class HeavyAttackState : AttackState {
         /// </summary>
         private PlayerAttackActions? _attack;
         /// <summary>
+        /// 攻撃の途中で向きを操作する部品を保持する。
+        /// </summary>
+        private PlayerAttackSteering? _steering;
+        /// <summary>
         /// 最大溜めの時間・倍率・演出設定を保持する。
         /// </summary>
         private PlayerHeavyChargeSettings? _chargeSettings;
@@ -308,6 +313,10 @@ internal sealed class HeavyAttackState : AttackState {
         /// </summary>
         internal PlayerAttackActions Attack => BuilderValidation.Required(_attack, nameof(Attack));
         /// <summary>
+        /// 攻撃の途中で向きを操作する部品を取得する。
+        /// </summary>
+        internal PlayerAttackSteering Steering => BuilderValidation.Required(_steering, nameof(Steering));
+        /// <summary>
         /// 最大溜めの時間・倍率・演出設定を取得する。
         /// </summary>
         internal PlayerHeavyChargeSettings ChargeSettings => BuilderValidation.Required(_chargeSettings, nameof(ChargeSettings));
@@ -323,7 +332,7 @@ internal sealed class HeavyAttackState : AttackState {
         /// <summary>
         /// 行動の時刻とイベントを管理するTimelineを指定する。
         /// </summary>
-        /// <param name = "value">行動の時刻とイベントを管理するTimeline</param>
+        /// <param name="value">行動の時刻とイベントを管理するTimeline</param>
         /// <returns>このBuilder</returns>
         public Builder WithTimeline(ActionTimeline value) {
 
@@ -334,7 +343,7 @@ internal sealed class HeavyAttackState : AttackState {
         /// <summary>
         /// 今回のコンボ段の0始まりIndexを指定する。
         /// </summary>
-        /// <param name = "value">今回のコンボ段の0始まりIndex</param>
+        /// <param name="value">今回のコンボ段の0始まりIndex</param>
         /// <returns>このBuilder</returns>
         public Builder WithComboIndex(int value) {
 
@@ -346,7 +355,7 @@ internal sealed class HeavyAttackState : AttackState {
         /// <summary>
         /// 今回の行動が狙う相手を指定する。
         /// </summary>
-        /// <param name = "value">今回の行動が狙う相手</param>
+        /// <param name="value">今回の行動が狙う相手</param>
         /// <returns>このBuilder</returns>
         public Builder WithTarget(Character? value) {
 
@@ -357,7 +366,7 @@ internal sealed class HeavyAttackState : AttackState {
         /// <summary>
         /// Clipを再生するAnimation契約を指定する。
         /// </summary>
-        /// <param name = "value">Clipを再生するAnimation契約</param>
+        /// <param name="value">Clipを再生するAnimation契約</param>
         /// <returns>このBuilder</returns>
         public Builder WithAnimation(PlayerAnimator value) {
 
@@ -368,7 +377,7 @@ internal sealed class HeavyAttackState : AttackState {
         /// <summary>
         /// 行動の時刻とイベントを管理するTimelineを指定する。
         /// </summary>
-        /// <param name = "value">行動の時刻とイベントを管理するTimeline</param>
+        /// <param name="value">行動の時刻とイベントを管理するTimeline</param>
         /// <returns>このBuilder</returns>
         public Builder WithTimelinePlayer(ActionTimelinePlayer value) {
 
@@ -379,7 +388,7 @@ internal sealed class HeavyAttackState : AttackState {
         /// <summary>
         /// 位置・向き・速度を扱う移動契約を指定する。
         /// </summary>
-        /// <param name = "value">位置・向き・速度を扱う移動契約</param>
+        /// <param name="value">位置・向き・速度を扱う移動契約</param>
         /// <returns>このBuilder</returns>
         public Builder WithMotion(PlayerMotion value) {
 
@@ -390,7 +399,7 @@ internal sealed class HeavyAttackState : AttackState {
         /// <summary>
         /// 入力意図を状態遷移へ変換する行動契約を指定する。
         /// </summary>
-        /// <param name = "value">入力意図を状態遷移へ変換する行動契約</param>
+        /// <param name="value">入力意図を状態遷移へ変換する行動契約</param>
         /// <returns>このBuilder</returns>
         public Builder WithActions(PlayerActionCoordinator value) {
 
@@ -401,7 +410,7 @@ internal sealed class HeavyAttackState : AttackState {
         /// <summary>
         /// Timelineイベントを登録Handlerへ配信する実行口を指定する。
         /// </summary>
-        /// <param name = "value">Timelineイベントを登録Handlerへ配信する実行口</param>
+        /// <param name="value">Timelineイベントを登録Handlerへ配信する実行口</param>
         /// <returns>このBuilder</returns>
         public Builder WithEvents(TimelineEventDispatcher value) {
 
@@ -412,7 +421,7 @@ internal sealed class HeavyAttackState : AttackState {
         /// <summary>
         /// 先行入力と移動意図を読み取る入力契約を指定する。
         /// </summary>
-        /// <param name = "value">先行入力と移動意図を読み取る入力契約</param>
+        /// <param name="value">先行入力と移動意図を読み取る入力契約</param>
         /// <returns>このBuilder</returns>
         public Builder WithInput(PlayerInputReader value) {
 
@@ -423,7 +432,7 @@ internal sealed class HeavyAttackState : AttackState {
         /// <summary>
         /// 表示名・表情または描画部品の所有者を指定する。
         /// </summary>
-        /// <param name = "value">表示名・表情または描画部品の所有者</param>
+        /// <param name="value">表示名・表情または描画部品の所有者</param>
         /// <returns>このBuilder</returns>
         public Builder WithPresentation(PlayerStatePresentation value) {
 
@@ -434,7 +443,7 @@ internal sealed class HeavyAttackState : AttackState {
         /// <summary>
         /// 属性と溜めを固定した攻撃条件を指定する。
         /// </summary>
-        /// <param name = "value">属性と溜めを固定した攻撃条件</param>
+        /// <param name="value">属性と溜めを固定した攻撃条件</param>
         /// <returns>このBuilder</returns>
         public Builder WithAttack(PlayerAttackActions value) {
 
@@ -443,9 +452,20 @@ internal sealed class HeavyAttackState : AttackState {
 
         }
         /// <summary>
+        /// 攻撃の途中で向きを操作する部品を指定する。
+        /// </summary>
+        /// <param name="value">攻撃の途中で向きを操作する部品</param>
+        /// <returns>このBuilder</returns>
+        public Builder WithSteering(PlayerAttackSteering value) {
+
+            _steering = value;
+            return this;
+
+        }
+        /// <summary>
         /// 最大溜めの時間・倍率・演出設定を指定する。
         /// </summary>
-        /// <param name = "value">最大溜めの時間・倍率・演出設定</param>
+        /// <param name="value">最大溜めの時間・倍率・演出設定</param>
         /// <returns>このBuilder</returns>
         public Builder WithChargeSettings(PlayerHeavyChargeSettings value) {
 
@@ -456,7 +476,7 @@ internal sealed class HeavyAttackState : AttackState {
         /// <summary>
         /// 溜め段階に応じた妖精とParticleの表示契約を指定する。
         /// </summary>
-        /// <param name = "value">溜め段階に応じた妖精とParticleの表示契約</param>
+        /// <param name="value">溜め段階に応じた妖精とParticleの表示契約</param>
         /// <returns>このBuilder</returns>
         public Builder WithChargeVisuals(PlayerHeavyChargeVisuals value) {
 
@@ -467,7 +487,7 @@ internal sealed class HeavyAttackState : AttackState {
         /// <summary>
         /// 射程内の相手とLock-onを解決する照準契約を指定する。
         /// </summary>
-        /// <param name = "value">射程内の相手とLock-onを解決する照準契約</param>
+        /// <param name="value">射程内の相手とLock-onを解決する照準契約</param>
         /// <returns>このBuilder</returns>
         public Builder WithTargeting(PlayerTargeting value) {
 
@@ -491,6 +511,7 @@ internal sealed class HeavyAttackState : AttackState {
             BuilderValidation.RequireValue(missing, nameof(Input), _input);
             BuilderValidation.RequireValue(missing, nameof(Presentation), _presentation);
             BuilderValidation.RequireValue(missing, nameof(Attack), _attack);
+            BuilderValidation.RequireValue(missing, nameof(Steering), _steering);
             BuilderValidation.RequireValue(missing, nameof(ChargeSettings), _chargeSettings);
             BuilderValidation.RequireValue(missing, nameof(ChargeVisuals), _chargeVisuals);
             BuilderValidation.RequireValue(missing, nameof(Targeting), _targeting);
@@ -505,13 +526,13 @@ internal sealed class HeavyAttackState : AttackState {
         /// <returns>段の依存と攻撃条件</returns>
         internal AttackDependencies ToAttackDependencies() => new(new TimelineActionDependencies() { Timeline = Timeline,
             Target = _target, Direction = Vector3.Zero, Animation = Animation, TimelinePlayer = TimelinePlayer,
-            Motion = Motion, Actions = Actions, Events = Events, Input = Input, Presentation = Presentation }, ComboIndex, Attack);
+            Motion = Motion, Actions = Actions, Events = Events, Input = Input, Presentation = Presentation }, ComboIndex, Attack, Steering);
 
         /// <summary>
         /// HeavyAttackStateの生成手順を、型付き開始引数と一緒に登録する。
         /// </summary>
-        /// <param name = "states">生成関数と表示設定の登録先</param>
-        /// <param name = "parts">登録時だけ参照する解決済み実行部品</param>
+        /// <param name="states">生成関数と表示設定の登録先</param>
+        /// <param name="parts">登録時だけ参照する解決済み実行部品</param>
         internal static void Register(PlayerStateFactory states, PlayerStateServices parts) {
 
             // 必要な部品だけをBuilderへ渡し、状態が保持する依存を固定する。
@@ -527,6 +548,7 @@ internal sealed class HeavyAttackState : AttackState {
                 .WithInput(parts.InputReader)
                 .WithPresentation(states.Presentation<HeavyAttackState>())
                 .WithAttack(parts.AttackActions)
+                .WithSteering(parts.AttackSteering)
                 .WithChargeSettings(parts.HeavyChargeSettings)
                 .WithChargeVisuals(parts.HeavyChargeVisuals)
                 .WithTargeting(parts.Targeting)

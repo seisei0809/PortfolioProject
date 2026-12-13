@@ -148,8 +148,8 @@ public sealed class Camera : Component {
     /// World位置を、このCameraで描いた時のClient領域上のPixel位置へ変換する。左上が原点で、Yは下向き。
     /// RendererのLookAtLH / PerspectiveFovLHと同じ計算をC#側で行う。
     /// </summary>
-    /// <param name = "world">変換するWorld位置</param>
-    /// <param name = "screen">Client領域上のPixel位置</param>
+    /// <param name="world">変換するWorld位置</param>
+    /// <param name="screen">Client領域上のPixel位置</param>
     /// <returns>Cameraの前方（Near面より奥）にある場合はtrueを返す。</returns>
     public bool TryWorldToScreen(Vector3 world, out Vector2 screen) {
 
@@ -183,10 +183,45 @@ public sealed class Camera : Component {
 
     }
     /// <summary>
+    /// 画面上の点を通る視線の向きを求める。点は画面中央が原点で、画面の高さを1とし、Xは右、Yは下を正とする。
+    /// </summary>
+    /// <param name="point">画面上の点</param>
+    /// <returns>視点から点へ向かう単位の向き</returns>
+    public Vector3 ScreenDirection(Vector2 point) {
+
+        Vector3 forward = GameMath.DirectionFromEuler(GameObject.Transform.Rotation);
+        GameMath.BasisFromForward(forward, out Vector3 right, out Vector3 up);
+        float height = 2.0f * MathF.Tan(GameMath.DegreesToRadians(fovY * 0.5f));
+        return Vector3.Normalize(forward + right * (point.X * height) - up * (point.Y * height));
+
+    }
+    /// <summary>
+    /// World位置を、ScreenDirectionと同じ画面の高さを1とする座標へ変換する。
+    /// </summary>
+    /// <param name="world">変換するWorld位置</param>
+    /// <param name="point">画面上の点</param>
+    /// <param name="aspect">画面の横と縦の比</param>
+    /// <returns>カメラの前方にあり、画面の大きさが取れればtrue</returns>
+    public bool TryScreenPoint(Vector3 world, out Vector2 point, out float aspect) {
+
+        point = Vector2.Zero;
+        (uint width, uint height) = Core.GetClientSize();
+        aspect = height > 0 ? (float)width / height : 0.0f;
+        if (!TryWorldToScreen(world, out Vector2 screen)) {
+
+            return false;
+
+        }
+
+        point = new Vector2(screen.X / height - aspect * 0.5f, screen.Y / height - 0.5f);
+        return true;
+
+    }
+    /// <summary>
     /// 指定位置の横方向Pixel移動を、透視投影に対応したWorld距離へ変換する。
     /// </summary>
-    /// <param name = "position">深度を計るWorld位置</param>
-    /// <param name = "pixels">画面右方向のPixel距離</param>
+    /// <param name="position">深度を計るWorld位置</param>
+    /// <param name="pixels">画面右方向のPixel距離</param>
     /// <returns>同じ深度平面上のWorld Offset。Camera後方や最小化中は0</returns>
     public Vector3 ScreenHorizontalOffset(Vector3 position, float pixels) {
 

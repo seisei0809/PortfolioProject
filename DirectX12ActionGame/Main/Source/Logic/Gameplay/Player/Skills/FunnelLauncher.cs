@@ -35,9 +35,9 @@ internal sealed class FunnelLauncher {
     /// <summary>
     /// 所有者・設定・解決済みの見た目へ接続する。
     /// </summary>
-    /// <param name = "owner">スキルが使う実行文脈</param>
-    /// <param name = "settings">読み込み時に検証した行動または描画の設定</param>
-    /// <param name = "visuals">配置または解除するVisualの一覧</param>
+    /// <param name="owner">スキルが使う実行文脈</param>
+    /// <param name="settings">読み込み時に検証した行動または描画の設定</param>
+    /// <param name="visuals">配置または解除するVisualの一覧</param>
     internal FunnelLauncher(PlayerSkillContext owner, RideSkillSettings settings, IReadOnlyList<SkillVisual> visuals) {
 
         _owner = owner;
@@ -50,8 +50,8 @@ internal sealed class FunnelLauncher {
     /// <summary>
     /// 新しい妖精を1体撃ち出す。Playerのまわりの、撃つたびに角度を変えた位置から、相手の方向に対して左右交互へ大きく振れる曲線で相手へ飛び、届いたら消える。 空いている見た目がなければ撃たない。
     /// </summary>
-    /// <param name = "target">今回の攻撃またはスキルの相手</param>
-    /// <param name = "fixedPoint">飛行開始時に固定した命中位置</param>
+    /// <param name="target">今回の攻撃またはスキルの相手</param>
+    /// <param name="fixedPoint">飛行開始時に固定した命中位置</param>
     internal void LaunchFunnel(Character? target, Vector3 fixedPoint) {
 
         int index = Array.FindIndex(_funnels, funnel => !funnel.Active);
@@ -131,7 +131,7 @@ internal sealed class FunnelLauncher {
     /// <summary>
     /// 経過時間を部品の状態へ反映する。
     /// </summary>
-    /// <param name = "deltaSeconds">このFrameで進める実時間の秒数</param>
+    /// <param name="deltaSeconds">このFrameで進める実時間の秒数</param>
     internal void Tick(float deltaSeconds) {
 
         UpdateFunnels(deltaSeconds);
@@ -198,7 +198,7 @@ internal sealed class FunnelLauncher {
     /// <summary>
     /// 撃ち出した妖精を進め、届いたらDamageとEffectを出して消す。相手を追い続けるので、動いても当たる。相手がいなければ指定位置で消える。
     /// </summary>
-    /// <param name = "deltaSeconds">このFrameで進める実時間の秒数</param>
+    /// <param name="deltaSeconds">このFrameで進める実時間の秒数</param>
     private void UpdateFunnels(float deltaSeconds) {
 
         for (int index = 0; index < _funnels.Length; ++index) {
@@ -235,8 +235,8 @@ internal sealed class FunnelLauncher {
     /// <summary>
     /// 到着した妖精を消し、元のDamageとEffectを適用する。
     /// </summary>
-    /// <param name = "index">妖精の見た目の番号</param>
-    /// <param name = "position">到着位置</param>
+    /// <param name="index">妖精の見た目の番号</param>
+    /// <param name="position">到着位置</param>
     private void CompleteFunnel(int index, Vector3 position) {
 
         ref FunnelShot funnel = ref _funnels[index];

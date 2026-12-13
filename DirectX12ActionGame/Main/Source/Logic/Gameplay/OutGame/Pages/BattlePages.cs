@@ -22,10 +22,6 @@ internal sealed class BattlePage : MenuPage {
     /// 選択した戦闘Sceneを取得する。
     /// </summary>
     internal override string? ContentScene => Services.Stage.Scene;
-    /// <summary>
-    /// この画面で開始するBGMを取得する。
-    /// </summary>
-    internal override string? Music => Services.Stage.Music;
 
     /// <summary>
     /// 出撃の共有情報を受け取る。
@@ -44,6 +40,7 @@ internal sealed class BattlePage : MenuPage {
         player = scene.GetComponents<PlayerController>().Single();
 
         Services.SetBattleHud(true);
+        Services.Context.Sounds?.SetSceneMusic(scene, Services.Stage.Music);
 
     }
     /// <summary>
@@ -287,12 +284,13 @@ internal sealed class ResultPage : MenuPage {
 
     }
     /// <summary>
-    /// 配置済みの3ボタンを取得し、非表示のまま初期選択を確定する。
+    /// 配置済みの4ボタンを取得し、非表示のまま初期選択を確定する。並びはゲーム中のメニューと同じ。
     /// </summary>
     private void BindButtons() {
 
         string variant = Services.Summary?.Victory == true ? "Victory." : "Death.";
         AddButton(variant + "Restart", Services.RestartStage);
+        AddButton(variant + "Elements", () => Services.Navigate(FrontEndPage.Elements));
         AddButton(variant + "Stages", () => Services.Navigate(FrontEndPage.Stages));
         AddButton(variant + "Title", () => Services.Navigate(FrontEndPage.Title));
         Focus();

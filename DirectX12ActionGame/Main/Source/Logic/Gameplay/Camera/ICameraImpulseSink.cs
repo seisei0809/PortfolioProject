@@ -9,7 +9,7 @@ public interface ICameraImpulseSink {
     /// <summary>
     /// TimelineのCameraイベントを一時的な演出として追加する。
     /// </summary>
-    /// <param name = "timelineEvent">実行する時刻付きイベント定義</param>
+    /// <param name="timelineEvent">実行する時刻付きイベント定義</param>
     void Play(ICameraEventData timelineEvent);
 
 }

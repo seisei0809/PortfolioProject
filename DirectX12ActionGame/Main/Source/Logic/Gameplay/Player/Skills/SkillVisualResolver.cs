@@ -13,7 +13,7 @@ internal sealed class SkillVisualResolver {
     /// <summary>
     /// 見た目の一覧をGroup別に一度だけまとめる。
     /// </summary>
-    /// <param name = "visuals">配置または解除するVisualの一覧</param>
+    /// <param name="visuals">配置または解除するVisualの一覧</param>
     internal SkillVisualResolver(IEnumerable<SkillVisual> visuals) {
 
         _groups = visuals.GroupBy(v => v.Group, StringComparer.OrdinalIgnoreCase).ToDictionary(g => g.Key,
@@ -23,7 +23,7 @@ internal sealed class SkillVisualResolver {
     /// <summary>
     /// Groupの見た目を取得する。
     /// </summary>
-    /// <param name = "group">設定で識別する時間またはVisualのグループ</param>
+    /// <param name="group">設定で識別する時間またはVisualのグループ</param>
     /// <returns>見た目一覧</returns>
     internal IReadOnlyList<SkillVisual> Get(string group) => _groups.TryGetValue(group, out SkillVisual[]? values) ? values : [];
 

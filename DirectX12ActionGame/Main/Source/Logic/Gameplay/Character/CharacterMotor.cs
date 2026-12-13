@@ -7,7 +7,7 @@ namespace Seisei3DActionGame.Gameplay;
 /// CharacterのTransformを、水平移動・旋回・重力落下・接地でまとめて動かす。
 /// 足元の接地Queryと水平の地形Queryを組み合わせるKinematic移動として扱う。
 /// </summary>
-internal sealed class CharacterMotor {
+internal sealed partial class CharacterMotor {
 
     /// <summary>
     /// 真後ろの方向をAtan2へ変換した時の浮動小数点誤差を吸収する角度。操作感の調整値ではない。
@@ -21,10 +21,6 @@ internal sealed class CharacterMotor {
     /// Modelの見た目の正面と論理ForwardのYaw差を保持する。
     /// </summary>
     private readonly float _modelForwardOffset;
-    /// <summary>
-    /// AIや配置計算で参照するArena半径を保持する。移動座標の制限には使わない。
-    /// </summary>
-    private readonly float _arenaRadius;
     /// <summary>
     /// 重力加速度（m/s²）を保持する。
     /// </summary>
@@ -57,6 +53,18 @@ internal sealed class CharacterMotor {
     /// 足元のどれだけ上からRayを撃つか（m）を保持する。
     /// </summary>
     private readonly float _probeStartHeight;
+    /// <summary>
+    /// 足先とかかとへ地面探しを広げる距離（m、体の中心から前後）を保持する。0なら中心だけで探す。
+    /// </summary>
+    private float _footReach;
+    /// <summary>
+    /// 足先・かかとで見つけた段の上面として受け入れる高さ（m、足元から上）を保持する。
+    /// </summary>
+    private float _stepHeight;
+    /// <summary>
+    /// 段差を上り下りする時に高さを合わせる速さ（m/秒）を保持する。0なら瞬時に合わせる。
+    /// </summary>
+    private float _stepSpeed;
     /// <summary>
     /// 地上の移動で崖を避ける時に使う、共通の床の問い合わせ先を保持する。
     /// </summary>
@@ -110,10 +118,6 @@ internal sealed class CharacterMotor {
     /// </summary>
     private float _handoffElapsed;
 
-    /// <summary>
-    /// AIや配置計算で参照するArena半径を取得する。
-    /// </summary>
-    public float ArenaRadius => _arenaRadius;
     /// <summary>
     /// 地面に立っているかを取得する。
     /// </summary>
@@ -185,12 +189,11 @@ internal sealed class CharacterMotor {
     /// <summary>
     /// 検証済みBuilderの値を、このCharacterMotorへ固定する。
     /// </summary>
-    /// <param name = "builder">必須項目を確認した構築設定</param>
+    /// <param name="builder">必須項目を確認した構築設定</param>
     private CharacterMotor(Builder builder) {
 
         Transform transform = builder.Transform;
         float modelForwardOffset = builder.ModelForwardOffset;
-        float arenaRadius = builder.ArenaRadius;
         float gravity = builder.Gravity;
         float footOffset = builder.FootOffset;
         Func<Vector3, float, float?>? groundProbe = builder.GroundProbe;
@@ -198,7 +201,6 @@ internal sealed class CharacterMotor {
         float probeStartHeight = builder.ProbeStartHeight;
         _transform = transform ?? throw new ArgumentNullException(nameof(transform), "参照にはnullを指定できません。");
         RequireFinite(modelForwardOffset, nameof(modelForwardOffset));
-        RequireFinite(arenaRadius, nameof(arenaRadius));
         RequireNotNegative(gravity, nameof(gravity));
         RequireFinite(footOffset, nameof(footOffset));
         RequireNotNegative(groundSnapDistance, nameof(groundSnapDistance));
@@ -209,7 +211,6 @@ internal sealed class CharacterMotor {
         }
 
         _modelForwardOffset = modelForwardOffset;
-        _arenaRadius = arenaRadius;
         _gravity = gravity;
         _footOffset = footOffset;
         _groundSnapDistance = groundSnapDistance;
@@ -226,44 +227,9 @@ internal sealed class CharacterMotor {
     }
 
     /// <summary>
-    /// 指定方向へ最短の角度差でYawを近づける。180度反転は負のYaw方向へ統一する。
-    /// </summary>
-    /// <param name = "direction">向きたいWorld方向。XZ成分だけを使う</param>
-    /// <param name = "maximumDegrees">今回回せる最大角度</param>
-    public void Face(Vector3 direction, float maximumDegrees) {
-
-        if (direction.X * direction.X + direction.Z * direction.Z <= float.Epsilon) {
-
-            return;
-
-        }
-
-        float targetYaw = GameMath.YawDegreesOf(direction);
-        float delta = NormalizeAngle(targetYaw - _yaw);
-        // 真後ろでは左右が等距離なので、同じ向きの表現差や丸め誤差で回り方が変わらないようにする。
-        if (MathF.Abs(delta) >= 180.0f - HalfTurnEpsilonDegrees) {
-
-            delta = -180.0f;
-
-        }
-
-        _yaw = NormalizeAngle(_yaw + Math.Clamp(delta, -MathF.Max(maximumDegrees, 0.0f), MathF.Max(maximumDegrees, 0.0f)));
-        ApplyYaw();
-
-    }
-    /// <summary>
-    /// 指定方向へYawを即座に合わせる。
-    /// </summary>
-    /// <param name = "direction">向きたいWorld方向。XZ成分だけを使う</param>
-    public void FaceImmediately(Vector3 direction) {
-
-        Face(direction, 360.0f);
-
-    }
-    /// <summary>
     /// 水平方向へ移動し、地形Colliderがある場合は接触面へ沿わせる。
     /// </summary>
-    /// <param name = "displacement">World移動量。Y成分は無視する</param>
+    /// <param name="displacement">World移動量。Y成分は無視する</param>
     public void MoveHorizontal(Vector3 displacement) {
 
         SetPosition(ResolveMovementPosition(Position, displacement));
@@ -316,34 +282,6 @@ internal sealed class CharacterMotor {
 
     }
     /// <summary>
-    /// 上向き速度を設定し、上昇中の接地吸着を解除する。
-    /// </summary>
-    /// <param name = "velocity">上向き初速。足場で停止する時は0</param>
-    public void Launch(float velocity) {
-
-        if (!float.IsFinite(velocity) || velocity < 0.0f) {
-
-            throw new ArgumentOutOfRangeException(nameof(velocity), "指定された値が許容範囲外です。");
-
-        }
-
-        bool fromGround = IsGrounded;
-        VerticalVelocity = velocity;
-        IsGrounded = false;
-        if (fromGround) {
-
-            // 動く足場からの踏み切りでは、足場の速度を慣性として持って飛ぶ。
-            _carry.LeaveGround();
-
-        }
-        if (velocity > 0) {
-
-            Launched?.Invoke(fromGround);
-
-        }
-
-    }
-    /// <summary>
     /// 接地中だけ、足場の回転と同じ角度で中心の周りへ運び、向きも同じだけ回す。空中では何もしない。
     /// </summary>
     /// <param name="pivot">足場の回転中心のWorld位置</param>
@@ -365,55 +303,6 @@ internal sealed class CharacterMotor {
     }
 
     /// <summary>
-    /// 足場の回転を論理と表示の正面へ同時に加え、アニメーションの表示位置補正も同じだけ回す。
-    /// </summary>
-    /// <param name="yawDegrees">足場が回った角度（度）</param>
-    internal void CarryFacing(float yawDegrees) {
-
-        RequireFinite(yawDegrees, nameof(yawDegrees));
-        _yaw = NormalizeAngle(_yaw + yawDegrees);
-        _visualYaw = NormalizeAngle(_visualYaw + yawDegrees);
-        if (_animationOffset != Vector3.Zero) {
-
-            _animationOffset = Vector3.Transform(_animationOffset,
-                Quaternion.CreateFromAxisAngle(Vector3.UnitY, GameMath.DegreesToRadians(yawDegrees)));
-            SetPosition(_position);
-
-        }
-        WriteYaw();
-
-    }
-    /// <summary>
-    /// アニメーションが表示上で回した方向を論理の正面へ反映する。TransformはClip自身の回転を使うため変更しない。
-    /// Clipを切り替える際はEndAnimatedFacingで、回転済みの論理姿勢をTransformへ引き渡す。
-    /// </summary>
-    /// <param name="direction">現在のアニメーションが向いているWorld方向</param>
-    /// <param name="visualOffset">アニメーションの回転中心を合わせるWorld位置補正</param>
-    internal void FollowAnimatedFacing(Vector3 direction, Vector3 visualOffset) {
-
-        if (GameMath.Flat(direction).LengthSquared() > float.Epsilon) {
-
-            _yaw = NormalizeAngle(GameMath.YawDegreesOf(direction));
-
-        }
-
-        _animationOffset = visualOffset;
-        _animatedFacing = true;
-        SetPosition(_position);
-
-    }
-    /// <summary>
-    /// アニメーションが回した正面をTransformへ引き渡し、一時的な表示位置補正を解除する。
-    /// </summary>
-    internal void EndAnimatedFacing() {
-
-        _animationOffset = Vector3.Zero;
-        _animatedFacing = false;
-        SnapFacing();
-        SetPosition(_position);
-
-    }
-    /// <summary>
     /// Clipの切り替えと同時に論理位置を移した時に、表示の位置をその場へ残し、切り替えの補間と同じ秒数で論理位置へ寄せる。
     /// 元のClipが体を持ち上げていた分を論理位置へ移す飛び立ち・着地で、補間の間だけ体が跳ぶのを防ぐ。
     /// </summary>
@@ -425,47 +314,6 @@ internal sealed class CharacterMotor {
         _handoffSeconds = MathF.Max(seconds, 0.0f);
         _handoffElapsed = 0.0f;
         SetPosition(_position);
-
-    }
-    /// <summary>
-    /// 表示の向きを論理の向きへ即座に合わせる。登場・瞬間移動など、回る途中を見せない切り替えで使う。
-    /// </summary>
-    internal void SnapFacing() {
-
-        _visualYaw = _yaw;
-        _visualYawVelocity = 0.0f;
-        WriteYaw();
-
-    }
-    /// <summary>
-    /// 表示だけの追従（向きの遅れ・切り替え時の位置の差）を進める。
-    /// </summary>
-    /// <param name="deltaSeconds">このFrameで進める秒数</param>
-    internal void UpdatePresentation(float deltaSeconds) {
-
-        if (_handoffSeconds > 0.0f) {
-
-            _handoffElapsed += deltaSeconds;
-            if (_handoffElapsed >= _handoffSeconds) {
-
-                _handoffSeconds = 0.0f;
-                _handoffOffset = Vector3.Zero;
-
-            }
-
-            SetPosition(_position);
-
-        }
-
-        if (FacingSmoothSeconds <= 0.0f || _animatedFacing || deltaSeconds <= 0.0f) {
-
-            return;
-
-        }
-
-        float target = _visualYaw + NormalizeAngle(_yaw - _visualYaw);
-        _visualYaw = NormalizeAngle(GameMath.SmoothDamp(_visualYaw, target, ref _visualYawVelocity, FacingSmoothSeconds, deltaSeconds));
-        WriteYaw();
 
     }
     /// <summary>
@@ -515,8 +363,8 @@ internal sealed class CharacterMotor {
     /// <summary>
     /// Camera基準のMove入力をWorldのXZ方向へ変換する。長さは入力の倒し量（0～1）を保つ。
     /// </summary>
-    /// <param name = "input">Move入力。Xが右、Yが前</param>
-    /// <param name = "cameraForward">CameraのForward</param>
+    /// <param name="input">Move入力。Xが右、Yが前</param>
+    /// <param name="cameraForward">CameraのForward</param>
     /// <returns>World方向の移動入力</returns>
     internal static Vector3 CameraRelative(Vector2 input, Vector3 cameraForward) {
 
@@ -535,90 +383,11 @@ internal sealed class CharacterMotor {
         return direction * magnitude;
 
     }
-    /// 重力で落下させ、足元のRaycastで見つけた地面へ着地させる。
-    /// </summary>
-    /// <param name = "deltaSeconds">経過秒数</param>
-    internal void StepVertical(float deltaSeconds) {
-
-        if (_positionHolds.Any) {
-
-            VerticalVelocity = 0;
-            return;
-
-        }
-
-        if (_groundProbe is null || deltaSeconds <= 0.0f || SuspendGravity) {
-
-            return;
-
-        }
-
-        // 足場から引き継いだ慣性は空中の間だけ水平に進める。足場そのものはもう追わない。
-        bool wasGrounded = IsGrounded;
-        if (!wasGrounded && _carry.AirInertia != Vector3.Zero) {
-
-            SetPosition(ResolveMovementPosition(Position, _carry.AirInertia * deltaSeconds));
-
-        }
-
-        // 速度を先に更新し、このFrameで落ちる距離だけ足元の下まで地面を探す。
-        float previousVelocity = VerticalVelocity;
-        VerticalVelocity -= _gravity * GravityScale * deltaSeconds;
-        float verticalStep = (previousVelocity + VerticalVelocity) * 0.5f * deltaSeconds;
-        Vector3 position = Position;
-        float fall = Math.Max(0.0f, -verticalStep);
-        float feet = position.Y - _footOffset;
-        float probeLength = _probeStartHeight + fall + (IsGrounded ? _groundSnapDistance : 0.0f);
-        float? groundHeight = ProbeGroundAt(position.X, feet, position.Z, probeLength);
-        float nextFeet = feet + verticalStep;
-        if (groundHeight is float ground && VerticalVelocity <= 0.0f && nextFeet <= ground + (IsGrounded ? _groundSnapDistance : 0.0f)) {
-
-            position.Y = ground + _footOffset;
-            VerticalVelocity = 0.0f;
-            IsGrounded = true;
-
-        }
-        else {
-
-            position.Y = nextFeet + _footOffset;
-            IsGrounded = false;
-
-        }
-
-        SetPosition(position);
-        _carry.EndStep(IsGrounded, wasGrounded);
-
-    }
-    /// <summary>
-    /// 現在位置の真下にある地面の高さを調べる。地面を探す部品が無い、または見つからない場合はnullを返す。
-    /// </summary>
-    /// <param name = "searchDistance">足元から下へ探す最大距離</param>
-    /// <returns>地面のWorld高さ</returns>
-    internal float? ProbeGroundHeight(float searchDistance) {
-
-        if (_groundProbe is null) {
-
-            return null;
-
-        }
-
-        Vector3 position = Position;
-        return ProbeGroundAt(position.X, position.Y - _footOffset, position.Z, _probeStartHeight + searchDistance);
-
-    }
-    /// <summary>
-    /// 指定した足元の真下にある地面の高さを調べる。地面を探す部品が無い、または見つからない場合はnullを返す。
-    /// </summary>
-    /// <param name = "feet">調べる足元のWorld位置</param>
-    /// <param name = "searchDistance">足元から下へ探す最大距離</param>
-    /// <returns>地面のWorld高さ</returns>
-    internal float? ProbeGroundHeightAt(Vector3 feet, float searchDistance) => ProbeGroundAt(feet.X, feet.Y, feet.Z,
-        _probeStartHeight + searchDistance);
     /// <summary>
     /// 位置とYawを指定値へ戻し、落下速度を消す。
     /// </summary>
-    /// <param name = "position">World位置</param>
-    /// <param name = "yaw">論理Yaw（degree）</param>
+    /// <param name="position">World位置</param>
+    /// <param name="yaw">論理Yaw（degree）</param>
     internal void Reset(Vector3 position, float yaw) {
 
         ClearPositionHolds();
@@ -640,43 +409,10 @@ internal sealed class CharacterMotor {
     }
 
     /// <summary>
-    /// 足元の高さを基準に、接地Rayを始める高さから真下へ地面を探す。地面を探す部品が無ければnullを返す。
-    /// </summary>
-    /// <param name = "x">Rayを撃つ位置のX座標</param>
-    /// <param name = "feetY">足元のY座標</param>
-    /// <param name = "z">Rayを撃つ位置のZ座標</param>
-    /// <param name = "searchLength">Rayを伸ばす長さ</param>
-    /// <returns>見つかった地面のWorld高さ。見つからなければnull</returns>
-    private float? ProbeGroundAt(float x, float feetY, float z,
-        float searchLength) => _groundProbe?.Invoke(new Vector3(x, feetY + _probeStartHeight, z), searchLength);
-    /// <summary>
-    /// 角度を-180度以上180度未満へ正規化し、180度と-180度を同じ表現にそろえる。
-    /// </summary>
-    /// <param name = "degrees">角度</param>
-    /// <returns>正規化した角度</returns>
-    private static float NormalizeAngle(float degrees) {
-
-        float wrapped = degrees % 360.0f;
-        if (wrapped >= 180.0f) {
-
-            return wrapped - 360.0f;
-
-        }
-
-        if (wrapped < -180.0f) {
-
-            return wrapped + 360.0f;
-
-        }
-
-        return wrapped;
-
-    }
-    /// <summary>
     /// 数値が有限であることを検証する。
     /// </summary>
-    /// <param name = "value">検証する数値</param>
-    /// <param name = "name">例外に載せる引数名</param>
+    /// <param name="value">検証する数値</param>
+    /// <param name="name">例外に載せる引数名</param>
     private static void RequireFinite(float value, string name) {
 
         if (!float.IsFinite(value)) {
@@ -689,8 +425,8 @@ internal sealed class CharacterMotor {
     /// <summary>
     /// 数値が有限で、0以上であることを検証する。
     /// </summary>
-    /// <param name = "value">検証する数値</param>
-    /// <param name = "name">例外に載せる引数名</param>
+    /// <param name="value">検証する数値</param>
+    /// <param name="name">例外に載せる引数名</param>
     private static void RequireNotNegative(float value, string name) {
 
         if (!float.IsFinite(value) || value < 0.0f) {
@@ -703,7 +439,7 @@ internal sealed class CharacterMotor {
     /// <summary>
     /// 論理位置を更新し、表示用のOffsetを足してTransformへ書き込む。
     /// </summary>
-    /// <param name = "position">論理World位置</param>
+    /// <param name="position">論理World位置</param>
     private void SetPosition(Vector3 position) {
 
         // 追跡・攻撃移動・押し戻し・ノックバックを同じ位置更新口で止める。
@@ -722,21 +458,6 @@ internal sealed class CharacterMotor {
 
     }
     /// <summary>
-    /// 論理の向きをTransformへ反映する。向きの追従を使う時は、表示の向きをUpdatePresentationが進める。
-    /// </summary>
-    private void ApplyYaw() {
-
-        if (FacingSmoothSeconds > 0.0f) {
-
-            WriteYaw();
-            return;
-
-        }
-
-        SnapFacing();
-
-    }
-    /// <summary>
     /// 実際の移動にだけ位置補正を適用し、配置の予測Queryへ移動履歴を持ち込まない。
     /// </summary>
     /// <param name="position">現在の論理中心</param>
@@ -748,14 +469,6 @@ internal sealed class CharacterMotor {
         Vector3 from = recover ? _wallRecovery!(position) : position;
         Vector3 result = ResolveHorizontalPosition(from, displacement);
         return recover ? _wallRecovery!(result) : result;
-
-    }
-    /// <summary>
-    /// 表示の向きをTransformへ書き込む。
-    /// </summary>
-    private void WriteYaw() {
-
-        _transform.Rotation[1] = NormalizeAngle(_visualYaw + _modelForwardOffset);
 
     }
 
@@ -772,10 +485,6 @@ internal sealed class CharacterMotor {
         /// ModelForwardOffsetを保持する。未指定ならnull。
         /// </summary>
         private float? _modelForwardOffset;
-        /// <summary>
-        /// ArenaRadiusを保持する。未指定ならnull。
-        /// </summary>
-        private float? _arenaRadius;
         /// <summary>
         /// Gravityを保持する。未指定ならnull。
         /// </summary>
@@ -805,10 +514,6 @@ internal sealed class CharacterMotor {
         /// Model正面とGameplay正面のYaw差を保持する。
         /// </summary>
         internal float ModelForwardOffset => _modelForwardOffset.GetValueOrDefault();
-        /// <summary>
-        /// AIや配置計算で参照するArena半径を保持する。
-        /// </summary>
-        internal float ArenaRadius => _arenaRadius.GetValueOrDefault();
         /// <summary>
         /// World空間の重力加速度を保持する。
         /// </summary>
@@ -845,7 +550,7 @@ internal sealed class CharacterMotor {
         /// <summary>
         /// 位置・回転・Scaleを持つScene Transformを指定する。
         /// </summary>
-        /// <param name = "value">位置・回転・Scaleを持つScene Transform</param>
+        /// <param name="value">位置・回転・Scaleを持つScene Transform</param>
         /// <returns>このBuilder</returns>
         public Builder WithTransform(Transform value) {
 
@@ -856,7 +561,7 @@ internal sealed class CharacterMotor {
         /// <summary>
         /// Model正面とGameplay正面のYaw差を指定する。
         /// </summary>
-        /// <param name = "value">Model正面とGameplay正面のYaw差</param>
+        /// <param name="value">Model正面とGameplay正面のYaw差</param>
         /// <returns>このBuilder</returns>
         public Builder WithModelForwardOffset(float value) {
 
@@ -865,20 +570,9 @@ internal sealed class CharacterMotor {
 
         }
         /// <summary>
-        /// AIや配置計算で参照するArena半径を指定する。
-        /// </summary>
-        /// <param name = "value">行動計画用のArena半径</param>
-        /// <returns>このBuilder</returns>
-        public Builder WithArenaRadius(float value) {
-
-            _arenaRadius = value;
-            return this;
-
-        }
-        /// <summary>
         /// World空間の重力加速度を指定する。
         /// </summary>
-        /// <param name = "value">World空間の重力加速度</param>
+        /// <param name="value">World空間の重力加速度</param>
         /// <returns>このBuilder</returns>
         public Builder WithGravity(float value) {
 
@@ -889,7 +583,7 @@ internal sealed class CharacterMotor {
         /// <summary>
         /// Model原点から足元までの高さを指定する。
         /// </summary>
-        /// <param name = "value">Model原点から足元までの高さ</param>
+        /// <param name="value">Model原点から足元までの高さ</param>
         /// <returns>このBuilder</returns>
         public Builder WithFootOffset(float value) {
 
@@ -900,7 +594,7 @@ internal sealed class CharacterMotor {
         /// <summary>
         /// 地面の高さを問い合わせる関数を指定する。
         /// </summary>
-        /// <param name = "value">地面の高さを問い合わせる関数</param>
+        /// <param name="value">地面の高さを問い合わせる関数</param>
         /// <returns>このBuilder</returns>
         public Builder WithGroundProbe(Func<Vector3, float, float?>? value) {
 
@@ -935,7 +629,7 @@ internal sealed class CharacterMotor {
         /// <summary>
         /// 着地時に地面へ吸着する距離上限を指定する。
         /// </summary>
-        /// <param name = "value">着地時に地面へ吸着する距離上限</param>
+        /// <param name="value">着地時に地面へ吸着する距離上限</param>
         /// <returns>このBuilder</returns>
         public Builder WithGroundSnapDistance(float value) {
 
@@ -946,7 +640,7 @@ internal sealed class CharacterMotor {
         /// <summary>
         /// 接地Rayを始める足元からの高さを指定する。
         /// </summary>
-        /// <param name = "value">接地Rayを始める足元からの高さ</param>
+        /// <param name="value">接地Rayを始める足元からの高さ</param>
         /// <returns>このBuilder</returns>
         public Builder WithProbeStartHeight(float value) {
 
@@ -970,12 +664,6 @@ internal sealed class CharacterMotor {
             if (_modelForwardOffset is null) {
 
                 missing.Add(nameof(ModelForwardOffset));
-
-            }
-
-            if (_arenaRadius is null) {
-
-                missing.Add(nameof(ArenaRadius));
 
             }
 

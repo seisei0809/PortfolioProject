@@ -1,4 +1,5 @@
 ﻿using System.Numerics;
+using Seisei3DActionGame.Physics;
 
 namespace Seisei3DActionGame.Gameplay;
 
@@ -46,6 +47,10 @@ internal sealed class PlayerMotion {
     /// 照準中心を取得する。
     /// </summary>
     public Vector3 AimPoint => _actor.AimPoint;
+    /// <summary>
+    /// 地形用のRaycastを取得する。なければnull。
+    /// </summary>
+    internal Raycast? TerrainRaycast => _actor.TerrainRaycast;
 
     /// <summary>
     /// 攻撃と移動で共有する速度補正の管理を取得する。
@@ -54,7 +59,7 @@ internal sealed class PlayerMotion {
     /// <summary>
     /// 位置の取得元を保持する。
     /// </summary>
-    /// <param name = "actor">共通Character</param>
+    /// <param name="actor">共通Character</param>
     internal PlayerMotion(Character actor) {
 
         _actor = actor;
@@ -63,7 +68,7 @@ internal sealed class PlayerMotion {
     /// <summary>
     /// 対象がいれば、その位置へ即座に向く。対象がいなければ向きを変えない。
     /// </summary>
-    /// <param name = "target">向く相手。nullなら何もしない</param>
+    /// <param name="target">向く相手。nullなら何もしない</param>
     internal void FaceToward(Character? target) {
 
         if (target is not null) {

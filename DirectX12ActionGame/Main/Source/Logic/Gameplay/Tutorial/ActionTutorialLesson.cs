@@ -23,13 +23,26 @@ internal sealed class ActionTutorialLesson : TutorialLesson {
     private bool observed;
 
     /// <summary>
+    /// 始める前に大きく出す練習の名前を取得する。
+    /// </summary>
+    internal override string Title { get; }
+    /// <summary>
+    /// 名前の後に、止めて読ませる説明を取得する。
+    /// </summary>
+    internal override string Explanation { get; }
+
+    /// <summary>
     /// 共通の開始待ちと、行動に合った開始判定を受け取る。
     /// </summary>
-    /// <param name="message">案内</param>
+    /// <param name="title">練習の名前</param>
+    /// <param name="explanation">最初に読ませる説明</param>
+    /// <param name="message">操作の案内</param>
     /// <param name="action">Action名</param>
     /// <param name="started">実際の行動開始の条件</param>
-    internal ActionTutorialLesson(string message, string action, Func<PlayerTrainingSnapshot, bool> started) {
+    internal ActionTutorialLesson(string title, string explanation, string message, string action, Func<PlayerTrainingSnapshot, bool> started) {
 
+        Title = title;
+        Explanation = explanation;
         this.message = message;
         this.action = action;
         this.started = started;

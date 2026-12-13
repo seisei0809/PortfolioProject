@@ -61,7 +61,7 @@ internal sealed class PlayerRideState : PlayerState {
     /// <summary>
     /// 検証済みの依存を、このPlayerRideStateへ固定する。
     /// </summary>
-    /// <param name = "builder">必須項目を確認した構築設定</param>
+    /// <param name="builder">必須項目を確認した構築設定</param>
     private PlayerRideState(Builder builder) : base(builder.Presentation) {
 
         _skill = builder.Skill;
@@ -79,7 +79,7 @@ internal sealed class PlayerRideState : PlayerState {
     /// <summary>
     /// 群れを出して乗る。地上では体を持ち上げ、空中では今の高さを保つ。
     /// </summary>
-    /// <param name = "owner">状態が行動を実行するPlayerの共通Lifetime</param>
+    /// <param name="owner">状態が行動を実行するPlayerの共通Lifetime</param>
     public override void Enter(PlayerStateLifetime owner) {
 
         RideSkillSettings ride = _skill.Settings;
@@ -103,8 +103,8 @@ internal sealed class PlayerRideState : PlayerState {
     /// <summary>
     /// 止まらずに進み続け、入力方向へ曲がる。自動射撃と降りる条件も処理する。
     /// </summary>
-    /// <param name = "owner">状態が行動を実行するPlayerの共通Lifetime</param>
-    /// <param name = "deltaSeconds">このFrameで進める実時間の秒数</param>
+    /// <param name="owner">状態が行動を実行するPlayerの共通Lifetime</param>
+    /// <param name="deltaSeconds">このFrameで進める実時間の秒数</param>
     public override void Tick(PlayerStateLifetime owner, float deltaSeconds) {
 
         RideSkillSettings ride = _skill.Settings;
@@ -131,7 +131,6 @@ internal sealed class PlayerRideState : PlayerState {
 
         }
 
-        AlongArenaEdge(owner, ride.Speed * deltaSeconds);
         _motion.HorizontalVelocity = _direction * ride.Speed * _motion.MovementSpeedScale;
         _motion.Motor.MoveHorizontal(_motion.HorizontalVelocity * deltaSeconds);
         _skill.Move();
@@ -150,7 +149,7 @@ internal sealed class PlayerRideState : PlayerState {
     /// <summary>
     /// 群れを消して再使用待ちを始める。現在の高さから重力を再開し、落下へ移る。
     /// </summary>
-    /// <param name = "owner">状態が行動を実行するPlayerの共通Lifetime</param>
+    /// <param name="owner">状態が行動を実行するPlayerの共通Lifetime</param>
     public override void Exit(PlayerStateLifetime owner) {
 
         _skill.End();
@@ -166,7 +165,7 @@ internal sealed class PlayerRideState : PlayerState {
     /// <summary>
     /// 射程内のLock-on中の敵、いなければ射程内で一番近い敵を返す。
     /// </summary>
-    /// <param name = "range">通常攻撃の妖精が届く距離（m）</param>
+    /// <param name="range">通常攻撃の妖精が届く距離（m）</param>
     /// <returns>狙う敵。射程内に敵がいなければnull</returns>
     private Character? FindShotTarget(float range) {
 
@@ -180,43 +179,6 @@ internal sealed class PlayerRideState : PlayerState {
         return _targeting.FindNearestEnemy(range);
 
     }
-    /// <summary>
-    /// 次の移動でArenaの外へ出る場合は、進む向きから外向きの成分を除いて端に沿う向きへ変える。
-    /// </summary>
-    /// <param name = "owner">状態が行動を実行するPlayerの共通Lifetime</param>
-    /// <param name = "distance">このFrameで進む距離（m）</param>
-    private void AlongArenaEdge(PlayerStateLifetime owner, float distance) {
-
-        float radius = _motion.Motor.ArenaRadius;
-        Vector3 next = _motion.Position + _direction * distance;
-        Vector3 outward = GameMath.Flat(next);
-        if (radius <= 0.0f || outward.Length() < radius || outward.LengthSquared() <= float.Epsilon) {
-
-            return;
-
-        }
-
-        outward = Vector3.Normalize(outward);
-        float away = Vector3.Dot(_direction, outward);
-        if (away <= 0.0f) {
-
-            return;
-
-        }
-
-        // 真っすぐ外へ向かっていた場合は、端に沿う左右どちらかへ逃がす。
-        Vector3 along = _direction - outward * away;
-        if (along.LengthSquared() <= PlayerThresholds.DegenerateDirectionSquared) {
-
-            along = GameMath.LeftOf(outward);
-
-        }
-
-        _direction = Vector3.Normalize(along);
-        _motion.Motor.FaceImmediately(_direction);
-
-    }
-
     /// <summary>
     /// PlayerRideStateの依存と開始設定を名前付きで組み立てる。
     /// </summary>
@@ -307,7 +269,7 @@ internal sealed class PlayerRideState : PlayerState {
         /// <summary>
         /// 属性に対応するスキル実行部品を指定する。
         /// </summary>
-        /// <param name = "value">属性に対応するスキル実行部品</param>
+        /// <param name="value">属性に対応するスキル実行部品</param>
         /// <returns>このBuilder</returns>
         public Builder WithSkill(RideSkill value) {
 
@@ -318,7 +280,7 @@ internal sealed class PlayerRideState : PlayerState {
         /// <summary>
         /// 地上の移動速度と旋回速度の設定を指定する。
         /// </summary>
-        /// <param name = "value">地上の移動速度と旋回速度の設定</param>
+        /// <param name="value">地上の移動速度と旋回速度の設定</param>
         /// <returns>このBuilder</returns>
         public Builder WithMovementSettings(PlayerMovementSettings value) {
 
@@ -329,7 +291,7 @@ internal sealed class PlayerRideState : PlayerState {
         /// <summary>
         /// 位置・向き・速度を扱う移動契約を指定する。
         /// </summary>
-        /// <param name = "value">位置・向き・速度を扱う移動契約</param>
+        /// <param name="value">位置・向き・速度を扱う移動契約</param>
         /// <returns>このBuilder</returns>
         public Builder WithMotion(PlayerMotion value) {
 
@@ -340,7 +302,7 @@ internal sealed class PlayerRideState : PlayerState {
         /// <summary>
         /// ジャンプ回数と空中行動の取得口を指定する。
         /// </summary>
-        /// <param name = "value">ジャンプ回数と空中行動の取得口</param>
+        /// <param name="value">ジャンプ回数と空中行動の取得口</param>
         /// <returns>このBuilder</returns>
         public Builder WithAir(PlayerAirborne value) {
 
@@ -351,7 +313,7 @@ internal sealed class PlayerRideState : PlayerState {
         /// <summary>
         /// Clipを再生するAnimation契約を指定する。
         /// </summary>
-        /// <param name = "value">Clipを再生するAnimation契約</param>
+        /// <param name="value">Clipを再生するAnimation契約</param>
         /// <returns>このBuilder</returns>
         public Builder WithAnimation(PlayerAnimator value) {
 
@@ -362,7 +324,7 @@ internal sealed class PlayerRideState : PlayerState {
         /// <summary>
         /// 先行入力と移動意図を読み取る入力契約を指定する。
         /// </summary>
-        /// <param name = "value">先行入力と移動意図を読み取る入力契約</param>
+        /// <param name="value">先行入力と移動意図を読み取る入力契約</param>
         /// <returns>このBuilder</returns>
         public Builder WithInput(PlayerInputReader value) {
 
@@ -373,7 +335,7 @@ internal sealed class PlayerRideState : PlayerState {
         /// <summary>
         /// 入力意図を状態遷移へ変換する行動契約を指定する。
         /// </summary>
-        /// <param name = "value">入力意図を状態遷移へ変換する行動契約</param>
+        /// <param name="value">入力意図を状態遷移へ変換する行動契約</param>
         /// <returns>このBuilder</returns>
         public Builder WithActions(PlayerActionCoordinator value) {
 
@@ -384,7 +346,7 @@ internal sealed class PlayerRideState : PlayerState {
         /// <summary>
         /// 射程内の相手とLock-onを解決する照準契約を指定する。
         /// </summary>
-        /// <param name = "value">射程内の相手とLock-onを解決する照準契約</param>
+        /// <param name="value">射程内の相手とLock-onを解決する照準契約</param>
         /// <returns>このBuilder</returns>
         public Builder WithTargeting(PlayerTargeting value) {
 
@@ -395,7 +357,7 @@ internal sealed class PlayerRideState : PlayerState {
         /// <summary>
         /// 表示名・表情または描画部品の所有者を指定する。
         /// </summary>
-        /// <param name = "value">表示名・表情または描画部品の所有者</param>
+        /// <param name="value">表示名・表情または描画部品の所有者</param>
         /// <returns>このBuilder</returns>
         public Builder WithPresentation(PlayerStatePresentation value) {
 
@@ -406,7 +368,7 @@ internal sealed class PlayerRideState : PlayerState {
         /// <summary>
         /// 乗っている間に使うスタミナを指定する。
         /// </summary>
-        /// <param name = "value">乗っている間に使うスタミナ</param>
+        /// <param name="value">乗っている間に使うスタミナ</param>
         /// <returns>このBuilder</returns>
         public Builder WithStamina(PlayerStamina value) {
 
@@ -439,8 +401,8 @@ internal sealed class PlayerRideState : PlayerState {
         /// <summary>
         /// PlayerRideStateの生成手順を、型付き開始引数と一緒に登録する。
         /// </summary>
-        /// <param name = "states">生成関数と表示設定の登録先</param>
-        /// <param name = "parts">登録時だけ参照する解決済み実行部品</param>
+        /// <param name="states">生成関数と表示設定の登録先</param>
+        /// <param name="parts">登録時だけ参照する解決済み実行部品</param>
         internal static void Register(PlayerStateFactory states, PlayerStateServices parts) {
 
             // 必要な部品だけをBuilderへ渡し、状態が保持する依存を固定する。

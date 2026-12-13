@@ -10,11 +10,16 @@ namespace Seisei3DActionGame.Application;
 /// </summary>
 internal enum FrontEndPage {
 
+#if EDITOR
+    Workshop,
+    CinematicWorkshop,
+#endif
     Loading,
     Title,
     Controls,
     Tutorial,
     TutorialFinish,
+    TutorialChoice,
     Stages,
     Elements,
     Battle,
@@ -76,6 +81,12 @@ internal sealed class FrontEndServices {
     /// 共通のScene差し替え部品を取得する。
     /// </summary>
     internal SceneRouter Router { get; }
+#if EDITOR
+    /// <summary>
+    /// 台本調整で開く戦闘Sceneのパスを取得または設定する。
+    /// </summary>
+    internal string? CinematicPreviewScene { get; set; }
+#endif
     /// <summary>
     /// 設定の保存先を取得する。
     /// </summary>
@@ -157,7 +168,12 @@ internal sealed class FrontEndServices {
         Stage = catalog.Stages.FirstOrDefault(stage => stage.Available) ?? catalog.Stages[0];
         Element = Profile.Elements.Get(Profile.StartElement);
         Router = new SceneRouter(context);
-        RegistryUserData userData = new();
+        // Editorの試遊は設定と記録を起動中のメモリだけに持ち、レジストリへ何も残さない。
+#if EDITOR
+        UserDataStorage userData = new MemoryUserData();
+#else
+        UserDataStorage userData = new RegistryUserData();
+#endif
         userData.OperationFailed += operation => context.Notifications.Show(operation == UserDataOperation.Delete
             ? "データの削除に失敗しました" : "保存に失敗しました");
         SettingsStore = new SettingsStore(userData);

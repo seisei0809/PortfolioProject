@@ -11,7 +11,7 @@
   "finalHealth": 1,
   "intro": "Cinematics/SkyTemple/DragonClashIntro.json",
   "loop": "Cinematics/SkyTemple/DragonClashLoop.json",
-  "dragonClip": "SunsetBeamFire",
+  "bossClip": "SunsetBeamFire",
   "playerClip": "OrbCharge",
   "mouthBone": "jawbone.x",
   "mouthOffset": [
@@ -30,11 +30,11 @@
   "fireInterval": 0.03,
   "fireSpeed": 34,
   "mouthEffect": "Effekseer/Boss/Dragon/dragon_beam_mouth.efkefc",
-  "fairyEffect": "Effects/Boss/Dragon/Finisher/DragonFlight{Element}.json",
+  "fairyEffect": "Effects/Cinematic/Flight{Element}.json",
   "fairyScale": 1.6,
   "fairyInterval": 0.035,
   "fairySpeed": 30,
-  "handEffect": "Effects/Boss/Dragon/Finisher/DragonSphereFairy{Element}.json",
+  "handEffect": "Effects/Cinematic/SphereFairy{Element}.json",
   "contactEffect": "Effekseer/Boss/Dragon/dragon_clash_contact.efkefc",
   "contactScale": 1.0,
   "contactAtLose": 0.08,
@@ -46,5 +46,10 @@
   "blastEffect": "Effekseer/Boss/Dragon/dragon_clash_blast.efkefc",
   "recoverRatio": 0.08,
   "loseSeconds": 1.6,
-  "winBlastScale": 0.45
+  "winBlastScale": 0.45,
+  "clashSound": "qte_clash_loop",
+  "beatSound": "qte_clash_loop",
+  "beatSeconds": 0.6,
+  "winSound": "dragon_meteor_hit",
+  "loseSound": "dragon_fireball_hit"
 }

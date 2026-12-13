@@ -21,7 +21,7 @@ internal sealed class AfterimageJustDodgeReaction : IJustDodgeReaction {
     /// <summary>
     /// この反応の依存を受け取る。
     /// </summary>
-    /// <param name = "trail">trailの依存</param>
+    /// <param name="trail">trailの依存</param>
     internal AfterimageJustDodgeReaction(AfterimageTrail trail) {
 
         _trail = trail;
@@ -31,7 +31,7 @@ internal sealed class AfterimageJustDodgeReaction : IJustDodgeReaction {
     /// <summary>
     /// 成立通知へ反応する。
     /// </summary>
-    /// <param name = "attacker">回避した相手</param>
+    /// <param name="attacker">回避した相手</param>
     public void Apply(Character attacker) {
 
         _trail.Begin();

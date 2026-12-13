@@ -104,22 +104,23 @@ internal sealed class ClashGeometry {
         out Vector3 head) ? head : owner.Target.AimPoint) + Vector3.UnitY * owner.Encounter.Qte.PlayerFaceOffsetY;
 
     /// <summary>
-    /// 位置を闘技場の内側へ収める。Playerの動ける半径から余白を引いた円の内側へ寄せる。
+    /// 闘技場の配置用の半径から余白を引き、位置をその円の内側へ収める。
     /// </summary>
     /// <param name="owner">ボス</param>
     /// <param name="position">収めたい位置</param>
     /// <returns>闘技場の内側の位置</returns>
     internal static Vector3 ClampToArena(OrcBossController owner, Vector3 position) {
 
-        float radius = owner.Target.Motor.ArenaRadius - ArenaMargin;
-        Vector3 flat = GameMath.Flat(position);
+        Vector3 center = owner.Stage.CenterPosition;
+        float radius = owner.Stage.PlacementRadius - ArenaMargin;
+        Vector3 flat = GameMath.Flat(position - center);
         if (radius <= 0.0f || flat.Length() <= radius) {
 
             return position;
 
         }
 
-        Vector3 inside = Vector3.Normalize(flat) * radius;
+        Vector3 inside = center + Vector3.Normalize(flat) * radius;
         return new Vector3(inside.X, position.Y, inside.Z);
 
     }

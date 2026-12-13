@@ -1,4 +1,5 @@
 ﻿using System.Numerics;
+using Seisei3DActionGame.Physics;
 
 namespace Seisei3DActionGame.Gameplay;
 
@@ -51,6 +52,10 @@ internal sealed class BlackHoleField {
     /// 展開中の球Triggerを保持する。
     /// </summary>
     private CombatColliderLease? _collider;
+    /// <summary>
+    /// 壁の手前に置いた時、足元の地面を探すため中心の高さより下へ余分に撃つ距離（m）。
+    /// </summary>
+    private const float GroundSearchDistance = 10.0f;
 
     /// <summary>
     /// 紫影のブラックホールの再使用待ちの残り秒数を取得する。
@@ -75,9 +80,9 @@ internal sealed class BlackHoleField {
     /// <summary>
     /// 所有者・設定・解決済みの見た目へ接続する。
     /// </summary>
-    /// <param name = "owner">スキルが使う実行文脈</param>
-    /// <param name = "settings">読み込み時に検証した行動または描画の設定</param>
-    /// <param name = "visuals">配置または解除するVisualの一覧</param>
+    /// <param name="owner">スキルが使う実行文脈</param>
+    /// <param name="settings">読み込み時に検証した行動または描画の設定</param>
+    /// <param name="visuals">配置または解除するVisualの一覧</param>
     internal BlackHoleField(PlayerSkillContext owner, BlackHoleSkillSettings settings, IReadOnlyList<SkillVisual> visuals) {
 
         _owner = owner;
@@ -97,7 +102,7 @@ internal sealed class BlackHoleField {
 
     }
     /// <summary>
-    /// ブラックホールの詠唱を始める。置く地点を決めて地面へ目印を出し、Playerが向く水平方向を返す。 Lock-on中なら、その敵の水平位置を地点にする。していなければ、正面へ distanceWithoutLockOn だけ離した場所を地点にする。
+    /// ブラックホールの詠唱を始める。置く地点を決めて地面へ目印を出し、Playerが向く水平方向を返す。 Lock-on中なら、その敵へ撃ったRayの当たった手前か敵の位置を地点にする。していなければ、正面へ distanceWithoutLockOn だけ離した場所を地点にする。
     /// </summary>
     /// <returns>狙う向き（水平の単位ベクトル）</returns>
     internal Vector3 BeginBlackHoleCast() {
@@ -119,8 +124,8 @@ internal sealed class BlackHoleField {
 
         // 置く地点を決める。目印は地面の同じ地点に出す。
         _plannedBlackHoleTarget = locked;
-        Vector3 ground = PlanBlackHoleGround(locked);
-        _plannedBlackHole = ground + Vector3.UnitY * hole.Height;
+        (Vector3 ground, Vector3 center) = PlanBlackHole(locked);
+        _plannedBlackHole = center;
         if (!string.IsNullOrWhiteSpace(hole.MarkerEffect)) {
 
             _effects?.Spawn(effect: hole.MarkerEffect, position: ground, scale: 1.0f, timeScale: 1.0f, owner: _owner.Combat.Source);
@@ -141,7 +146,7 @@ internal sealed class BlackHoleField {
         if (_plannedBlackHoleTarget is not null) {
 
             Character? target = _plannedBlackHoleTarget.IsAlive && _plannedBlackHoleTarget.IsRuntimeReady ? _plannedBlackHoleTarget : null;
-            _blackHoleCenter = PlanBlackHoleGround(target) + Vector3.UnitY * hole.Height;
+            _blackHoleCenter = PlanBlackHole(target).Center;
 
         }
 
@@ -179,13 +184,13 @@ internal sealed class BlackHoleField {
     /// <summary>
     /// 展開中のブラックホールの範囲内にいる敵へ、紫影の射撃に掛けるDamage倍率を返す。範囲外や展開していない時は1。
     /// </summary>
-    /// <param name = "target">今回の攻撃またはスキルの相手</param>
+    /// <param name="target">今回の攻撃またはスキルの相手</param>
     /// <returns>Damage倍率</returns>
     internal float BlackHoleDamageMultiplier(Character target) => BlackHoleActive && _collider is { IsActive: true } && target.Overlaps(_collider.Trigger) ? _settings.VoidDamageMultiplier : 1.0f;
     /// <summary>
     /// 経過時間を部品の状態へ反映する。
     /// </summary>
-    /// <param name = "deltaSeconds">このFrameで進める実時間の秒数</param>
+    /// <param name="deltaSeconds">このFrameで進める実時間の秒数</param>
     internal void Tick(float deltaSeconds) {
 
         BlackHoleCooldownRemaining = MathF.Max(0.0f, BlackHoleCooldownRemaining - deltaSeconds);
@@ -229,34 +234,45 @@ internal sealed class BlackHoleField {
     /// <returns>ブラックホールへの3次元の差</returns>
     private Vector3 PullOffset(Character target) => _blackHoleCenter - (target.Position + Vector3.UnitY * target.Settings.HurtboxHeight);
     /// <summary>
-    /// ブラックホールの足元の地点を決める。Lock-on中ならその敵の足元、いなければPlayerの正面を、Arenaの縁から margin だけ内側へ収める。
+    /// ブラックホールを置く地点（足元と中心）を決める。距離の上限は持たない。
+    /// Lock-on中なら、Playerの体の高さからその敵の狙い位置へ地形のRayを撃ち、間に壁などがあれば当たった面から wallMargin だけ手前、なければ敵の足元の上に置く。
+    /// いなければPlayerの正面へ distanceWithoutLockOn だけ離した足元の上に置く。
     /// </summary>
-    /// <param name = "locked">現在Lock-onしている対象の取得口</param>
-    /// <returns>地面の高さの地点</returns>
-    private Vector3 PlanBlackHoleGround(Character? locked) {
+    /// <param name="locked">現在Lock-onしている対象。いなければnull</param>
+    /// <returns>目印を出す足元の地点と、ブラックホールの中心</returns>
+    private (Vector3 Ground, Vector3 Center) PlanBlackHole(Character? locked) {
 
         BlackHoleSkillSettings hole = _settings;
-        Vector3 ground = locked is not null ? locked.Position : _owner.Motion.Position + _owner.Motion.Forward * hole.DistanceWithoutLockOn;
-        if (_owner.Motion.Motor.ArenaRadius > 0.0f) {
+        if (locked is null) {
 
-            float limit = _owner.Motion.Motor.ArenaRadius - hole.ArenaMargin;
-            Vector2 planar = new(ground.X, ground.Z);
-            if (planar.Length() > limit) {
-
-                planar = limit > 0.0f ? Vector2.Normalize(planar) * limit : Vector2.Zero;
-                ground = new Vector3(planar.X, ground.Y, planar.Y);
-
-            }
+            Vector3 front = _owner.Motion.Position + _owner.Motion.Forward * hole.DistanceWithoutLockOn;
+            return (front, front + Vector3.UnitY * hole.Height);
 
         }
 
-        return ground;
+        // Playerから敵へ撃ったRayが途中の地形に当たれば、その手前に置く。足元は真下の地面を探す。
+        Vector3 from = _owner.Motion.AimPoint;
+        Vector3 toTarget = locked.AimPoint - from;
+        float distance = toTarget.Length();
+        Raycast? raycast = _owner.Motion.TerrainRaycast;
+        if (raycast is not null && distance > PlayerThresholds.DegenerateDirectionSquared
+            && raycast.Cast(from, toTarget / distance, distance, out RaycastHit hit)) {
+
+            Vector3 direction = toTarget / distance;
+            Vector3 center = hit.Position - direction * MathF.Min(hole.WallMargin, hit.Distance);
+            Vector3 ground = raycast.Cast(center, -Vector3.UnitY, hole.Height + GroundSearchDistance, out RaycastHit floor)
+                ? floor.Position : center - Vector3.UnitY * hole.Height;
+            return (ground, center);
+
+        }
+
+        return (locked.Position, locked.Position + Vector3.UnitY * hole.Height);
 
     }
     /// <summary>
     /// 展開中のブラックホールを進める。範囲内の敵を中心へ引き寄せ、一定間隔で継続Damageを与え、時間が来たら崩す。
     /// </summary>
-    /// <param name = "deltaSeconds">このFrameで進める実時間の秒数</param>
+    /// <param name="deltaSeconds">このFrameで進める実時間の秒数</param>
     private void UpdateBlackHole(float deltaSeconds) {
 
         BlackHoleSkillSettings hole = _settings;

@@ -31,6 +31,16 @@ internal sealed class BossIdleState : IBossState {
     /// 動き方の表示名（歩くボスはIdle / Approach）を取得する。
     /// </summary>
     public string DisplayName => _locomotion?.DisplayName ?? "Idle";
+
+    /// <summary>
+    /// 選んで出す時を待っている攻撃のIDを取得する。無ければ空。開発用の表示に使う。
+    /// </summary>
+    internal string PendingAttack => _pending?.Id ?? string.Empty;
+    /// <summary>
+    /// 攻撃の後の構えの残り秒数を取得する。開発用の表示に使う。
+    /// </summary>
+    internal float RecoverySeconds => Math.Max(_recovery, 0.0f);
+
     /// <summary>
     /// 構える時間を受け取り、動き方の表示を始める。
     /// </summary>

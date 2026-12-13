@@ -24,18 +24,38 @@ public sealed class TutorialSession : Component {
     /// </summary>
     [SerializeField]
     private string victoryTimeline = string.Empty;
+    /// <summary>
+    /// 練習の名前を大きく出す秒数を保持する。
+    /// </summary>
+    [SerializeField]
+    private float titleSeconds = 2.4f;
+    /// <summary>
+    /// 練習を終えた知らせを出す秒数を保持する。
+    /// </summary>
+    [SerializeField]
+    private float clearSeconds = 1.6f;
+    /// <summary>
+    /// 名前・説明・操作の案内の間に置く間の秒数を保持する。
+    /// </summary>
+    [SerializeField]
+    private float gapSeconds = 0.4f;
+    /// <summary>
+    /// 説明を出してから、決定で進めるようになるまでの秒数を保持する。
+    /// </summary>
+    [SerializeField]
+    private float confirmDelaySeconds = 0.5f;
 
     /// <summary>
     /// 練習の段階を順に保持する。
     /// </summary>
     private readonly List<TutorialLesson> lessons = [
         new MoveTutorialLesson(),
-        new ActionTutorialLesson("通常攻撃で敵を攻撃します", "Attack", value => value.Attack),
-        new ActionTutorialLesson("強攻撃は押して離すと発動します", "HeavyAttack", value => value.Heavy),
+        new ActionTutorialLesson("通常攻撃をしてみよう", "通常攻撃は妖精を飛ばして敵を攻撃します\n続けて押すとつながります", "通常攻撃を出してみよう", "Attack", value => value.Attack),
+        new ActionTutorialLesson("強攻撃をしてみよう", "強攻撃は通常攻撃より強い攻撃です\n長押ししてから離すと、さらに強くなります", "強攻撃を押して離してみよう", "HeavyAttack", value => value.Heavy),
         new ComboTutorialLesson(),
-        new ActionTutorialLesson("ジャンプで高い場所へ移動できます", "Jump", value => value.JumpCount > 0),
+        new ActionTutorialLesson("ジャンプしてみよう", "ジャンプで高い場所へ移動できます", "ジャンプを出してみよう", "Jump", value => value.JumpCount > 0),
         new DoubleJumpTutorialLesson(),
-        new ActionTutorialLesson("回避で敵の攻撃を避けられます", "Dodge", value => value.Dodge),
+        new ActionTutorialLesson("回避してみよう", "回避で敵の攻撃を避けられます\n回避するとスタミナを使います", "回避を出してみよう", "Dodge", value => value.Dodge),
         new AirDodgeTutorialLesson(),
         new JustDodgeTutorialLesson(),
         new LockOnTutorialLesson(),
@@ -50,17 +70,33 @@ public sealed class TutorialSession : Component {
     /// </summary>
     private readonly Vector3 origin = Vector3.Zero;
     /// <summary>
+    /// 画面の中央の文字が現れる、または消えるのにかける秒数を保持する。
+    /// </summary>
+    private const float CardFadeSeconds = 0.35f;
+    /// <summary>
     /// 現在の段階の番号を保持する。
     /// </summary>
     private int index;
     /// <summary>
-    /// リセット後に接地を確認する待機を保持する。
+    /// 今の練習がどこまで進んだかを保持する。
     /// </summary>
-    private bool settling = true;
+    private Phase phase = Phase.Choosing;
     /// <summary>
-    /// 完了を短く見せる残り秒数を保持する。
+    /// 次の段階へ移るまでの残り秒数を保持する。
     /// </summary>
-    private float completion;
+    private float remaining;
+    /// <summary>
+    /// 画面の中央に出している文字を出してからの秒数を保持する。
+    /// </summary>
+    private float cardElapsed;
+    /// <summary>
+    /// 画面の中央に出している文字を出し続ける秒数を保持する。
+    /// </summary>
+    private float cardSeconds;
+    /// <summary>
+    /// 止めた案内を出してからの実時間の秒数を保持する。
+    /// </summary>
+    private float promptElapsed;
     /// <summary>
     /// 停止した場面で、指示ボタンを一度離したかを保持する。
     /// </summary>
@@ -97,7 +133,7 @@ public sealed class TutorialSession : Component {
     /// <summary>
     /// 現在の短い案内を取得する。
     /// </summary>
-    public string Message { get; private set; } = "準備中";
+    public string Message { get; private set; } = string.Empty;
     /// <summary>
     /// 停止待ちまたは継続案内のAction名を取得する。空なら案内なし。
     /// </summary>
@@ -127,6 +163,35 @@ public sealed class TutorialSession : Component {
     /// </summary>
     public bool WaitingForConfirmation => pausedPrompt && explaining;
     /// <summary>
+    /// 説明を読み終えて決定で進める状態かを取得する。
+    /// </summary>
+    public bool CanConfirm => WaitingForConfirmation && promptElapsed >= confirmDelaySeconds;
+    /// <summary>
+    /// 練習を受けるか飛ばすかの選択を待っているかを取得する。
+    /// </summary>
+    public bool Choosing => phase == Phase.Choosing;
+    /// <summary>
+    /// 練習の数を取得する。
+    /// </summary>
+    public int LessonCount => lessons.Count;
+    /// <summary>
+    /// 終えた練習の割合を取得する。
+    /// </summary>
+    public float Progress => Math.Min(index + (phase == Phase.Clearing ? 1 : 0), lessons.Count) / (float)lessons.Count;
+    /// <summary>
+    /// 今の練習の名前を取得する。自由練習ではその名前を返す。
+    /// </summary>
+    public string LessonTitle => index < lessons.Count ? lessons[index].Title : "自由練習";
+    /// <summary>
+    /// 画面の中央に出す文字を取得する。出していなければnull。
+    /// </summary>
+    public TutorialCard? Card { get; private set; }
+    /// <summary>
+    /// 画面の中央に出す文字の現れ具合（0〜1）を取得する。出る時と消える時に滑らかに変わる。
+    /// </summary>
+    public float CardOpacity => Card is null ? 0.0f
+        : GameMath.SmoothStep(Math.Clamp(Math.Min(cardElapsed, cardSeconds - cardElapsed) / CardFadeSeconds, 0.0f, 1.0f));
+    /// <summary>
     /// 現在の更新で進める秒数を取得する。
     /// </summary>
     internal float DeltaSeconds { get; private set; }
@@ -146,6 +211,10 @@ public sealed class TutorialSession : Component {
     /// 操作するプレイヤーを取得する。
     /// </summary>
     internal PlayerController Actor => actor ?? throw new InvalidOperationException("チュートリアルのプレイヤーを取得できません。");
+    /// <summary>
+    /// 今の練習の番号の見出しを取得する。
+    /// </summary>
+    private string Heading => $"Lesson {LessonNumber}";
     /// <summary>
     /// 指示した入力を待っているかを取得する。
     /// </summary>
@@ -175,11 +244,12 @@ public sealed class TutorialSession : Component {
             return;
 
         }
-        if (!Snapshot.Ready) {
+        if (!Snapshot.Ready || Choosing) {
 
             return;
 
         }
+        TickCard(deltaSeconds);
         if (FreePractice) {
 
             // 自由練習では倒れても同じ出発点から操作を再開する。
@@ -191,52 +261,18 @@ public sealed class TutorialSession : Component {
             return;
 
         }
-        if (settling) {
+        if (phase == Phase.Settling) {
 
-            if (!resetStarted) {
-
-                if (lessons[index].PreservePlayerOnEntry) {
-
-                    Actor.ClearEncounterEffects();
-                    Actor.ClearActionInput();
-                    ResetCamera();
-
-                }
-                else {
-
-                    ResetPlayer();
-
-                }
-                resetStarted = true;
-
-            }
-            if (!Snapshot.Grounded || !Snapshot.Idle) {
-
-                return;
-
-            }
-            settling = false;
-            lessons[index].Begin(this);
+            Settle();
             return;
 
         }
-        if (completion > 0) {
+        if (phase is Phase.Announcing or Phase.Pausing or Phase.Clearing) {
 
-            completion -= deltaSeconds;
-            if (completion <= 0) {
+            remaining -= deltaSeconds;
+            if (remaining <= 0.0f) {
 
-                ++index;
-                if (FreePractice) {
-
-                    BeginFreePractice();
-
-                }
-                else {
-
-                    settling = true;
-                    resetStarted = false;
-
-                }
+                Advance();
 
             }
             return;
@@ -250,12 +286,21 @@ public sealed class TutorialSession : Component {
                 armed = true;
 
             }
-            if (armed && action.WasPressedThisFrame(includeMouse: Core.CursorLocked)) {
+            bool accepts = armed && (!explaining || CanConfirm);
+            if (accepts && action.WasPressedThisFrame(includeMouse: Core.CursorLocked)) {
 
                 HidePrompt();
                 Resume();
 
             }
+            return;
+
+        }
+        if (phase == Phase.Explaining) {
+
+            // 説明を閉じた後、操作の案内を出すまで間を置く。
+            Message = string.Empty;
+            Wait(Phase.Pausing, gapSeconds);
             return;
 
         }
@@ -265,10 +310,37 @@ public sealed class TutorialSession : Component {
             Allow();
             HidePrompt();
             Destination = null;
+            FocusSkillGauge = false;
             Context.Sounds?.Play("ui_confirm");
-            Message = "できました";
-            completion = 0.6f;
+            Message = string.Empty;
+            ShowCard(new TutorialCard(Heading, "クリア！", true), clearSeconds);
+            Wait(Phase.Clearing, clearSeconds + gapSeconds);
             Resume();
+
+        }
+
+    }
+    /// <summary>
+    /// 選択で練習を受けると決めた時に、最初の練習から始める。
+    /// </summary>
+    public void Begin() {
+
+        if (Choosing) {
+
+            phase = Phase.Settling;
+
+        }
+
+    }
+    /// <summary>
+    /// 選択で練習を飛ばすと決めた時に、説明なしで自由練習を始める。
+    /// </summary>
+    public void Skip() {
+
+        if (Choosing) {
+
+            index = lessons.Count;
+            BeginFreePractice();
 
         }
 
@@ -294,6 +366,7 @@ public sealed class TutorialSession : Component {
         Actor.Motor.FaceImmediately(forward);
         Allow();
         HidePrompt();
+        Card = null;
         FocusSkillGauge = false;
         Destination = null;
         Resume();
@@ -369,6 +442,11 @@ public sealed class TutorialSession : Component {
     /// 画面を再表示した時は一度離してからの入力を待ち、閉じた操作を引き継がない。
     /// </summary>
     internal void RearmPrompt() => armed = false;
+    /// <summary>
+    /// 止めた案内を出してからの時間を、止まらない実時間で進める。
+    /// </summary>
+    /// <param name="realSeconds">実時間の経過秒数</param>
+    internal void TickPrompt(float realSeconds) => promptElapsed += pausedPrompt ? realSeconds : 0.0f;
     /// <summary>
     /// 入力待ちと継続表示のどちらの案内も解除する。
     /// </summary>
@@ -447,6 +525,7 @@ public sealed class TutorialSession : Component {
 
         Actor.ClearActionInput();
         pausedPrompt = true;
+        promptElapsed = 0.0f;
         armed = false;
         Scene.TimePause.Set(this, true);
         Context.SimulationPause.Set(this, true);
@@ -458,6 +537,7 @@ public sealed class TutorialSession : Component {
     private void BeginFreePractice() {
 
         ResetPlayer();
+        phase = Phase.Running;
         SummonOpponent();
         AreaAttack.Enabled = true;
         AreaAttack.RestartCountdown(5);
@@ -466,7 +546,147 @@ public sealed class TutorialSession : Component {
             Input.GetActionMap(name).Restrict(this, null);
 
         }
-        Message = "自由に練習できます";
+        Message = string.Empty;
+        ShowCard(new TutorialCard("自由練習", "自由に練習できます", false), titleSeconds);
+
+    }
+    /// <summary>
+    /// 前の練習の位置と操作を片付け、接地したら練習の名前を出す。
+    /// </summary>
+    private void Settle() {
+
+        if (!resetStarted) {
+
+            if (lessons[index].PreservePlayerOnEntry) {
+
+                Actor.ClearEncounterEffects();
+                Actor.ClearActionInput();
+                ResetCamera();
+
+            }
+            else {
+
+                ResetPlayer();
+
+            }
+            resetStarted = true;
+
+        }
+        if (!Snapshot.Grounded || !Snapshot.Idle) {
+
+            return;
+
+        }
+        Context.Sounds?.Play("ui_select");
+        ShowCard(new TutorialCard(Heading, lessons[index].Title, false), titleSeconds);
+        Wait(Phase.Announcing, titleSeconds + gapSeconds);
+
+    }
+    /// <summary>
+    /// 間を置き終えた後、次の段階（説明・操作・次の練習）へ移る。
+    /// </summary>
+    private void Advance() {
+
+        switch (phase) {
+
+            case Phase.Announcing when lessons[index].Explanation.Length > 0:
+                phase = Phase.Explaining;
+                ExplainPaused(lessons[index].Explanation);
+                break;
+            case Phase.Announcing:
+            case Phase.Pausing:
+                phase = Phase.Running;
+                lessons[index].Begin(this);
+                break;
+            case Phase.Clearing:
+                ++index;
+                if (index >= lessons.Count) {
+
+                    BeginFreePractice();
+
+                }
+                else {
+
+                    phase = Phase.Settling;
+                    resetStarted = false;
+
+                }
+                break;
+
+        }
+
+    }
+    /// <summary>
+    /// 指定した段階で、指定した秒数だけ待つ。
+    /// </summary>
+    /// <param name="next">待つ段階</param>
+    /// <param name="seconds">待つ秒数</param>
+    private void Wait(Phase next, float seconds) {
+
+        phase = next;
+        remaining = seconds;
+
+    }
+    /// <summary>
+    /// 画面の中央へ文字を出す。
+    /// </summary>
+    /// <param name="card">出す文字</param>
+    /// <param name="seconds">出し続ける秒数</param>
+    private void ShowCard(TutorialCard card, float seconds) {
+
+        Card = card;
+        cardElapsed = 0.0f;
+        cardSeconds = seconds;
+
+    }
+    /// <summary>
+    /// 画面の中央の文字を出し続ける時間を進め、終わったら消す。
+    /// </summary>
+    /// <param name="deltaSeconds">経過秒数</param>
+    private void TickCard(float deltaSeconds) {
+
+        cardElapsed += deltaSeconds;
+        if (cardElapsed >= cardSeconds) {
+
+            Card = null;
+
+        }
+
+    }
+
+    /// <summary>
+    /// 練習の進み方の段階。
+    /// </summary>
+    private enum Phase {
+
+        /// <summary>
+        /// 練習を受けるかの選択を待つ。
+        /// </summary>
+        Choosing,
+        /// <summary>
+        /// 位置と操作を戻し、接地を待つ。
+        /// </summary>
+        Settling,
+        /// <summary>
+        /// 練習の名前を出す。
+        /// </summary>
+        Announcing,
+        /// <summary>
+        /// 説明を読むのを待つ。
+        /// </summary>
+        Explaining,
+        /// <summary>
+        /// 説明の後に間を置く。
+        /// </summary>
+        Pausing,
+        /// <summary>
+        /// 実際の操作を練習する。
+        /// </summary>
+        Running,
+        /// <summary>
+        /// 終えた知らせを出す。
+        /// </summary>
+        Clearing
 
     }
 

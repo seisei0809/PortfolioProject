@@ -26,6 +26,10 @@ public sealed class BossAttackSettings {
     /// </summary>
     public string Timeline { get; set; } = string.Empty;
     /// <summary>
+    /// Timeline型の攻撃で、段階の再生速度に掛ける倍率を指定する。
+    /// </summary>
+    public float TimelineSpeedScale { get; set; } = 1.0f;
+    /// <summary>
     /// 攻撃を始められるPlayerとの距離の上限（m）を取得または設定する。これより遠い時は歩いて近づいてから始める。
     /// </summary>
     public float StartRange { get; set; }
@@ -51,6 +55,10 @@ public sealed class BossAttackSettings {
     /// 横や後ろの相手だけを狙う攻撃（尾の回転など）に使う。既定の0は制限なし。
     /// </summary>
     public float MinStartAngle { get; set; }
+    /// <summary>
+    /// 接地した相手だけを狙う場合に、攻撃を置く床から許容する高さの差（m）を指定する。未指定なら相手の接地や高さで絞らない。
+    /// </summary>
+    public float? TargetFloorTolerance { get; set; }
     /// <summary>
     /// 自由に移動できる間だけ始められる攻撃かを取得または設定する。跳躍や突進のように移動が前提の攻撃をtrueにする。
     /// 位置を拘束されている間は選ばれず、準備や実行の途中で拘束されたら中断する。
@@ -130,12 +138,18 @@ public sealed class BossAttackSettings {
         }
         BossAttackRegistry.Validate(this, path);
         SettingsValidation.Text(Timeline, $"{path}.timeline");
+        SettingsValidation.Number(TimelineSpeedScale, $"{path}.timelineSpeedScale", 0.0f, inclusiveMinimum: false);
         SettingsValidation.Number(StartRange, $"{path}.startRange", 0.0f);
         SettingsValidation.Number(RecoveryScale, $"{path}.recoveryScale", 0.0f);
         SettingsValidation.Number(CooldownSeconds, $"{path}.cooldownSeconds", 0.0f);
         SettingsValidation.Number(MinRange, $"{path}.minRange", 0.0f);
         SettingsValidation.Number(MaxStartAngle, $"{path}.maxStartAngle", 0.0f, 180.0f);
         SettingsValidation.Number(MinStartAngle, $"{path}.minStartAngle", 0.0f, MaxStartAngle);
+        if (TargetFloorTolerance is float tolerance) {
+
+            SettingsValidation.Number(tolerance, $"{path}.targetFloorTolerance", 0.0f);
+
+        }
         SettingsValidation.NotNull(Stance, $"{path}.stance", "姿勢で絞らない場合は空文字にしてください。");
         Leap?.Validate($"{path}.leap");
         FlyingSlash?.Validate($"{path}.flyingSlash");

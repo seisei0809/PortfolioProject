@@ -13,9 +13,9 @@ internal sealed class StrikeFairyTrajectory : IFairyTrajectory {
     /// <summary>
     /// 中央を基準に、イベントの扇の角度で左右へずらした突撃の軌跡を作る。
     /// </summary>
-    /// <param name = "volley">発射1回の共有値</param>
-    /// <param name = "index">発射の中での妖精の並び番号</param>
-    /// <param name = "count">発射する妖精の数</param>
+    /// <param name="volley">発射1回の共有値</param>
+    /// <param name="index">発射の中での妖精の並び番号</param>
+    /// <param name="count">発射する妖精の数</param>
     /// <returns>この妖精の突撃の軌跡</returns>
     public IFairyFlight CreateFlight(FairyVolley volley, int index, int count) {
 

@@ -69,7 +69,7 @@ internal sealed class PlayerActionContext {
     /// </summary>
     public SkillVisual? Platform { get; }
     /// <summary>
-    /// Motorを取得する。
+    /// 移動と接地を扱うCharacterMotorを取得する。
     /// </summary>
     public CharacterMotor Motor => _motion.Motor;
     /// <summary>
@@ -125,7 +125,7 @@ internal sealed class PlayerActionContext {
     /// <summary>
     /// 検証済みBuilderの値を、このPlayerActionContextへ固定する。
     /// </summary>
-    /// <param name = "builder">必須項目を確認した構築設定</param>
+    /// <param name="builder">必須項目を確認した構築設定</param>
     internal PlayerActionContext(PlayerActionContextBuilder builder) {
 
         PlayerMotion motion = builder.Motion;
@@ -166,7 +166,7 @@ internal sealed class PlayerActionContext {
     /// <summary>
     /// コンボ終了処理を挟んで状態を切り替える。
     /// </summary>
-    /// <param name = "next">次の状態</param>
+    /// <param name="next">次の状態</param>
     public void ChangeState(IState<PlayerStateLifetime> next) {
 
         // コンボと足場を次の通常攻撃や回避へ引き継がない行動へ移る時だけ、コンボと足場を終える。

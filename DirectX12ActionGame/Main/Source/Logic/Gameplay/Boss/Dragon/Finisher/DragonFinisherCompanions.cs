@@ -35,7 +35,7 @@ internal sealed class DragonFinisherCompanions : IDisposable {
 
             ParticleEmitter? emitter = fairy.GameObject.GetComponent<ParticleEmitter>();
             _flights.Add(new DragonFinisherCompanion(fairy.AcquireCinematicFlight(), fairy.Position, emitter, emitter?.EffectPath));
-            emitter?.SetEffect(settings.Effect.Replace("{Element}", DragonCinematicPlayer.ElementName(owner.Player.Element), StringComparison.Ordinal));
+            emitter?.SetEffect(settings.Effect.Replace("{Element}", BossCinematicPlayer.ElementName(owner.Player.Element), StringComparison.Ordinal));
 
         }
 
@@ -73,7 +73,7 @@ internal sealed class DragonFinisherCompanions : IDisposable {
             return;
 
         }
-        Vector3 center = DragonCinematicStage.Local(owner.Player.Position, owner.Player.Forward, _settings.SourceOffset);
+        Vector3 center = BossCinematicStage.Local(owner.Player.Position, owner.Player.Forward, _settings.SourceOffset);
         float gather = GameMath.SmoothStep(Math.Clamp(time / _settings.FlightSeconds, 0.0f, 1.0f));
         float flightProgress = Math.Clamp((time - _release) / _settings.FlightSeconds, 0.0f, 1.0f);
         for (int index = 0; index < _flights.Count; ++index) {

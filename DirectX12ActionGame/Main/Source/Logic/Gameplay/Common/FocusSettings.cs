@@ -34,7 +34,7 @@ public sealed class FocusSettings : IValidatable {
     /// <summary>
     /// 選別範囲の欠落と不正値を拒否する。
     /// </summary>
-    /// <param name = "path">設定のPath</param>
+    /// <param name="path">設定のPath</param>
     public void Validate(string path) {
 
         SettingsValidation.NotNull(Appearances, $"{path}.appearances", "見た目の設定を指定してください。");

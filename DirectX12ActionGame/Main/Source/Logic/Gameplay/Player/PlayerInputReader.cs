@@ -105,9 +105,9 @@ internal sealed class PlayerInputReader {
     /// <summary>
     /// 解決済みのActionと先行入力を構築する。
     /// </summary>
-    /// <param name = "profile">検証済みPlayer Profile</param>
-    /// <param name = "input">移動意図と先行入力を読み取る契約</param>
-    /// <param name = "mouse">Mouse入力を読むScene内の取得口</param>
+    /// <param name="profile">検証済みPlayer Profile</param>
+    /// <param name="input">移動意図と先行入力を読み取る契約</param>
+    /// <param name="mouse">Mouse入力を読むScene内の取得口</param>
     internal PlayerInputReader(PlayerProfile profile, Input input, MouseController? mouse) {
 
         _idleThreshold = profile.Movement.IdleThreshold;
@@ -148,12 +148,12 @@ internal sealed class PlayerInputReader {
     /// <summary>
     /// 入力Deviceを行動意図と先行入力に変換する。
     /// </summary>
-    /// <param name = "profile">検証済みPlayer Profile</param>
-    /// <param name = "airborne">ジャンプごとの空中コンボ・回避の使用履歴</param>
-    /// <param name = "skillAllowedInAir">SkillAllowedInAir</param>
-    /// <param name = "viewForward">入力方向の基準となるCamera正面</param>
-    /// <param name = "includeGameplayMouse">IncludeGameplayMouse</param>
-    /// <param name = "deltaSeconds">このFrameで進める実時間の秒数</param>
+    /// <param name="profile">検証済みPlayer Profile</param>
+    /// <param name="airborne">ジャンプごとの空中コンボ・回避の使用履歴</param>
+    /// <param name="skillAllowedInAir">SkillAllowedInAir</param>
+    /// <param name="viewForward">入力方向の基準となるCamera正面</param>
+    /// <param name="includeGameplayMouse">IncludeGameplayMouse</param>
+    /// <param name="deltaSeconds">このFrameで進める実時間の秒数</param>
     /// <returns>Readの処理結果</returns>
     internal PlayerInputSnapshot Read(PlayerProfile profile, PlayerAirborne airborne, bool skillAllowedInAir,
         Vector3 viewForward, bool includeGameplayMouse, float deltaSeconds) {

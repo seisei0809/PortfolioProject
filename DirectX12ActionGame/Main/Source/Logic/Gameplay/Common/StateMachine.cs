@@ -27,7 +27,7 @@ internal sealed class StateMachine<TOwner> {
     /// <summary>
     /// StateMachineを所有者へ接続する。
     /// </summary>
-    /// <param name = "owner">状態機械が行動を実行する所有者</param>
+    /// <param name="owner">状態機械が行動を実行する所有者</param>
     internal StateMachine(TOwner owner) {
 
         _owner = owner;
@@ -36,7 +36,7 @@ internal sealed class StateMachine<TOwner> {
     /// <summary>
     /// 現在の状態を終了し、次の状態を開始する。
     /// </summary>
-    /// <param name = "next">遷移先の行動State</param>
+    /// <param name="next">遷移先の行動State</param>
     internal void Change(IState<TOwner> next) {
 
         ArgumentValidation.NotNull(next);
@@ -66,7 +66,7 @@ internal sealed class StateMachine<TOwner> {
     /// <summary>
     /// 現在の状態を1Frame分更新する。
     /// </summary>
-    /// <param name = "deltaSeconds">このFrameで進める実時間の秒数</param>
+    /// <param name="deltaSeconds">このFrameで進める実時間の秒数</param>
     internal void Tick(float deltaSeconds) {
 
         Current?.Tick(_owner, deltaSeconds);

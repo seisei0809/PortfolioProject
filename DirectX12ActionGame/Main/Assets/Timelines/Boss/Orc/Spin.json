@@ -5,11 +5,6 @@
   "animationLoop": false,
   "windows": [
     {
-      "type": "telegraph",
-      "start": 0,
-      "end": 0.75
-    },
-    {
       "type": "superArmor",
       "start": 0.75,
       "end": 3

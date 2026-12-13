@@ -41,10 +41,6 @@ public sealed class BossProfile {
     /// </summary>
     public BossDefenseSettings Defense { get; set; } = new();
     /// <summary>
-    /// 離れて削るだけにしないための距離・空中の補正を取得または設定する。
-    /// </summary>
-    public BossPressureSettings Pressure { get; set; } = new();
-    /// <summary>
     /// 攻撃Damageの参照表（名前から基準Damage）を取得または設定する。TimelineのstrikeイベントがdamageKeyで参照する。
     /// </summary>
     public Dictionary<string, float> Damage { get; set; } = [];
@@ -136,7 +132,6 @@ public sealed class BossProfile {
         }
 
         SettingsValidation.Part(Defense, $"{logicalPath}.defense");
-        SettingsValidation.Part(Pressure, $"{logicalPath}.pressure");
         foreach ((string key, float value) in Damage) {
 
             SettingsValidation.Require(!string.IsNullOrWhiteSpace(key), $"{logicalPath}.damage", "ダメージキーを指定してください。");

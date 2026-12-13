@@ -49,7 +49,7 @@ internal sealed class PlayerLocomotionState : PlayerState {
     /// <summary>
     /// 検証済みの依存を、このPlayerLocomotionStateへ固定する。
     /// </summary>
-    /// <param name = "builder">必須項目を確認した構築設定</param>
+    /// <param name="builder">必須項目を確認した構築設定</param>
     private PlayerLocomotionState(Builder builder) : base(builder.Presentation) {
 
         _actions = builder.Actions;
@@ -64,7 +64,7 @@ internal sealed class PlayerLocomotionState : PlayerState {
     /// <summary>
     /// 移動の種類を次のTickで判定し直す。
     /// </summary>
-    /// <param name = "owner">状態が行動を実行するPlayerの共通Lifetime</param>
+    /// <param name="owner">状態が行動を実行するPlayerの共通Lifetime</param>
     public override void Enter(PlayerStateLifetime owner) {
 
         _previousGait = null;
@@ -73,8 +73,8 @@ internal sealed class PlayerLocomotionState : PlayerState {
     /// <summary>
     /// 回避、攻撃、移動の順に入力を処理する。
     /// </summary>
-    /// <param name = "owner">状態が行動を実行するPlayerの共通Lifetime</param>
-    /// <param name = "deltaSeconds">このFrameで進める実時間の秒数</param>
+    /// <param name="owner">状態が行動を実行するPlayerの共通Lifetime</param>
+    /// <param name="deltaSeconds">このFrameで進める実時間の秒数</param>
     public override void Tick(PlayerStateLifetime owner, float deltaSeconds) {
 
         if (!_motion.Motor.IsGrounded) {
@@ -147,7 +147,7 @@ internal sealed class PlayerLocomotionState : PlayerState {
     /// <summary>
     /// 次の行動へ移る。Clipの切り替えは次の状態に任せる。
     /// </summary>
-    /// <param name = "owner">状態が行動を実行するPlayerの共通Lifetime</param>
+    /// <param name="owner">状態が行動を実行するPlayerの共通Lifetime</param>
     public override void Exit(PlayerStateLifetime owner) {
 
     }
@@ -217,7 +217,7 @@ internal sealed class PlayerLocomotionState : PlayerState {
         /// <summary>
         /// 入力意図を状態遷移へ変換する行動契約を指定する。
         /// </summary>
-        /// <param name = "value">入力意図を状態遷移へ変換する行動契約</param>
+        /// <param name="value">入力意図を状態遷移へ変換する行動契約</param>
         /// <returns>このBuilder</returns>
         public Builder WithActions(PlayerActionCoordinator value) {
 
@@ -228,7 +228,7 @@ internal sealed class PlayerLocomotionState : PlayerState {
         /// <summary>
         /// 地上の移動速度と旋回速度の設定を指定する。
         /// </summary>
-        /// <param name = "value">地上の移動速度と旋回速度の設定</param>
+        /// <param name="value">地上の移動速度と旋回速度の設定</param>
         /// <returns>このBuilder</returns>
         public Builder WithMovementSettings(PlayerMovementSettings value) {
 
@@ -239,7 +239,7 @@ internal sealed class PlayerLocomotionState : PlayerState {
         /// <summary>
         /// Idle・Walk・Sprint・死亡Clipの設定を指定する。
         /// </summary>
-        /// <param name = "value">Idle・Walk・Sprint・死亡Clipの設定</param>
+        /// <param name="value">Idle・Walk・Sprint・死亡Clipの設定</param>
         /// <returns>このBuilder</returns>
         public Builder WithAnimationSettings(PlayerAnimationSettings value) {
 
@@ -250,7 +250,7 @@ internal sealed class PlayerLocomotionState : PlayerState {
         /// <summary>
         /// 位置・向き・速度を扱う移動契約を指定する。
         /// </summary>
-        /// <param name = "value">位置・向き・速度を扱う移動契約</param>
+        /// <param name="value">位置・向き・速度を扱う移動契約</param>
         /// <returns>このBuilder</returns>
         public Builder WithMotion(PlayerMotion value) {
 
@@ -261,7 +261,7 @@ internal sealed class PlayerLocomotionState : PlayerState {
         /// <summary>
         /// 先行入力と移動意図を読み取る入力契約を指定する。
         /// </summary>
-        /// <param name = "value">先行入力と移動意図を読み取る入力契約</param>
+        /// <param name="value">先行入力と移動意図を読み取る入力契約</param>
         /// <returns>このBuilder</returns>
         public Builder WithInput(PlayerInputReader value) {
 
@@ -272,7 +272,7 @@ internal sealed class PlayerLocomotionState : PlayerState {
         /// <summary>
         /// Clipを再生するAnimation契約を指定する。
         /// </summary>
-        /// <param name = "value">Clipを再生するAnimation契約</param>
+        /// <param name="value">Clipを再生するAnimation契約</param>
         /// <returns>このBuilder</returns>
         public Builder WithAnimation(PlayerAnimator value) {
 
@@ -283,7 +283,7 @@ internal sealed class PlayerLocomotionState : PlayerState {
         /// <summary>
         /// 表示名・表情または描画部品の所有者を指定する。
         /// </summary>
-        /// <param name = "value">表示名・表情または描画部品の所有者</param>
+        /// <param name="value">表示名・表情または描画部品の所有者</param>
         /// <returns>このBuilder</returns>
         public Builder WithPresentation(PlayerStatePresentation value) {
 
@@ -313,8 +313,8 @@ internal sealed class PlayerLocomotionState : PlayerState {
         /// <summary>
         /// PlayerLocomotionStateの生成手順を、型付き開始引数と一緒に登録する。
         /// </summary>
-        /// <param name = "states">生成関数と表示設定の登録先</param>
-        /// <param name = "parts">登録時だけ参照する解決済み実行部品</param>
+        /// <param name="states">生成関数と表示設定の登録先</param>
+        /// <param name="parts">登録時だけ参照する解決済み実行部品</param>
         internal static void Register(PlayerStateFactory states, PlayerStateServices parts) {
 
             // 必要な部品だけをBuilderへ渡し、状態が保持する依存を固定する。

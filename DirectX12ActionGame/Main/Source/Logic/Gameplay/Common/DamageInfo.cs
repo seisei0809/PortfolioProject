@@ -32,6 +32,11 @@ public readonly record struct DamageInfo {
     /// </summary>
     public bool Flinch { get; init; } = true;
     /// <summary>
+    /// 怯みの累積が足りなくても、攻撃中のスーパーアーマーの間でも、必ず怯ませるかを取得する（覚醒の一閃など）。
+    /// 被弾の反応を受けない演出の状態は除く。
+    /// </summary>
+    public bool ForceFlinch { get; init; }
+    /// <summary>
     /// 相手のBreakゲージの溜まりへ掛ける倍率を取得する。
     /// </summary>
     public float BreakScale { get; init; } = 1.0f;

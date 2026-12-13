@@ -50,9 +50,9 @@ internal sealed class CharacterColliderRig {
     /// <summary>
     /// 所有者と、被弾・攻撃のGameObjectを受け取って保持する。
     /// </summary>
-    /// <param name = "owner">所有するCharacterのGameObject</param>
-    /// <param name = "hurtbox">被弾Colliderを持つGameObject。nullなら被弾しない</param>
-    /// <param name = "hitbox">攻撃用Triggerを持つGameObject。nullなら攻撃判定を持たない</param>
+    /// <param name="owner">所有するCharacterのGameObject</param>
+    /// <param name="hurtbox">被弾Colliderを持つGameObject。nullなら被弾しない</param>
+    /// <param name="hitbox">攻撃用Triggerを持つGameObject。nullなら攻撃判定を持たない</param>
     internal CharacterColliderRig(GameObject owner, GameObject? hurtbox, GameObject? hitbox) {
 
         _owner = owner;
@@ -79,8 +79,8 @@ internal sealed class CharacterColliderRig {
     /// <summary>
     /// 固定Stepを待たず、Query用に被弾Bodyを最新の足元へ同期する。
     /// </summary>
-    /// <param name = "feet">Characterの足元のWorld座標</param>
-    /// <param name = "hurtboxHeight">足元から被弾形状の中心までの高さ</param>
+    /// <param name="feet">Characterの足元のWorld座標</param>
+    /// <param name="hurtboxHeight">足元から被弾形状の中心までの高さ</param>
     /// <returns>被弾Body。被弾しない・無効な時はnull</returns>
     internal Rigidbody? SyncHurtBody(Vector3 feet, float hurtboxHeight) {
 
@@ -103,8 +103,8 @@ internal sealed class CharacterColliderRig {
     /// <summary>
     /// 被弾GameObjectを足元の上の位置へ置き、Kinematic Bodyへ渡す。
     /// </summary>
-    /// <param name = "feet">Characterの足元のWorld座標</param>
-    /// <param name = "hurtboxHeight">足元から被弾形状の中心までの高さ</param>
+    /// <param name="feet">Characterの足元のWorld座標</param>
+    /// <param name="hurtboxHeight">足元から被弾形状の中心までの高さ</param>
     internal void PlaceHurtbox(Vector3 feet, float hurtboxHeight) {
 
         if (_hurtbox is null) {
@@ -161,9 +161,9 @@ internal sealed class CharacterColliderRig {
     /// <summary>
     /// 攻撃TriggerのGameObjectを指定位置・向きへ置き、有効状態を切り替える。攻撃判定を持たないならなにもしない。
     /// </summary>
-    /// <param name = "hitPosition">攻撃Triggerの中心位置</param>
-    /// <param name = "yaw">攻撃Triggerの向き（degree）</param>
-    /// <param name = "enabled">このFrameで攻撃判定を有効にするか</param>
+    /// <param name="hitPosition">攻撃Triggerの中心位置</param>
+    /// <param name="yaw">攻撃Triggerの向き（degree）</param>
+    /// <param name="enabled">このFrameで攻撃判定を有効にするか</param>
     internal void PlaceHitbox(Vector3 hitPosition, float yaw, bool enabled) {
 
         if (_hitbox is null || _hitCollider is null) {
@@ -194,8 +194,8 @@ internal sealed class CharacterColliderRig {
     /// <summary>
     /// 指定した点から被弾形状の最寄り点までの3次元距離を求める。高さの差も距離に含める。被弾形状がなければnull。
     /// </summary>
-    /// <param name = "point">距離を測るWorld座標</param>
-    /// <param name = "center">被弾形状の中心のWorld座標</param>
+    /// <param name="point">距離を測るWorld座標</param>
+    /// <param name="center">被弾形状の中心のWorld座標</param>
     /// <returns>被弾形状の表面までの距離。形状の内側なら0。被弾形状がなければnull</returns>
     internal float? DistanceToHurtShape(Vector3 point, Vector3 center) {
 
@@ -220,9 +220,9 @@ internal sealed class CharacterColliderRig {
     /// <summary>
     /// 被弾形状の種類ごとに、局所座標の点から形状までの距離を求める。新しい形状を足す時はここへ分岐を追加する。
     /// </summary>
-    /// <param name = "shape">被弾形状のCollider</param>
-    /// <param name = "local">形状の中心を原点とする局所座標の点</param>
-    /// <param name = "scaled">Scaleを掛けた形状の大きさ</param>
+    /// <param name="shape">被弾形状のCollider</param>
+    /// <param name="local">形状の中心を原点とする局所座標の点</param>
+    /// <param name="scaled">Scaleを掛けた形状の大きさ</param>
     /// <returns>形状の表面までの距離</returns>
     private static float DistanceToShape(PhysicsCollider shape, Vector3 local, Vector3 scaled) => shape switch {
 
@@ -233,8 +233,8 @@ internal sealed class CharacterColliderRig {
     /// <summary>
     /// 箱の表面までの距離を求める。
     /// </summary>
-    /// <param name = "local">箱の中心を原点とする局所座標の点</param>
-    /// <param name = "scaled">Scaleを掛けた箱の大きさ</param>
+    /// <param name="local">箱の中心を原点とする局所座標の点</param>
+    /// <param name="scaled">Scaleを掛けた箱の大きさ</param>
     /// <returns>箱の表面までの距離</returns>
     private static float BoxDistance(Vector3 local, Vector3 scaled) {
 
@@ -247,8 +247,8 @@ internal sealed class CharacterColliderRig {
     /// <summary>
     /// 円柱（Capsuleも円柱として近似）の表面までの距離を求める。
     /// </summary>
-    /// <param name = "local">円柱の中心を原点とする局所座標の点</param>
-    /// <param name = "scaled">Scaleを掛けた円柱の大きさ</param>
+    /// <param name="local">円柱の中心を原点とする局所座標の点</param>
+    /// <param name="scaled">Scaleを掛けた円柱の大きさ</param>
     /// <returns>円柱の表面までの距離</returns>
     private static float CylinderDistance(Vector3 local, Vector3 scaled) {
 
@@ -262,9 +262,9 @@ internal sealed class CharacterColliderRig {
     /// <summary>
     /// 攻撃・被弾ColliderのGameObjectを検証し、Rigidbodyを取得する。
     /// </summary>
-    /// <param name = "colliderObject">当たり判定を所有するGameObject</param>
-    /// <param name = "trigger">判定を通知だけのTriggerとして扱うか</param>
-    /// <param name = "collider">同期するPhysics Collider</param>
+    /// <param name="colliderObject">当たり判定を所有するGameObject</param>
+    /// <param name="trigger">判定を通知だけのTriggerとして扱うか</param>
+    /// <param name="collider">同期するPhysics Collider</param>
     /// <returns>取得したRigidbody。GameObjectがnullならnull</returns>
     private Rigidbody? ResolveColliderObject(GameObject? colliderObject, bool trigger, out PhysicsCollider? collider) {
 

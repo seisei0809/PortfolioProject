@@ -38,6 +38,30 @@ public sealed class BossPhaseSettings {
     /// </summary>
     public float LeapChainChance { get; set; }
     /// <summary>
+    /// この段階の待機のClipを取得または設定する。空ならModelのidleClipを使う（剣を失った後の素手の構えなど）。
+    /// </summary>
+    public string IdleClip { get; set; } = string.Empty;
+    /// <summary>
+    /// この段階の歩きのClipを取得または設定する。空ならModelのwalkClipを使う。
+    /// </summary>
+    public string WalkClip { get; set; } = string.Empty;
+    /// <summary>
+    /// この段階のBreak中に繰り返すClipを取得または設定する。空ならModelのbreakLoopClipを使う。
+    /// </summary>
+    public string BreakLoopClip { get; set; } = string.Empty;
+    /// <summary>
+    /// この段階の小さな怯みのTimelineのPathを取得または設定する。空ならProfileのtimelines.hitReactを使う。
+    /// </summary>
+    public string HitReact { get; set; } = string.Empty;
+    /// <summary>
+    /// この段階のBreakで崩れるTimelineのPathを取得または設定する。空ならProfileのtimelines.breakDownを使う。
+    /// </summary>
+    public string BreakDown { get; set; } = string.Empty;
+    /// <summary>
+    /// この段階のBreakから立ち直るTimelineのPathを取得または設定する。空ならProfileのtimelines.getUpを使う。
+    /// </summary>
+    public string GetUp { get; set; } = string.Empty;
+    /// <summary>
     /// 距離の帯ごとの攻撃の重み表を取得または設定する。
     /// </summary>
     public BossSelectionTable Table { get; set; } = new();
@@ -74,6 +98,12 @@ public sealed class BossPhaseSettings {
 
         Table.Validate($"{path}.table", attacks);
         Cycle?.Validate($"{path}.cycle", attacks);
+        foreach ((string value, string key) in new[] { (IdleClip, "idleClip"), (WalkClip, "walkClip"), (BreakLoopClip, "breakLoopClip"),
+            (HitReact, "hitReact"), (BreakDown, "breakDown"), (GetUp, "getUp") }) {
+
+            SettingsValidation.Require(value is not null, $"{path}.{key}", "空の文字列か、Clip名・TimelineのPathを指定してください。");
+
+        }
 
     }
 

@@ -21,7 +21,7 @@ internal sealed class InputBuffer {
     /// <summary>
     /// InputBufferを保持秒数で初期化する。
     /// </summary>
-    /// <param name = "bufferSeconds">押下を覚えておく秒数</param>
+    /// <param name="bufferSeconds">押下を覚えておく秒数</param>
     internal InputBuffer(float bufferSeconds) {
 
         if (!float.IsFinite(bufferSeconds) || bufferSeconds < 0.0f) {
@@ -36,8 +36,8 @@ internal sealed class InputBuffer {
     /// <summary>
     /// このFrameの押下を記録し、保持時間を経過させる。
     /// </summary>
-    /// <param name = "pressed">このFrameに新しく押されたか</param>
-    /// <param name = "deltaSeconds">前Frameからの経過秒数</param>
+    /// <param name="pressed">このFrameに新しく押されたか</param>
+    /// <param name="deltaSeconds">前Frameからの経過秒数</param>
     internal void Update(bool pressed, float deltaSeconds) {
 
         _remaining = pressed ? _bufferSeconds : Math.Max(0.0f, _remaining - deltaSeconds);

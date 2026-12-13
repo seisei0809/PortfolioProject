@@ -316,7 +316,7 @@
         {
           "type": "RiggedModelRenderer",
           "model": "Models/UnityChanSSU/Model.json",
-          "receivesDecals": false,
+          "layers": ["Character"],
           "animation": "Idle",
           "morphTargets": true,
           "sway": true
@@ -332,11 +332,13 @@
           "hitDynamic": false
         },
         {
+          "type": "OccludedSilhouette"
+        },
+        {
           "type": "PlayerController",
           "profile": "Characters/Player.profile.json",
           "movementReference": "main-camera",
-          "hurtbox": "player-hurtbox",
-          "arenaRadius": 22
+          "hurtbox": "player-hurtbox"
         },
         {
           "type": "CharacterFootsteps"
@@ -1050,7 +1052,7 @@
         {
           "type": "RiggedModelRenderer",
           "model": "Models/OrcBoss/Model.json",
-          "receivesDecals": false,
+          "layers": ["Character"],
           "animation": "Idle",
           "morphTargets": false,
           "sway": false
@@ -1066,13 +1068,16 @@
           "hitDynamic": false
         },
         {
+          "type": "OccludedSilhouette",
+          "player": "player"
+        },
+        {
           "type": "OrcBossController",
           "profile": "Characters/OrcBoss.profile.json",
           "target": "player",
           "cameraRig": "main-camera",
           "effects": "effects",
           "hurtbox": "boss-hurtbox",
-          "arenaRadius": 21,
           "encounter": "Cinematics/OrcBattle/Encounter.json"
         },
         {
@@ -1197,7 +1202,8 @@
             0,
             0,
             0
-          ]
+          ],
+          "layers": ["Prop"]
         }
       ]
     },

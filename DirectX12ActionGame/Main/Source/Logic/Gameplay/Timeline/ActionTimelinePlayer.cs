@@ -29,8 +29,8 @@ internal sealed class ActionTimelinePlayer {
     /// <summary>
     /// Timelineを先頭から再生し、0秒のイベントを発火する。
     /// </summary>
-    /// <param name = "timeline">再生するTimeline</param>
-    /// <param name = "onEvent">発火したイベントを受け取る処理</param>
+    /// <param name="timeline">再生するTimeline</param>
+    /// <param name="onEvent">発火したイベントを受け取る処理</param>
     public void Start(ActionTimeline timeline, Action<TimelineEvent> onEvent) {
 
         Timeline = timeline ?? throw new ArgumentNullException(nameof(timeline), "参照にはnullを指定できません。");
@@ -41,8 +41,8 @@ internal sealed class ActionTimelinePlayer {
     /// <summary>
     /// 時間を進め、通過したイベントを発火する。
     /// </summary>
-    /// <param name = "deltaSeconds">進める秒数</param>
-    /// <param name = "onEvent">発火したイベントを受け取る処理</param>
+    /// <param name="deltaSeconds">進める秒数</param>
+    /// <param name="onEvent">発火したイベントを受け取る処理</param>
     /// <returns>前回からの移動窓による移動距離（論理Forward方向）</returns>
     public float Advance(float deltaSeconds, Action<TimelineEvent> onEvent) {
 
@@ -70,13 +70,13 @@ internal sealed class ActionTimelinePlayer {
     /// <summary>
     /// 現在秒を含む指定種類の時間窓を取得する。
     /// </summary>
-    /// <param name = "type">時間窓の種類</param>
+    /// <param name="type">時間窓の種類</param>
     /// <returns>見つかった時間窓。なければnull</returns>
     public TimelineWindow? Active(TimelineWindowType type) => Timeline?.FindActive(type, Time);
     /// <summary>
     /// 現在秒に指定行動への割り込みが許可されているかを判定する。
     /// </summary>
-    /// <param name = "action">割り込む行動名（attack / dodge / move）</param>
+    /// <param name="action">割り込む行動名（attack / dodge / move）</param>
     /// <returns>許可されている場合はtrue</returns>
     public bool CanCancelInto(string action) => Timeline?.CanCancelInto(action, Time) == true;
     /// <summary>
@@ -88,9 +88,9 @@ internal sealed class ActionTimelinePlayer {
     /// <summary>
     /// 前回秒より後、今回秒以下のイベントを発火する。
     /// </summary>
-    /// <param name = "previous">前回の秒（開始時は負の値）</param>
-    /// <param name = "current">今回の秒</param>
-    /// <param name = "onEvent">発火したイベントを受け取る処理</param>
+    /// <param name="previous">前回の秒（開始時は負の値）</param>
+    /// <param name="current">今回の秒</param>
+    /// <param name="onEvent">発火したイベントを受け取る処理</param>
     private void FireEvents(float previous, float current, Action<TimelineEvent> onEvent) {
 
         ActionTimeline timeline = RequireTimeline();
@@ -108,8 +108,8 @@ internal sealed class ActionTimelinePlayer {
     /// <summary>
     /// 前回秒から今回秒までに移動窓と重なった時間から、進む距離を求める。
     /// </summary>
-    /// <param name = "previous">前回の秒</param>
-    /// <param name = "current">今回の秒</param>
+    /// <param name="previous">前回の秒</param>
+    /// <param name="current">今回の秒</param>
     /// <returns>移動距離。負の値は後退</returns>
     private float CalculateMoveDistance(float previous, float current) {
 

@@ -444,7 +444,7 @@
     },
     {
       "time": 0.02,
-      "effect": "Effects/Boss/Dragon/Finisher/DragonFunnelHit{Element}.json",
+      "effect": "Effects/Cinematic/FunnelHit{Element}.json",
       "anchor": "dragonBone",
       "offset": [
         0,
@@ -485,7 +485,7 @@
     },
     {
       "time": 1.35,
-      "effect": "Effects/Boss/Dragon/Finisher/DragonSwarm{Element}Halo.json",
+      "effect": "Effects/Cinematic/Swarm{Element}Halo.json",
       "anchor": "player",
       "offset": [
         0,
@@ -498,7 +498,7 @@
     },
     {
       "time": 2.2,
-      "effect": "Effects/Boss/Dragon/Finisher/DragonGatherFairy{Element}.json",
+      "effect": "Effects/Cinematic/GatherFairy{Element}.json",
       "anchor": "player",
       "offset": [
         0,
@@ -511,7 +511,7 @@
     },
     {
       "time": 3,
-      "effect": "Effects/Boss/Dragon/Finisher/DragonGatherFairy{Element}.json",
+      "effect": "Effects/Cinematic/GatherFairy{Element}.json",
       "anchor": "player",
       "offset": [
         0,
@@ -547,7 +547,7 @@
     },
     {
       "time": 3,
-      "effect": "Effects/Boss/Dragon/Finisher/DragonConverge{Element}.json",
+      "effect": "Effects/Cinematic/Converge{Element}.json",
       "anchor": "player",
       "offset": [
         0,
@@ -807,7 +807,7 @@
     },
     {
       "time": 18.25,
-      "effect": "Effects/Boss/Dragon/Finisher/DragonLandFairies{Element}.json",
+      "effect": "Effects/Cinematic/LandFairies{Element}.json",
       "anchor": "player",
       "offset": [
         0,

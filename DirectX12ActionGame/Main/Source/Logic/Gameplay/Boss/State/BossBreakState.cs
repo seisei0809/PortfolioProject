@@ -35,7 +35,7 @@ internal sealed class BossBreakState : IBossState {
         owner.Strikes.Clear();
         owner.Defense.BeginBreak();
         _step = BreakStep.Down;
-        owner.Timeline.Start(ActionTimeline.Load(owner.AssetManager, owner.Profile.Timelines.BreakDown));
+        owner.Timeline.Start(ActionTimeline.Load(owner.AssetManager, owner.BreakDownTimeline));
 
     }
     /// <summary>
@@ -61,7 +61,7 @@ internal sealed class BossBreakState : IBossState {
 
                     owner.Defense.EndBreak();
                     _step = BreakStep.Up;
-                    owner.Timeline.Start(ActionTimeline.Load(owner.AssetManager, owner.Profile.Timelines.GetUp));
+                    owner.Timeline.Start(ActionTimeline.Load(owner.AssetManager, owner.GetUpTimeline));
 
                 }
 
@@ -99,7 +99,7 @@ internal sealed class BossBreakState : IBossState {
         _step = BreakStep.Loop;
         _loopRemaining = owner.Profile.Defense.BreakSeconds;
         owner.Timeline.Stop();
-        owner.Animator.Play(new AnimationPlayback() { Clip = owner.Profile.Model.BreakLoopClip, Restart = true,
+        owner.Animator.Play(new AnimationPlayback() { Clip = owner.BreakLoopClip, Restart = true,
             Loop = true, Speed = 1.0f });
 
     }

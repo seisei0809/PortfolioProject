@@ -147,7 +147,7 @@ internal sealed class DragonFinisherSwarm : IDisposable {
         float side = MathF.Cos(angle);
         float up = MathF.Sin(angle);
         float[] spread = _settings.SourceRadius;
-        Vector3 start = DragonCinematicStage.Local(owner.Player.Position, forward, _settings.SourceOffset)
+        Vector3 start = BossCinematicStage.Local(owner.Player.Position, forward, _settings.SourceOffset)
             + right * (side * radius * spread[0]) + Vector3.UnitY * (up * radius * spread[1])
             + forward * (up * spread[2]);
         Vector3 control = Vector3.Lerp(start, owner.AimPoint, 0.5f)
@@ -167,6 +167,6 @@ internal sealed class DragonFinisherSwarm : IDisposable {
     /// <param name="path">属性の置換部分を含むPath</param>
     /// <returns>今回の属性だけを描くPath</returns>
     private static string ElementPath(BossController owner, string path) => path.Replace("{Element}",
-        DragonCinematicPlayer.ElementName(owner.Player.Element), StringComparison.Ordinal);
+        BossCinematicPlayer.ElementName(owner.Player.Element), StringComparison.Ordinal);
 
 }

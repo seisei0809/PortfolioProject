@@ -34,8 +34,8 @@ internal sealed class BlackHoleSkill : PlayerSkill {
     /// <summary>
     /// 設定と独立部品を作る。
     /// </summary>
-    /// <param name = "context">スキルが使う実行文脈</param>
-    /// <param name = "settings">読み込み時に検証した行動または描画の設定</param>
+    /// <param name="context">スキルが使う実行文脈</param>
+    /// <param name="settings">読み込み時に検証した行動または描画の設定</param>
     internal BlackHoleSkill(PlayerSkillContext context, BlackHoleSkillSettings settings) : base(settings.Id, context) {
 
         Settings = settings;
@@ -51,7 +51,7 @@ internal sealed class BlackHoleSkill : PlayerSkill {
     /// <summary>
     /// Fieldと待ちを進める。
     /// </summary>
-    /// <param name = "deltaSeconds">このFrameで進める実時間の秒数</param>
+    /// <param name="deltaSeconds">このFrameで進める実時間の秒数</param>
     internal override void Tick(float deltaSeconds) {
 
         Field.Tick(deltaSeconds);
@@ -87,14 +87,14 @@ internal sealed class BlackHoleSkill : PlayerSkill {
     /// <summary>
     /// Field内の射撃倍率を取得する。
     /// </summary>
-    /// <param name = "target">今回の攻撃またはスキルの相手</param>
+    /// <param name="target">今回の攻撃またはスキルの相手</param>
     /// <returns>追加倍率</returns>
     internal override float DamageMultiplier(Character target) => Field.BlackHoleDamageMultiplier(target);
     /// <summary>
     /// ジャスト回避で通常スキルと独立した重力領域を展開する。
     /// </summary>
-    /// <param name = "attacker">攻撃を発生させたCharacter</param>
-    /// <param name = "isCurrentElement">このスキルの属性が現在選択中か</param>
+    /// <param name="attacker">攻撃を発生させたCharacter</param>
+    /// <param name="isCurrentElement">このスキルの属性が現在選択中か</param>
     internal override void OnJustDodge(Character attacker, bool isCurrentElement) {
 
         if (isCurrentElement) {

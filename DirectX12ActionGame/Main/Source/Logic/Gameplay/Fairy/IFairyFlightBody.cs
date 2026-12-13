@@ -39,23 +39,23 @@ internal interface IFairyFlightBody {
     /// <summary>
     /// 妖精のWorld位置を設定する。
     /// </summary>
-    /// <param name = "position">有限のWorld位置</param>
+    /// <param name="position">有限のWorld位置</param>
     void SetPosition(Vector3 position);
     /// <summary>
     /// 周回位置へなめらかに近づける。
     /// </summary>
-    /// <param name = "home">周回位置</param>
-    /// <param name = "deltaSeconds">このFrameで進める実時間の秒数</param>
+    /// <param name="home">周回位置</param>
+    /// <param name="deltaSeconds">このFrameで進める実時間の秒数</param>
     void Follow(Vector3 home, float deltaSeconds);
     /// <summary>
     /// 飛行区間を切り替え、経過秒数を0へ戻す。
     /// </summary>
-    /// <param name = "phase">次に開始する飛行区間</param>
+    /// <param name="phase">次に開始する飛行区間</param>
     void EnterPhase(IFairyFlightPhase phase);
     /// <summary>
     /// 待ちの後に、軌跡の発射区間へ入り発射のEffect Flagを送る。
     /// </summary>
-    /// <param name = "flight">発射する1体分の軌跡</param>
+    /// <param name="flight">発射する1体分の軌跡</param>
     void BeginFlight(IFairyFlight flight);
     /// <summary>
     /// 到着時のEffect Flagを送る。

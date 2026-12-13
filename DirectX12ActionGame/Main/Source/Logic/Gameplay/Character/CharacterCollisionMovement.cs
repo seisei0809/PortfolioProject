@@ -25,6 +25,10 @@ internal sealed class CharacterCollisionMovement {
     /// </summary>
     private readonly float _footOffset;
     /// <summary>
+    /// 上れる段差の高さ（m）を保持する。0なら段差を上らない。
+    /// </summary>
+    private readonly float _stepHeight;
+    /// <summary>
     /// 足元すれすれの段差を調べる高さ（足元から）を保持する。
     /// </summary>
     private const float FootClearance = 0.05f;
@@ -44,6 +48,7 @@ internal sealed class CharacterCollisionMovement {
         _radius = settings.BodyRadius;
         _height = settings.HurtboxHeight;
         _footOffset = settings.FootOffset;
+        _stepHeight = settings.StepHeight;
 
     }
     /// <summary>
@@ -80,6 +85,11 @@ internal sealed class CharacterCollisionMovement {
                         // 両端のRayが壁面上から始まる時のinside Hitは接線移動を妨げない。
                         Vector3 planar = GameMath.Flat(hit.Normal);
                         bool wall = level != 0 || MathF.Abs(hit.Normal.Y) < SteepNormalY;
+                        if (wall && height <= _stepHeight && IsStep(position + side * (lateral * _radius), direction, hit)) {
+
+                            continue;
+
+                        }
                         if (wall && planar.LengthSquared() > float.Epsilon && Vector3.Dot(planar, direction) < 0) {
 
                             float distance = Math.Max(0, hit.Distance - _radius);
@@ -108,6 +118,37 @@ internal sealed class CharacterCollisionMovement {
 
         }
         return position;
+
+    }
+
+    /// <summary>
+    /// 足元の高さで当たった面が、上れる低い段差かを調べる。
+    /// 進む向きの前へ、足元から上れる高さでRayを撃って当たらないことを確かめ、当たった面の少し先の上から下へRayを撃って段の上面を探す。
+    /// 上面が上れる高さ以内で、平らなら段差として扱う。上った高さは地面探しが次の接地で合わせる。
+    /// </summary>
+    /// <param name="foot">Rayを撃った位置の足元（論理位置、Yは足元からfootOffsetを引く前）</param>
+    /// <param name="direction">進む水平の向き</param>
+    /// <param name="hit">足元の高さのRayが当たった面</param>
+    /// <returns>上れる段差ならtrue</returns>
+    private bool IsStep(Vector3 foot, Vector3 direction, in RaycastHit hit) {
+
+        float feet = foot.Y - _footOffset;
+        // 上れる高さの少し上を前へ撃ち、同じ距離付近で当たるなら壁（段差より高い）。
+        Vector3 high = new(foot.X, feet + _stepHeight + 0.02f, foot.Z);
+        if (_raycast.Cast(high, direction, hit.Distance + _radius, out RaycastHit upper) && upper.Distance <= hit.Distance + 0.25f) {
+
+            return false;
+
+        }
+        // 当たった面の少し先の上から下へ撃ち、段の上面を探す。
+        Vector3 above = new(hit.Position.X + direction.X * 0.08f, feet + _stepHeight + 0.02f, hit.Position.Z + direction.Z * 0.08f);
+        if (!_raycast.Cast(above, -Vector3.UnitY, _stepHeight + 0.1f, out RaycastHit top) || top.Normal.Y < SteepNormalY) {
+
+            return false;
+
+        }
+        float rise = top.Position.Y - feet;
+        return rise > -0.05f && rise <= _stepHeight;
 
     }
 

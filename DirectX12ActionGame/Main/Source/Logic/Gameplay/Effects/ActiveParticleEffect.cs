@@ -20,6 +20,10 @@ internal sealed class ActiveParticleEffect {
     /// </summary>
     public Character? Owner { get; init; }
     /// <summary>
+    /// 所有者のない粒子の基準再生速度を取得する。
+    /// </summary>
+    public float BaseTimeScale { get; init; }
+    /// <summary>
     /// Effectへ設定済みの時間倍率を取得または設定する。
     /// </summary>
     public float TimeScale { get; set; }

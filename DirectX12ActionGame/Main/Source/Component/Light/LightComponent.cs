@@ -70,15 +70,15 @@ public abstract class LightComponent : Component {
     /// </summary>
     protected virtual float[] AmbientColor => [0.0f, 0.0f, 0.0f, 1.0f];
     /// <summary>
-    /// Rangeを取得する。
+    /// 光が届く距離（m）を取得する。平行光では使わない。
     /// </summary>
     protected virtual float Range => 1.0f;
     /// <summary>
-    /// Inner Cone Angle Degreesを取得する。
+    /// Spot Lightが最も明るい範囲の半角（度）を取得する。
     /// </summary>
     protected virtual float InnerConeAngleDegrees => 0.0f;
     /// <summary>
-    /// Outer Cone Angle Degreesを取得する。
+    /// Spot Lightの光が届く範囲の半角（度）を取得する。
     /// </summary>
     protected virtual float OuterConeAngleDegrees => 0.0f;
 
@@ -165,8 +165,8 @@ public abstract class LightComponent : Component {
     /// <summary>
     /// Colorの設定値を検証する。
     /// </summary>
-    /// <param name = "color">RGBA Color 4成分</param>
-    /// <param name = "name">ValidateColorで検索・設定する名前</param>
+    /// <param name="color">RGBA Color 4成分</param>
+    /// <param name="name">ValidateColorで検索・設定する名前</param>
     private static void ValidateColor(float[] color, string name) {
 
         SettingsValidation.Require(color.Length == 4, name, "四つの値を指定してください。");

@@ -7,7 +7,7 @@
 internal sealed class BossActionSelector {
 
     /// <summary>
-    /// Profileを保持する。
+    /// 攻撃の重み表と選択の規則を持つボスの設定を保持する。
     /// </summary>
     private readonly BossProfile _profile;
     /// <summary>
@@ -157,45 +157,12 @@ internal sealed class BossActionSelector {
 
         BossSelectionRules rules = _profile.Selection;
         BossPhaseSettings phase = _profile.Phases[stageIndex];
-        BossDistanceBand band = distance < rules.NearDistance ? BossDistanceBand.Near : distance >= rules.FarDistance ? BossDistanceBand.Far : BossDistanceBand.Mid;
-        Dictionary<string, float> table = phase.Table.ForBand(band);
-        if (movementRestricted) {
+        if (FilterTable(stageIndex, distance, movementRestricted, stance, angle, fitNow) is not { } table) {
 
-            table = WithoutFreeMovementAttacks(table, phase);
+            return null;
 
         }
-
-        if (stance.Length > 0) {
-
-            table = WithStance(table, phase, stance);
-
-        }
-        // 姿勢の補充で戻った攻撃も含め、拘束中はその場で出せる攻撃だけにする。何も残らなければ選ばずに待つ。
-        if (movementRestricted) {
-
-            table = table.Where(pair => _profile.GetAttack(pair.Key).UsableWhileHeld()).ToDictionary(pair => pair.Key, pair => pair.Value);
-
-        }
-
-        // 選び直しでは、今の距離と角度でそのまま始められる攻撃だけを残す。何も残らなければ選び直さない。
-        if (fitNow) {
-
-            table = table.Where(pair => _profile.GetAttack(pair.Key).CanStartAt(distance, angle)).ToDictionary(pair => pair.Key, pair => pair.Value);
-            if (table.Count == 0) {
-
-                return null;
-
-            }
-
-        }
-
-        // 横や後ろの相手だけを狙う攻撃は、相手がその角度にいる時だけ選ぶ。全部外れる時は表をそのまま使う。
-        Dictionary<string, float> facing = table.Where(pair => _profile.GetAttack(pair.Key).MinStartAngle <= angle).ToDictionary(pair => pair.Key, pair => pair.Value);
-        if (facing.Count > 0) {
-
-            table = facing;
-
-        }
+        BossDistanceBand band = BandOf(distance);
 
         string? picked = null;
         // 張り付かれたら踏みつけ、遠い・当てられない時は跳躍を、その段階の表に載っていて連続していなければ優先する。
@@ -305,6 +272,43 @@ internal sealed class BossActionSelector {
     /// <summary>
     /// 履歴と観測を初期状態へ戻す。
     /// </summary>
+    /// <summary>
+    /// 今の状況で抽選に使う候補と重みを、選ばずに返す。開発用の表示に使い、記録や待ち時間は変えない。
+    /// </summary>
+    /// <param name="stageIndex">HPの段階</param>
+    /// <param name="distance">相手までの距離</param>
+    /// <param name="movementRestricted">拘束中ならtrue</param>
+    /// <param name="stance">今の姿勢。無ければ空</param>
+    /// <param name="angle">正面から相手への角度（度）</param>
+    /// <returns>候補と重み、優先の理由</returns>
+    internal BossSelectionPreview Preview(int stageIndex, float distance, bool movementRestricted, string stance, float angle) {
+
+        BossSelectionRules rules = _profile.Selection;
+        string reason = string.Empty;
+        if (RequiredAttack(stageIndex) is BossAttackSettings required) {
+
+            reason = $"周期の指定技: {required.Id}";
+
+        }
+        else if (rules.StompAttack.Length > 0 && _clingSeconds >= rules.StompHoldSeconds && CanPrefer(_profile.Phases[stageIndex], rules.StompAttack)) {
+
+            reason = $"張り付き優先: {rules.StompAttack}";
+
+        }
+        else if (HasGapClosers && !movementRestricted && (BandOf(distance) == BossDistanceBand.Far
+            || distance >= rules.NearDistance && _sinceHit >= rules.LeapNoHitSeconds)) {
+
+            reason = "間合い詰めの技だけから選ぶ";
+
+        }
+
+        IReadOnlyList<KeyValuePair<string, float>> weights = FilterTable(stageIndex, distance, movementRestricted, stance, angle, fitNow: false)
+            is { } table ? Weights(table, distance) : [];
+        return new BossSelectionPreview(BandOf(distance), weights, reason, _history.ToArray(),
+            _cooldowns.Where(pair => pair.Value > 0.0f).Select(pair => new KeyValuePair<string, float>(pair.Key, pair.Value)).ToArray(),
+            _clingSeconds, _farSeconds, _sinceHit);
+
+    }
     internal void Reset() {
 
         _cycle.Reset();
@@ -434,19 +438,83 @@ internal sealed class BossActionSelector {
 
     }
     /// <summary>
-    /// 今の距離で選べる（MinRange以上）攻撃のうち、連続の上限に達していないものを、重みに比例した確率で選ぶ。
+    /// 距離の帯を返す。
+    /// </summary>
+    /// <param name="distance">相手までの距離</param>
+    /// <returns>近・中・遠の帯</returns>
+    private BossDistanceBand BandOf(float distance) => distance < _profile.Selection.NearDistance ? BossDistanceBand.Near
+        : distance >= _profile.Selection.FarDistance ? BossDistanceBand.Far : BossDistanceBand.Mid;
+    /// <summary>
+    /// 段階・距離の表から、拘束・姿勢・今すぐ始められるか・向きで候補を絞る。選び直しで何も残らなければnull。
+    /// </summary>
+    /// <param name="stageIndex">HPの段階</param>
+    /// <param name="distance">相手までの距離</param>
+    /// <param name="movementRestricted">拘束中ならtrue</param>
+    /// <param name="stance">今の姿勢。無ければ空</param>
+    /// <param name="angle">正面から相手への角度（度）</param>
+    /// <param name="fitNow">今の距離と角度ですぐ始められる攻撃だけにするならtrue</param>
+    /// <returns>攻撃IDと重みの表</returns>
+    private Dictionary<string, float>? FilterTable(int stageIndex, float distance, bool movementRestricted, string stance, float angle, bool fitNow) {
+
+        BossPhaseSettings phase = _profile.Phases[stageIndex];
+        Dictionary<string, float> table = phase.Table.ForBand(BandOf(distance));
+        if (movementRestricted) {
+
+            table = WithoutFreeMovementAttacks(table, phase);
+
+        }
+
+        if (stance.Length > 0) {
+
+            table = WithStance(table, phase, stance);
+
+        }
+        // 姿勢の補充で戻った攻撃も含め、拘束中はその場で出せる攻撃だけにする。何も残らなければ選ばずに待つ。
+        if (movementRestricted) {
+
+            table = table.Where(pair => _profile.GetAttack(pair.Key).UsableWhileHeld()).ToDictionary(pair => pair.Key, pair => pair.Value);
+
+        }
+
+        // 選び直しでは、今の距離と角度でそのまま始められる攻撃だけを残す。何も残らなければ選び直さない。
+        if (fitNow) {
+
+            table = table.Where(pair => _profile.GetAttack(pair.Key).CanStartAt(distance, angle)).ToDictionary(pair => pair.Key, pair => pair.Value);
+            if (table.Count == 0) {
+
+                return null;
+
+            }
+
+        }
+
+        // 再使用待ちの攻撃は選ばない。選んだ後に待ち明けまで立ち止まるのを防ぐ。全部が待ち中なら選ばずに近づく。
+        table = table.Where(pair => CanStart(pair.Key)).ToDictionary(pair => pair.Key, pair => pair.Value);
+        if (table.Count == 0) {
+
+            return null;
+
+        }
+
+        // 横や後ろの相手だけを狙う攻撃は、相手がその角度にいる時だけ選ぶ。全部外れる時は表をそのまま使う。
+        Dictionary<string, float> facing = table.Where(pair => _profile.GetAttack(pair.Key).MinStartAngle <= angle).ToDictionary(pair => pair.Key, pair => pair.Value);
+        return facing.Count > 0 ? facing : table;
+
+    }
+    /// <summary>
+    /// 今の距離で選べる（MinRange以上）攻撃のうち、連続の上限に達していないものを残し、直前の攻撃の重みを下げた抽選の重みを返す。
     /// </summary>
     /// <param name="table">攻撃IDと重みの表</param>
     /// <param name="distance">Playerとの水平距離</param>
-    /// <returns>選んだ攻撃のID。許可された候補がない場合はnull</returns>
-    private string? PickWeighted(Dictionary<string, float> table, float distance) {
+    /// <returns>攻撃IDと抽選の重み。候補が無ければ空</returns>
+    private List<KeyValuePair<string, float>> Weights(Dictionary<string, float> table, float distance) {
 
         // 足場で使えない攻撃は、再使用待ちの代替候補へも戻さない。
         table = table.Where(pair => pair.Value > 0.0f && CanSelect(_profile.GetAttack(pair.Key)))
             .ToDictionary(pair => pair.Key, pair => pair.Value);
         if (table.Count == 0) {
 
-            return null;
+            return [];
 
         }
         Dictionary<string, float> available = table.Where(pair => CanStart(pair.Key)).ToDictionary(pair => pair.Key, pair => pair.Value);
@@ -475,6 +543,24 @@ internal sealed class BossActionSelector {
         string? last = _history.Count > 0 ? _history[0] : null;
         candidates = candidates.Select(pair => new KeyValuePair<string, float>(pair.Key,
             pair.Key == last ? pair.Value * _profile.Selection.RepeatWeightScale : pair.Value)).ToList();
+
+        return candidates;
+
+    }
+    /// <summary>
+    /// 候補の重みに比例して一つ選ぶ。
+    /// </summary>
+    /// <param name="table">攻撃IDと重み</param>
+    /// <param name="distance">相手までの距離</param>
+    /// <returns>選んだ攻撃ID。候補が無ければnull</returns>
+    private string? PickWeighted(Dictionary<string, float> table, float distance) {
+
+        List<KeyValuePair<string, float>> candidates = Weights(table, distance);
+        if (candidates.Count == 0) {
+
+            return null;
+
+        }
 
         float total = candidates.Sum(pair => pair.Value);
         float roll = (float)_random.NextDouble() * total;

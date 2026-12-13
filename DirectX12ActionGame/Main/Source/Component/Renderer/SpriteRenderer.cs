@@ -46,6 +46,11 @@ public sealed class SpriteRenderer : Component, IScenePreparation {
     /// </summary>
     [SerializeField]
     private float pixelsPerUnit = 1.0f;
+    /// <summary>
+    /// ShaderEnabledの間に使うピクセルシェーダーのAsset Pathを保持する。空文字なら差し替えない。
+    /// </summary>
+    [SerializeField]
+    private string shader = string.Empty;
 
     /// <summary>
     /// 扇形の切り取りを有効にするかを保持する。無効なら全体を表示する。
@@ -61,6 +66,10 @@ public sealed class SpriteRenderer : Component, IScenePreparation {
     /// </summary>
     private RectTransform? rect;
 
+    /// <summary>
+    /// 専用のシェーダーで描くかを保持する。
+    /// </summary>
+    private bool _shaderEnabled;
     /// <summary>
     /// native Spriteを保持する。
     /// </summary>
@@ -133,6 +142,30 @@ public sealed class SpriteRenderer : Component, IScenePreparation {
         "RadialFillには0から1の有限値を指定してください。"); } radialFill = value; } }
 
     /// <summary>
+    /// 設定した専用のシェーダーで描くかを取得または設定する。falseなら標準で描く。
+    /// </summary>
+    public bool ShaderEnabled {
+
+        get => _shaderEnabled;
+        set {
+
+            if (value && shader.Length == 0) {
+
+                throw new InvalidOperationException("SpriteRenderer.shaderを設定してください。");
+
+            }
+            if (_shaderEnabled == value) {
+
+                return;
+
+            }
+            _shaderEnabled = value;
+            _nativeSprite?.SetShader(value ? shader : string.Empty);
+
+        }
+
+    }
+    /// <summary>
     /// Readyかどうかを取得する。
     /// </summary>
     internal bool IsReady => _nativeSprite is not null;
@@ -153,7 +186,7 @@ public sealed class SpriteRenderer : Component, IScenePreparation {
     /// <summary>
     /// 毎Frameの状態更新処理を行う。
     /// </summary>
-    /// <param name = "deltaSeconds">前Frameからの経過秒数</param>
+    /// <param name="deltaSeconds">前Frameからの経過秒数</param>
     public override void Update(float deltaSeconds) {
 
         if (_nativeSprite is not null) {
@@ -165,6 +198,7 @@ public sealed class SpriteRenderer : Component, IScenePreparation {
         if (string.IsNullOrWhiteSpace(texture)) {
 
             _nativeSprite = Core.CreateSprite(string.Empty, CreateNativeData());
+            PrepareShader();
             return;
 
         }
@@ -174,10 +208,16 @@ public sealed class SpriteRenderer : Component, IScenePreparation {
 
             // Texture Decode完了後、GPU Resource作成だけをMain Threadで行う。
             _nativeSprite = Core.CreateSprite(texture, CreateNativeData());
+            PrepareShader();
 
         }
 
     }
+    /// <summary>
+    /// 専用のシェーダーへ渡す値を設定する。準備が終わる前は何もしない。
+    /// </summary>
+    /// <param name="values">並べた値。1個から8個まで</param>
+    public void SetShaderParameters(ReadOnlySpan<Vector4> values) => _nativeSprite?.SetShaderParameters(values);
     /// <summary>
     /// 描画に必要な最新状態をNative側へ同期する。
     /// </summary>
@@ -225,6 +265,7 @@ public sealed class SpriteRenderer : Component, IScenePreparation {
         sliced = source.sliced;
         sliceBorders = (float[])source.sliceBorders.Clone();
         pixelsPerUnit = source.pixelsPerUnit;
+        shader = source.shader;
         radialFillEnabled = source.radialFillEnabled;
         radialFill = source.radialFill;
         Enabled = source.Enabled;
@@ -243,6 +284,24 @@ public sealed class SpriteRenderer : Component, IScenePreparation {
         }
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         texture = path;
+
+    }
+    /// <summary>
+    /// 専用のシェーダーを表示の前に用意し、初めて使う時に止まらないようにする。
+    /// </summary>
+    private void PrepareShader() {
+
+        if (shader.Length == 0 || _nativeSprite is null) {
+
+            return;
+
+        }
+        _nativeSprite.SetShader(shader);
+        if (!_shaderEnabled) {
+
+            _nativeSprite.SetShader(string.Empty);
+
+        }
 
     }
     /// <summary>

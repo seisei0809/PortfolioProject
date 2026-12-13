@@ -1,3 +1,4 @@
+using Seisei3DActionGame.Gameplay;
 using System.Numerics;
 using Seisei3DActionGame.Assets;
 using Seisei3DActionGame.Framework;
@@ -58,7 +59,7 @@ internal sealed class TimeStopStageEffect : IDisposable {
     /// <summary>
     /// 検証済みBuilderの値を、このTimeStopStageEffectへ固定する。
     /// </summary>
-    /// <param name = "builder">必須項目を確認した構築設定</param>
+    /// <param name="builder">必須項目を確認した構築設定</param>
     private TimeStopStageEffect(Builder builder) {
 
         TimeStopStageSettings settings = builder.Settings;
@@ -108,7 +109,12 @@ internal sealed class TimeStopStageEffect : IDisposable {
             }
 
         }
-        _surface ??= new Decal(_core, _material) { Visible = false, RenderLayer = DecalRenderLayer.AfterPostProcess };
+        if (_surface is null) {
+
+            _surface = new Decal(_core, _material) { Visible = false };
+            _surface.SetOverlay();
+
+        }
 
         return true;
 
@@ -116,8 +122,8 @@ internal sealed class TimeStopStageEffect : IDisposable {
     /// <summary>
     /// 中心と実継続秒を固定して再生を開始する。
     /// </summary>
-    /// <param name = "center">開始時のWorld位置。Yは足元の真下にある地面の高さ</param>
-    /// <param name = "duration">外部の総実秒数</param>
+    /// <param name="center">開始時のWorld位置。Yは足元の真下にある地面の高さ</param>
+    /// <param name="duration">外部の総実秒数</param>
     internal void Begin(Vector3 center, float duration) {
 
         if (!float.IsFinite(duration) || duration <= 0.0f || !float.IsFinite(center.X) || !float.IsFinite(center.Y) || !float.IsFinite(center.Z)) {
@@ -136,7 +142,7 @@ internal sealed class TimeStopStageEffect : IDisposable {
     /// <summary>
     /// 実時間だけで再生曲線を進める。
     /// </summary>
-    /// <param name = "deltaSeconds">実経過秒</param>
+    /// <param name="deltaSeconds">実経過秒</param>
     internal void Update(float deltaSeconds) {
 
         _elapsed += deltaSeconds;
@@ -277,7 +283,7 @@ internal sealed class TimeStopStageEffect : IDisposable {
         /// </summary>
         internal AssetManager Assets => BuilderValidation.Required(_assets, nameof(Assets));
         /// <summary>
-        /// Native Resourceを確定するCore Runtimeを保持する。
+        /// Native機能を呼ぶCoreRuntimeを取得する。
         /// </summary>
         internal CoreRuntime Core => BuilderValidation.Required(_core, nameof(Core));
         /// <summary>
@@ -288,7 +294,7 @@ internal sealed class TimeStopStageEffect : IDisposable {
         /// <summary>
         /// 検証済みAssetの設定を指定する。
         /// </summary>
-        /// <param name = "value">検証済みAssetの設定</param>
+        /// <param name="value">検証済みAssetの設定</param>
         /// <returns>このBuilder</returns>
         public Builder WithSettings(TimeStopStageSettings value) {
 
@@ -299,7 +305,7 @@ internal sealed class TimeStopStageEffect : IDisposable {
         /// <summary>
         /// Pack内のAssetを取得する管理部品を指定する。
         /// </summary>
-        /// <param name = "value">Pack内のAssetを取得する管理部品</param>
+        /// <param name="value">Pack内のAssetを取得する管理部品</param>
         /// <returns>このBuilder</returns>
         public Builder WithAssets(AssetManager value) {
 
@@ -308,9 +314,9 @@ internal sealed class TimeStopStageEffect : IDisposable {
 
         }
         /// <summary>
-        /// Native Resourceを確定するCore Runtimeを指定する。
+        /// Native機能を呼ぶCoreRuntimeを指定する。
         /// </summary>
-        /// <param name = "value">Native Resourceを確定するCore Runtime</param>
+        /// <param name="value">Native機能を呼ぶCoreRuntime</param>
         /// <returns>このBuilder</returns>
         public Builder WithCore(CoreRuntime value) {
 
@@ -321,7 +327,7 @@ internal sealed class TimeStopStageEffect : IDisposable {
         /// <summary>
         /// 表示期間と所有者の有効状態を判定する述語を指定する。
         /// </summary>
-        /// <param name = "value">表示期間と所有者の有効状態を判定する述語</param>
+        /// <param name="value">表示期間と所有者の有効状態を判定する述語</param>
         /// <returns>このBuilder</returns>
         public Builder WithIsActive(Func<bool> value) {
 

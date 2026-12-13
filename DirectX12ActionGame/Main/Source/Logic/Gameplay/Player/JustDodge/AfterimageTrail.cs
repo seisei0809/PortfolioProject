@@ -56,7 +56,7 @@ internal sealed class AfterimageTrail : IDisposable {
     /// <summary>
     /// 検証済みBuilderの値を、このAfterimageTrailへ固定する。
     /// </summary>
-    /// <param name = "builder">必須項目を確認した構築設定</param>
+    /// <param name="builder">必須項目を確認した構築設定</param>
     private AfterimageTrail(Builder builder) {
 
         RiggedModelRenderer source = builder.Source;
@@ -128,9 +128,9 @@ internal sealed class AfterimageTrail : IDisposable {
             for (int index = 0; index < _pool.Length; ++index) {
 
                 _pool[index] = _source.CreatePoseSnapshot($"JustDodgeAfterimage{index}");
-                _pool[index].SetRenderLayer(ModelRenderLayer.AfterPostProcess);
-                _pool[index].SetMaterialForAllSlots(_material);
-                _pool[index].SetTintOverride(new Vector4(1, 1, 1, 0), _settings.BlendMode);
+                _pool[index].Passes.Main.SetScreenLayer(ScreenLayer.Overlay);
+                _pool[index].Passes.Main.Material = _material;
+                _pool[index].Passes.Main.SetTint(new Vector4(1, 1, 1, 0), _settings.BlendMode);
 
             }
 
@@ -144,7 +144,7 @@ internal sealed class AfterimageTrail : IDisposable {
     /// <summary>
     /// Poolを一度だけ用意し、残像の寿命とCapture間隔を実時間で進める。
     /// </summary>
-    /// <param name = "deltaSeconds">このFrameで進める実時間の秒数</param>
+    /// <param name="deltaSeconds">このFrameで進める実時間の秒数</param>
     internal void Update(float deltaSeconds) {
 
         if (!TryPrepare()) {
@@ -177,7 +177,7 @@ internal sealed class AfterimageTrail : IDisposable {
 
             _ages[index] += deltaSeconds;
             float alpha = MathF.Max(0.0f, 1.0f - _ages[index] / _settings.FadeSeconds);
-            _pool[index].SetTintOverride(new Vector4(1, 1, 1, alpha), _settings.BlendMode);
+            _pool[index].Passes.Main.SetTint(new Vector4(1, 1, 1, alpha), _settings.BlendMode);
             if (alpha <= 0.0f) {
 
                 _pool[index].SetEnabled(false);
@@ -210,7 +210,7 @@ internal sealed class AfterimageTrail : IDisposable {
         // Poolを一周したら古い残像を置き換え、ウィッチタイムの最後まで取得を続ける。
         _nextCapture = (MathF.Floor(_elapsed / _settings.IntervalSeconds) + 1.0f) * _settings.IntervalSeconds;
         _pool[_slot].CaptureFrom(_source);
-        _pool[_slot].SetTintOverride(Vector4.One, _settings.BlendMode);
+        _pool[_slot].Passes.Main.SetTint(Vector4.One, _settings.BlendMode);
         _pool[_slot].SetEnabled(true);
         _ages[_slot] = 0.0f;
         _slot = (_slot + 1) % _pool.Length;
@@ -288,7 +288,7 @@ internal sealed class AfterimageTrail : IDisposable {
         /// <summary>
         /// 行動と描画の基準となる所有者を指定する。
         /// </summary>
-        /// <param name = "value">行動と描画の基準となる所有者</param>
+        /// <param name="value">行動と描画の基準となる所有者</param>
         /// <returns>このBuilder</returns>
         public Builder WithSource(RiggedModelRenderer value) {
 
@@ -299,7 +299,7 @@ internal sealed class AfterimageTrail : IDisposable {
         /// <summary>
         /// 検証済みAssetの設定を指定する。
         /// </summary>
-        /// <param name = "value">検証済みAssetの設定</param>
+        /// <param name="value">検証済みAssetの設定</param>
         /// <returns>このBuilder</returns>
         public Builder WithSettings(PlayerAfterimageSettings value) {
 
@@ -310,7 +310,7 @@ internal sealed class AfterimageTrail : IDisposable {
         /// <summary>
         /// 表示期間と所有者の有効状態を判定する述語を指定する。
         /// </summary>
-        /// <param name = "value">表示期間と所有者の有効状態を判定する述語</param>
+        /// <param name="value">表示期間と所有者の有効状態を判定する述語</param>
         /// <returns>このBuilder</returns>
         public Builder WithIsActive(Func<bool> value) {
 
@@ -321,7 +321,7 @@ internal sealed class AfterimageTrail : IDisposable {
         /// <summary>
         /// 描画コピーへ適用する共有Materialを指定する。
         /// </summary>
-        /// <param name = "value">描画コピーへ適用する共有Material</param>
+        /// <param name="value">描画コピーへ適用する共有Material</param>
         /// <returns>このBuilder</returns>
         public Builder WithMaterial(Material value) {
 
@@ -332,7 +332,7 @@ internal sealed class AfterimageTrail : IDisposable {
         /// <summary>
         /// CanCaptureとして使用する構築値を指定する。
         /// </summary>
-        /// <param name = "value">CanCaptureとして使用する構築値</param>
+        /// <param name="value">残像を写してよいかを返す判定</param>
         /// <returns>このBuilder</returns>
         public Builder WithCanCapture(Func<bool> value) {
 

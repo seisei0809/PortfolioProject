@@ -112,8 +112,8 @@ public sealed class PlayerProfile {
     /// <summary>
     /// Pack内PathのProfileを読み込んで検証する。
     /// </summary>
-    /// <param name = "assets">Pack内のAssetと描画Resourceの取得口</param>
-    /// <param name = "logicalPath">Packから読むAssetの相対Path</param>
+    /// <param name="assets">Pack内のAssetと描画Resourceの取得口</param>
+    /// <param name="logicalPath">Packから読むAssetの相対Path</param>
     /// <returns>検証済みのProfile</returns>
     public static PlayerProfile Load(AssetManager assets, string logicalPath) {
 
@@ -125,7 +125,7 @@ public sealed class PlayerProfile {
     /// <summary>
     /// 指定した属性の通常攻撃Comboに使うTimelineのPathを返す。属性が個別に持たなければ共通のComboを返す。
     /// </summary>
-    /// <param name = "element">開始時点の属性設定の取得口</param>
+    /// <param name="element">開始時点の属性設定の取得口</param>
     /// <returns>各段TimelineのPack内Path</returns>
     public IReadOnlyList<string> ComboFor(string element) {
 
@@ -136,7 +136,7 @@ public sealed class PlayerProfile {
     /// <summary>
     /// 属性専用の強攻撃Pathがあれば優先し、なければ共通の強攻撃を返す。
     /// </summary>
-    /// <param name = "element">開始時点の属性設定の取得口</param>
+    /// <param name="element">開始時点の属性設定の取得口</param>
     /// <returns>強攻撃Timeline Pathの一覧</returns>
     public IReadOnlyList<string> HeavyComboFor(string element) {
 
@@ -148,7 +148,7 @@ public sealed class PlayerProfile {
     /// <summary>
     /// 数値の範囲と必須項目を検証する。
     /// </summary>
-    /// <param name = "logicalPath">Packから読むAssetの相対Path</param>
+    /// <param name="logicalPath">Packから読むAssetの相対Path</param>
     private void Validate(string logicalPath) {
 
         SettingsValidation.Part(Character, logicalPath + ".character");
@@ -196,7 +196,7 @@ public sealed class PlayerProfile {
     /// <summary>
     /// 登録された属性とスキルを順に検証する。
     /// </summary>
-    /// <param name = "logicalPath">Packから読むAssetの相対Path</param>
+    /// <param name="logicalPath">Packから読むAssetの相対Path</param>
     private void ValidateElementsAndSkills(string logicalPath) {
 
         SettingsValidation.NotNull(Elements, logicalPath + ".elements", "属性の設定を指定してください。");

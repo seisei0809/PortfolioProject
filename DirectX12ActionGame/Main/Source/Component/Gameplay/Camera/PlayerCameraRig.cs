@@ -180,6 +180,10 @@ public sealed class PlayerCameraRig : Component, ICameraImpulseSink, ICombatRest
     /// </summary>
     private ICameraDirector? _director;
     /// <summary>
+    /// 操作で動かせない間の視点と、その固定を解除できる所有者を保持する。
+    /// </summary>
+    private (object Owner, CameraView View)? _heldView;
+    /// <summary>
     /// 任意地点への注視を要求した所有者を保持する。
     /// </summary>
     private object? _pointFocusOwner;
@@ -207,6 +211,10 @@ public sealed class PlayerCameraRig : Component, ICameraImpulseSink, ICombatRest
     /// 台本の演出から戻った後、追従の速さを弱めておく残り秒数を保持する。
     /// </summary>
     private float _releaseBlend;
+    /// <summary>
+    /// 直前のFrameがLock-onか地点の注視の構図だったかを保持する。始めたFrameで前回の後ろ向きを捨てる。
+    /// </summary>
+    private bool _wasFraming;
 
     /// <summary>
     /// 移動入力の基準にする、現在のCamera Forwardを取得する。
@@ -217,6 +225,10 @@ public sealed class PlayerCameraRig : Component, ICameraImpulseSink, ICombatRest
     /// Playerの準備後に最初の視点を決め終え、演出を受け付けられるかを取得する。
     /// </summary>
     internal bool ViewReady => _initialized;
+    /// <summary>
+    /// 描画に使うカメラを取得する。開始前はnull。
+    /// </summary>
+    internal Camera? ViewCamera => _bound?.ViewCamera;
     /// <summary>
     /// 演出へ引き継ぐ、実際に表示中の位置・向き・画角を取得する。
     /// </summary>
@@ -333,7 +345,7 @@ public sealed class PlayerCameraRig : Component, ICameraImpulseSink, ICombatRest
     /// <summary>
     /// Cameraが無効になった時に、送っている振動を止める。
     /// </summary>
-    /// <param name = "active">新しい実効Active状態</param>
+    /// <param name="active">新しい実効Active状態</param>
     protected override void OnActiveStateChanged(bool active) {
 
         if (!active && _bound is { } bound) {
@@ -346,10 +358,10 @@ public sealed class PlayerCameraRig : Component, ICameraImpulseSink, ICombatRest
     /// <summary>
     /// 通常時の視点操作とZoomを読む。Lock-on中は向きをLock構図に任せる。
     /// </summary>
-    /// <param name = "deltaSeconds">このFrameで進める実時間の秒数</param>
+    /// <param name="deltaSeconds">このFrameで進める実時間の秒数</param>
     public override void Update(float deltaSeconds) {
 
-        if (_bound is not { } bound) {
+        if (_bound is not { } bound || _heldView is not null) {
 
             return;
 
@@ -361,12 +373,13 @@ public sealed class PlayerCameraRig : Component, ICameraImpulseSink, ICombatRest
     /// <summary>
     /// Playerの移動後に構図を決め、演出と壁判定を加えてTransformへ反映する。
     /// </summary>
-    /// <param name = "deltaSeconds">このFrameで進める実時間の秒数</param>
+    /// <param name="deltaSeconds">このFrameで進める実時間の秒数</param>
     public override void LateUpdate(float deltaSeconds) {
 
         if (!_initialized) {
 
-            ResetView();
+            // 最初の初期化はPlayerの準備待ちで遅れることがある。その間に始まった演出（読み込みが速い2回目の登場など）は消さない。
+            ResetView(keepDirector: true);
 
         }
 
@@ -394,6 +407,15 @@ public sealed class PlayerCameraRig : Component, ICameraImpulseSink, ICombatRest
 
         }
 
+        if (_heldView is { } held) {
+
+            // 表示中の視点を保存しているので、壁による位置補正をもう一度掛けない。
+            ApplyDirectedView(bound, held.View, useConstraints: false, deltaSeconds: deltaSeconds);
+            bound.Rumble.Apply(_impulses.RumbleAmplitude, deltaSeconds, _impulses.RumbleStrength);
+            return;
+
+        }
+
         Vector3 pivot = bound.Player.Position + Vector3.UnitY * pivotHeight;
         LockOnTarget? lockTarget = bound.Player.LockOnTarget;
         // Lock-on中は敵の狙い位置を注視し、Playerの後ろ・右上から見て敵を中央、Playerを左下に置く。
@@ -401,6 +423,14 @@ public sealed class PlayerCameraRig : Component, ICameraImpulseSink, ICombatRest
         float desiredYaw;
         float desiredPitch;
         float sharpness;
+        bool framing = _pointFocus is not null || lockTarget is not null;
+        // Lock-onを始めるたびに前回のLock-onの向きを捨て、毎回1回目と同じく今の位置から構図を作る。
+        if (framing && !_wasFraming) {
+
+            bound.LockOn.Reset();
+
+        }
+        _wasFraming = framing;
         if (_pointFocus is Vector3 focus) {
 
             (desiredPosition, desiredYaw, desiredPitch) = bound.LockOn.Frame(pivot, focus, focus, bound.Player.Forward, deltaSeconds);
@@ -460,12 +490,17 @@ public sealed class PlayerCameraRig : Component, ICameraImpulseSink, ICombatRest
     /// <summary>
     /// TimelineのCameraイベントを一時的な演出として追加する。
     /// </summary>
-    /// <param name = "timelineEvent">実行する時刻付きイベント定義</param>
+    /// <param name="timelineEvent">実行する時刻付きイベント定義</param>
     public void Play(ICameraEventData timelineEvent) => _impulses.Play(timelineEvent);
     /// <summary>
     /// Playerの後ろへ視点を戻し、演出を消す。再戦時にも使う。
     /// </summary>
-    public void ResetView() {
+    public void ResetView() => ResetView(keepDirector: false);
+    /// <summary>
+    /// Playerの後ろへ視点を戻す。keepDirectorがtrueなら、設定済みの演出は残す。
+    /// </summary>
+    /// <param name="keepDirector">設定済みの演出を残すならtrue</param>
+    private void ResetView(bool keepDirector) {
 
         if (_bound is not { } bound || !bound.Player.IsRuntimeReady) {
 
@@ -480,7 +515,12 @@ public sealed class PlayerCameraRig : Component, ICameraImpulseSink, ICombatRest
         _smoothPitch = bound.Orbit.Pitch;
         _position = bound.Player.Position + Vector3.UnitY * pivotHeight - GameMath.DirectionFromEuler(bound.Orbit.Pitch, bound.Orbit.Yaw) * bound.Orbit.Distance;
         _impulses.Clear();
-        _director = null;
+        if (!keepDirector) {
+
+            _director = null;
+            _heldView = null;
+
+        }
         _releaseBlend = 0.0f;
         _pointFocus = null;
         _pointFocusOwner = null;
@@ -497,6 +537,25 @@ public sealed class PlayerCameraRig : Component, ICameraImpulseSink, ICombatRest
     /// 再戦時にPlayerの後ろへ視点を戻し、演出を消す。
     /// </summary>
     void ICombatRestartable.RestartCombat() => ResetView();
+
+    /// <summary>
+    /// 現在表示中の視点を固定し、視点操作を止める。
+    /// </summary>
+    /// <param name="owner">固定を解除できる要求元</param>
+    internal void HoldView(object owner) => _heldView = (owner, CurrentView);
+    /// <summary>
+    /// 自分が固定した視点だけを解除する。
+    /// </summary>
+    /// <param name="owner">固定を要求した所有者</param>
+    internal void ReleaseHeldView(object owner) {
+
+        if (_heldView is { } held && ReferenceEquals(held.Owner, owner)) {
+
+            _heldView = null;
+
+        }
+
+    }
 
     /// <summary>
     /// 所有者を指定して任意の地点へ注視する。地点の切り替え時には前の追従方向を解除する。

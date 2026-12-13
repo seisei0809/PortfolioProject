@@ -64,7 +64,7 @@ internal sealed class PlayerOrbState : PlayerState {
     /// <summary>
     /// 検証済みの依存を、このPlayerOrbStateへ固定する。
     /// </summary>
-    /// <param name = "builder">必須項目を確認した構築設定</param>
+    /// <param name="builder">必須項目を確認した構築設定</param>
     private PlayerOrbState(Builder builder) : base(builder.Presentation) {
 
         _skill = builder.Skill;
@@ -80,7 +80,7 @@ internal sealed class PlayerOrbState : PlayerState {
     /// <summary>
     /// 玉を出し、両手を上げるClipを一度だけ再生する。
     /// </summary>
-    /// <param name = "owner">状態が行動を実行するPlayerの共通Lifetime</param>
+    /// <param name="owner">状態が行動を実行するPlayerの共通Lifetime</param>
     public override void Enter(PlayerStateLifetime owner) {
 
         _elapsed = 0.0f;
@@ -93,8 +93,8 @@ internal sealed class PlayerOrbState : PlayerState {
     /// <summary>
     /// スキルボタンを押している間は玉を大きくし、離したら投げる姿勢へ移り、手を離す瞬間に玉を投げる。
     /// </summary>
-    /// <param name = "owner">状態が行動を実行するPlayerの共通Lifetime</param>
-    /// <param name = "deltaSeconds">このFrameで進める実時間の秒数</param>
+    /// <param name="owner">状態が行動を実行するPlayerの共通Lifetime</param>
+    /// <param name="deltaSeconds">このFrameで進める実時間の秒数</param>
     public override void Tick(PlayerStateLifetime owner, float deltaSeconds) {
 
         OrbSkillSettings orb = _skill.Settings;
@@ -139,7 +139,7 @@ internal sealed class PlayerOrbState : PlayerState {
     /// <summary>
     /// 投げる前に止められた場合は玉を消す。次の状態が再生Clipを切り替える。
     /// </summary>
-    /// <param name = "owner">状態が行動を実行するPlayerの共通Lifetime</param>
+    /// <param name="owner">状態が行動を実行するPlayerの共通Lifetime</param>
     public override void Exit(PlayerStateLifetime owner) {
 
         _skill.Projectile.SetChargeSound(false);
@@ -155,9 +155,9 @@ internal sealed class PlayerOrbState : PlayerState {
     /// <summary>
     /// 溜めている間はLock-onの有無によらず、歩き速度で動いて移動方向へ体を向ける。 専用の歩きClipがProfileにあれば、動いている間だけそのClipへ切り替える。
     /// </summary>
-    /// <param name = "owner">状態が行動を実行するPlayerの共通Lifetime</param>
-    /// <param name = "orb">蒼球属性のスキル設定</param>
-    /// <param name = "deltaSeconds">このFrameで進める実時間の秒数</param>
+    /// <param name="owner">状態が行動を実行するPlayerの共通Lifetime</param>
+    /// <param name="orb">蒼球属性のスキル設定</param>
+    /// <param name="deltaSeconds">このFrameで進める実時間の秒数</param>
     private void MoveWhileCharging(PlayerStateLifetime owner, OrbSkillSettings orb, float deltaSeconds) {
 
         PlayerMovementSettings movement = _movementSettings;
@@ -277,7 +277,7 @@ internal sealed class PlayerOrbState : PlayerState {
         /// <summary>
         /// 属性に対応するスキル実行部品を指定する。
         /// </summary>
-        /// <param name = "value">属性に対応するスキル実行部品</param>
+        /// <param name="value">属性に対応するスキル実行部品</param>
         /// <returns>このBuilder</returns>
         public Builder WithSkill(OrbSkill value) {
 
@@ -288,7 +288,7 @@ internal sealed class PlayerOrbState : PlayerState {
         /// <summary>
         /// 入力意図を状態遷移へ変換する行動契約を指定する。
         /// </summary>
-        /// <param name = "value">入力意図を状態遷移へ変換する行動契約</param>
+        /// <param name="value">入力意図を状態遷移へ変換する行動契約</param>
         /// <returns>このBuilder</returns>
         public Builder WithActions(PlayerActionCoordinator value) {
 
@@ -299,7 +299,7 @@ internal sealed class PlayerOrbState : PlayerState {
         /// <summary>
         /// 地上の移動速度と旋回速度の設定を指定する。
         /// </summary>
-        /// <param name = "value">地上の移動速度と旋回速度の設定</param>
+        /// <param name="value">地上の移動速度と旋回速度の設定</param>
         /// <returns>このBuilder</returns>
         public Builder WithMovementSettings(PlayerMovementSettings value) {
 
@@ -310,7 +310,7 @@ internal sealed class PlayerOrbState : PlayerState {
         /// <summary>
         /// Clipを再生するAnimation契約を指定する。
         /// </summary>
-        /// <param name = "value">Clipを再生するAnimation契約</param>
+        /// <param name="value">Clipを再生するAnimation契約</param>
         /// <returns>このBuilder</returns>
         public Builder WithAnimation(PlayerAnimator value) {
 
@@ -321,7 +321,7 @@ internal sealed class PlayerOrbState : PlayerState {
         /// <summary>
         /// 先行入力と移動意図を読み取る入力契約を指定する。
         /// </summary>
-        /// <param name = "value">先行入力と移動意図を読み取る入力契約</param>
+        /// <param name="value">先行入力と移動意図を読み取る入力契約</param>
         /// <returns>このBuilder</returns>
         public Builder WithInput(PlayerInputReader value) {
 
@@ -332,7 +332,7 @@ internal sealed class PlayerOrbState : PlayerState {
         /// <summary>
         /// 射程内の相手とLock-onを解決する照準契約を指定する。
         /// </summary>
-        /// <param name = "value">射程内の相手とLock-onを解決する照準契約</param>
+        /// <param name="value">射程内の相手とLock-onを解決する照準契約</param>
         /// <returns>このBuilder</returns>
         public Builder WithTargeting(PlayerTargeting value) {
 
@@ -343,7 +343,7 @@ internal sealed class PlayerOrbState : PlayerState {
         /// <summary>
         /// 位置・向き・速度を扱う移動契約を指定する。
         /// </summary>
-        /// <param name = "value">位置・向き・速度を扱う移動契約</param>
+        /// <param name="value">位置・向き・速度を扱う移動契約</param>
         /// <returns>このBuilder</returns>
         public Builder WithMotion(PlayerMotion value) {
 
@@ -354,7 +354,7 @@ internal sealed class PlayerOrbState : PlayerState {
         /// <summary>
         /// 表示名・表情または描画部品の所有者を指定する。
         /// </summary>
-        /// <param name = "value">表示名・表情または描画部品の所有者</param>
+        /// <param name="value">表示名・表情または描画部品の所有者</param>
         /// <returns>このBuilder</returns>
         public Builder WithPresentation(PlayerStatePresentation value) {
 
@@ -385,8 +385,8 @@ internal sealed class PlayerOrbState : PlayerState {
         /// <summary>
         /// PlayerOrbStateの生成手順を、型付き開始引数と一緒に登録する。
         /// </summary>
-        /// <param name = "states">生成関数と表示設定の登録先</param>
-        /// <param name = "parts">登録時だけ参照する解決済み実行部品</param>
+        /// <param name="states">生成関数と表示設定の登録先</param>
+        /// <param name="parts">登録時だけ参照する解決済み実行部品</param>
         internal static void Register(PlayerStateFactory states, PlayerStateServices parts) {
 
             // 必要な部品だけをBuilderへ渡し、状態が保持する依存を固定する。

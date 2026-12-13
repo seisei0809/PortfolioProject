@@ -12,15 +12,25 @@ internal sealed class ClashArenaLimit {
     /// </summary>
     private const float MinimumPullRatio = 0.15f;
     /// <summary>
+    /// カメラを収める円の中心を保持する。
+    /// </summary>
+    private readonly Vector3 _center;
+    /// <summary>
     /// Cameraが居てよい、闘技場の中心からの水平距離（m）を保持する。
     /// </summary>
     private readonly float _radius;
 
     /// <summary>
-    /// 円の半径を受け取る。
+    /// 円の中心と半径を受け取る。
     /// </summary>
+    /// <param name="center">闘技場の中心</param>
     /// <param name="radius">Cameraが居てよい水平距離（m）</param>
-    internal ClashArenaLimit(float radius) => _radius = radius;
+    internal ClashArenaLimit(Vector3 center, float radius) {
+
+        _center = center;
+        _radius = radius;
+
+    }
     /// <summary>
     /// 位置が円の外にあるかを返す。
     /// </summary>
@@ -42,7 +52,7 @@ internal sealed class ClashArenaLimit {
         }
 
         // 注視点から位置までの水平な線分と、半径_radiusの円の交点を求め、そこまで寄せる。
-        Vector2 from = new(look.X, look.Z);
+        Vector2 from = new(look.X - _center.X, look.Z - _center.Z);
         Vector2 delta = new(position.X - look.X, position.Z - look.Z);
         float a = Vector2.Dot(delta, delta);
         float b = 2.0f * Vector2.Dot(from, delta);
@@ -53,10 +63,10 @@ internal sealed class ClashArenaLimit {
 
     }
     /// <summary>
-    /// 位置の闘技場の中心（原点）からの水平距離を返す。
+    /// 闘技場の中心からの水平距離を返す。
     /// </summary>
     /// <param name="position">World位置</param>
     /// <returns>水平距離（m）</returns>
-    internal static float HorizontalRadius(Vector3 position) => MathF.Sqrt(position.X * position.X + position.Z * position.Z);
+    internal float HorizontalRadius(Vector3 position) => GameMath.Flat(position - _center).Length();
 
 }

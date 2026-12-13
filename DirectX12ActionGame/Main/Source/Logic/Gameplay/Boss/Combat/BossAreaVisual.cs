@@ -108,7 +108,7 @@ internal abstract class BossAreaVisual : IDisposable {
 
         // 上端は足元基準の実際の命中上限、下端だけ床の誤差分を下げる。
         float originY = position.Y - Settings.FloorOffset;
-        float height = Math.Max(Definition.MaxHeight + Settings.FloorOffset, 0.001f);
+        float height = Math.Max(Definition.MaxHeight + Definition.DepthBelow + Settings.FloorOffset, 0.001f);
         decal.Transform.Position[0] = position.X;
         decal.Transform.Position[1] = originY + Definition.MaxHeight - height * 0.5f;
         decal.Transform.Position[2] = position.Z;
@@ -221,10 +221,25 @@ internal sealed class LineAreaVisual : BossAreaVisual {
     internal override void Update(in StrikeVolume volume, float fill) {
 
         float length = Definition.Grow ? Math.Max(Definition.Length * volume.Progress, 0.01f) : Definition.Length;
-        Vector3 position = volume.Origin + volume.Forward * (length * 0.5f) + Vector3.UnitY * Settings.FloorOffset;
+        Vector3 center = volume.Origin + volume.Forward * (length * 0.5f);
+        UpdateRectangle(center, volume.Forward, Definition.Width, length, fill);
+
+    }
+    /// <summary>
+    /// 渡された矩形の中心と寸法を、床の表示へ反映する。
+    /// </summary>
+    /// <param name="center">矩形の中心の足元</param>
+    /// <param name="forward">矩形の正面方向</param>
+    /// <param name="width">矩形の幅</param>
+    /// <param name="length">矩形の奥行き</param>
+    /// <param name="fill">内側を塗る割合</param>
+    internal void UpdateRectangle(Vector3 center, Vector3 forward, float width, float length, float fill) {
+
+        Vector3 position = center + Vector3.UnitY * Settings.FloorOffset;
         float inner = Settings.MinimumFill + (1.0f - Settings.MinimumFill) * fill;
-        Place(_outline, position, GameMath.YawDegreesOf(volume.Forward), Definition.Width, length);
-        Place(_fill, position, GameMath.YawDegreesOf(volume.Forward), Definition.Width * inner, length);
+        float yaw = GameMath.YawDegreesOf(forward);
+        Place(_outline, position, yaw, width, length);
+        Place(_fill, position, yaw, width * inner, length);
 
     }
 

@@ -30,9 +30,9 @@ internal sealed class StageJustDodgeReaction : IJustDodgeReaction {
     /// <summary>
     /// この反応の依存を受け取る。
     /// </summary>
-    /// <param name = "stage">stageの依存</param>
-    /// <param name = "motion">motionの依存</param>
-    /// <param name = "settings">settingsの依存</param>
+    /// <param name="stage">stageの依存</param>
+    /// <param name="motion">motionの依存</param>
+    /// <param name="settings">settingsの依存</param>
     internal StageJustDodgeReaction(TimeStopStageEffect stage, PlayerMotion motion, PlayerWitchTimeSettings settings) {
 
         _stage = stage;
@@ -44,7 +44,7 @@ internal sealed class StageJustDodgeReaction : IJustDodgeReaction {
     /// <summary>
     /// 成立通知へ反応する。
     /// </summary>
-    /// <param name = "attacker">回避した相手</param>
+    /// <param name="attacker">回避した相手</param>
     public void Apply(Character attacker) {
 
         _stage.Begin(new Vector3(_motion.Position.X, _motion.GroundHeight, _motion.Position.Z), _settings.Seconds);

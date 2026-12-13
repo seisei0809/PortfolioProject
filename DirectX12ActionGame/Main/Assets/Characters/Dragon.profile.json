@@ -21,9 +21,6 @@
   "defense": {
     "$ref": "Characters/Dragon/Defense.json"
   },
-  "pressure": {
-    "$ref": "Characters/Dragon/Pressure.json"
-  },
   "damage": {
     "$ref": "Characters/Dragon/Damage.json"
   },

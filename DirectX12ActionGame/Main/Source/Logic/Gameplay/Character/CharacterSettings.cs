@@ -32,10 +32,6 @@ public sealed class CharacterSettings : IValidatable {
     /// </summary>
     public float ModelForwardOffset { get; set; }
     /// <summary>
-    /// AIや配置計算用のArena半径（m）を取得または設定する。水平移動の座標制限には使わない。
-    /// </summary>
-    public float ArenaRadius { get; set; }
-    /// <summary>
     /// 重力加速度（m/s²）を取得または設定する。
     /// </summary>
     public float Gravity { get; set; } = 20.0f;
@@ -60,6 +56,11 @@ public sealed class CharacterSettings : IValidatable {
     /// </summary>
     public float HurtboxHeight { get; set; } = 0.8f;
     /// <summary>
+    /// ロックオンの構図へ頭の上端まで収めるかを取得または設定する。浮いている巨体などはfalseにし、
+    /// カメラを遠く高く引かずにプレイヤーの近くから見上げる。省略時はtrue。
+    /// </summary>
+    public bool LockOnFitsHead { get; set; } = true;
+    /// <summary>
     /// 足元から攻撃Collider中心までの高さ（m）を取得または設定する。
     /// </summary>
     public float HitboxHeight { get; set; } = 0.8f;
@@ -70,7 +71,7 @@ public sealed class CharacterSettings : IValidatable {
     /// <summary>
     /// 時間倍率をまとめて掛ける時間Group名を取得または設定する。WorldTimeがGroup単位で倍率を決める。
     /// </summary>
-    public string TimeGroup { get; set; } = "default";
+    public string TimeGroup { get; set; } = TimeGroups.Default;
     /// <summary>
     /// 接地中に段差やわずかな下り坂へ吸着させる最大距離（m）を取得または設定する。
     /// </summary>
@@ -79,6 +80,19 @@ public sealed class CharacterSettings : IValidatable {
     /// 足元のどれだけ上から地面探しのRayを撃つか（m）を取得または設定する。めり込んだ状態からでも地面を見つけられる高さにする。
     /// </summary>
     public float ProbeStartHeight { get; set; } = 0.6f;
+    /// <summary>
+    /// 歩いて上れる段差の高さ（m）を取得または設定する。0なら段差を上らない。進む向きの前へ、足元からこの高さでRayを撃ち、
+    /// 当たらなければ低い段差として上面を探して上る。人型以外（大型のボスなど）も体の大きさに合わせて指定する。
+    /// </summary>
+    public float StepHeight { get; set; }
+    /// <summary>
+    /// 足先とかかとへ地面探しを広げる距離（m、体の中心から前後）を取得または設定する。0なら中心だけで探す。
+    /// </summary>
+    public float FootReach { get; set; }
+    /// <summary>
+    /// 段差を上り下りする時に高さを合わせる速さ（m/秒）を取得または設定する。0なら瞬時に合わせる。
+    /// </summary>
+    public float StepSpeed { get; set; }
     /// <summary>
     /// 他のCharacterと重なった時に、1フレームで押し戻す重なりの割合（0〜1）を取得または設定する。相手も同じ処理をするため、0.5で合わせて重なり分だけ離れる。
     /// </summary>
@@ -94,7 +108,7 @@ public sealed class CharacterSettings : IValidatable {
     /// <summary>
     /// 数値の範囲を検証する。
     /// </summary>
-    /// <param name = "logicalPath">エラー表示用のPack内Path</param>
+    /// <param name="logicalPath">エラー表示用のPack内Path</param>
     public void Validate(string logicalPath) {
 
         AnimationSounds?.Validate(logicalPath + ".animationSounds");
@@ -103,7 +117,6 @@ public sealed class CharacterSettings : IValidatable {
         CombatColliders.Validate(logicalPath);
         SettingsValidation.Number(MaximumHealth, $"{logicalPath}.{nameof(MaximumHealth)}", 0.0f, float.PositiveInfinity, false);
         SettingsValidation.Finite(ModelForwardOffset, $"{logicalPath}.{nameof(ModelForwardOffset)}");
-        SettingsValidation.Finite(ArenaRadius, $"{logicalPath}.{nameof(ArenaRadius)}");
         SettingsValidation.Number(Gravity, $"{logicalPath}.{nameof(Gravity)}");
         SettingsValidation.Finite(FootOffset, $"{logicalPath}.{nameof(FootOffset)}");
         SettingsValidation.Finite(AimHeight, $"{logicalPath}.{nameof(AimHeight)}");
@@ -113,6 +126,11 @@ public sealed class CharacterSettings : IValidatable {
         SettingsValidation.Number(HitboxForward, $"{logicalPath}.{nameof(HitboxForward)}");
         SettingsValidation.Number(GroundSnapDistance, $"{logicalPath}.{nameof(GroundSnapDistance)}");
         SettingsValidation.Number(ProbeStartHeight, $"{logicalPath}.{nameof(ProbeStartHeight)}", 0.0f, float.PositiveInfinity, false);
+        SettingsValidation.Number(StepHeight, $"{logicalPath}.{nameof(StepHeight)}", 0.0f);
+        SettingsValidation.Number(FootReach, $"{logicalPath}.{nameof(FootReach)}", 0.0f);
+        SettingsValidation.Number(StepSpeed, $"{logicalPath}.{nameof(StepSpeed)}", 0.0f);
+        SettingsValidation.Require(StepHeight <= ProbeStartHeight, $"{logicalPath}.{nameof(StepHeight)}",
+            "上った段差の上面を地面探しで見つけられるよう、probeStartHeight以下にしてください。");
         SettingsValidation.Number(BodyPushRatio, $"{logicalPath}.{nameof(BodyPushRatio)}", 0.0f, 1.0f);
         SettingsValidation.Text(TimeGroup, $"{logicalPath}.{nameof(TimeGroup)}");
         SettingsValidation.Text(DamageSound, $"{logicalPath}.{nameof(DamageSound)}");

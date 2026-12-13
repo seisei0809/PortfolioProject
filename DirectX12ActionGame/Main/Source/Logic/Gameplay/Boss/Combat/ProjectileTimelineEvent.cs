@@ -42,6 +42,11 @@ public sealed class ProjectileTimelineEvent : TimelineEvent {
     /// </summary>
     public float SweepDegrees { get; init; }
     /// <summary>
+    /// 狙う向きの限界（度）を取得する。ボスの正面から左右へこの角度（扇の振り分けの角度を足した分）を超えて撃たず、限界の向きへ撃つ。
+    /// 0なら限界なし。背後の相手へ振り向かずに撃つのを防ぐ。
+    /// </summary>
+    public float MaxAimDegrees { get; init; }
+    /// <summary>
     /// 狙い方を取得する。targetは相手の足元、launchは指定方向、boneは現在の骨2点を結ぶ方向へ撃つ。
     /// </summary>
     public string Aim { get; init; } = "target";
@@ -101,6 +106,11 @@ public sealed class ProjectileTimelineEvent : TimelineEvent {
     /// 相手の被弾形状にこの距離（m）まで近づいたら爆発する。
     /// </summary>
     public float Radius { get; init; } = 0.8f;
+    /// <summary>
+    /// 相手との当たりを、弾の中心を挟む縦の線（この長さ、m）で調べる長さを取得する。0なら中心の1点だけで調べる。
+    /// 縦に長い飛ぶ斬撃のように、見た目が上下に伸びた弾に使う。
+    /// </summary>
+    public float HitHeight { get; init; }
     /// <summary>
     /// 地形（回廊・柱）に当たったら爆発するかを取得する。
     /// </summary>

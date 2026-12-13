@@ -170,7 +170,7 @@
         {
           "type": "RiggedModelRenderer",
           "model": "Models/UnityChanSSU/Model.json",
-          "receivesDecals": false,
+          "layers": ["Character"],
           "animation": "Idle",
           "morphTargets": true,
           "sway": true
@@ -186,11 +186,13 @@
           "hitDynamic": false
         },
         {
+          "type": "OccludedSilhouette"
+        },
+        {
           "type": "PlayerController",
           "profile": "Characters/Player.profile.json",
           "movementReference": "main-camera",
-          "hurtbox": "player-hurtbox",
-          "arenaRadius": 22
+          "hurtbox": "player-hurtbox"
         },
         {
           "type": "CharacterFootsteps"
@@ -513,7 +515,7 @@
           "type": "StaticModelRenderer",
           "model": "Models/Ground.json",
           "material": "Materials/TrainingBlack.material.json",
-          "receivesDecals": false
+          "layers": ["Character"]
         },
         {
           "type": "Raycast",
@@ -528,8 +530,7 @@
         {
           "type": "TrainingDummy",
           "profile": "Characters/TrainingDummy.profile.json",
-          "hurtbox": "training-dummy-hurtbox",
-          "arenaRadius": 22
+          "hurtbox": "training-dummy-hurtbox"
         },
         {
           "type": "LockOnTarget"

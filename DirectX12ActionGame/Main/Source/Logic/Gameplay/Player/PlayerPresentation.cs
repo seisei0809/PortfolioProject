@@ -41,7 +41,7 @@ internal sealed class PlayerPresentation : IDisposable, IAssetPreparation {
     /// <summary>
     /// 検証済みBuilderの値を、このPlayerPresentationへ固定する。
     /// </summary>
-    /// <param name = "builder">必須項目を確認した構築設定</param>
+    /// <param name="builder">必須項目を確認した構築設定</param>
     private PlayerPresentation(Builder builder) {
 
         FaceController face = builder.Face;
@@ -87,7 +87,7 @@ internal sealed class PlayerPresentation : IDisposable, IAssetPreparation {
     /// <summary>
     /// 表示の時間を実時間で進める。
     /// </summary>
-    /// <param name = "deltaSeconds">経過秒数</param>
+    /// <param name="deltaSeconds">経過秒数</param>
     internal void Update(float deltaSeconds) {
 
         _charge.Update();
@@ -180,7 +180,7 @@ internal sealed class PlayerPresentation : IDisposable, IAssetPreparation {
         /// <summary>
         /// Morphを合成して表情とまばたきを適用する部品を指定する。
         /// </summary>
-        /// <param name = "value">Morphを合成して表情とまばたきを適用する部品</param>
+        /// <param name="value">Morphを合成して表情とまばたきを適用する部品</param>
         /// <returns>このBuilder</returns>
         public Builder WithFace(FaceController value) {
 
@@ -191,7 +191,7 @@ internal sealed class PlayerPresentation : IDisposable, IAssetPreparation {
         /// <summary>
         /// Stateの変更を表情要求へ変換する通知元を指定する。
         /// </summary>
-        /// <param name = "value">Stateの変更を表情要求へ変換する通知元</param>
+        /// <param name="value">Stateの変更を表情要求へ変換する通知元</param>
         /// <returns>このBuilder</returns>
         public Builder WithExpressions(PlayerExpressionSource value) {
 
@@ -202,7 +202,7 @@ internal sealed class PlayerPresentation : IDisposable, IAssetPreparation {
         /// <summary>
         /// 描画済みPoseを固定しフェードする残像Poolを指定する。
         /// </summary>
-        /// <param name = "value">描画済みPoseを固定しフェードする残像Pool</param>
+        /// <param name="value">描画済みPoseを固定しフェードする残像Pool</param>
         /// <returns>このBuilder</returns>
         public Builder WithAfterimages(AfterimageTrail value) {
 
@@ -213,7 +213,7 @@ internal sealed class PlayerPresentation : IDisposable, IAssetPreparation {
         /// <summary>
         /// 対象Actorの表示コピーを選別する描画部品を指定する。
         /// </summary>
-        /// <param name = "value">対象Actorの表示コピーを選別する描画部品</param>
+        /// <param name="value">対象Actorの表示コピーを選別する描画部品</param>
         /// <returns>このBuilder</returns>
         public Builder WithFocus(FocusTargetController value) {
 
@@ -224,7 +224,7 @@ internal sealed class PlayerPresentation : IDisposable, IAssetPreparation {
         /// <summary>
         /// 床の波紋の準備・表示・解除を行う部品を指定する。
         /// </summary>
-        /// <param name = "value">床の波紋の準備・表示・解除を行う部品</param>
+        /// <param name="value">床の波紋の準備・表示・解除を行う部品</param>
         /// <returns>このBuilder</returns>
         public Builder WithStage(TimeStopStageEffect value) {
 
@@ -235,7 +235,7 @@ internal sealed class PlayerPresentation : IDisposable, IAssetPreparation {
         /// <summary>
         /// 強攻撃の溜め時間・倍率・演出設定を指定する。
         /// </summary>
-        /// <param name = "value">強攻撃の溜め時間・倍率・演出設定</param>
+        /// <param name="value">強攻撃の溜め時間・倍率・演出設定</param>
         /// <returns>このBuilder</returns>
         public Builder WithCharge(PlayerHeavyChargeVisuals value) {
 

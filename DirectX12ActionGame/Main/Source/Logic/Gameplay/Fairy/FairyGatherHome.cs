@@ -37,7 +37,7 @@ internal sealed class FairyGatherHome : IFairyHome {
     /// <summary>
     /// 中心の周りの周回位置を求める。
     /// </summary>
-    /// <param name = "input">時刻・所有者の位置と向き・周回の調整値</param>
+    /// <param name="input">時刻・所有者の位置と向き・周回の調整値</param>
     /// <returns>周回位置</returns>
     public Vector3 Evaluate(FairyHomeInput input) {
 
@@ -51,8 +51,8 @@ internal sealed class FairyGatherHome : IFairyHome {
     /// <summary>
     /// 中心と半径の倍率を設定する。
     /// </summary>
-    /// <param name = "center">周回の中心のWorld位置</param>
-    /// <param name = "radiusScale">周回半径の倍率</param>
+    /// <param name="center">周回の中心のWorld位置</param>
+    /// <param name="radiusScale">周回半径の倍率</param>
     internal void Set(Vector3 center, float radiusScale) {
 
         _center = center;

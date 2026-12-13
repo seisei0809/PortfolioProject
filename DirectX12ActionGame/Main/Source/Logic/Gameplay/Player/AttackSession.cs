@@ -101,7 +101,7 @@ internal sealed class AttackSession {
     /// <summary>
     /// 検証済みBuilderの値を、このAttackSessionへ固定する。
     /// </summary>
-    /// <param name = "builder">必須項目を確認した構築設定</param>
+    /// <param name="builder">必須項目を確認した構築設定</param>
     private AttackSession(Builder builder) {
 
         int serial = builder.Serial;
@@ -130,8 +130,8 @@ internal sealed class AttackSession {
     /// <summary>
     /// 固定した合計Damageを予定発射数で等分する。
     /// </summary>
-    /// <param name = "damageKey">Damage参照キー</param>
-    /// <param name = "plannedCount">予定発射数</param>
+    /// <param name="damageKey">Damage参照キー</param>
+    /// <param name="plannedCount">予定発射数</param>
     /// <returns>1体分の基準Damage</returns>
     public float ResolveFairyDamage(string damageKey, int plannedCount) {
 
@@ -203,7 +203,7 @@ internal sealed class AttackSession {
         /// <summary>
         /// 攻撃の通し番号を取得する関数を指定する。
         /// </summary>
-        /// <param name = "value">攻撃の通し番号を取得する関数</param>
+        /// <param name="value">攻撃の通し番号を取得する関数</param>
         /// <returns>このBuilder</returns>
         public Builder WithSerial(int value) {
 
@@ -215,7 +215,7 @@ internal sealed class AttackSession {
         /// <summary>
         /// 開始時点の属性設定の取得口を指定する。
         /// </summary>
-        /// <param name = "value">開始時点の属性設定の取得口</param>
+        /// <param name="value">開始時点の属性設定の取得口</param>
         /// <returns>このBuilder</returns>
         public Builder WithElement(ElementDefinition value) {
 
@@ -226,7 +226,7 @@ internal sealed class AttackSession {
         /// <summary>
         /// 強攻撃の溜め時間・倍率・演出設定を指定する。
         /// </summary>
-        /// <param name = "value">強攻撃の溜め時間・倍率・演出設定</param>
+        /// <param name="value">強攻撃の溜め時間・倍率・演出設定</param>
         /// <returns>このBuilder</returns>
         public Builder WithCharge(PlayerHeavyChargeSettings value) {
 
@@ -237,7 +237,7 @@ internal sealed class AttackSession {
         /// <summary>
         /// Playerの攻撃Damage設定を指定する。
         /// </summary>
-        /// <param name = "value">Playerの攻撃Damage設定</param>
+        /// <param name="value">Playerの攻撃Damage設定</param>
         /// <returns>このBuilder</returns>
         public Builder WithDamage(PlayerDamageSettings value) {
 

@@ -48,7 +48,7 @@ internal sealed class FocusTargetController : IDisposable {
     /// <summary>
     /// 検証済みBuilderの値を、このFocusTargetControllerへ固定する。
     /// </summary>
-    /// <param name = "builder">必須項目を確認した構築設定</param>
+    /// <param name="builder">必須項目を確認した構築設定</param>
     private FocusTargetController(Builder builder) {
 
         Func<IEnumerable<IFocusTarget>> targets = builder.Targets;
@@ -149,7 +149,7 @@ internal sealed class FocusTargetController : IDisposable {
     /// <summary>
     /// 実時間で表示係数を進める。
     /// </summary>
-    /// <param name = "deltaSeconds">実Frame秒</param>
+    /// <param name="deltaSeconds">実Frame秒</param>
     internal void Update(float deltaSeconds) {
 
         TryPrepare();
@@ -294,7 +294,7 @@ internal sealed class FocusTargetController : IDisposable {
         /// <summary>
         /// Sceneに登録済みの戦闘対象の取得口を指定する。
         /// </summary>
-        /// <param name = "value">Sceneに登録済みの戦闘対象の取得口</param>
+        /// <param name="value">Sceneに登録済みの戦闘対象の取得口</param>
         /// <returns>このBuilder</returns>
         public Builder WithTargets(Func<IEnumerable<IFocusTarget>> value) {
 
@@ -305,7 +305,7 @@ internal sealed class FocusTargetController : IDisposable {
         /// <summary>
         /// 行動と描画の基準となる所有者を指定する。
         /// </summary>
-        /// <param name = "value">行動と描画の基準となる所有者</param>
+        /// <param name="value">行動と描画の基準となる所有者</param>
         /// <returns>このBuilder</returns>
         public Builder WithOwner(IFocusTarget value) {
 
@@ -316,7 +316,7 @@ internal sealed class FocusTargetController : IDisposable {
         /// <summary>
         /// 現在Lock-onしている対象の取得口を指定する。
         /// </summary>
-        /// <param name = "value">現在Lock-onしている対象の取得口</param>
+        /// <param name="value">現在Lock-onしている対象の取得口</param>
         /// <returns>このBuilder</returns>
         public Builder WithLocked(Func<IFocusTarget?> value) {
 
@@ -327,7 +327,7 @@ internal sealed class FocusTargetController : IDisposable {
         /// <summary>
         /// 表示期間と所有者の有効状態を判定する述語を指定する。
         /// </summary>
-        /// <param name = "value">表示期間と所有者の有効状態を判定する述語</param>
+        /// <param name="value">表示期間と所有者の有効状態を判定する述語</param>
         /// <returns>このBuilder</returns>
         public Builder WithIsActive(Func<bool> value) {
 
@@ -338,7 +338,7 @@ internal sealed class FocusTargetController : IDisposable {
         /// <summary>
         /// 検証済みAssetの設定を指定する。
         /// </summary>
-        /// <param name = "value">検証済みAssetの設定</param>
+        /// <param name="value">検証済みAssetの設定</param>
         /// <returns>このBuilder</returns>
         public Builder WithSettings(FocusSettings value) {
 
@@ -349,7 +349,7 @@ internal sealed class FocusTargetController : IDisposable {
         /// <summary>
         /// 役割ID別の共有Materialを指定する。
         /// </summary>
-        /// <param name = "value">役割ID別の共有Material</param>
+        /// <param name="value">役割ID別の共有Material</param>
         /// <returns>このBuilder</returns>
         public Builder WithMaterials(IReadOnlyDictionary<string, Material> value) {
 

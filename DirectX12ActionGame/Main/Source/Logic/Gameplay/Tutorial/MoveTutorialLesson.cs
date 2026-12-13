@@ -1,4 +1,4 @@
-using System.Numerics;
+﻿using System.Numerics;
 
 namespace Seisei3DActionGame.Gameplay;
 
@@ -12,6 +12,14 @@ internal sealed class MoveTutorialLesson : TutorialLesson {
     /// </summary>
     private bool returning;
 
+    /// <summary>
+    /// 始める前に大きく出す練習の名前を取得する。
+    /// </summary>
+    internal override string Title => "移動してみよう";
+    /// <summary>
+    /// 名前の後に、止めて読ませる説明を取得する。
+    /// </summary>
+    internal override string Explanation => "移動の操作は左の一覧で確認できます\n緑の目印まで移動してみよう";
     /// <summary>
     /// 移動だけを許可して前方へ目印を置く。
     /// </summary>

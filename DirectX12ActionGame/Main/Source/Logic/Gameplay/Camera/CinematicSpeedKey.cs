@@ -23,7 +23,8 @@ public sealed class CinematicSpeedKey : IValidatable {
     public void Validate(string path) {
 
         SettingsValidation.Number(Time, path + ".time");
-        SettingsValidation.Number(Speed, path + ".speed", 0.05f, 4.0f);
+        // 0.01まで下げられる（一閃の時間停止）。0にすると台本の時計も止まって先へ進まないので許さない。
+        SettingsValidation.Number(Speed, path + ".speed", 0.01f, 4.0f);
 
     }
 

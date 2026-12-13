@@ -30,7 +30,7 @@ public sealed class FpsLogger : Component {
     /// <summary>
     /// Core更新後にFPSの出力間隔を進め、一定間隔で現在値をConsoleへ出力する。
     /// </summary>
-    /// <param name = "deltaSeconds">前Frameからの経過秒数</param>
+    /// <param name="deltaSeconds">前Frameからの経過秒数</param>
     public override void LateUpdate(float deltaSeconds) {
 
         _elapsedSeconds += deltaSeconds;

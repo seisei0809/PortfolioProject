@@ -38,7 +38,7 @@ internal sealed class PlayerExpressionSource : IExpressionSource {
     /// <summary>
     /// JSONの表情対応を保持する。
     /// </summary>
-    /// <param name = "settings">読み込み時に検証した行動または描画の設定</param>
+    /// <param name="settings">読み込み時に検証した行動または描画の設定</param>
     internal PlayerExpressionSource(FaceSettings settings) {
 
         _settings = settings;
@@ -48,7 +48,7 @@ internal sealed class PlayerExpressionSource : IExpressionSource {
     /// <summary>
     /// Timeline内で表情を切り替える。
     /// </summary>
-    /// <param name = "expression">face.expressionsに登録された表情id</param>
+    /// <param name="expression">face.expressionsに登録された表情id</param>
     public void RequestTimeline(string expression) {
 
         _settings.RequireExpression(expression, "Timeline.face");
@@ -59,7 +59,7 @@ internal sealed class PlayerExpressionSource : IExpressionSource {
     /// <summary>
     /// 行動の表情やTimelineの要求より優先する表情を指定または解除する。せめぎあいなどの演出が顔を固定するために使う。
     /// </summary>
-    /// <param name = "expression">face.expressionsに登録された表情id。解除する時はnull</param>
+    /// <param name="expression">face.expressionsに登録された表情id。解除する時はnull</param>
     public void SetOverride(string? expression) {
 
         if (expression is not null) {
@@ -76,7 +76,7 @@ internal sealed class PlayerExpressionSource : IExpressionSource {
     /// <summary>
     /// State変更の通知を受け、前の行動の要求を捨てる。
     /// </summary>
-    /// <param name = "state">現在の行動Stateを取得する関数</param>
+    /// <param name="state">現在の行動Stateを取得する関数</param>
     internal void OnStateChanged(IState<PlayerStateLifetime> state) {
 
         _state = state;

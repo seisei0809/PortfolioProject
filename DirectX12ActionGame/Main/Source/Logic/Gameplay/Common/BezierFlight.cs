@@ -27,9 +27,9 @@ internal sealed class BezierFlight {
     /// <summary>
     /// 新しい曲線と到着通知を設定する。
     /// </summary>
-    /// <param name = "seconds">飛行する秒数</param>
-    /// <param name = "curve">進行率から位置を求める機能</param>
-    /// <param name = "arrival">到着時の通知</param>
+    /// <param name="seconds">飛行する秒数</param>
+    /// <param name="curve">進行率から位置を求める機能</param>
+    /// <param name="arrival">到着時の通知</param>
     internal void Begin(float seconds, Func<float, Vector3> curve, Action<Vector3> arrival) {
 
         if (!float.IsFinite(seconds) || seconds <= 0) {
@@ -47,7 +47,7 @@ internal sealed class BezierFlight {
     /// <summary>
     /// 所有者の経過時間から曲線を評価し、終点で到着を通知する。
     /// </summary>
-    /// <param name = "elapsed">所有者が進めた飛行の経過秒数</param>
+    /// <param name="elapsed">所有者が進めた飛行の経過秒数</param>
     /// <returns>表示位置</returns>
     internal Vector3 Sample(float elapsed) {
 

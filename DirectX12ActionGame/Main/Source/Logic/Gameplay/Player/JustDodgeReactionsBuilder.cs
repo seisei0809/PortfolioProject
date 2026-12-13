@@ -13,7 +13,7 @@ internal sealed class JustDodgeReactionsBuilder {
     /// <summary>
     /// 一つの独立した反応を登録する。
     /// </summary>
-    /// <param name = "reaction">成立時に実行する反応</param>
+    /// <param name="reaction">成立時に実行する反応</param>
     /// <returns>このBuilder</returns>
     internal JustDodgeReactionsBuilder WithReaction(IJustDodgeReaction reaction) {
 

@@ -9,7 +9,7 @@ internal static class JustDodgeScreenValidation {
     /// <summary>
     /// smoothstepの両端が一致しないように閾値の欠落・範囲を拒否する。
     /// </summary>
-    /// <param name = "material">画面効果のMaterial</param>
+    /// <param name="material">画面効果のMaterial</param>
     internal static void Validate(Material material) {
 
         foreach (string name in new[] {

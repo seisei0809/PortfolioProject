@@ -55,9 +55,9 @@ internal sealed class TimelineEventContext {
     /// <summary>
     /// 必須の参照を検証し、発火情報を項目ごとに作り直さず保持する。
     /// </summary>
-    /// <param name = "owner">イベントの所有者</param>
-    /// <param name = "services">登録済み演出サービスの取得口</param>
-    /// <param name = "dispatch">呼び出し時に固定した実行情報</param>
+    /// <param name="owner">イベントの所有者</param>
+    /// <param name="services">登録済み演出サービスの取得口</param>
+    /// <param name="dispatch">呼び出し時に固定した実行情報</param>
     internal TimelineEventContext(Character owner, TimelineEventServices services, TimelineDispatch dispatch) {
 
         // 所有者とサービスだけを検証し、任意値は既存の実行情報から読む。

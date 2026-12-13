@@ -32,6 +32,10 @@ public sealed class EffectSpawner : Component {
     /// Effect JSONごとに必要なTextureのPack内Pathを保持する。Textureを使わない場合はnull。
     /// </summary>
     private readonly Dictionary<string, string?> _textures = new(StringComparer.OrdinalIgnoreCase);
+    /// <summary>
+    /// 所有者のない粒子に既定の時間グループを適用する。
+    /// </summary>
+    private WorldTime? _worldTime;
 
     /// <summary>
     /// 所有者が必要とする先読みと再生数を開始前に指定する。
@@ -55,6 +59,7 @@ public sealed class EffectSpawner : Component {
     /// </summary>
     public override void Start() {
 
+        _worldTime = Scene.GetComponents<WorldTime>().FirstOrDefault();
         SettingsValidation.NotNull(preload, "effectSpawner.preload", "先読みの設定を指定してください。");
         SettingsValidation.Require(maximumActive > 0, "effectSpawner.maximumActive", "maximumActiveには正の値を指定してください。");
 
@@ -66,20 +71,20 @@ public sealed class EffectSpawner : Component {
 
     }
     /// <summary>
-    /// 持ち主がいるEffectの時間倍率を、持ち主の今の時間倍率へそろえる。
+    /// 再生中の粒子を、その時間グループの倍率にそろえる。
     /// </summary>
-    /// <param name = "deltaSeconds">経過秒数</param>
-    public override void Update(float deltaSeconds) {
+    public override void PrePhysicsUpdate() {
 
         foreach (ActiveParticleEffect active in _active.Entries) {
 
-            if (active.Owner is null || !active.Owner.IsRuntimeReady || !active.Effect.IsPlaying) {
+            if (!active.Effect.IsPlaying) {
 
                 continue;
 
             }
 
-            float scale = active.Owner.TimeScale;
+            float scale = active.Owner is { IsRuntimeReady: true } owner
+                ? owner.TimeScale : active.BaseTimeScale * (_worldTime?.GetScale(TimeGroups.Default) ?? 1.0f);
             if (scale != active.TimeScale) {
 
                 active.Effect.SetTimeScale(scale);
@@ -93,7 +98,7 @@ public sealed class EffectSpawner : Component {
     /// <summary>
     /// Native Simulation後に終わったEffectを解放する。
     /// </summary>
-    /// <param name = "deltaSeconds">経過秒数</param>
+    /// <param name="deltaSeconds">経過秒数</param>
     public override void LateUpdate(float deltaSeconds) {
 
         _active.RemoveFinished(active => active.Effect.IsPlaying, active => active.Effect.Dispose());
@@ -124,12 +129,12 @@ public sealed class EffectSpawner : Component {
     /// <summary>
     /// 空きParticle枠へ指定Effectを配置し、所有者の時間倍率と合成設定を適用する。
     /// </summary>
-    /// <param name = "effect">再生するParticle AssetのPath</param>
-    /// <param name = "position">World空間の発生位置</param>
-    /// <param name = "scale">今回適用する速度または演出の倍率</param>
-    /// <param name = "timeScale">Particleの更新時間へ掛ける倍率</param>
-    /// <param name = "owner">効果を出す所有者のCharacter</param>
-    /// <param name = "rotation">発射時に固定するWorld回転</param>
+    /// <param name="effect">再生するParticle AssetのPath</param>
+    /// <param name="position">World空間の発生位置</param>
+    /// <param name="scale">今回適用する速度または演出の倍率</param>
+    /// <param name="timeScale">Particleの更新時間へ掛ける倍率</param>
+    /// <param name="owner">効果を出す所有者のCharacter</param>
+    /// <param name="rotation">発射時に固定するWorld回転</param>
     /// <returns>Spawnの処理結果</returns>
     internal NativeParticleEffect? Spawn(string effect, Vector3 position, float scale = 1.0f, float timeScale = 1.0f,
         Character? owner = null, Vector3 rotation = default) {
@@ -168,22 +173,23 @@ public sealed class EffectSpawner : Component {
 
         }
 
-        float effectiveTimeScale = owner is { IsRuntimeReady: true } ? owner.TimeScale : timeScale;
+        float effectiveTimeScale = owner is { IsRuntimeReady: true }
+            ? owner.TimeScale : timeScale * (_worldTime?.GetScale(TimeGroups.Default) ?? 1.0f);
         if (effectiveTimeScale != 1.0f) {
 
             played.SetTimeScale(effectiveTimeScale);
 
         }
 
-        _active.Add(new ActiveParticleEffect { Effect = played, Owner = owner, TimeScale = effectiveTimeScale });
+        _active.Add(new ActiveParticleEffect { Effect = played, Owner = owner, BaseTimeScale = timeScale, TimeScale = effectiveTimeScale });
         return played;
 
     }
     /// <summary>
     /// 所有中で再生中のEffectだけを移動する。終了・枠解放後の参照は操作しない。
     /// </summary>
-    /// <param name = "effect">Spawnで得たEffect</param>
-    /// <param name = "position">World位置</param>
+    /// <param name="effect">Spawnで得たEffect</param>
+    /// <param name="position">World位置</param>
     internal void Move(NativeParticleEffect effect, Vector3 position) {
 
         if (_active.Entries.Any(active => ReferenceEquals(active.Effect, effect)) && effect.IsPlaying) {
@@ -197,7 +203,7 @@ public sealed class EffectSpawner : Component {
     /// <summary>
     /// Effect JSONを一度だけ読み、使うTextureの読み込みを要求する。
     /// </summary>
-    /// <param name = "effect">Effect JSONのPack内Path</param>
+    /// <param name="effect">Effect JSONのPack内Path</param>
     /// <returns>TextureのPack内Path。使わない場合はnull</returns>
     private string? ResolveTexture(string effect) {
 

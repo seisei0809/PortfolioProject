@@ -22,6 +22,14 @@ public sealed class ActionTimeline {
     /// </summary>
     public float AnimationSpeed { get; init; } = 1.0f;
     /// <summary>
+    /// Animationを再生し始めるClip内の秒数を取得する。0ならClipの先頭から。既存のClipの後半だけを使う技に使う（ボスのTimelineのみ）。
+    /// </summary>
+    public float AnimationStart { get; init; }
+    /// <summary>
+    /// ボスの再生開始時に、画面に見えている向きを基準にして前の旋回を止めるかを取得する。
+    /// </summary>
+    public bool KeepFacingOnStart { get; init; }
+    /// <summary>
     /// 地上で始めた行動の水平移動を崖の手前へ収める余白（m）を取得する。0なら床を制限しない。
     /// </summary>
     public float GroundEdgeMargin { get; init; }
@@ -57,8 +65,8 @@ public sealed class ActionTimeline {
     /// <summary>
     /// Pack内PathのTimelineを読み込み、検証してCacheする。
     /// </summary>
-    /// <param name = "assets">Pack内のAssetと描画Resourceの取得口</param>
-    /// <param name = "logicalPath">Packから読むAssetの相対Path</param>
+    /// <param name="assets">Pack内のAssetと描画Resourceの取得口</param>
+    /// <param name="logicalPath">Packから読むAssetの相対Path</param>
     /// <returns>検証済みのTimeline</returns>
     public static ActionTimeline Load(AssetManager assets, string logicalPath) {
 
@@ -81,8 +89,8 @@ public sealed class ActionTimeline {
     /// <summary>
     /// 指定種類の時間窓のうち、指定秒を含む最初のものを取得する。
     /// </summary>
-    /// <param name = "type">検索するTimelineウィンドウの種類</param>
-    /// <param name = "time">イベントが発生するTimeline上の秒数</param>
+    /// <param name="type">検索するTimelineウィンドウの種類</param>
+    /// <param name="time">イベントが発生するTimeline上の秒数</param>
     /// <returns>見つかった時間窓。なければnull</returns>
     public TimelineWindow? FindActive(TimelineWindowType type, float time) {
 
@@ -102,8 +110,8 @@ public sealed class ActionTimeline {
     /// <summary>
     /// 指定秒に指定行動への割り込みが許可されているかを判定する。
     /// </summary>
-    /// <param name = "action">Timelineまたは入力に登録した行動名</param>
-    /// <param name = "time">イベントが発生するTimeline上の秒数</param>
+    /// <param name="action">Timelineまたは入力に登録した行動名</param>
+    /// <param name="time">イベントが発生するTimeline上の秒数</param>
     /// <returns>許可されている場合はtrue</returns>
     public bool CanCancelInto(string action, float time) {
 
@@ -125,9 +133,9 @@ public sealed class ActionTimeline {
     /// <summary>
     /// イベント一覧の値を検証する。
     /// </summary>
-    /// <param name = "events">検証するTimelineイベントの一覧</param>
-    /// <param name = "duration">行動または演出が継続する秒数</param>
-    /// <param name = "logicalPath">Packから読むAssetの相対Path</param>
+    /// <param name="events">検証するTimelineイベントの一覧</param>
+    /// <param name="duration">行動または演出が継続する秒数</param>
+    /// <param name="logicalPath">Packから読むAssetの相対Path</param>
     internal static void ValidateEvents(IReadOnlyList<TimelineEvent> events, float? duration, string logicalPath) {
 
         foreach (TimelineEvent timelineEvent in events) {
@@ -148,13 +156,14 @@ public sealed class ActionTimeline {
     /// <summary>
     /// 秒数、時間窓、イベントの値が範囲内かを検証する。
     /// </summary>
-    /// <param name = "logicalPath">Packから読むAssetの相対Path</param>
-    private void Validate(string logicalPath) {
+    /// <param name="logicalPath">Packから読むAssetの相対Path</param>
+    internal void Validate(string logicalPath) {
 
         // JSONの書き間違いは実行中の不自然な挙動として現れて気付きにくいため、読み込み時に止める。
         SettingsValidation.NotNull(Animation, $"{logicalPath}.{nameof(Animation)}", "アニメーションを指定してください。");
         SettingsValidation.Number(Duration, $"{logicalPath}.{nameof(Duration)}", 0.0f, float.PositiveInfinity, false);
         SettingsValidation.Number(AnimationSpeed, $"{logicalPath}.{nameof(AnimationSpeed)}");
+        SettingsValidation.Number(AnimationStart, $"{logicalPath}.{nameof(AnimationStart)}", 0.0f);
         SettingsValidation.NotNull(ThenAnimation, $"{logicalPath}.{nameof(ThenAnimation)}", "続けるアニメーションを指定してください。");
         if (ThenAnimation.Length > 0) {
 

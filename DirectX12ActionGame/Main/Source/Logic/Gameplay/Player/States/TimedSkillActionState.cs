@@ -48,10 +48,10 @@ internal abstract class TimedSkillActionState : PlayerState {
     /// <summary>
     /// 行動の依存と表示設定を保持する。
     /// </summary>
-    /// <param name = "actions">入力を検査して状態遷移を要求する行動契約</param>
-    /// <param name = "animation">Clipを再生するAnimation契約</param>
-    /// <param name = "input">移動意図と先行入力を読み取る契約</param>
-    /// <param name = "presentation">Profileで定義した表示名・表情・優先度</param>
+    /// <param name="actions">入力を検査して状態遷移を要求する行動契約</param>
+    /// <param name="animation">Clipを再生するAnimation契約</param>
+    /// <param name="input">移動意図と先行入力を読み取る契約</param>
+    /// <param name="presentation">Profileで定義した表示名・表情・優先度</param>
     protected TimedSkillActionState(PlayerActionCoordinator actions, PlayerAnimator animation, PlayerInputReader input,
         PlayerStatePresentation presentation) : base(presentation) {
 
@@ -64,7 +64,7 @@ internal abstract class TimedSkillActionState : PlayerState {
     /// <summary>
     /// 経過時間を0へ戻し、準備してからClipを先頭から再生する。
     /// </summary>
-    /// <param name = "owner">状態が行動を実行するPlayerの共通Lifetime</param>
+    /// <param name="owner">状態が行動を実行するPlayerの共通Lifetime</param>
     public override void Enter(PlayerStateLifetime owner) {
 
         _elapsed = 0.0f;
@@ -76,8 +76,8 @@ internal abstract class TimedSkillActionState : PlayerState {
     /// <summary>
     /// 回避による中断、発動時刻の一度だけの効果、終了時刻の移動への復帰を処理する。
     /// </summary>
-    /// <param name = "owner">状態が行動を実行するPlayerの共通Lifetime</param>
-    /// <param name = "deltaSeconds">このFrameで進める実時間の秒数</param>
+    /// <param name="owner">状態が行動を実行するPlayerの共通Lifetime</param>
+    /// <param name="deltaSeconds">このFrameで進める実時間の秒数</param>
     public override void Tick(PlayerStateLifetime owner, float deltaSeconds) {
 
         if (deltaSeconds <= 0.0f) {
@@ -110,7 +110,7 @@ internal abstract class TimedSkillActionState : PlayerState {
     /// <summary>
     /// 後始末はない。派生Stateが必要な場合だけ上書きする。
     /// </summary>
-    /// <param name = "owner">状態が行動を実行するPlayerの共通Lifetime</param>
+    /// <param name="owner">状態が行動を実行するPlayerの共通Lifetime</param>
     public override void Exit(PlayerStateLifetime owner) {
 
     }

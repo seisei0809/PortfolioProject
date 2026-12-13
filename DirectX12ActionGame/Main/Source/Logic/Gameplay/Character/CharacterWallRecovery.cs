@@ -1,4 +1,4 @@
-using System.Numerics;
+﻿using System.Numerics;
 using Seisei3DActionGame.Native;
 using Seisei3DActionGame.Physics;
 
@@ -69,7 +69,8 @@ internal sealed class CharacterWallRecovery {
         _core = core;
         _raycast = raycast;
         _radius = settings.BodyRadius;
-        _bottom = FootClearance + _radius - settings.FootOffset;
+        // 上れる段差の高さより下は段差の上りに任せ、段の角を壁として押し戻さない。
+        _bottom = Math.Max(FootClearance, settings.StepHeight) + _radius - settings.FootOffset;
         _top = Math.Max(_bottom, settings.HurtboxHeight * 2.0f - FootClearance - _radius - settings.FootOffset);
 
     }

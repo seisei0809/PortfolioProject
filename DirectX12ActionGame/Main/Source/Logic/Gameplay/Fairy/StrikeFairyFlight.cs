@@ -36,9 +36,9 @@ internal sealed class StrikeFairyFlight : IFairyFlight {
     /// <summary>
     /// 発射1回の共有値、扇の角度、最後の妖精かを受け取る。飛び出す向きはイベントの値を使う。
     /// </summary>
-    /// <param name = "volley">発射1回の共有値</param>
-    /// <param name = "fanDegrees">この妖精の扇の角度（度）</param>
-    /// <param name = "isLast">発射の中で最後の妖精か</param>
+    /// <param name="volley">発射1回の共有値</param>
+    /// <param name="fanDegrees">この妖精の扇の角度（度）</param>
+    /// <param name="isLast">発射の中で最後の妖精か</param>
     internal StrikeFairyFlight(FairyVolley volley, float fanDegrees, bool isLast) {
 
         _volley = volley;
@@ -53,14 +53,14 @@ internal sealed class StrikeFairyFlight : IFairyFlight {
     /// <summary>
     /// 直線の突撃は発射前に固定する値がないため、何もしない。対象の位置は飛び出す時に読む。
     /// </summary>
-    /// <param name = "body">妖精の位置と所有者の状態を扱う窓口</param>
+    /// <param name="body">妖精の位置と所有者の状態を扱う窓口</param>
     public void Prepare(IFairyFlightBody body) {
 
     }
     /// <summary>
     /// 飛び出す時の位置から、扇の角度を反映した曲線の突撃を作る。
     /// </summary>
-    /// <param name = "body">妖精の位置と所有者の状態を扱う窓口</param>
+    /// <param name="body">妖精の位置と所有者の状態を扱う窓口</param>
     /// <returns>突撃の区間</returns>
     public IFairyFlightPhase Launch(IFairyFlightBody body) {
 
@@ -91,9 +91,9 @@ internal sealed class StrikeFairyFlight : IFairyFlight {
     /// <summary>
     /// 曲線の終点で妖精を止め、命中を通知してから帰還へ移る。帰りは対象へ入ってきた向きのまま少し通り抜ける。
     /// </summary>
-    /// <param name = "body">妖精の位置と区間の切り替えを扱う窓口</param>
-    /// <param name = "end">到着位置</param>
-    /// <param name = "approach">対象へ入ってくる向きのWorld Offset</param>
+    /// <param name="body">妖精の位置と区間の切り替えを扱う窓口</param>
+    /// <param name="end">到着位置</param>
+    /// <param name="approach">対象へ入ってくる向きのWorld Offset</param>
     private void Arrive(IFairyFlightBody body, Vector3 end, Vector3 approach) {
 
         Vector3 direction = -approach;

@@ -16,14 +16,14 @@ internal sealed class PlayerInputBuilder {
     /// </summary>
     private Input? _input;
     /// <summary>
-    /// Gameplay Mouseを制御するScene Componentを保持する。
+    /// Cursorの固定を管理するMouseControllerを保持する。
     /// </summary>
     private MouseController? _mouse;
 
     /// <summary>
     /// 検証済み入力と属性の設定を指定する。
     /// </summary>
-    /// <param name = "value">検証済み入力と属性の設定</param>
+    /// <param name="value">検証済み入力と属性の設定</param>
     /// <returns>このBuilder</returns>
     internal PlayerInputBuilder WithProfile(PlayerProfile value) {
 
@@ -34,7 +34,7 @@ internal sealed class PlayerInputBuilder {
     /// <summary>
     /// Action Mapを読み取る入力サービスを指定する。
     /// </summary>
-    /// <param name = "value">Action Mapを読み取る入力サービス</param>
+    /// <param name="value">Action Mapを読み取る入力サービス</param>
     /// <returns>このBuilder</returns>
     internal PlayerInputBuilder WithInput(Input value) {
 
@@ -43,9 +43,9 @@ internal sealed class PlayerInputBuilder {
 
     }
     /// <summary>
-    /// Gameplay Mouseを制御するScene Componentを指定する。
+    /// Cursorの固定を管理するMouseControllerを指定する。
     /// </summary>
-    /// <param name = "value">Gameplay Mouseを制御するScene Component</param>
+    /// <param name="value">Gameplay Mouseを制御するScene Component</param>
     /// <returns>このBuilder</returns>
     internal PlayerInputBuilder WithMouse(MouseController? value) {
 

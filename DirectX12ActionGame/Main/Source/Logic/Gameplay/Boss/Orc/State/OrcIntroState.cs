@@ -73,6 +73,7 @@ internal sealed class OrcIntroState : IOrcBossState {
     /// <param name="deltaSeconds">このFrameで進める秒数</param>
     public void Tick(OrcBossController owner, float deltaSeconds) {
 
+        owner.CinematicSkip.Offer();
         BossIntroSettings intro = owner.Intro;
         switch (_step) {
 

@@ -32,6 +32,10 @@ internal sealed record EffekseerSpawnRequest {
     /// </summary>
     internal Character? Owner { get; init; }
     /// <summary>
+    /// 再生の時間グループを取得する。nullなら所有者のグループを使う。
+    /// </summary>
+    internal string? TimeGroup { get; init; }
+    /// <summary>
     /// 所有者の位置と向きへ追従するかを取得する。
     /// </summary>
     internal bool Attach { get; init; }

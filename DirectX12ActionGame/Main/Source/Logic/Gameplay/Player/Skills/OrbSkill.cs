@@ -34,8 +34,8 @@ internal sealed class OrbSkill : PlayerSkill {
     /// <summary>
     /// 設定と独立部品を作る。
     /// </summary>
-    /// <param name = "context">スキルが使う実行文脈</param>
-    /// <param name = "settings">読み込み時に検証した行動または描画の設定</param>
+    /// <param name="context">スキルが使う実行文脈</param>
+    /// <param name="settings">読み込み時に検証した行動または描画の設定</param>
     internal OrbSkill(PlayerSkillContext context, OrbSkillSettings settings) : base(settings.Id, context) {
 
         Settings = settings;
@@ -60,7 +60,7 @@ internal sealed class OrbSkill : PlayerSkill {
     /// <summary>
     /// 投射部品を進める。
     /// </summary>
-    /// <param name = "deltaSeconds">このFrameで進める実時間の秒数</param>
+    /// <param name="deltaSeconds">このFrameで進める実時間の秒数</param>
     internal override void Tick(float deltaSeconds) => Projectile.Tick(deltaSeconds);
     /// <summary>
     /// Gaugeと玉を初期化する。
@@ -83,9 +83,9 @@ internal sealed class OrbSkill : PlayerSkill {
     /// <summary>
     /// 属性に関係なく命中した段からGaugeを得る。
     /// </summary>
-    /// <param name = "target">今回の攻撃またはスキルの相手</param>
-    /// <param name = "heavy">強攻撃として扱うか</param>
-    /// <param name = "isAttackElement">命中した段がこのスキルの属性か</param>
+    /// <param name="target">今回の攻撃またはスキルの相手</param>
+    /// <param name="heavy">強攻撃として扱うか</param>
+    /// <param name="isAttackElement">命中した段がこのスキルの属性か</param>
     internal override void OnAttackHit(Character target, bool heavy, bool isAttackElement) {
 
         _gauge = MathF.Min(Settings.GaugeMaximum, _gauge + (heavy ? Settings.GaugePerHeavyHit : Settings.GaugePerHit));
@@ -94,8 +94,8 @@ internal sealed class OrbSkill : PlayerSkill {
     /// <summary>
     /// ジャスト回避からGaugeを得る。
     /// </summary>
-    /// <param name = "attacker">攻撃を発生させたCharacter</param>
-    /// <param name = "isCurrentElement">このスキルの属性が現在選択中か</param>
+    /// <param name="attacker">攻撃を発生させたCharacter</param>
+    /// <param name="isCurrentElement">このスキルの属性が現在選択中か</param>
     internal override void OnJustDodge(Character attacker, bool isCurrentElement) {
 
         if (isCurrentElement) {

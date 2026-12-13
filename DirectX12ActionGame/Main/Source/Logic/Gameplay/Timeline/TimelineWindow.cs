@@ -65,7 +65,7 @@ public sealed class TimelineWindow {
     /// <summary>
     /// 指定秒がこの時間窓に含まれるかを判定する。
     /// </summary>
-    /// <param name = "time">イベントが発生するTimeline上の秒数</param>
+    /// <param name="time">イベントが発生するTimeline上の秒数</param>
     /// <returns>開始以上・終了未満ならtrue</returns>
     public bool Contains(float time) => time >= Start && time < End;
     /// <summary>

@@ -4,8 +4,16 @@
   "fadeOutSeconds": 0.15,
   "blinkMorph": [
     "Head_EyeCloseA_L",
-    "Head_EyeCloseA_R"
+    "Head_EyeCloseA_R",
+    "Head_EyeCloseB_L",
+    "Head_EyeCloseB_R"
   ],
+  "blinkWeights": {
+    "Head_EyeCloseA_L": 0.7,
+    "Head_EyeCloseA_R": 0.7,
+    "Head_EyeCloseB_L": 0.5,
+    "Head_EyeCloseB_R": 0.5
+  },
   "blinkIntervalSeconds": [
     2.5,
     4
@@ -14,7 +22,8 @@
   "closedExpressions": [
     "pain",
     "down",
-    "joy"
+    "joy",
+    "meditate"
   ],
   "expressions": {
     "neutral": {
@@ -89,16 +98,39 @@
     "pain": {
       "Head_BR_Sad_L": 0.5,
       "Head_BR_Sad_R": 0.5,
-      "Head_EyeCloseA_L": 1,
-      "Head_EyeCloseA_R": 1,
-      "Head_Mth_A": 0.8
+      "Head_EyeCloseA_L": 0.7,
+      "Head_EyeCloseA_R": 0.7,
+      "Head_Mth_A": 0.8,
+      "Head_EyeCloseB_L": 0.5,
+      "Head_EyeCloseB_R": 0.5
     },
     "down": {
       "Head_BR_Sad_L": 0.3,
       "Head_BR_Sad_R": 0.3,
-      "Head_EyeCloseA_L": 1,
-      "Head_EyeCloseA_R": 1,
-      "Head_Mth_A": 0.3
+      "Head_EyeCloseA_L": 0.7,
+      "Head_EyeCloseA_R": 0.7,
+      "Head_Mth_A": 0.3,
+      "Head_EyeCloseB_L": 0.5,
+      "Head_EyeCloseB_R": 0.5
+    },
+    "meditate": {
+      "Head_BR_Anger_L": 0.15,
+      "Head_BR_Anger_R": 0.15,
+      "Head_EyeCloseA_L": 0.7,
+      "Head_EyeCloseA_R": 0.7,
+      "Head_EyeCloseB_L": 0.5,
+      "Head_EyeCloseB_R": 0.5
+    },
+    "awaken": {
+      "Head_EyeSupp_L": 0.6,
+      "Head_EyeSupp_R": 0.6
+    },
+    "awakenGrin": {
+      "Head_EyeCloseB_L": 0.5,
+      "Head_EyeCloseB_R": 0.5,
+      "Head_Mth_IH": 1.0,
+      "Head_Mth_Wide": 0.5,
+      "Head_Mth_Niya_L": 0.5
     }
   },
   "states": {

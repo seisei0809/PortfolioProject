@@ -41,6 +41,10 @@ public sealed class EffekseerSpawner : Component {
     /// </summary>
     private int _warmFrames;
     /// <summary>
+    /// 所有者や指定グループに応じて時間倍率を取得する。
+    /// </summary>
+    private WorldTime? _worldTime;
+    /// <summary>
     /// 描画の準備の再生を置く位置。ステージから遠く離れた真下。
     /// </summary>
     private static readonly Vector3 WarmPosition = new(0.0f, -1000.0f, 0.0f);
@@ -59,10 +63,24 @@ public sealed class EffekseerSpawner : Component {
     internal event Action? Cleared;
 
     /// <summary>
+    /// 指定グループ、所有者、既定グループの順で再生の時間グループを選ぶ。
+    /// </summary>
+    /// <param name="owner">効果の所有者</param>
+    /// <param name="group">台本などで指定したグループ</param>
+    /// <returns>現在の時間倍率</returns>
+    private float EffectScale(Character? owner, string? group) {
+
+        string timeGroup = group ?? (owner is { IsRuntimeReady: true } ? owner.TimeGroup : TimeGroups.Default);
+        return _worldTime?.GetScale(timeGroup) ?? 1.0f;
+
+    }
+
+    /// <summary>
     /// 事前読み込み対象のEffectを読み込む。
     /// </summary>
     public override void Start() {
 
+        _worldTime = Scene.GetComponents<WorldTime>().FirstOrDefault();
         SettingsValidation.NotNull(preload, "effekseerSpawner.preload", "先読みの設定を指定してください。");
         SettingsValidation.Require(maximumActive > 0, "effekseerSpawner.maximumActive", "maximumActiveには正の値を指定してください。");
 
@@ -80,9 +98,9 @@ public sealed class EffekseerSpawner : Component {
 
     }
     /// <summary>
-    /// 所有者に追従するEffectの位置・向きと、所有者の時間倍率に合わせた再生速度を更新する。
+    /// 準備用の再生と、時間グループの速度で数える再生期限を更新する。
     /// </summary>
-    /// <param name = "deltaSeconds">経過秒数</param>
+    /// <param name="deltaSeconds">経過秒数</param>
     public override void Update(float deltaSeconds) {
 
         if (_warming.Count > 0 && ++_warmFrames >= WarmFrameCount) {
@@ -96,23 +114,32 @@ public sealed class EffekseerSpawner : Component {
             // 行動に付くEffectは所有者と同じ時計で止め、減速中に演出だけ先に消えないようにする。
             if (active.LifetimeRemaining > 0.0f) {
 
-                active.LifetimeRemaining -= deltaSeconds * (active.Owner is { IsRuntimeReady: true } timedOwner ? timedOwner.TimeScale : 1.0f);
+                active.LifetimeRemaining -= deltaSeconds * EffectScale(active.Owner, active.TimeGroup);
                 if (active.LifetimeRemaining <= 0.0f) {
 
                     active.Instance.Stop();
-                    continue;
 
                 }
 
             }
 
-            if (active.Owner is not { IsRuntimeReady: true } owner || !active.Instance.IsPlaying) {
+        }
+
+    }
+    /// <summary>
+    /// Nativeの更新直前に、再生中の効果を各時間グループの速さへそろえる。
+    /// </summary>
+    public override void PrePhysicsUpdate() {
+
+        foreach (ActiveEffekseerEffect active in _active.Entries) {
+
+            if (!active.Instance.IsPlaying) {
 
                 continue;
 
             }
 
-            float speed = active.BaseSpeed * owner.TimeScale;
+            float speed = active.BaseSpeed * EffectScale(active.Owner, active.TimeGroup);
             if (speed != active.AppliedSpeed) {
 
                 active.Instance.SetSpeed(speed);
@@ -126,7 +153,7 @@ public sealed class EffekseerSpawner : Component {
     /// <summary>
     /// Native Simulation後に、所有者へ追従するEffectの位置を今回の描画へ合わせ、再生が終わったEffectを解放する。
     /// </summary>
-    /// <param name = "deltaSeconds">経過秒数</param>
+    /// <param name="deltaSeconds">経過秒数</param>
     public override void LateUpdate(float deltaSeconds) {
 
         IReadOnlyList<ActiveEffekseerEffect> entries = _active.Entries;
@@ -175,7 +202,7 @@ public sealed class EffekseerSpawner : Component {
     /// <summary>
     /// このSpawnerが再生中のEffectなら止める。すでに終わって解放済みのEffectには何もしない。
     /// </summary>
-    /// <param name = "instance">Spawnが返したInstance</param>
+    /// <param name="instance">Spawnが返したInstance</param>
     public void Stop(EffekseerInstance instance) {
 
         if (IsActive(instance)) {
@@ -188,15 +215,15 @@ public sealed class EffekseerSpawner : Component {
     /// <summary>
     /// このSpawnerがまだ管理している（解放されていない）Effectかを調べる。
     /// </summary>
-    /// <param name = "instance">Spawnが返したInstance</param>
+    /// <param name="instance">Spawnが返したInstance</param>
     /// <returns>管理中の場合はtrue</returns>
     public bool IsActive(EffekseerInstance instance) => _active.Entries.Any(active => ReferenceEquals(active.Instance, instance));
     /// <summary>
     /// このSpawnerが再生中のEffectなら位置と向きを変える。すでに終わって解放済みのEffectには何もしない。
     /// </summary>
-    /// <param name = "instance">Spawnが返したInstance</param>
-    /// <param name = "position">新しいWorld位置</param>
-    /// <param name = "rotationDegrees">新しいEuler角、度。nullなら向きは変えない</param>
+    /// <param name="instance">Spawnが返したInstance</param>
+    /// <param name="position">新しいWorld位置</param>
+    /// <param name="rotationDegrees">新しいEuler角、度。nullなら向きは変えない</param>
     public void Move(EffekseerInstance instance, Vector3 position, Vector3? rotationDegrees = null) {
 
         if (!IsActive(instance) || !instance.IsPlaying) {
@@ -230,13 +257,13 @@ public sealed class EffekseerSpawner : Component {
     /// <summary>
     /// Effekseerの全Effectを一時停止または再開する（ヒットストップ用）。
     /// </summary>
-    /// <param name = "paused">一時停止する場合はtrue</param>
+    /// <param name="paused">一時停止する場合はtrue</param>
     public void SetPaused(bool paused) => Core.SetEffekseerPaused(paused);
 
     /// <summary>
     /// Effekseer Effectを再生する。上限を超えるときは一番古いEffectを止めて枠を空ける。
     /// </summary>
-    /// <param name = "request">再生するEffectと、位置・向き・追従などの設定</param>
+    /// <param name="request">再生するEffectと、位置・向き・追従などの設定</param>
     /// <returns>再生中Effectの操作用Instance。Effect Fileが無い場合はnull</returns>
     internal EffekseerInstance? Spawn(EffekseerSpawnRequest request) {
 
@@ -270,7 +297,7 @@ public sealed class EffekseerSpawner : Component {
 
         Character? owner = request.Owner;
         Vector3 position = request.Position;
-        float appliedSpeed = owner is { IsRuntimeReady: true } ? speed * owner.TimeScale : speed;
+        float appliedSpeed = speed * EffectScale(owner, request.TimeGroup);
         string boneName = owner is not null ? request.Bone : string.Empty;
         // 追従する場合や骨に付く場合は、所有者のRight・Up・Forward基準の相対Offsetを保存する。骨からのOffsetも同じ側へ置くため、旋回しても同じ基準で保つ。
         Vector3 localOffset = Vector3.Zero;
@@ -294,6 +321,7 @@ public sealed class EffekseerSpawner : Component {
         _active.Add(new ActiveEffekseerEffect {
             Instance = instance,
             Owner = owner,
+            TimeGroup = request.TimeGroup,
             Attach = request.Attach,
             LocalOffset = localOffset,
             Rotation = request.RotationDegrees,
@@ -310,9 +338,9 @@ public sealed class EffekseerSpawner : Component {
     /// <summary>
     /// 所有者のModelの骨のWorld位置を求める。Model空間の位置に所有者のScaleとY回転を掛けて、Transformの位置へ足す。
     /// </summary>
-    /// <param name = "owner">骨を持つCharacter</param>
-    /// <param name = "bone">骨の名前</param>
-    /// <param name = "position">求めたWorld位置の出力先</param>
+    /// <param name="owner">骨を持つCharacter</param>
+    /// <param name="bone">骨の名前</param>
+    /// <param name="position">求めたWorld位置の出力先</param>
     /// <returns>Modelの準備が済んでいて骨が見つかった場合はtrue</returns>
     internal static bool TryGetBoneWorldPosition(Character owner, string bone, out Vector3 position) {
 

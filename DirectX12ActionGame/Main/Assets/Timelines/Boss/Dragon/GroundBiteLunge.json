@@ -6,11 +6,6 @@
   "duration": 2.0,
   "windows": [
     {
-      "type": "telegraph",
-      "start": 0,
-      "end": 0.73
-    },
-    {
       "type": "move",
       "start": 0.7,
       "end": 0.98,
