@@ -1,12 +1,15 @@
-﻿<Solution>
+<Solution>
   <Configurations>
+    <BuildType Name="Debug" />
+    <BuildType Name="Release" />
+    <BuildType Name="Editor" />
     <Platform Name="x64" />
   </Configurations>
-  <Project Path="DirectX12ActionGame/DirectX12ActionGame.vcxproj" Id="54295c39-8123-424d-91ac-f24601d76216" />
-  <Project Path="Core/Core.vcxproj" Id="6cb36067-d68b-421a-a08e-4366fcb71a50" />
-  <Project Path="MainShaders/MainShaders.vcxproj" Id="c5e7b7f0-7e12-4d8c-9a31-2a5d9e6d410a" />
+  <Project Path="DirectX12ActionGame/DirectX12ActionGame.vcxproj" Id="54295c39-8123-424d-91ac-f24601d76216"><BuildType Solution="Editor|x64" Project="Debug" /></Project>
+  <Project Path="Core/Core.vcxproj" Id="6cb36067-d68b-421a-a08e-4366fcb71a50"><BuildType Solution="Editor|x64" Project="Debug" /></Project>
+  <Project Path="MainShaders/MainShaders.vcxproj" Id="c5e7b7f0-7e12-4d8c-9a31-2a5d9e6d410a"><BuildType Solution="Editor|x64" Project="Debug" /></Project>
   <Project Path="Main/Main.csproj" />
   <Folder Name="/Tools/">
-    <Project Path="Tools/SceneComponentGenerator/SceneComponentGenerator.csproj" />
+    <Project Path="Tools/SceneComponentGenerator/SceneComponentGenerator.csproj"><BuildType Solution="Editor|x64" Project="Debug" /></Project>
   </Folder>
 </Solution>

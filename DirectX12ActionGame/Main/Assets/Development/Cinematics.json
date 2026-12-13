@@ -1,0 +1,122 @@
+[
+  {
+    "name": "魔王 / 登場",
+    "actor": "demon-king",
+    "script": "Cinematics/DemonCastle/KingIntro.json",
+    "playerStart": [0, 0, -5],
+    "hide": ["demon-castle-broken", "demon-castle-isles"]
+  },
+  {
+    "name": "魔王 / 剣の競り合い",
+    "actor": "demon-king",
+    "script": "Cinematics/DemonCastle/KingDisarm.json",
+    "useArenaFrame": true,
+    "bossStart": [0, 0, 0],
+    "hide": ["demon-castle-broken", "demon-castle-isles", "planted-sword", "flying-sword"]
+  },
+  {
+    "name": "魔王 / 撃破",
+    "actor": "demon-king",
+    "script": "Cinematics/DemonCastle/KingFall.json",
+    "useArenaFrame": true,
+    "bossStart": [0, 0, 8],
+    "hide": ["demon-castle-broken", "demon-castle-isles", "planted-sword", "flying-sword"]
+  },
+  {
+    "name": "魔王 / 神への覚醒",
+    "actor": "demon-king",
+    "script": "Cinematics/DemonCastle/KingAwaken.json",
+    "useArenaFrame": true,
+    "bossStart": [0, 0, 3.5],
+    "hide": ["demon-castle-broken", "demon-castle-isles", "planted-sword", "flying-sword"]
+  },
+  {
+    "name": "神 / 登場",
+    "actor": "demon-god",
+    "script": "Cinematics/DemonCastle/GodAppear.json",
+    "useArenaFrame": true,
+    "bossStart": [0, 0, 0],
+    "hide": ["demon-castle-intact"],
+    "show": ["demon-castle-broken", "demon-castle-isles"]
+  },
+  {
+    "name": "神 / プレイヤーの覚醒と一閃",
+    "actor": "demon-god",
+    "script": "Cinematics/DemonCastle/GodAwaken.json",
+    "useArenaFrame": true,
+    "bossStart": [0, 0, 0],
+    "hide": ["demon-castle-intact"],
+    "show": ["demon-castle-broken", "demon-castle-isles"]
+  },
+  {
+    "name": "神 / 競り合いの導入",
+    "actor": "demon-god",
+    "script": "Cinematics/DemonCastle/GodClashIntro.json",
+    "useArenaFrame": true,
+    "bossStart": [0, 0, 0],
+    "hide": ["demon-castle-intact"],
+    "show": ["demon-castle-broken", "demon-castle-isles"]
+  },
+  {
+    "name": "神 / 競り合い中のカメラ",
+    "actor": "demon-god",
+    "script": "Cinematics/DemonCastle/GodClashLoop.json",
+    "bossStartClip": "QteThrustLoop",
+    "useArenaFrame": true,
+    "playerStart": [0, 0, 14],
+    "bossStart": [0, 0, 0],
+    "hide": ["demon-castle-intact"],
+    "show": ["demon-castle-broken", "demon-castle-isles"]
+  },
+  {
+    "name": "神 / 競り合いの反撃",
+    "actor": "demon-god",
+    "script": "Cinematics/DemonCastle/GodJudgmentRelease.json",
+    "useArenaFrame": true,
+    "playerStart": [0, 0, 14],
+    "bossStart": [0, 0, 0],
+    "hide": ["demon-castle-intact"],
+    "show": ["demon-castle-broken", "demon-castle-isles"]
+  },
+  {
+    "name": "神 / フィニッシャー",
+    "actor": "demon-god",
+    "script": "Cinematics/DemonCastle/GodFinale.json",
+    "useArenaFrame": true,
+    "bossStart": [0, 0, 0],
+    "hide": ["demon-castle-intact"],
+    "show": ["demon-castle-broken", "demon-castle-isles"]
+  },
+  {
+    "name": "ソルイグニス / 登場",
+    "actor": "dragon",
+    "script": "Cinematics/SkyTemple/DragonIntro.json",
+    "dragonIntro": true
+  },
+  {
+    "name": "ソルイグニス / 天墜",
+    "actor": "dragon",
+    "script": "Cinematics/SkyTemple/DragonSkyfall.json",
+    "bossStart": [0, 15, 16]
+  },
+  {
+    "name": "ソルイグニス / 競り合いの導入",
+    "actor": "dragon",
+    "script": "Cinematics/SkyTemple/DragonClashIntro.json",
+    "bossStart": [0, 7, 25]
+  },
+  {
+    "name": "ソルイグニス / 競り合い中のカメラ",
+    "actor": "dragon",
+    "script": "Cinematics/SkyTemple/DragonClashLoop.json",
+    "bossStartClip": "SunsetBeamFire",
+    "playerStartClip": "OrbCharge",
+    "bossStart": [0, 7, 25]
+  },
+  {
+    "name": "ソルイグニス / フィニッシャー",
+    "actor": "dragon",
+    "script": "Cinematics/SkyTemple/DragonFinisher.json",
+    "bossStart": [0, 7, 25]
+  }
+]

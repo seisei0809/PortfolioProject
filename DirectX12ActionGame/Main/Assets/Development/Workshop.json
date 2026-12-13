@@ -1,0 +1,194 @@
+{
+  "bosses": [
+    {
+      "name": "ヨトヴァルド",
+      "scene": "Scenes/Boss/Orc/OrcBattle.scene.json",
+      "actor": "boss",
+      "objects": [
+        "boss",
+        "boss-hurtbox"
+      ],
+      "excludeComponents": [
+        "OrcIntro",
+        "OrcPhaseBreak",
+        "OrcClashQte",
+        "OrcFinisher"
+      ],
+      "profile": "Characters/OrcBoss.profile.json",
+      "position": [
+        0,
+        2.55,
+        10
+      ],
+      "idleClip": "Idle",
+      "decals": "Decals/Boss/Orc/GroundMarks.json"
+    },
+    {
+      "name": "ソルイグニス",
+      "scene": "Scenes/SkyTemple.scene.json",
+      "actor": "dragon",
+      "objects": [
+        "dragon",
+        "dragon-hurtbox",
+        "dragon-projectile-query"
+      ],
+      "excludeComponents": [
+        "DragonIntro",
+        "DragonSkyfall",
+        "DragonBeamClash",
+        "DragonFinisher"
+      ],
+      "profile": "Characters/Dragon.profile.json",
+      "position": [
+        0,
+        2.36,
+        10
+      ],
+      "idleClip": "GroundIdle",
+      "decals": "Decals/Boss/Dragon/GroundMarks.json"
+    },
+    {
+      "name": "魔王",
+      "scene": "Scenes/DemonCastle.scene.json",
+      "actor": "demon-king",
+      "objects": [
+        "demon-king",
+        "demon-king-hurtbox",
+        "demon-projectile-query",
+        "demon-arena-frame",
+        "planted-sword",
+        "flying-sword"
+      ],
+      "excludeComponents": [
+        "DemonKingIntro",
+        "DemonKingDisarm",
+        "DemonKingAwakening"
+      ],
+      "profile": "Characters/DemonKing.profile.json",
+      "position": [
+        0,
+        0,
+        12
+      ],
+      "idleClip": "SwordIdle",
+      "decals": "Decals/Boss/Orc/GroundMarks.json"
+    },
+    {
+      "name": "神",
+      "scene": "Scenes/DemonCastle.scene.json",
+      "actor": "demon-god",
+      "objects": [
+        "demon-god",
+        "demon-god-hurtbox",
+        "demon-arena-frame",
+        "demon-projectile-query"
+      ],
+      "excludeComponents": [
+        "DemonGodIntro",
+        "DemonGodJudgment",
+        "DemonGodClash",
+        "DemonGodFinisher"
+      ],
+      "profile": "Characters/DemonGod.profile.json",
+      "position": [
+        0,
+        0,
+        16
+      ],
+      "idleClip": "Idle",
+      "decals": "Decals/Boss/Orc/GroundMarks.json",
+      "activate": [
+        "demon-god",
+        "demon-god-hurtbox"
+      ]
+    }
+  ],
+  "editableFields": {
+    "maximumHealth": "最大HP",
+    "bodyRadius": "身体の半径 (m)",
+    "moveSpeed": "移動速度 (m/s)",
+    "turnSpeed": "旋回速度 (度/s)",
+    "facingSmoothSeconds": "向きの追従時間 (秒)",
+    "recoverySeconds": "攻撃後の硬直 (秒)",
+    "recoveryScale": "硬直の倍率",
+    "startRange": "攻撃開始距離 (m)",
+    "minStartAngle": "開始角度の下限 (度)",
+    "maxStartAngle": "開始角度の上限 (度)",
+    "showAreaIndicators": "攻撃範囲の表示",
+    "damage": "ダメージ",
+    "knockback": "ノックバック",
+    "radius": "半径 (m)",
+    "angle": "扇の開き角 (度)",
+    "width": "幅 (m)",
+    "length": "長さ (m)",
+    "yaw": "判定の水平角 (度)",
+    "startRadius": "輪の開始半径 (m)",
+    "thickness": "輪の厚さ (m)",
+    "maxHeight": "高さの上限 (m)",
+    "depthBelow": "判定が足元より下に届く深さ (m)",
+    "duration": "持続時間 (秒)",
+    "time": "発生時刻 (秒)",
+    "start": "開始時刻 (秒)",
+    "end": "終了時刻 (秒)",
+    "distance": "移動距離 (m)",
+    "stopDistance": "停止距離 (m)",
+    "speed": "速度",
+    "animationSpeed": "アニメーション速度",
+    "startSeconds": "開始動作 (秒)",
+    "recoverSeconds": "復帰動作 (秒)",
+    "startAnimationSpeed": "開始アニメーション速度",
+    "runAnimationSpeed": "移動アニメーション速度",
+    "recoverAnimationSpeed": "復帰アニメーション速度",
+    "telegraphSeconds": "予告から判定まで (秒)",
+    "lockDirectionAt": "攻撃方向を固定する時刻 (秒)",
+    "showAreaByDefault": "この判定の予告を表示",
+    "atTarget": "相手の位置を基準にする",
+    "follow": "移動中のボスに判定を追従",
+    "onFloor": "相手の位置から床へ合わせる",
+    "impactKnockback": "着弾ノックバック",
+    "lavaKnockback": "残留ノックバック",
+    "interval": "発生間隔 (秒)",
+    "offset": "位置のずれ (m)",
+    "rotation": "角度の補正 (度)",
+    "scale": "エフェクトの倍率",
+    "stretch": "エフェクトの軸ごとの伸縮",
+    "effectScale": "飛び道具のエフェクト倍率",
+    "startEffectScale": "攻撃発生時のエフェクト倍率",
+    "impactScale": "着弾エフェクトの倍率",
+    "lifetime": "消えるまでの時間 (秒)",
+    "faceAttack": "攻撃方向にエフェクトを向ける",
+    "attach": "エフェクトを発生元に追従",
+    "grounded": "エフェクトの高さを足元基準にする",
+    "splashRadius": "着弾判定の半径 (m)",
+    "splashHeight": "着弾判定の高さ (m)",
+    "splashDuration": "着弾判定の持続時間 (秒)",
+    "breakScale": "Break倍率",
+    "maximum": "上限",
+    "minimum": "下限",
+    "cooldown": "再使用まで (秒)",
+    "chargeSeconds": "溜め時間 (秒)",
+    "riseSeconds": "上昇時間 (秒)",
+    "riseHeight": "上昇する高さ (m)",
+    "hangSeconds": "空中で構える時間 (秒)",
+    "diveSpeed": "急降下速度 (m/s)",
+    "hitRadius": "接触判定の半径 (m)",
+    "impactRadius": "着弾範囲の半径 (m)",
+    "impactDuration": "着弾判定の持続時間 (秒)",
+    "landSeconds": "着地後の時間 (秒)",
+    "glideSpeed": "滑空速度 (m/s)",
+    "flameInterval": "炎の発射間隔 (秒)",
+    "flameLength": "炎を吐きながら進む距離 (m)",
+    "accelerationSeconds": "加速時間 (秒)",
+    "maximumRunSeconds": "走り続ける上限 (秒)",
+    "tripSeconds": "転倒動作の長さ (秒)",
+    "slideDistance": "転倒後に滑る距離 (m)",
+    "slideSeconds": "滑る時間 (秒)",
+    "warningSeconds": "着弾前の予告時間 (秒)",
+    "meteorSeconds": "隕石の落下時間 (秒)",
+    "meteorHeight": "隕石の出現高度 (m)",
+    "lavaSeconds": "マグマの持続時間 (秒)",
+    "tickSeconds": "マグマの判定間隔 (秒)",
+    "retreatSeconds": "遠方へ移動する時間 (秒)",
+    "returnSeconds": "戦闘位置に戻る時間 (秒)"
+  }
+}
