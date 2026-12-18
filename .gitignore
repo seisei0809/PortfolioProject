@@ -453,7 +453,8 @@ debug_captures/
 tmp_*.png
 tmp_*.jpeg
 capture_*.py
-tools/
+# Root-level asset generation scripts stay local. The SceneComponentGenerator project is source and stays tracked.
+/tools/
 DirectX12ActionGame/DirectX12ActionGame/asset/Textures/5EEC676B-6584-4FDC-B4CD-CADDFE75B927.jpeg
 DirectX12ActionGame/DirectX12ActionGame/asset/Audio/BGM/譏ｼ荳九′繧頑ｰ怜・.mp3
 
@@ -519,3 +520,11 @@ DirectX12ActionGame/DirectX12ActionGame/asset/Audio/BGM/譏ｼ荳九′繧頑ｰ
 /DirectX12ActionGame/Main/Assets/**/*.otf
 
 !/DirectX12ActionGame/Core/ThirdParty/BuildStaticThirdParty.ps1
+
+# Local tool settings and reference videos.
+*.mp4
+
+# Public files that must stay tracked even though *.md is ignored above.
+!/README.md
+!/DirectX12ActionGame/Tools/SceneComponentGenerator/AnalyzerReleases.Shipped.md
+!/DirectX12ActionGame/Tools/SceneComponentGenerator/AnalyzerReleases.Unshipped.md
